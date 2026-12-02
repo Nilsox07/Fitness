@@ -26,8 +26,10 @@ export const FATIGUE_NOTICE = 0.03
 /** Wie stark belastet Übung `before` den Zielmuskel von `target`? */
 export function overlap(target: MuscleInfo, before: MuscleInfo): number {
   if (before.muscle_group === target.muscle_group) return 1
-  if ((target.secondary_muscles ?? []).includes(before.muscle_group)) return 0.5
+  // Vorher als Hilfsmuskel mitgearbeitet (Dips → Brust): spürbar
   if ((before.secondary_muscles ?? []).includes(target.muscle_group)) return 0.5
+  // Vorher nur einen Hilfsmuskel dieser Übung trainiert (Seitheben → Butterfly): kaum
+  if ((target.secondary_muscles ?? []).includes(before.muscle_group)) return 0.25
   return 0
 }
 

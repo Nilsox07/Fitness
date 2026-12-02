@@ -390,3 +390,24 @@ describe('Vorschlag auf echten Maschinen-Stufen', () => {
     expect(s.reason).toContain('2×10 @ 54 kg')
   })
 })
+
+describe('Vorbelastung: kein Widerspruch, keine ganze Stufe für wenig Vorermüdung', () => {
+  // Butterfly an der Maschine (Stufen 7 kg), letztes Mal 2×5 @ 95 kg bis Versagen, Ziel 5–8
+  const fly = { target_rep_min: 5, target_rep_max: 8, increment: 7, weight_steps: '60 67 74 81 88 95 102' }
+  const sets = [mkSet('2026-11-28', 5, 95, 1, 'working', true), mkSet('2026-11-28', 5, 95, 2, 'working', true)]
+  const fatigue = new Map([['2026-11-28', 0]])
+
+  it('leichte Vorbelastung → Gewicht bleibt, ein Satz statt „bleib“ + „weniger“', () => {
+    const s = progressionSuggestion(fly, sets, { fatigue, todayFatigue: 1.5 })
+    expect(s.suggestedWeight).toBe(95)
+    expect(s.reason).toMatch(/^Letztes Mal 2×5 @ 95 kg\. Bleib bei 95 kg – der Muskel ist heute leicht vorbelastet/)
+    expect(s.reason).not.toContain('starte mit')
+  })
+
+  it('deutliche Vorbelastung → eine Stufe runter, ohne „Bleib beim Gewicht“ davor', () => {
+    const s = progressionSuggestion(fly, sets, { fatigue, todayFatigue: 4 })
+    expect(s.suggestedWeight).toBe(88)
+    expect(s.reason).not.toMatch(/Bleib/)
+    expect(s.reason).toContain('starte mit ~88 kg statt 95 kg')
+  })
+})

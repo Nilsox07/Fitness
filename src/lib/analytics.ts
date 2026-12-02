@@ -543,8 +543,10 @@ function onLadder(sug: ProgressionSuggestion, ladder: number[], allSets: SetWith
       sorted.find((v) => v > top + 0.01) ??
       sorted[sorted.length - 1]
   } else if (want < top - 0.01) {
-    // weniger (Deload, Vorermüdung): größte Stufe ≤ Wunsch
-    w = [...sorted].reverse().find((v) => v <= want + 0.01) ?? sorted[0]
+    // weniger (Deload, Vorermüdung): nächstgelegene Stufe unter dem letzten Gewicht (nicht immer abrunden –
+    // sonst wird aus −4 % bei groben Stufen gleich −8 %)
+    const below = sorted.filter((v) => v < top - 0.01)
+    w = below.length ? below.reduce((b, v) => (Math.abs(v - want) < Math.abs(b - want) ? v : b)) : sorted[0]
   } else {
     w = sorted.reduce((b, v) => (Math.abs(v - want) < Math.abs(b - want) ? v : b))
   }
@@ -575,12 +577,23 @@ function adjustForToday(
   const sets = (n: number) => `${String(n).replace('.', ',')} ${n === 1 ? 'Satz' : 'Sätze'}`
   if (ratio < 1 - FATIGUE_NOTICE) {
     const step = increment > 0 ? increment : 2.5
-    const w = Math.max(step, Math.floor((sug.suggestedWeight * ratio) / step) * step)
-    const weight = Math.min(round1(w), round1(sug.suggestedWeight - step))
+    const want = sug.suggestedWeight * ratio
+    // „Letztes Mal … kg.“ bleibt, der Rat dahinter wird ersetzt – sonst stünde da „bleib“ und „weniger“
+    const head = /^Letztes Mal .*? kg\./.exec(sug.reason)?.[0]
+    const lead = head ? `${head} ` : ''
+    // Weniger als eine halbe Stufe: Gewicht lassen, nur Wdh. dürfen heute fallen
+    if (sug.suggestedWeight - want < step * 0.6)
+      return {
+        ...sug,
+        reason: `${lead}Bleib bei ${round1(sug.suggestedWeight)} kg – der Muskel ist heute leicht vorbelastet (${sets(ctx.todayFatigue)} davor), etwas weniger Wdh. sind okay und zählen fair.`,
+      }
+    // in ganzen Stufen vom bisherigen Gewicht aus (nicht vom Raster 0, 7, 14 …), mindestens eine
+    const k = Math.max(1, Math.round((sug.suggestedWeight - want) / step))
+    const weight = Math.max(step, round1(sug.suggestedWeight - k * step))
     return {
       ...sug,
-      suggestedWeight: weight > 0 ? weight : sug.suggestedWeight,
-      reason: `${sug.reason} Heute schon ${sets(ctx.todayFatigue)} für den Muskel davor – starte mit ~${weight} kg.`,
+      suggestedWeight: weight,
+      reason: `${lead}Heute ist der Muskel schon vorbelastet (${sets(ctx.todayFatigue)} davor) – starte mit ~${weight} kg statt ${round1(sug.suggestedWeight)} kg. Zählt in der Auswertung fair.`,
     }
   }
   if (ratio > 1 + FATIGUE_NOTICE)
