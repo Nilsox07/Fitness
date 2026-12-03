@@ -148,6 +148,10 @@ einer App, aber nur das sichtbar, was man nutzt.
   7-Tage-Schlafschuld (max. 60 min). Zubettgehzeit = Aufstehzeit (`prefs.wakeTime` oder Median der letzten
   Nächte) − Bedarf ÷ Schlafeffizienz. Karte „Heute Nacht“ auf `/sleep`, Widget `bedtime`, Buddy-Tipp ab 18 Uhr,
   lokale Erinnerung `bedtime` 30 min vorher (nur App, nur mit Uhr; Server sendet sie nie).
+- **Werkzeuge nach Container-Neustart:** Cloud-Setup-Skript installiert Node-Pakete, Android-SDK (36) und einen
+  Gradle-Spiegel für Maven Central (`~/.gradle/init.d/central-mirror.gradle`, Central drosselt mit 429). Test-APKs sind mit
+  `android/app/debug.keystore` signiert (Standard-Passwort, nicht der Store-Schlüssel) – lokal und aus der Action gleich,
+  Updates gehen ohne Deinstallieren. Screenshots: `scripts/shots/` (README dort).
 - **Bedienung nach UX-Recherche:** Sätze verschieben nur im Sortier-Modus („Reihenfolge ändern“ unter den Sätzen →
   kompakte Zeilen mit Griff, `SortableSets` mit `hold={0}`, `dropIndex`) – nichts verrutscht beim Scrollen. „Tauschen“-Chip an der Übung (solange nichts erledigt) → Alternative ersetzt die Übung (`swapExercise`, „nur
   heute / auch im Plan“). Hinweis-Leiste: „Satz gelöscht · Rückgängig“ (gleiche ID zurück), „Satz hinzugefügt · Als

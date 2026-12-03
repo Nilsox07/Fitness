@@ -20,6 +20,14 @@ android {
     }
     // Release-Signatur aus Umgebungsvariablen (GitHub-Secrets) – nie ins Git
     signingConfigs {
+        // Fester Test-Schlüssel (Standard-Passwort „android“, NICHT der Store-Schlüssel): so lassen sich
+        // Test-APKs von hier und aus der GitHub Action ohne Deinstallieren drüber installieren.
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
         release {
             def ks = System.getenv('ANDROID_KEYSTORE_PATH')
             if (ks) {
