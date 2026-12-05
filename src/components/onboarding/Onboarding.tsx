@@ -72,6 +72,7 @@ import {
   type OnboardingAnswers,
 } from '../../lib/onboarding'
 import type { Sex } from '../../types'
+import { errText } from '../../lib/errorText'
 
 /** Symbole statt Emojis – neutral wie im Rest der App. */
 const OB_ICON: Record<string, LucideIcon> = {
@@ -339,7 +340,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
       setStep('done')
     } catch (e) {
       setBusy(null)
-      setErr(`Das hat nicht geklappt (${e instanceof Error ? e.message : 'Fehler'}). Nochmal versuchen?`)
+      setErr(`Das hat nicht geklappt (${errText(e, 'Fehler')}). Nochmal versuchen?`)
     }
   }
 

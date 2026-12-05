@@ -5,6 +5,7 @@
 import type { FactorStatus, ReadinessFactor } from './health'
 import type { ReviewData, ReviewStats } from './weeklyReview'
 import type { NutritionGoal } from '../types'
+import { count } from './plural'
 
 // ---------------------------------------------------------------------------
 // Helfer
@@ -308,7 +309,7 @@ export function weeklyReviewText(s: WeeklyFreeInput): ReviewData {
     summary = 'Letzte Woche kein Training – passiert. Diese Woche zählt jede Einheit.'
   } else if (ratio > 1) {
     headline = pick(['Mehr als geplant!', 'Über dem Soll', 'Bonus-Woche'], seed + 'h')
-    summary = `${s.sessions} Trainings bei ${goal} geplanten – starke Woche.`
+    summary = `${count(s.sessions, 'Training', 'Trainings')} bei ${goal} geplanten – starke Woche.`
   } else if (ratio === 1) {
     headline = pick(['Wochenziel geschafft', 'Alles erledigt', 'Volle Woche'], seed + 'h')
     summary = `${s.sessions} von ${goal} Trainings – genau nach Plan.`

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { endWorkout, touchWorkout } from '../lib/activeWorkout'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { ActivitySheet } from '../components/activity/ActivitySheet'
 import { useExercises } from '../hooks/useExercises'
 import { useAddPlanExercise, usePlans, useRemovePlanExercise, useReorderPlanExercises } from '../hooks/usePlans'
 import {
@@ -109,6 +110,7 @@ import {
   placeForType,
   type Pair,
 } from '../lib/workoutSession'
+import { count } from '../lib/plural'
 
 const roundHalf = (v: number) => Math.round(v * 2) / 2
 
@@ -475,7 +477,7 @@ export default function Workout() {
         postActivity.mutate({
           kind: 'workout',
           title: 'Training abgeschlossen 💪',
-          detail: `${done.length} Sätze · ${exCount} Übungen · ${Math.round(totalVolume(done))} kg`,
+          detail: `${count(done.length, 'Satz', 'Sätze')} · ${count(exCount, 'Übung', 'Übungen')} · ${Math.round(totalVolume(done))} kg`,
           author_name: authorName,
           ...(exercisesMeta.length ? { meta: { exercises: exercisesMeta } } : {}),
         })
@@ -539,7 +541,8 @@ export default function Workout() {
         const exName = exercises.find((e) => e.id === exId)?.name ?? 'Übung'
         setPrName(exName)
         setConfetti(true)
-        postActivity.mutate({
+        if (userPrefs.shareRecords)
+          postActivity.mutate({
           kind: 'pr',
           title: `🏆 Neuer Rekord: ${exName}`,
           detail: `~${Math.round(cur)} kg geschätztes 1RM`,
@@ -882,6 +885,25 @@ export default function Workout() {
   const [sessionVer, setSessionVer] = useState(0)
   const bump = () => setSessionVer((v) => v + 1)
   const [sheet, setSheet] = useState<null | 'picker' | 'pair' | 'menu' | 'alts' | 'finish'>(null)
+  // Aus der Suche: ?do=activity | swap | sort öffnet direkt den passenden Dialog (danach Parameter weg)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const doParam = searchParams.get('do')
+  const [activityOpen, setActivityOpen] = useState(false)
+  useEffect(() => {
+    if (!doParam) return
+    if (doParam === 'activity') setActivityOpen(true)
+    else if (doParam === 'swap') setSheet(selectedExercise ? 'alts' : 'picker')
+    else if (doParam === 'sort') setSorting(true)
+    setSearchParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        n.delete('do')
+        return n
+      },
+      { replace: true },
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doParam])
   const [pickerQuery, setPickerQuery] = useState('')
   const [pendingPlanId, setPendingPlanId] = useState('')
   const [dropOpenSets, setDropOpenSets] = useState(true)
@@ -1472,7 +1494,7 @@ export default function Workout() {
                 )}
                 {!activeSets.some((x) => isPerformed(x)) && (
                   <button
-                    className="flex shrink-0 items-center gap-1 rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-semibold text-cocoa-light active:scale-95"
+                    className="flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-cocoa-light active:scale-95"
                     onClick={() => setSheet('alts')}
                     aria-label="Übung tauschen (Gerät besetzt)"
                   >
@@ -1481,7 +1503,7 @@ export default function Workout() {
                 )}
                 {activeHowTo && (
                   <button
-                    className="flex shrink-0 items-center gap-1 rounded-full bg-cocoa px-2.5 py-0.5 text-[11px] font-semibold text-cream active:scale-95"
+                    className="flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-cocoa px-3 py-1 text-xs font-semibold text-cream active:scale-95"
                     onClick={() => setHowToOpen(true)}
                     aria-label="Ausführung anzeigen"
                   >
@@ -1558,7 +1580,7 @@ export default function Workout() {
                   )}
                 />
               ) : (
-                activeSets.map((s, i) => (
+                activeSets.map((s) => (
                   <CompactSetRow
                     key={s.id}
                     set={s}
@@ -1566,19 +1588,8 @@ export default function Workout() {
                     badge={badgeFor(s, activeSets)}
                     prev={prevFor(active.id, s, activeSets)}
                     onDone={() => onSetDone(active.id, s)}
-                    onMove={{
-                      up: i > 0 ? () => moveSet(activeSets, i, i - 1) : null,
-                      down: i < activeSets.length - 1 ? () => moveSet(activeSets, i, i + 1) : null,
-                    }}
-                    order={activeSets.map((x) => ({
-                      id: x.id,
-                      type: x.set_type,
-                      badge: badgeFor(x, activeSets),
-                      weight: x.weight,
-                      reps: x.reps,
-                    }))}
                     flash={flashId === s.id}
-                    onMoveTo={(to) => moveSet(activeSets, i, to)}
+                    onSortMode={activeSets.length > 1 ? () => setSorting(true) : undefined}
                     onChangeType={(t) => changeSetType(s, t)}
                     onDeleted={onSetDeleted}
                     onDuplicate={() => duplicateSet(s)}
@@ -2045,6 +2056,7 @@ export default function Workout() {
         </PremiumSheet>
       )}
 
+      {activityOpen && <ActivitySheet onClose={() => setActivityOpen(false)} />}
       {sheet === 'finish' && (
         <PremiumSheet
           title="Training beenden"

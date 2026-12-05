@@ -17,6 +17,7 @@ import {
 } from './BuddyMoment'
 import { BuddyLevelUp } from './BuddyLevelUp'
 import { BUDDY_STAGE_LABELS } from './Buddy'
+import { count } from '../../lib/plural'
 
 let seq = 0
 
@@ -85,7 +86,7 @@ function BuddyMilestones() {
       title: 'Wochenziel geschafft!',
       subtitle:
         weekly > goal
-          ? `${weekly} Trainings diese Woche – alles Weitere ist Bonus.`
+          ? `${count(weekly, 'Training', 'Trainings')} diese Woche – alles Weitere ist Bonus.`
           : `${goal} von ${goal} Trainings – ich bin so stolz auf dich!`,
       chips: [
         { value: String(weekly), label: weekly === 1 ? 'Training' : 'Trainings' },

@@ -2,6 +2,7 @@
 // Reine Logik, ohne DB – getestet in health.test.ts.
 
 import type { ActivityType, HealthActivity, HealthDaily, HealthSleep, RoutePoint } from '../types'
+import { count } from './plural'
 
 // ---------- Aktivitäten ----------
 
@@ -343,7 +344,7 @@ export function readiness(i: ReadinessInput): Readiness | null {
     f.push({
       key: 'strength',
       label: 'Krafttraining zuletzt',
-      value: `${Math.round(sets)} Sätze`,
+      value: count(Math.round(sets), 'Satz', 'Sätze'),
       normal: null,
       status: e <= -5 ? 'schwach' : 'normal',
       text:

@@ -10,6 +10,7 @@ import { useAiGate } from '../../hooks/usePremium'
 import { openPlusSheet } from '../../lib/premium'
 import { PlusBadge } from '../premium/PlusBadge'
 import type { NutritionSettings } from '../../types'
+import { errText } from '../../lib/errorText'
 
 const CONSENT_KEY = 'body_photo_consent'
 
@@ -95,7 +96,7 @@ export function BodyScanFlow({
       setEst(r)
       setStep(r.ok ? 'result' : 'failed')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Das hat nicht geklappt.')
+      setError(errText(e, 'Das hat nicht geklappt.'))
       setStep('guide')
     }
   }
@@ -131,7 +132,7 @@ export function BodyScanFlow({
       })
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
+      setError(errText(e, 'Speichern fehlgeschlagen.'))
     }
   }
 

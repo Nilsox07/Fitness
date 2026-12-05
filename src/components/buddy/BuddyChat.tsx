@@ -12,6 +12,7 @@ import { sumEntries } from '../../lib/nutrition'
 import type { Meal } from '../../types'
 import { MicButton } from '../MicButton'
 import { Buddy } from './Buddy'
+import { errText } from '../../lib/errorText'
 
 function todayLocal(): string {
   const d = new Date()
@@ -154,7 +155,7 @@ export function useBuddyChat(onNavigate?: () => void): BuddyChatState {
       }
       setMessages((m) => [...m, { role: 'assistant', content }])
     } catch (e) {
-      setMessages((m) => [...m, { role: 'assistant', content: `⚠️ ${e instanceof Error ? e.message : 'Fehler'}` }])
+      setMessages((m) => [...m, { role: 'assistant', content: `⚠️ ${errText(e, 'Fehler')}` }])
     } finally {
       setBusy(false)
     }

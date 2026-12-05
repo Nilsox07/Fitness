@@ -1,7 +1,7 @@
 // Optionen eines Satzes (Satz-Kürzel antippen): Art, bis zum Versagen, Reihenfolge, Löschen.
 
 import type { ReactNode } from 'react'
-import { ArrowDown, ChevronDown, ChevronUp, Copy, Dumbbell, Flame, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUpDown, ChevronDown, ChevronUp, Copy, Dumbbell, Flame, Trash2 } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { Toggle } from '../profile/ui'
 import { SectionLabel } from '../progress/ProgressHeader'
@@ -35,6 +35,7 @@ export function SetOptionsSheet({
   onMoveTo,
   onDelete,
   onDuplicate,
+  onSortMode,
   onClose,
 }: {
   set: WorkoutSet
@@ -50,11 +51,14 @@ export function SetOptionsSheet({
   onDelete: () => void
   /** Kopie direkt dahinter */
   onDuplicate?: () => void
+  /** Sortier-Modus der Liste öffnen (statt Reihenfolge im Menü) */
+  onSortMode?: () => void
   onClose: () => void
 }) {
   const title = s.set_type === 'working' ? `Satz ${badge}` : SET_TYPE_LABEL[s.set_type]
   const sub = done ? `${fmt(s.weight)} kg × ${s.reps}` : `${fmt(s.weight)} kg · noch offen`
-  const canMove = !!onMove && (!!onMove.up || !!onMove.down)
+  // Im Training sortiert man im eigenen Sortier-Modus (ein Weg statt zwei); hier nur der Einstieg
+  const canMove = !onSortMode && !!onMove && (!!onMove.up || !!onMove.down)
   return (
     <PremiumSheet
       title={title}
@@ -128,6 +132,19 @@ export function SetOptionsSheet({
         </div>
       </div>
 
+      {onSortMode && (
+        <button
+          type="button"
+          onClick={() => {
+            onClose()
+            onSortMode()
+          }}
+          className="flex w-full items-center gap-3 rounded-2xl bg-sand/70 px-4 py-3 text-left text-sm font-semibold dark:bg-sand"
+        >
+          <ArrowUpDown size={17} className="text-cocoa-light" />
+          <span className="flex-1">Reihenfolge ändern</span>
+        </button>
+      )}
       {canMove && (
         <section className="space-y-2">
           <SectionLabel

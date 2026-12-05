@@ -9,6 +9,7 @@ import { ExerciseAnimation } from '../library/ExerciseAnimation'
 import { figureForExercise, figureForLibraryId } from '../../lib/figure/catalog'
 import { MuscleAvatar, Sparkline } from './MuscleBits'
 import { enter, muscleTint } from './muscle'
+import { count } from '../../lib/plural'
 
 const kg = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
 
@@ -22,7 +23,7 @@ export function lastPerformance(sets: SetWithDate[]): string | null {
   const atTop = day.filter((s) => s.weight === top)
   const reps = atTop.map((s) => s.reps)
   const sameReps = reps.every((r) => r === reps[0])
-  const scheme = sameReps ? `${atTop.length}×${reps[0]}` : `${atTop.length} Sätze`
+  const scheme = sameReps ? `${atTop.length}×${reps[0]}` : count(atTop.length, 'Satz', 'Sätze')
   return top > 0 ? `zuletzt ${scheme} · ${kg(top)} kg` : `zuletzt ${scheme}`
 }
 

@@ -4,7 +4,13 @@
 import { useMemo, useState } from 'react'
 import { Minus, Plus, Search } from 'lucide-react'
 import { Sheet } from '../workout/Sheet'
-import { useAddManualActivity, useManualActivities } from '../../hooks/useManualActivities'
+import {
+  useAddManualActivity,
+  useDeleteManualActivity,
+  useManualActivities,
+  useUpdateManualActivity,
+} from '../../hooks/useManualActivities'
+import type { ManualActivity } from '../../lib/sports'
 import { useTrainingKcal } from '../../hooks/useTrainingKcal'
 import { localDate, shiftDate, dayLabel } from '../../lib/day'
 import {
@@ -21,34 +27,42 @@ import { sportIcon } from './sportIcons'
 
 const MINUTES = [15, 30, 45, 60, 90, 120]
 
-export function ActivitySheet({ onClose, date: initialDate }: { onClose: () => void; date?: string }) {
+export function ActivitySheet({
+  onClose,
+  date: initialDate,
+  edit,
+}: {
+  onClose: () => void
+  date?: string
+  /** Bestehende Aktivität ändern (Sportart, Dauer, Intensität, Strecke, Tag) */
+  edit?: ManualActivity
+}) {
   const today = localDate()
   const { data: list = [] } = useManualActivities()
   const add = useAddManualActivity()
   const { kgOn } = useTrainingKcal()
-  const [sport, setSport] = useState<string | null>(null)
+  const update = useUpdateManualActivity()
+  const del = useDeleteManualActivity()
+  const [sport, setSport] = useState<string | null>(edit?.sport ?? null)
   const [q, setQ] = useState('')
-  const [minutes, setMinutes] = useState(60)
-  const [intensity, setIntensity] = useState<Intensity>('moderate')
-  const [distance, setDistance] = useState('')
-  const [date, setDate] = useState(initialDate ?? today)
+  const [minutes, setMinutes] = useState(edit?.minutes ?? 60)
+  const [intensity, setIntensity] = useState<Intensity>(edit?.intensity ?? 'moderate')
+  const [distance, setDistance] = useState(edit?.distance_km != null ? String(edit.distance_km).replace('.', ',') : '')
+  const [date, setDate] = useState(edit?.date ?? initialDate ?? today)
   const recent = useMemo(() => recentActivities(list), [list])
   const found = useMemo(() => (q.trim() ? searchSports(q) : SPORTS), [q])
   const kcal = sport ? activityKcal(sport, intensity, minutes, kgOn(date)) : 0
   const s = sport ? sportById(sport) : null
 
   const save = (p: { sport: string; minutes: number; intensity: Intensity; distance_km: number | null }) => {
-    add.mutate({
-      ...p,
-      date,
-      note: null,
-      kcal: activityKcal(p.sport, p.intensity, p.minutes, kgOn(date)),
-    })
+    const kcal = activityKcal(p.sport, p.intensity, p.minutes, kgOn(date))
+    if (edit) update.mutate({ id: edit.id, ...p, date, kcal })
+    else add.mutate({ ...p, date, note: null, kcal })
     onClose()
   }
 
   return (
-    <Sheet title="Aktivität eintragen" onClose={onClose}>
+    <Sheet title={edit ? 'Aktivität ändern' : 'Aktivität eintragen'} onClose={onClose}>
       {/* Tag: heute, gestern, vorgestern */}
       <div className="flex gap-1.5">
         {[0, -1, -2].map((k) => {
@@ -214,8 +228,19 @@ export function ActivitySheet({ onClose, date: initialDate }: { onClose: () => v
               save({ sport, minutes, intensity, distance_km: Number.isFinite(km) && km > 0 ? km : null })
             }}
           >
-            Eintragen
+            {edit ? 'Speichern' : 'Eintragen'}
           </button>
+          {edit && (
+            <button
+              className="w-full py-2 text-center text-sm font-semibold text-red-500"
+              onClick={() => {
+                del.mutate(edit.id)
+                onClose()
+              }}
+            >
+              Aktivität löschen
+            </button>
+          )}
         </>
       )}
     </Sheet>

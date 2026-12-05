@@ -72,6 +72,7 @@ const num = (n: number, digits = 1) =>
 
 /** „8×80" bzw. einseitig „8×80 / 7×80". */
 function setLabel(s: SetWithDate): string {
+  if ((s.duration_s ?? 0) > 0 && s.reps <= 0) return `${s.duration_s} s`;
   const left = `${s.reps}×${num(s.weight, 2)}`;
   if (s.reps_right != null && s.weight_right != null) {
     return `${left} / ${s.reps_right}×${num(s.weight_right, 2)}`;

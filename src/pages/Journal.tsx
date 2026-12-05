@@ -15,6 +15,7 @@ import { localDate, shiftDate } from '../lib/day'
 
 const WD = ['M', 'D', 'M', 'D', 'F', 'S', 'S']
 import { JOURNAL_HABITS, MIN_TOTAL, habitLabel, journalStreak, trackedHabits } from '../lib/journal'
+import { count } from '../lib/plural'
 
 export default function Journal() {
   const heroBuddy = useHeroBuddy('journal')
@@ -76,7 +77,8 @@ export default function Journal() {
           })}
         </div>
         <p className="mt-2 text-[11px] text-bg/60 dark:text-cocoa-light">
-          {logged} Tage eingetragen · {found.length} {found.length === 1 ? 'Einfluss' : 'Einflüsse'} gefunden
+          {count(logged, 'Tag', 'Tage')} eingetragen · {found.length} {found.length === 1 ? 'Einfluss' : 'Einflüsse'}{' '}
+          gefunden
         </p>
       </Hero>
 

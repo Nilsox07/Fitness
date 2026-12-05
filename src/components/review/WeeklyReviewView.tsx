@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Apple, Check, Dumbbell, Flame, Scale, Target, Trophy, Weight, Beef } from 'lucide-react'
 import { cleanReviewText, type ReviewStats, type StoredReview } from '../../lib/weeklyReview'
+import { count } from '../../lib/plural'
 
 /** Von unten einschweben, gestaffelt. */
 function rise(i: number): CSSProperties {
@@ -87,7 +88,9 @@ function StatTiles({ s, start }: { s: ReviewStats; start: number }) {
         icon={<Flame size={12} />}
         label="Ø Kalorien"
         value={fmt(s.avgKcal)}
-        sub={diff == null ? `${s.daysLogged} Tage erfasst` : `${diff > 0 ? '+' : ''}${fmt(diff)} zum Ziel`}
+        sub={
+          diff == null ? `${count(s.daysLogged, 'Tag', 'Tage')} erfasst` : `${diff > 0 ? '+' : ''}${fmt(diff)} zum Ziel`
+        }
         tone={diff == null ? 'neutral' : Math.abs(diff) <= 150 ? 'good' : 'ok'}
         progress={s.kcalTarget ? Math.min(0.99, s.avgKcal / s.kcalTarget) : null}
       />,

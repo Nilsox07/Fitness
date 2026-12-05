@@ -5,6 +5,7 @@ import { BIG_INPUT, ErrorNote } from '../ui/GroupList'
 import { InfoTip } from '../ui/InfoTip'
 import { DELETE_WORD, deleteConfirmed } from '../../lib/consent'
 import { deleteAccount } from '../../lib/account'
+import { errText } from '../../lib/errorText'
 
 /**
  * Konto & Daten endgültig löschen (auch „Einwilligung widerrufen“): Bestätigung per
@@ -24,7 +25,7 @@ export function DeleteAccountSheet({ onClose, revoke = false }: { onClose: () =>
       await deleteAccount()
       // Die Abmeldung zeigt automatisch den Login.
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Löschen hat nicht geklappt.')
+      setError(errText(e, 'Löschen hat nicht geklappt.'))
       setBusy(false)
     }
   }

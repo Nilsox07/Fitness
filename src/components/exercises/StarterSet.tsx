@@ -8,6 +8,7 @@ import { STARTER_TEMPLATES, planStarter, type StarterId } from '../../lib/starte
 import { Sheet } from '../workout/Sheet'
 import { useLibrary } from '../library/useLibrary'
 import { Toggle } from '../profile/ui'
+import { errText } from '../../lib/errorText'
 
 /** Karte „Mit Standard-Übungen starten" (für Nutzer mit wenigen Übungen). */
 export function StarterSetCard({ style, tone = 'cream' }: { style?: CSSProperties; tone?: 'cream' | 'brand' }) {
@@ -58,7 +59,13 @@ export function StarterSheet({ onClose }: { onClose: () => void }) {
   const preview = useMemo(
     () =>
       list && mine && plans
-        ? planStarter(template, mine, plans.map((p) => p.name), list, getLinks())
+        ? planStarter(
+            template,
+            mine,
+            plans.map((p) => p.name),
+            list,
+            getLinks(),
+          )
         : null,
     [template, list, mine, plans],
   )
@@ -95,7 +102,7 @@ export function StarterSheet({ onClose }: { onClose: () => void }) {
       }
       setPhase({ kind: 'done', exercises: madeEx, plans: madePlans })
     } catch (e) {
-      setErr(`Konnte nicht alles anlegen: ${e instanceof Error ? e.message : 'Unbekannter Fehler'}. Erneut versuchen legt nur Fehlendes an.`)
+      setErr(`Konnte nicht alles anlegen: ${errText(e, 'Unbekannter Fehler')}. Erneut versuchen legt nur Fehlendes an.`)
       setPhase({ kind: 'pick' })
     }
   }
@@ -139,8 +146,8 @@ export function StarterSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Standard-Übungen" onClose={busy ? () => {} : onClose}>
       <p className="text-xs text-cocoa-light">
-        Wähle dein Ziel — wir legen bewährte Übungen mit Animation, Ausführung und passenden
-        Wiederholungsbereichen an. Vorhandene Übungen werden nicht doppelt angelegt.
+        Wähle dein Ziel — wir legen bewährte Übungen mit Animation, Ausführung und passenden Wiederholungsbereichen an.
+        Vorhandene Übungen werden nicht doppelt angelegt.
       </p>
 
       <div className="space-y-2" role="radiogroup" aria-label="Vorlage">
@@ -208,9 +215,7 @@ export function StarterSheet({ onClose }: { onClose: () => void }) {
             <span className="min-w-0 flex-1 text-sm">
               <span className="block font-medium text-cocoa">Passende Pläne anlegen</span>
               <span className="block truncate text-xs text-cocoa-light">
-                {newPlans.length > 0
-                  ? newPlans.map((p) => p.name).join(' · ')
-                  : 'Pläne mit diesen Namen gibt es schon'}
+                {newPlans.length > 0 ? newPlans.map((p) => p.name).join(' · ') : 'Pläne mit diesen Namen gibt es schon'}
               </span>
             </span>
             <Toggle checked={withPlans && newPlans.length > 0} onChange={setWithPlans} label="Pläne anlegen" />

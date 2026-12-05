@@ -4,6 +4,7 @@ import { useExercises } from '../../hooks/useExercises'
 import { nextPlanPosition, useAddPlanExercise, useCreatePlan, usePlans } from '../../hooks/usePlans'
 import { generatePlan, type PlanSuggestion } from '../../lib/ai'
 import { useAiGate } from '../../hooks/usePremium'
+import { errText } from '../../lib/errorText'
 
 const PRESETS = ['Push / Pull / Beine', 'Oberkörper / Unterkörper', 'Ganzkörper 3×', 'Push / Pull']
 
@@ -40,9 +41,7 @@ export function useApplyPlanSuggestions() {
       }
       return true
     } catch (e) {
-      setError(
-        `Pläne konnten nicht (vollständig) angelegt werden: ${e instanceof Error ? e.message : 'Unbekannter Fehler'}`,
-      )
+      setError(`Pläne konnten nicht (vollständig) angelegt werden: ${errText(e, 'Unbekannter Fehler')}`)
       return false
     } finally {
       setBusy(false)
@@ -76,7 +75,7 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
       if (res.length === 0) setGenErr('Kein Vorschlag möglich. Formulier den Wunsch anders.')
       else setSuggestions(res)
     } catch (e) {
-      setGenErr(e instanceof Error ? e.message : 'KI-Fehler')
+      setGenErr(errText(e, 'KI-Fehler'))
     } finally {
       setGenBusy(false)
     }

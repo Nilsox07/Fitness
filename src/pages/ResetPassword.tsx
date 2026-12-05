@@ -3,6 +3,7 @@ import { Check, Loader2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { AuthNote, AuthShell } from '../components/ui/AuthShell'
+import { errText } from '../lib/errorText'
 
 export default function ResetPassword() {
   const { clearRecovery } = useAuth()
@@ -20,7 +21,7 @@ export default function ResetPassword() {
       if (error) throw error
       setDone(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unbekannter Fehler')
+      setError(errText(err, 'Unbekannter Fehler'))
     } finally {
       setBusy(false)
     }

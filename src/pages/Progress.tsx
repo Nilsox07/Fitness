@@ -42,6 +42,7 @@ import { useJournal } from '../hooks/useJournal'
 import { useJournalImpacts } from '../hooks/useRecovery'
 import { habitLabel } from '../lib/journal'
 import { impactLine } from '../components/journal/HabitImpactList'
+import { count } from '../lib/plural'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('de-DE')
 const tons = (kg: number) =>
@@ -171,7 +172,7 @@ export default function Progress() {
         <Bars values={volume} />
         <p className="mt-1 flex justify-between text-[10px] text-cocoa-muted">
           <span>vor 8 Wochen</span>
-          <span>diese Woche · {sessions[sessions.length - 1]} Trainings</span>
+          <span>diese Woche · {count(sessions[sessions.length - 1], 'Training', 'Trainings')}</span>
         </p>
       </Tile>
 

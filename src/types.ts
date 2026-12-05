@@ -67,6 +67,8 @@ export interface WorkoutSet {
   set_type: SetType
   /** Satz bis zum Muskelversagen ausgeführt? (Default false = noch Reserve) */
   to_failure: boolean
+  /** Zeit-Satz in Sekunden (Home-Workout) – dann zählen keine Wdh. (Spalte ab Migration 0049) */
+  duration_s?: number | null
   created_at: string
 }
 

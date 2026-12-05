@@ -9,6 +9,7 @@ import { useWater } from '../hooks/useWater'
 import { sumEntries } from '../lib/nutrition'
 import { trainingDay } from '../lib/day'
 import { useKcalTarget } from '../hooks/useKcalTarget'
+import { count } from '../lib/plural'
 
 /** Trainings-Tag (Wechsel um die eingestellte Stunde, Standard 4 Uhr). */
 function trainingToday(): string {
@@ -90,7 +91,7 @@ export function DailyOverview() {
         <Tile
           label="Training"
           value={trained ? <Check size={18} strokeWidth={2.5} /> : '–'}
-          sub={trained ? `${tSets.length} Sätze` : 'offen'}
+          sub={trained ? count(tSets.length, 'Satz', 'Sätze') : 'offen'}
           done={trained}
           onClick={() => go('fitness', '/')}
         />

@@ -19,6 +19,7 @@ import {
   feedbackMeta,
   type FeedbackKind,
 } from '../../lib/feedback'
+import { errText } from '../../lib/errorText'
 
 /** Bild klein rechnen (Ziel ≤ ~300 KB). */
 async function compress(file: File): Promise<string> {
@@ -52,7 +53,7 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
     try {
       setShot(await compress(file))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Bild konnte nicht gelesen werden.')
+      setError(errText(e, 'Bild konnte nicht gelesen werden.'))
     }
   }
 

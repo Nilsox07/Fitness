@@ -18,6 +18,7 @@ import {
   liveFastingEnabled,
   liveStop,
 } from '../../lib/native'
+import { errText } from '../../lib/errorText'
 
 function Switch({
   on,
@@ -127,7 +128,7 @@ export function ModuleSettings() {
         void sync()
       } else setMsg('Keine Berechtigung erteilt. Du kannst sie in Health Connect jederzeit nachholen.')
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Verbinden hat nicht geklappt.')
+      setMsg(errText(e, 'Verbinden hat nicht geklappt.'))
     } finally {
       setBusy(false)
     }

@@ -16,6 +16,7 @@ import {
   totalVolume,
   weeklyMuscleSets,
   weeklyVolume,
+  isTimedSet,
 } from './analytics'
 import type { Exercise } from '../types'
 
@@ -409,5 +410,14 @@ describe('Vorbelastung: kein Widerspruch, keine ganze Stufe für wenig Vorermüd
     expect(s.suggestedWeight).toBe(88)
     expect(s.reason).not.toMatch(/Bleib/)
     expect(s.reason).toContain('starte mit ~88 kg statt 95 kg')
+  })
+})
+
+describe('Zeit-Sätze (Home-Workout)', () => {
+  it('zählen als Training, aber nicht für Kraft-Werte', () => {
+    const timed = { ...mkSet('2026-12-01', 0, 0), duration_s: 40 }
+    expect(isPerformed(timed)).toBe(true)
+    expect(isTimedSet(timed)).toBe(true)
+    expect(onlyWorking([timed, mkSet('2026-12-01', 8, 50)])).toHaveLength(1)
   })
 })

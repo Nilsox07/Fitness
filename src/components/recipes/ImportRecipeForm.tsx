@@ -5,6 +5,7 @@ import { useAddRecipe } from '../../hooks/useRecipes'
 import { importRecipe, recipeFromScreenshot, type ImportedRecipe } from '../../lib/ai'
 import { useAiGate } from '../../hooks/usePremium'
 import { PlusBadge } from '../premium/PlusBadge'
+import { errText } from '../../lib/errorText'
 
 /** Bild verkleinern (spart KI-Kosten und Upload-Zeit). */
 function fileToDataUrl(file: File, maxDim = 1280): Promise<string> {
@@ -68,7 +69,7 @@ export function ImportRecipeForm({
     try {
       show(await importRecipe(value, setPhase))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Import fehlgeschlagen')
+      setError(errText(e, 'Import fehlgeschlagen'))
       setPhase('idle')
     }
   }
@@ -87,7 +88,7 @@ export function ImportRecipeForm({
     try {
       show(await recipeFromScreenshot(await fileToDataUrl(file)))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Screenshot konnte nicht gelesen werden')
+      setError(errText(e, 'Screenshot konnte nicht gelesen werden'))
       setPhase('idle')
     }
   }
@@ -134,7 +135,7 @@ export function ImportRecipeForm({
       })
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen')
+      setError(errText(e, 'Speichern fehlgeschlagen'))
     }
   }
 

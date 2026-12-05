@@ -52,9 +52,7 @@ function Rows() {
           badge={order[i].badge}
           prev={{ weight: 95, reps: 5 } as never}
           onDone={() => {}}
-          onMove={{ up: () => {}, down: () => {} }}
-          order={order}
-          onMoveTo={() => {}}
+          onSortMode={() => {}}
           onDuplicate={() => {}}
         />
       ))}

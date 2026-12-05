@@ -7,6 +7,7 @@ import { recipeFromText, type ImportedRecipe, type Recipe } from '../../lib/ai'
 import { ImportRecipeForm } from './ImportRecipeForm'
 import { useAiGate } from '../../hooks/usePremium'
 import { PlusBadge } from '../premium/PlusBadge'
+import { errText } from '../../lib/errorText'
 
 export type CreateMode = 'menu' | 'ai' | 'manual' | 'link'
 
@@ -142,7 +143,7 @@ function AiRecipeForm({ onDone }: { onDone: () => void }) {
     try {
       setRecipe(await recipeFromText(prompt.trim()))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'KI-Fehler beim Rezept')
+      setError(errText(e, 'KI-Fehler beim Rezept'))
     } finally {
       setBusy(false)
     }
@@ -170,7 +171,7 @@ function AiRecipeForm({ onDone }: { onDone: () => void }) {
       })
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen')
+      setError(errText(e, 'Speichern fehlgeschlagen'))
     }
   }
 
@@ -297,7 +298,7 @@ function ManualRecipeForm({ onDone }: { onDone: () => void }) {
       })
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen')
+      setError(errText(e, 'Speichern fehlgeschlagen'))
     }
   }
 

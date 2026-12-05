@@ -19,7 +19,7 @@ const fmtInput = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigit
 const parseNum = (raw: string) => parseFloat(raw.trim().replace(',', '.'))
 
 export function isSetDone(s: WorkoutSet, unilateral: boolean): boolean {
-  return s.reps > 0 || (unilateral && (s.reps_right ?? 0) > 0)
+  return s.reps > 0 || (unilateral && (s.reps_right ?? 0) > 0) || (s.duration_s ?? 0) > 0
 }
 
 /**
@@ -67,7 +67,7 @@ function MiniStepper({
     <div className="flex h-12 min-w-0 items-stretch overflow-hidden rounded-xl bg-sand">
       <button
         type="button"
-        className="grid w-8 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
+        className="grid w-10 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
         onClick={() => adjust(-step)}
         aria-label={`${label} verringern`}
       >
@@ -90,7 +90,7 @@ function MiniStepper({
       </label>
       <button
         type="button"
-        className="grid w-8 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
+        className="grid w-10 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
         onClick={() => adjust(step)}
         aria-label={`${label} erhöhen`}
       >
@@ -127,6 +127,7 @@ export function CompactSetRow({
   onChangeType,
   onDeleted,
   onDuplicate,
+  onSortMode,
   flash = false,
 }: {
   set: WorkoutSet
@@ -144,6 +145,7 @@ export function CompactSetRow({
   /** Nach dem Löschen (für „Rückgängig“) */
   onDeleted?: (s: WorkoutSet) => void
   onDuplicate?: () => void
+  onSortMode?: () => void
   /** Kurz hervorheben (gerade hinzugefügt) */
   flash?: boolean
 }) {
@@ -423,6 +425,7 @@ export function CompactSetRow({
             }
             onDelete={remove}
             onDuplicate={onDuplicate}
+            onSortMode={onSortMode}
             onClose={() => {
               setOpen(false)
               if (moved.current) highlight()

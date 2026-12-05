@@ -78,10 +78,10 @@ function MiniStepper({
   }
 
   return (
-    <div className="flex min-w-0 items-stretch overflow-hidden rounded-lg bg-sand">
+    <div className="flex min-h-10 min-w-0 items-stretch overflow-hidden rounded-lg bg-sand">
       <button
         type="button"
-        className="grid w-7 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
+        className="grid w-9 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
         onClick={() => adjust(-step)}
         aria-label={`${label} verringern`}
       >
@@ -101,7 +101,7 @@ function MiniStepper({
       />
       <button
         type="button"
-        className="grid w-7 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
+        className="grid w-9 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
         onClick={() => adjust(step)}
         aria-label={`${label} erhöhen`}
       >

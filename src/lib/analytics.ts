@@ -3,7 +3,7 @@ import type { Exercise, MuscleGroup, SetType, SetWithDate, WorkoutSet } from '..
 import { localDate } from './day'
 import { parseLadder } from './weights'
 
-type PerformedSet = Pick<WorkoutSet, 'reps'> & Partial<Pick<WorkoutSet, 'reps_right'>>
+type PerformedSet = Pick<WorkoutSet, 'reps'> & Partial<Pick<WorkoutSet, 'reps_right' | 'duration_s'>>
 
 /**
  * Wurde der Satz wirklich gemacht? Vorlagen-Sätze werden mit 0 Wdh angelegt und
@@ -11,8 +11,11 @@ type PerformedSet = Pick<WorkoutSet, 'reps'> & Partial<Pick<WorkoutSet, 'reps_ri
  * (keine Session, kein XP, kein Rekord, kein Tipp).
  */
 export function isPerformed(s: PerformedSet): boolean {
-  return s.reps > 0 || (s.reps_right ?? 0) > 0
+  return s.reps > 0 || (s.reps_right ?? 0) > 0 || (s.duration_s ?? 0) > 0
 }
+
+/** Zeit-Satz ohne Wdh. (Home-Workout) – zählt als Training, aber nicht für Kraft-Werte. */
+export const isTimedSet = (s: PerformedSet): boolean => (s.duration_s ?? 0) > 0 && s.reps <= 0
 
 /** Nur tatsächlich ausgeführte Sätze. */
 export function onlyPerformed<T extends PerformedSet>(sets: T[]): T[] {
@@ -31,7 +34,8 @@ export function sessionDates(sets: (PerformedSet & { date: string })[]): string[
  * Nicht ausgefüllte Sätze (0 Wdh) zählen ebenfalls nicht.
  */
 export function onlyWorking<T extends { set_type: SetType } & PerformedSet>(sets: T[]): T[] {
-  return sets.filter((s) => s.set_type === 'working' && isPerformed(s))
+  // Zeit-Sätze (Home-Workout) zählen als Training, aber nicht für Kraft-Werte (1RM, Volumen, Tipps)
+  return sets.filter((s) => s.set_type === 'working' && isPerformed(s) && !isTimedSet(s))
 }
 
 /** Bestes geschätztes 1RM eines Satzes — bei einseitigen Übungen die stärkere Seite. */

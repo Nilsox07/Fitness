@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { useCreateExercise, useExercises } from '../../hooks/useExercises'
-import { newId, useAddSets, useCreateWorkout, useWorkoutSets, useWorkouts, type SetInput } from '../../hooks/useWorkouts'
+import {
+  newId,
+  useAddSets,
+  useCreateWorkout,
+  useWorkoutSets,
+  useWorkouts,
+  type SetInput,
+} from '../../hooks/useWorkouts'
 import {
   findLibraryMatch,
   getLinks,
@@ -9,6 +16,7 @@ import {
   type LibraryExercise,
 } from '../../lib/exerciseLibrary'
 import { trainingDay } from '../../lib/day'
+import { supabase } from '../../lib/supabase'
 import { estimateReps, workoutName } from '../../lib/quickWorkout'
 import type { Exercise } from '../../types'
 import type { QuickResult } from './QuickPlayer'
@@ -66,7 +74,7 @@ export function useSaveQuickWorkout(list: LibraryExercise[] | null) {
       }
 
       const nextNo = new Map<string, number>()
-      for (const s of todays ? todaysSets ?? [] : []) {
+      for (const s of todays ? (todaysSets ?? []) : []) {
         nextNo.set(s.exercise_id, Math.max(nextNo.get(s.exercise_id) ?? 0, s.set_number))
       }
       const sets: SetInput[] = []
@@ -75,14 +83,17 @@ export function useSaveQuickWorkout(list: LibraryExercise[] | null) {
         if (!ex) continue
         const n = (nextNo.get(ex.id) ?? 0) + 1
         nextNo.set(ex.id, n)
+        // Ehrlich als Zeit-Satz („40 s“); ohne Spalte (Migration 0049 fehlt) wie früher geschätzte Wdh.
+        const timed = await hasDurationColumn()
         sets.push({
           workout_id: workoutId,
           exercise_id: ex.id,
           set_number: n,
-          reps: estimateReps(w.seconds),
+          reps: timed ? 0 : estimateReps(w.seconds),
           weight: 0,
           set_type: 'working',
           to_failure: false,
+          ...(timed ? { duration_s: Math.round(w.seconds) } : {}),
         })
       }
       if (sets.length) addSets.mutate(sets)
@@ -97,4 +108,14 @@ export function useSaveQuickWorkout(list: LibraryExercise[] | null) {
   }
 
   return { save, ready, saving, saved, error, appending: !!todays }
+}
+
+let durationColumn: Promise<boolean> | null = null
+/** Gibt es schon die Spalte workout_sets.duration_s (Migration 0049)? Einmal je App-Start geprüft. */
+function hasDurationColumn(): Promise<boolean> {
+  durationColumn ??= Promise.resolve(supabase.from('workout_sets').select('duration_s').limit(1)).then(
+    ({ error }) => !error,
+    () => false,
+  )
+  return durationColumn
 }

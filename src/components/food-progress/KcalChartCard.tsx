@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { nf, useChartTheme } from '../stats/shared'
 import { SectionTitle } from './ui'
+import { count } from '../../lib/plural'
 
 export type KcalDay = { date: string; label: string; kcal: number; target: number | null; today: boolean }
 
@@ -31,7 +32,7 @@ export function KcalChartCard({
   }
   return (
     <section style={style}>
-      <SectionTitle right={right ?? `${data.length} Tage`}>{title}</SectionTitle>
+      <SectionTitle right={right ?? count(data.length, 'Tag', 'Tage')}>{title}</SectionTitle>
       <div className="card px-2 pb-2 pt-3">
         <ResponsiveContainer width="100%" height={180}>
           <ComposedChart data={data} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>

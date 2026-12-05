@@ -32,6 +32,7 @@ import { StarterSetCard } from '../components/exercises/StarterSet'
 import { SEG_TRACK, segBtn } from '../components/profile/ui'
 import { enter } from '../components/exercises/muscle'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type SetWithDate } from '../types'
+import { errText } from '../lib/errorText'
 
 function fileToDataUrl(file: File, maxDim = 1280): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -187,7 +188,7 @@ export default function Exercises() {
         setEquipDrafts(drafts)
       }
     } catch (e) {
-      setEquipErr(e instanceof Error ? e.message : 'KI-Fehler')
+      setEquipErr(errText(e, 'KI-Fehler'))
     } finally {
       setEquipBusy(false)
     }
@@ -200,7 +201,7 @@ export default function Exercises() {
     try {
       await genEquip(await fileToDataUrl(file))
     } catch (e) {
-      setEquipErr(e instanceof Error ? e.message : 'KI-Fehler')
+      setEquipErr(errText(e, 'KI-Fehler'))
       setEquipBusy(false)
     }
   }
@@ -245,7 +246,7 @@ export default function Exercises() {
       setAssistText('')
       setOpen(true)
     } catch (e) {
-      setAssistErr(e instanceof Error ? e.message : 'KI-Fehler')
+      setAssistErr(errText(e, 'KI-Fehler'))
     } finally {
       setAssistBusy(false)
     }
@@ -273,7 +274,7 @@ export default function Exercises() {
       setOpen(false)
     } catch (e) {
       setSaveErr(
-        `Konnte nicht speichern: ${e instanceof Error ? e.message : 'Unbekannter Fehler'}. Bitte Verbindung prüfen und erneut versuchen.`,
+        `Konnte nicht speichern: ${errText(e, 'Unbekannter Fehler')}. Bitte Verbindung prüfen und erneut versuchen.`,
       )
     }
   }

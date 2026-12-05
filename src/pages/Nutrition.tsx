@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
+  Check,
   Camera,
   ChefHat,
   ClipboardList,
@@ -127,6 +128,7 @@ import {
   type Combo,
 } from '../lib/fastfood'
 import { PREP_DAYS, PrepSheet } from '../components/nutrition-home/PrepSheet'
+import { errText } from '../lib/errorText'
 
 /** Datei zu (verkleinerter) Data-URL — spart Tokens/Upload. */
 function fileToDataUrl(file: File, maxDim = 1024): Promise<string> {
@@ -165,8 +167,8 @@ function ErrorLine({ error }: { error: string | null }) {
 
 /** Fehlertext für fehlgeschlagene Speichervorgänge. */
 function saveError(e: unknown, what = 'Speichern'): string {
-  const detail = e instanceof Error && e.message ? ` (${e.message})` : ''
-  return `${what} fehlgeschlagen${detail}. Bitte nochmal versuchen.`
+  const t = errText(e, '')
+  return t.startsWith('Keine Verbindung') ? `${what}: ${t}` : `${what} fehlgeschlagen${t ? ` (${t})` : ''}. Bitte nochmal versuchen.`
 }
 
 /** „Anderes Restaurant“ (ohne Kette): Speisekarte fotografieren oder beschreiben. */
@@ -370,6 +372,13 @@ export default function Nutrition() {
   // „Genommen“ aus der Supplement-Erinnerung (?supp=<id>&slot=HH:MM)
   const toggleDose = useToggleDose()
   const suppParam = params.get('supp')
+  // Aus der Suche (?supps=1): Supplement-Karte zeigen (auch wenn ausgeblendet) und hinscrollen
+  const suppRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!params.has('supps')) return
+    const t = setTimeout(() => suppRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400)
+    return () => clearTimeout(t)
+  }, [params])
   const slotParam = params.get('slot')
   useEffect(() => {
     if (!suppParam || !slotParam) return
@@ -415,8 +424,19 @@ export default function Nutrition() {
   /** Ein Lebensmittel mit derselben Menge nochmal eintragen (Menü bleibt offen). */
   function quickRepeat(e: FoodEntry, meal: Meal) {
     setError(null)
-    addEntry.mutate(repeatEntry(e, today, meal), { onError: (err) => setError(saveError(err)) })
+    addEntry.mutate(repeatEntry(e, today, meal), {
+      onError: (err) => setError(saveError(err)),
+      // Ein Tipp trägt sofort ein → kurz „Rückgängig“ anbieten (mit Mahlzeit, damit klar ist, wohin)
+      onSuccess: (row) => {
+        if (!row) return
+        setUndo({ text: `${e.name} · ${MEAL_LABEL[meal]}`, row })
+        clearTimeout(undoTimer.current)
+        undoTimer.current = setTimeout(() => setUndo(null), 5000)
+      },
+    })
   }
+  const [undo, setUndo] = useState<{ text: string; row: FoodEntry } | null>(null)
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   /** „Wie gestern“: ganze Mahlzeit vom letzten Mal übernehmen. */
   function copyMeal(meal: Meal) {
@@ -604,7 +624,7 @@ export default function Nutrition() {
       else finish({ status: 'ready', result: res })
     } catch (e) {
       if (analysisReq.current !== id) return
-      finish({ status: 'error', error: e instanceof Error ? e.message : 'KI-Fehler bei der Analyse' })
+      finish({ status: 'error', error: errText(e, 'KI-Fehler bei der Analyse') })
     }
   }
 
@@ -633,7 +653,7 @@ export default function Nutrition() {
       setPhotoHint('')
       void runAnalysis({ image: dataUrl, hint })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Bild konnte nicht gelesen werden')
+      setError(errText(e, 'Bild konnte nicht gelesen werden'))
     }
   }
 
@@ -665,7 +685,7 @@ export default function Nutrition() {
       setPlanNote(res.note)
       setAddMode(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'KI-Fehler')
+      setError(errText(e, 'KI-Fehler'))
     } finally {
       setAiBusy(false)
     }
@@ -736,7 +756,7 @@ export default function Nutrition() {
         setAddMode(null)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'KI-Fehler')
+      setError(errText(e, 'KI-Fehler'))
     } finally {
       setAiBusy(false)
     }
@@ -813,7 +833,7 @@ export default function Nutrition() {
       if (res.picks.length === 0) setError(res.note || 'Keine Speisekarte erkannt.')
       else setMenuPicks(res)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'KI-Fehler')
+      setError(errText(e, 'KI-Fehler'))
     } finally {
       setAiBusy(false)
     }
@@ -860,7 +880,7 @@ export default function Nutrition() {
         setAddMode(null)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'KI-Fehler')
+      setError(errText(e, 'KI-Fehler'))
     } finally {
       setAiBusy(false)
     }
@@ -875,7 +895,7 @@ export default function Nutrition() {
       setRecipeText('')
       setAddMode(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'KI-Fehler')
+      setError(errText(e, 'KI-Fehler'))
     } finally {
       setAiBusy(false)
     }
@@ -891,7 +911,7 @@ export default function Nutrition() {
       setRecipe(r)
       setAddMode(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'KI-Fehler beim Rezept')
+      setError(errText(e, 'KI-Fehler beim Rezept'))
     } finally {
       setAiBusy(false)
     }
@@ -1003,7 +1023,7 @@ export default function Nutrition() {
       setPending(product)
       setAmount(100)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Abruf')
+      setError(errText(e, 'Fehler beim Abruf'))
     }
   }
 
@@ -1014,7 +1034,7 @@ export default function Nutrition() {
     try {
       setResults(await searchProducts(query.trim()))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler bei der Suche')
+      setError(errText(e, 'Fehler bei der Suche'))
     } finally {
       setSearching(false)
     }
@@ -1054,8 +1074,18 @@ export default function Nutrition() {
       setError('Bitte einen Namen eingeben.')
       return
     }
+    // Negative Werte nicht still zu 0 machen, sondern sagen, was nicht stimmt
+    const neg = MANUAL_FIELDS.filter(([key]) => Number(manual[key]) < 0).map(([, lbl]) => lbl)
+    if (neg.length) {
+      setError(`Bitte keine Minuswerte: ${neg.join(', ')}.`)
+      return
+    }
+    if (Number(manual.kcal) > 5000) {
+      setError('Über 5000 kcal für einen Eintrag? Bitte prüfen.')
+      return
+    }
     setError(null)
-    // leere/ungültige Felder als 0 speichern (DB: NOT NULL, ≥ 0)
+    // leere Felder als 0 speichern (DB: NOT NULL, ≥ 0)
     const v = (x: number) => (Number.isFinite(x) && x > 0 ? x : 0)
     try {
       await addEntry.mutateAsync({
@@ -1260,6 +1290,28 @@ export default function Nutrition() {
           ))}
         </div>
 
+        {undo && (
+          <div
+            className="anim-fade fixed inset-x-0 z-30 mx-auto flex max-w-md items-center gap-2 px-3"
+            style={{ bottom: 'calc(92px + env(safe-area-inset-bottom))' }}
+          >
+            <div className="flex w-full items-center gap-2 rounded-2xl bg-cocoa px-3 py-2.5 text-sm text-bg shadow-lg dark:bg-sand-light dark:text-cocoa">
+              <Check size={16} className="shrink-0" />
+              <span className="min-w-0 flex-1 truncate font-semibold">{undo.text}</span>
+              <button
+                type="button"
+                className="shrink-0 rounded-full bg-bg/15 px-3 py-1 text-xs font-semibold dark:bg-cocoa/10"
+                onClick={() => {
+                  deleteEntry.mutate(undo.row)
+                  setUndo(null)
+                }}
+              >
+                Rückgängig
+              </button>
+            </div>
+          </div>
+        )}
+
         {prepNote && (
           <div className="anim-fade rounded-full bg-success/15 px-4 py-2 text-center text-sm font-semibold text-success">
             {prepNote}
@@ -1267,7 +1319,11 @@ export default function Nutrition() {
         )}
 
         {!isFuture && <WaterRow date={today} style={stagger(8)} />}
-        {(homeCards.supplements || (supplements?.length ?? 0) > 0) && <SupplementCard date={today} />}
+        {(homeCards.supplements || (supplements?.length ?? 0) > 0 || params.has('supps')) && (
+          <div ref={suppRef}>
+            <SupplementCard date={today} />
+          </div>
+        )}
         {isToday && (homeCards.weight || params.has('weigh')) && <BodyWeightCard />}
         {isToday && <CustomizeHome area="food" />}
       </>
@@ -1581,6 +1637,7 @@ export default function Nutrition() {
         <FlowSheet
           title="Manuell eingeben"
           icon={PenLine}
+          subtitle={`${MEAL_LABEL[addMeal()]} · ${dayLabel(today, realToday)}`}
           onClose={() => go(null)}
           onBack={() => go('menu')}
           busy={saving}
@@ -1606,6 +1663,7 @@ export default function Nutrition() {
           <>
             <div>
               <GroupLabel>Hauptwerte</GroupLabel>
+              <p className="-mt-1 mb-2 px-1 text-xs text-cocoa-muted">Für die gegessene Menge, nicht pro 100 g.</p>
               <div className="grid grid-cols-2 gap-2">
                 {MANUAL_FIELDS.slice(0, MANUAL_MAIN).map(([key, lbl]) => (
                   <ManualField

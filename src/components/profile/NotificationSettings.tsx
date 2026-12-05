@@ -11,6 +11,7 @@ import { useShareCheat } from '../../hooks/useShareCheat'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { NOTIFY_GROUPS, NOTIFY_ITEMS, deviceTimeZone, type NotifyKind, type NotifySetting } from '../../lib/notify'
 import { Group, Toggle } from './ui'
+import { errText } from '../../lib/errorText'
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
@@ -81,7 +82,7 @@ export function NotificationSettings() {
       recheck()
       setMsg('Aktiviert – teste es gleich mit „Testen“.')
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Aktivieren fehlgeschlagen.')
+      setMsg(errText(e, 'Aktivieren fehlgeschlagen.'))
     } finally {
       setBusy(false)
     }

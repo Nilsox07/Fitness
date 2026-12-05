@@ -6,6 +6,7 @@ import { useBuddySkin } from '../buddy/useBuddy'
 import { shortName, type FeedWorld } from '../community/communityUtils'
 import { Avatar } from './Avatar'
 import { buddyLook, proteinToday, type Person } from './format'
+import { count } from '../../lib/plural'
 
 // Reihenfolge = faire Kennzahlen zuerst; Volumen (kraftabhängig) zuletzt.
 export type FitnessMetric = 'monthly_prs' | 'total_sessions' | 'week_streak' | 'level' | 'weekly_volume'
@@ -155,7 +156,7 @@ export function LeaderboardSection({
   const sub = (u: Person) =>
     world === 'food'
       ? `Level ${u.level ?? 1}`
-      : `${titleLabel(u.look?.title) || u.rank_title ? `${titleLabel(u.look?.title) || u.rank_title} · ` : ''}${u.total_sessions ?? 0} Trainings`
+      : `${titleLabel(u.look?.title) || u.rank_title ? `${titleLabel(u.look?.title) || u.rank_title} · ` : ''}${count(u.total_sessions ?? 0, 'Training', 'Trainings')}`
 
   return (
     <section className="space-y-3" style={style}>

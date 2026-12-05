@@ -58,3 +58,16 @@ export function useDeleteManualActivity() {
     onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }
+
+export function useUpdateManualActivity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: Partial<NewActivity> & { id: string }) => {
+      const { error } = await supabase.from('manual_activities').update(patch).eq('id', id)
+      if (error) throw error
+    },
+    onMutate: ({ id, ...patch }) =>
+      qc.setQueryData<ManualActivity[]>(KEY, (old = []) => old.map((a) => (a.id === id ? { ...a, ...patch } : a))),
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}

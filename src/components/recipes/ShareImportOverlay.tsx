@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Check, Loader2 } from 'lucide-react'
 import { MyBuddy } from '../buddy/MyBuddy'
 import { importRecipe, sourceLabel, type ImportedRecipe, type ImportPhase } from '../../lib/ai'
+import { errText } from '../../lib/errorText'
 
 type Step = { label: string; state: 'todo' | 'active' | 'done' }
 
@@ -31,7 +32,7 @@ export function ShareImportOverlay({
     started.current = true
     importRecipe(text, setPhase)
       .then((r) => !cancelled.current && onDone(r))
-      .catch((e) => !cancelled.current && onError(e instanceof Error ? e.message : 'Import fehlgeschlagen'))
+      .catch((e) => !cancelled.current && onError(errText(e, 'Import fehlgeschlagen')))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

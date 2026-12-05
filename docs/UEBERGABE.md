@@ -148,6 +148,13 @@ einer App, aber nur das sichtbar, was man nutzt.
   7-Tage-Schlafschuld (max. 60 min). Zubettgehzeit = Aufstehzeit (`prefs.wakeTime` oder Median der letzten
   Nächte) − Bedarf ÷ Schlafeffizienz. Karte „Heute Nacht“ auf `/sleep`, Widget `bedtime`, Buddy-Tipp ab 18 Uhr,
   lokale Erinnerung `bedtime` 30 min vorher (nur App, nur mit Uhr; Server sendet sie nie).
+- **Codex-Audit (Dez. 2026), Paket 1+2:** Freunde sehen Eiweiß nur mit `shareNutrition` (Standard aus), Rekorde im Feed
+  per `shareRecords` (Standard an), Text auf der Community-Seite nennt genau das. Home-Workout speichert Zeit-Sätze
+  (`duration_s`, Migration 0049; ohne Spalte Fallback auf geschätzte Wdh.) – zählen als Training, nicht für Kraft-Werte
+  (`isTimedSet`, `onlyWorking`). Suche öffnet Dialoge (`/?do=activity|swap|sort`, `/nutrition?supps=1`). Fehlertexte
+  über `errText` (deutsch statt „Failed to fetch“), Einzahl/Mehrzahl über `count()` (`src/lib/plural.ts`), Chips mit
+  „Rückgängig“, manuelle Eingabe prüft Minuswerte und zeigt Mahlzeit + Tag, Aktivitäten bearbeitbar, −/+ 40 px breit,
+  Satz-Menü ohne eigenes Sortieren (Einstieg in den Sortier-Modus), Schlaf-Text ehrlich ohne gemessene Nächte.
 - **Werkzeuge nach Container-Neustart:** Cloud-Setup-Skript installiert Node-Pakete, Android-SDK (36) und einen
   Gradle-Spiegel für Maven Central (`~/.gradle/init.d/central-mirror.gradle`, Central drosselt mit 429). Test-APKs sind mit
   `android/app/debug.keystore` signiert (Standard-Passwort, nicht der Store-Schlüssel) – lokal und aus der Action gleich,

@@ -3,6 +3,7 @@ import { PencilLine } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { BIG_INPUT, ErrorNote } from '../ui/GroupList'
 import { useUpdateDisplayName } from '../../hooks/useSocial'
+import { errText } from '../../lib/errorText'
 
 /** Anzeigenamen ändern — erscheint in Begrüßung, Community und Aktivitäten. */
 export function NameSheet({ current, onClose }: { current: string; onClose: () => void }) {
@@ -16,7 +17,7 @@ export function NameSheet({ current, onClose }: { current: string; onClose: () =
       await update.mutateAsync(name)
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
+      setError(errText(e, 'Speichern fehlgeschlagen.'))
     }
   }
 

@@ -36,6 +36,7 @@ export interface SetInput {
   weight_right?: number | null
   set_type: WorkoutSet['set_type']
   to_failure: boolean
+  duration_s?: number | null
 }
 
 export interface WorkoutInput {
@@ -46,10 +47,7 @@ export interface WorkoutInput {
 }
 
 export type SetPatch = { id: string } & Partial<
-  Pick<
-    WorkoutSet,
-    'reps' | 'weight' | 'reps_right' | 'weight_right' | 'set_type' | 'to_failure' | 'set_number'
-  >
+  Pick<WorkoutSet, 'reps' | 'weight' | 'reps_right' | 'weight_right' | 'set_type' | 'to_failure' | 'set_number'>
 >
 
 export const MK = {
@@ -269,20 +267,14 @@ export function registerMutationDefaults(qc: QueryClient) {
       return data as WorkoutSet[]
     },
     onMutate: (inputs: SetInput[]) => insertSets(inputs),
-    onError: (_e: unknown, inputs: SetInput[]) =>
-      dropSets((inputs ?? []).flatMap((i) => (i.id ? [i.id] : []))),
+    onError: (_e: unknown, inputs: SetInput[]) => dropSets((inputs ?? []).flatMap((i) => (i.id ? [i.id] : []))),
     onSuccess: refreshWhenIdle,
   })
 
   qc.setMutationDefaults(MK.setUpdate, {
     ...common,
     mutationFn: async ({ id, ...patch }: SetPatch) => {
-      const { data, error } = await supabase
-        .from('workout_sets')
-        .update(patch)
-        .eq('id', id)
-        .select()
-        .single()
+      const { data, error } = await supabase.from('workout_sets').update(patch).eq('id', id).select().single()
       if (error) throw error
       return data as WorkoutSet
     },

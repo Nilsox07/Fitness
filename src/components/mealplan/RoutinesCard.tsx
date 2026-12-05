@@ -4,6 +4,7 @@ import { Sheet } from '../workout/Sheet'
 import { MicButton } from '../MicButton'
 import { MEALS, MEAL_LABEL, type Meal, type MealRoutine } from '../../types'
 import { MEAL_ICON } from './mealIcons'
+import { errText } from '../../lib/errorText'
 
 /** Kompakte Karte „Feste Routinen" mit Chips; „+" / Tipp öffnet das Verwalten-Sheet. */
 export function RoutinesCard({
@@ -94,7 +95,7 @@ function RoutinesSheet({
       await onAdd(meal, t)
       setText('')
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'KI-Fehler')
+      setErr(errText(e, 'KI-Fehler'))
     } finally {
       setBusy(false)
     }
@@ -102,9 +103,7 @@ function RoutinesSheet({
 
   return (
     <Sheet title="Feste Routinen" onClose={onClose}>
-      <p className="text-sm text-cocoa-light">
-        Wird jeden Tag im Plan berücksichtigt — die KI schätzt die Nährwerte.
-      </p>
+      <p className="text-sm text-cocoa-light">Wird jeden Tag im Plan berücksichtigt — die KI schätzt die Nährwerte.</p>
 
       {routines.length > 0 && (
         <ul className="divide-y divide-sand-dark/30 overflow-hidden rounded-2xl bg-sand-light ring-1 ring-sand-dark/60">

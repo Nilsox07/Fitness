@@ -8,6 +8,7 @@ import { useAddFoodEntry } from '../../hooks/useNutrition'
 import type { SavedRecipe } from '../../types'
 import { RecipeDetailSheet, type RecipeDayContext } from './RecipeDetailSheet'
 import { currentMeal, recipeLogEntry } from './recipeUtils'
+import { errText } from '../../lib/errorText'
 
 function asSaved(r: ImportedRecipe): SavedRecipe {
   return {
@@ -75,7 +76,7 @@ export function ImportedRecipeSheet({
         /* ignore */
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen')
+      setError(errText(e, 'Speichern fehlgeschlagen'))
     }
   }
 

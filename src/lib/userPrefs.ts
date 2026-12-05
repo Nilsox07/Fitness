@@ -44,6 +44,10 @@ export interface UserPrefs {
   cardioDone: string[]
   /** Cheat-Meals den Freunden melden (nur mit Community) – Standard aus */
   shareCheat: boolean
+  /** Eiweiß/kcal heute mit Freunden teilen (Ernährungs-Duell, Rangliste) – Standard aus */
+  shareNutrition: boolean
+  /** Neue Rekorde (Übung + geschätztes Maximum) im Freundes-Feed – Standard an */
+  shareRecords: boolean
   /** Eingeschaltete Module (für den Server, z. B. Erinnerungen); null = noch nie gespeichert */
   modules: Modules | null
   /** Zuletzt gesehene „Was ist neu?“-Version (geräteübergreifend) */
@@ -104,6 +108,8 @@ export const DEFAULT_PREFS: UserPrefs = {
   cardioPlan: null,
   cardioDone: [],
   shareCheat: false,
+  shareNutrition: false,
+  shareRecords: true,
   modules: null,
   seenVersion: null,
   consent: null,
@@ -251,6 +257,8 @@ export function normalizePrefs(raw: unknown): UserPrefs {
           .slice(-60)
       : [],
     shareCheat: r.shareCheat === true,
+    shareNutrition: r.shareNutrition === true,
+    shareRecords: r.shareRecords !== false,
     modules: normalizeModules(r.modules),
     seenVersion: typeof r.seenVersion === 'string' && r.seenVersion.length < 20 ? r.seenVersion : null,
     consent: normalizeConsent(r.consent),

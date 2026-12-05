@@ -53,7 +53,8 @@ export function useSleepPlan(): SleepPlan | null {
     const eff = sleepEfficiency(sleep, today)
     const wakeDate = wakeDateFor()
     const guess = predictWake(sleep, wakeDate, prefs.wakeTime)
-    const wake = guess?.wake ?? typicalWake(sleep, today) ?? '7:00'
+    const typical = typicalWake(sleep, today)
+    const wake = guess?.wake ?? typical ?? '7:00'
     const plan = bedtimePlan(need.needMin, wake, eff)
     const after = predictWake(sleep, shiftDate(wakeDate, 1), prefs.wakeTime)
     const next = after ? { bedAt: bedtimePlan(need.baseMin, after.wake, eff).bedAt, wake: after.wake } : null
@@ -62,7 +63,9 @@ export function useSleepPlan(): SleepPlan | null {
       ...plan,
       wake: wake.replace(/^0(\d)/, '$1'),
       wakeAuto: !prefs.wakeTime || !!guess?.free,
-      wakeReason: guess?.reason ?? 'Aufstehzeit aus deinen Nächten',
+      // Nur behaupten, was stimmt: ohne gemessene Nächte ist 7:00 bloß ein Standardwert
+      wakeReason:
+        guess?.reason ?? (typical ? 'Aufstehzeit aus deinen Nächten' : 'Standard 7:00 – stell deine Aufstehzeit ein'),
       wakeFree: !!guess?.free,
       next,
     }

@@ -53,6 +53,9 @@ import { buddyLevelInfo } from '../lib/buddyLevel'
 import { seasonId, seasonXp } from '../lib/season'
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { Hero, HeroPill } from '../components/health/ui'
+import { Toggle } from '../components/profile/ui'
+import { useUserPrefs } from '../hooks/usePrefsSync'
+import { errText } from '../lib/errorText'
 
 export default function Social() {
   const navigate = useNavigate()
@@ -62,6 +65,8 @@ export default function Social() {
   const { data: food } = useAllFoodEntries()
   const { data: nutritionSettings } = useNutritionSettings()
   const { showNutrition } = usePrefs()
+  const { prefs: userPrefs, save: savePrefs } = useUserPrefs()
+  const shareFood = showNutrition && userPrefs.shareNutrition
   const { data: board } = useLeaderboard()
   const { data: kudos } = useKudos()
   const addFriend = useAddFriend()
@@ -117,12 +122,12 @@ export default function Social() {
       season_id: seasonId(),
       season_xp: seasonXp(sets),
       monthly_prs: monthlyPrCount(sets),
-      // Ernährung ausgeblendet → auch nichts davon teilen.
-      protein_today: showNutrition ? proteinToday : 0,
-      kcal_today: showNutrition ? kcalToday : 0,
-      protein_week: showNutrition ? proteinWeek : 0,
+      // Ernährung nur teilen, wenn eingeschaltet (und das Modul an ist) – sonst steht 0 in der geteilten Statistik.
+      protein_today: shareFood ? proteinToday : 0,
+      kcal_today: shareFood ? kcalToday : 0,
+      protein_week: shareFood ? proteinWeek : 0,
     }
-  }, [allSets, food, profile, user, todayStr, nutritionSettings, showNutrition])
+  }, [allSets, food, profile, user, todayStr, nutritionSettings, shareFood])
 
   useEffect(() => {
     if (allSets) syncStats.mutate(myStats)
@@ -146,7 +151,7 @@ export default function Social() {
       setCode('')
       setMsg('Freund hinzugefügt!')
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Fehler')
+      setMsg(errText(e, 'Fehler'))
     }
   }
 
@@ -191,8 +196,33 @@ export default function Social() {
       </div>
       {msg && <p className="text-sm text-brand">{msg}</p>}
       <p className="text-xs text-cocoa-muted">
-        Freunde sehen nur deine Kennzahlen (Trainings, Volumen, Streak) — keine einzelnen Sätze oder Ernährung.
+        Freunde sehen: Trainings, Volumen, Serie und Level
+        {userPrefs.shareRecords ? ', neue Rekorde (Übung + geschätztes Maximum)' : ''}
+        {shareFood ? ', Eiweiß heute' : ''}. Nie einzelne Sätze oder Lebensmittel.
       </p>
+      <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-sand/60 dark:bg-sand">
+        <label className="flex items-center gap-3 px-4 py-3">
+          <span className="min-w-0 flex-1 text-sm font-semibold">Rekorde im Feed teilen</span>
+          <Toggle
+            checked={userPrefs.shareRecords}
+            onChange={(v) => void savePrefs({ shareRecords: v })}
+            label="Rekorde im Feed teilen"
+          />
+        </label>
+        {showNutrition && (
+          <label className="flex items-center gap-3 px-4 py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Eiweiß mit Freunden teilen</span>
+              <span className="block text-xs text-cocoa-muted">Für Eiweiß-Duell und Rangliste</span>
+            </span>
+            <Toggle
+              checked={userPrefs.shareNutrition}
+              onChange={(v) => void savePrefs({ shareNutrition: v })}
+              label="Eiweiß mit Freunden teilen"
+            />
+          </label>
+        )}
+      </div>
     </>
   )
   const today = localDate()

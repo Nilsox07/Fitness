@@ -177,8 +177,9 @@ export default function History() {
                 <div className="tabular text-sm text-cocoa-light">
                   {sorted.map((s, i) => {
                     const prefix = s.set_type === 'warmup' ? 'Aufw. ' : s.set_type === 'drop' ? 'Drop ' : ''
-                    const text =
-                      s.reps_right != null
+                    const text = (s.duration_s ?? 0) > 0 && s.reps <= 0
+                      ? `${prefix}${s.duration_s} s`
+                      : s.reps_right != null
                         ? `${prefix}L ${s.reps}×${s.weight} / R ${s.reps_right}×${s.weight_right}kg`
                         : `${prefix}${s.reps}×${s.weight}kg`
                     return (

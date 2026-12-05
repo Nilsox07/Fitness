@@ -5,6 +5,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { API_BASE, isNative } from '../lib/native'
 import { APP_TAGLINE, AuthNote, AuthShell } from '../components/ui/AuthShell'
 import { makeConsent } from '../lib/consent'
+import { errText } from '../lib/errorText'
 
 type Mode = 'login' | 'signup'
 
@@ -39,7 +40,7 @@ export default function Login() {
         if (error) throw error
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unbekannter Fehler')
+      setError(errText(err, 'Unbekannter Fehler'))
     } finally {
       setBusy(false)
     }
@@ -61,7 +62,7 @@ export default function Login() {
       if (error) throw error
       setInfo('E-Mail zum Zurücksetzen verschickt – prüfe dein Postfach (auch Spam).')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unbekannter Fehler')
+      setError(errText(err, 'Unbekannter Fehler'))
     } finally {
       setBusy(false)
     }

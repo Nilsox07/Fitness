@@ -10,6 +10,7 @@ import { Confetti } from './Confetti'
 import { playChime, playLevelUp } from '../lib/sound'
 import { shareStatCard } from '../lib/statcard'
 import type { Exercise, SetWithDate } from '../types'
+import { count } from '../lib/plural'
 
 function QuestRow({ q }: { q: Quest }) {
   return (
@@ -169,7 +170,7 @@ export function GamePanel({
       )}
 
       <div className="tabular text-xs text-cocoa-light">
-        {g.freq.totalSessions} Trainings · {g.tonnage.toLocaleString('de-DE')} kg bewegt
+        {count(g.freq.totalSessions, 'Training', 'Trainings')} · {g.tonnage.toLocaleString('de-DE')} kg bewegt
       </div>
 
       {/* Quests */}

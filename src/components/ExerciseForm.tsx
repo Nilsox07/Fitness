@@ -6,6 +6,7 @@ import { useAiGate } from '../hooks/usePremium'
 import { PlusBadge } from './premium/PlusBadge'
 import { addLadderStep, editLadderStep, generateLadder, ladderText, splitLadder, withAddons } from '../lib/weights'
 import { MUSCLE_GROUPS, type MuscleGroup } from '../types'
+import { errText } from '../lib/errorText'
 
 export const EMPTY_EXERCISE: ExerciseInput = {
   name: '',
@@ -134,7 +135,7 @@ export function ExerciseForm({
       setForm((f) => ({ ...f, muscle_group: s.primary, secondary_muscles: s.secondary.filter((m) => m !== s.primary) }))
       if (s.secondary.length) setMoreMuscles(true)
     } catch (err) {
-      setSuggestErr(err instanceof Error ? err.message : 'KI-Fehler')
+      setSuggestErr(errText(err, 'KI-Fehler'))
     } finally {
       setSuggesting(false)
     }
