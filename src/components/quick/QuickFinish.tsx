@@ -60,7 +60,7 @@ export function QuickFinish({
           {nothing
             ? 'Diesmal ist noch keine Übung zusammengekommen.'
             : result.completed
-              ? 'Komplettes Schnell-Workout durchgezogen – dein Buddy ist stolz auf dich.'
+              ? 'Komplettes Home-Workout durchgezogen – dein Buddy ist stolz auf dich.'
               : 'Jede Minute zählt. Speicher, was du geschafft hast.'}
         </p>
       </section>
@@ -111,7 +111,7 @@ export function QuickFinish({
           )
         )}
         <button type="button" className="btn-ghost w-full gap-1.5" onClick={onAgain}>
-          <RotateCcw size={16} /> Neues Schnell-Workout
+          <RotateCcw size={16} /> Neues Home-Workout
         </button>
         {!saved && (
           <button type="button" className="w-full py-1 text-sm font-medium text-cocoa-light" onClick={onDone}>

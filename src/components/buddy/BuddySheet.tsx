@@ -55,7 +55,7 @@ export function buddyTips(i: {
   showQuick: boolean
 }): BuddyTip[] {
   const quick: BuddyTip = i.showQuick
-    ? { icon: Zap, text: 'Kurzes Schnell-Workout? 10 Min reichen.', to: QUICK_ROUTE }
+    ? { icon: Zap, text: 'Kurzes Home-Workout? 10 Min reichen.', to: QUICK_ROUTE }
     : { icon: Zap, text: 'Schon 20 Minuten zählen – Hauptsache anfangen.', to: '/' }
   if (i.mood === 'hungry' && i.proteinLeft > 0) {
     return [

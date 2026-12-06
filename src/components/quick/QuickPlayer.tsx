@@ -278,7 +278,7 @@ export function QuickPlayer({
       className="anim-fade fixed inset-0 z-50 flex flex-col bg-bg text-cocoa"
       role="dialog"
       aria-modal="true"
-      aria-label="Schnell-Workout läuft"
+      aria-label="Home-Workout läuft"
     >
       <div className="mx-auto flex h-full w-full max-w-md flex-col px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))]">
         {/* Kopfzeile */}

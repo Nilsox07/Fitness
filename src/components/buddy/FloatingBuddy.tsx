@@ -5,6 +5,7 @@ import { openBuddySheet } from './BuddySheet'
 import { useOverlayOpen } from '../../lib/backStack'
 import { isWorkoutRunning } from '../../lib/activeWorkout'
 import { haptic } from '../../lib/native'
+import { useWorkoutViewActive } from '../../lib/workoutView'
 
 /**
  * KI-Knopf unten rechts über der Menüleiste (wie bei Google Health): öffnet den Assistenten.
@@ -14,6 +15,7 @@ export function FloatingBuddy() {
   const { pathname } = useLocation()
   const overlay = useOverlayOpen()
   const [scrolling, setScrolling] = useState(false)
+  const inWorkout = useWorkoutViewActive()
 
   useEffect(() => {
     const main = document.querySelector('main')
@@ -32,7 +34,8 @@ export function FloatingBuddy() {
   }, [pathname])
 
   if (pathname === '/profile' || pathname.startsWith('/exercises/')) return null
-  const hidden = overlay || (pathname === '/' && isWorkoutRunning())
+  // Im Training nie über „Nächste“, Timer und Satzaktionen
+  const hidden = overlay || (pathname === '/' && (inWorkout || isWorkoutRunning()))
 
   return (
     <button

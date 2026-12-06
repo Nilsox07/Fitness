@@ -15,7 +15,6 @@ import {
   useWorkouts,
   newId,
 } from '../hooks/useWorkouts'
-import { DailyOverview } from '../components/DailyOverview'
 import { Confetti } from '../components/Confetti'
 import { type RestTimerHandle } from '../components/RestTimer'
 import { parseLadder, snapToLadder } from '../lib/weights'
@@ -58,6 +57,7 @@ import { BIG_INPUT } from '../components/ui/GroupList'
 import { HomeStart, TRAINING_VIEWS } from '../components/home/HomeStart'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
 import { GlassBar } from '../components/fx/Liquid'
+import { useMarkWorkoutView } from '../lib/workoutView'
 import { TabHeader } from '../components/ui/TabHeader'
 import Progress from './Progress'
 import { enter } from '../components/home/motion'
@@ -306,6 +306,8 @@ export default function Workout() {
   }
 
   const [exerciseId, setExerciseId] = useState('')
+  // Satz in Bearbeitung bleibt groß, bis „Satz fertig“ getippt ist
+  const [focusLock, setFocusLock] = useState<string | null>(null)
   const selectedExercise = exercises?.find((e) => e.id === exerciseId)
 
   // Aktiver Plan filtert die Übungsauswahl (kein langes Scrollen).
@@ -1224,8 +1226,8 @@ export default function Workout() {
     if (startParam === 'free') {
       guarded(() => {
         setFreeStarted(true)
-        if (todaysWorkout) setSheet('picker')
-        else startWorkout()
+        if (!todaysWorkout) startWorkout()
+        setSheet('picker')
       })
       return
     }
@@ -1256,6 +1258,8 @@ export default function Workout() {
     !freeStarted &&
     !pendingPlanId &&
     sheet === null
+  const runningView = !!todaysWorkout && !emptyToday
+  useMarkWorkoutView(runningView)
   if ((!todaysWorkout || emptyToday) && trainingView === 'verlauf') {
     return (
       <div className="space-y-4">
@@ -1283,9 +1287,10 @@ export default function Workout() {
         }
         onStartFree={() =>
           guarded(() => {
+            // Freies Training: direkt in die Übungsauswahl
             setFreeStarted(true)
-            if (todaysWorkout) setSheet('picker')
-            else startWorkout()
+            if (!todaysWorkout) startWorkout()
+            setSheet('picker')
           })
         }
       />
@@ -1297,7 +1302,12 @@ export default function Workout() {
   const active = selectedExercise
   const activeSets = active ? setsOf(active.id) : []
   // Nächster offener Satz wird groß gezeigt (Fokus mit „Satz fertig“)
-  const focusId = active ? (activeSets.find((x) => !isSetDone(x, active.unilateral))?.id ?? null) : null
+  const focusId =
+    focusLock && activeSets.some((x) => x.id === focusLock)
+      ? focusLock
+      : active
+        ? (activeSets.find((x) => !isSetDone(x, active.unilateral))?.id ?? null)
+        : null
   const pair = active ? pairOf(pairs, active.id) : null
   const curIdx = todayExIds.indexOf(exerciseId)
   const nextExId = curIdx >= 0 ? todayExIds[curIdx + 1] : undefined
@@ -1448,7 +1458,6 @@ export default function Workout() {
       {/* Leeres Training: Einstieg */}
       {!hasSets && !active && (
         <>
-          <DailyOverview />
           <div className="card space-y-3" style={enter(1)}>
             <h2 className="text-lg font-bold tracking-tight">Womit startest du?</h2>
             {plans && plans.length > 0 && (
@@ -1466,8 +1475,8 @@ export default function Workout() {
                 ))}
               </div>
             )}
-            <button className="btn-primary w-full py-3" onClick={() => setSheet('picker')}>
-              Übung wählen
+            <button className="btn-primary w-full py-3.5" onClick={() => setSheet('picker')}>
+              Übung aus Bibliothek wählen
             </button>
           </div>
         </>
@@ -1513,7 +1522,7 @@ export default function Workout() {
                 )}
                 {!activeSets.some((x) => isPerformed(x)) && (
                   <button
-                    className="flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-cocoa-light active:scale-95"
+                    className="flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-cocoa-light active:scale-95"
                     onClick={() => setSheet('alts')}
                     aria-label="Übung tauschen (Gerät besetzt)"
                   >
@@ -1522,7 +1531,7 @@ export default function Workout() {
                 )}
                 {activeHowTo && (
                   <button
-                    className="flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-cocoa px-3 py-1 text-xs font-semibold text-cream active:scale-95"
+                    className="flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-cocoa px-3 py-1 text-xs font-semibold text-cream active:scale-95"
                     onClick={() => setHowToOpen(true)}
                     aria-label="Ausführung anzeigen"
                   >
@@ -1532,7 +1541,7 @@ export default function Workout() {
               </div>
             </div>
             <button
-              className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sand text-cocoa-light transition active:scale-90"
+              className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sand text-cocoa-light transition active:scale-90"
               onClick={() => setSheet('menu')}
               aria-label="Übungs-Optionen"
             >
@@ -1606,7 +1615,11 @@ export default function Workout() {
                     exercise={active}
                     badge={badgeFor(s, activeSets)}
                     prev={prevFor(active.id, s, activeSets)}
-                    onDone={() => onSetDone(active.id, s)}
+                    onDone={() => {
+                      if (focusLock === s.id) setFocusLock(null)
+                      onSetDone(active.id, s)
+                    }}
+                    onEngage={s.id === focusId ? () => setFocusLock(s.id) : undefined}
                     flash={flashId === s.id}
                     onSortMode={activeSets.length > 1 ? () => setSorting(true) : undefined}
                     onChangeType={(t) => changeSetType(s, t)}
@@ -1775,7 +1788,7 @@ export default function Workout() {
                           warmupRamp(n)
                           setSheet(null)
                         }}
-                        className={`tabular h-8 w-8 rounded-full text-sm font-semibold transition ${
+                        className={`tabular h-10 w-10 rounded-full text-sm font-semibold transition ${
                           cur === n ? 'bg-cream text-cocoa shadow-sm' : 'text-cocoa-light'
                         }`}
                       >
@@ -1916,7 +1929,7 @@ export default function Workout() {
                 <li className="px-4 py-3 text-sm text-cocoa-light">
                   {sheet === 'picker' && q
                     ? 'Keine eigene Übung gefunden.'
-                    : 'Keine Übung gefunden. Neue Übungen legst du unter Training → Übungen an.'}
+                    : 'Noch keine eigenen Übungen – wähl oben eine aus der Bibliothek.'}
                 </li>
               )}
             </ul>

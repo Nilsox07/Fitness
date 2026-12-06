@@ -171,6 +171,7 @@ export function CompactSetRow({
   onSortMode,
   flash = false,
   focus = false,
+  onEngage,
 }: {
   set: WorkoutSet
   exercise: Exercise
@@ -192,6 +193,8 @@ export function CompactSetRow({
   flash?: boolean
   /** Nächster offener Satz: groß mit „Satz fertig“ (Design D) */
   focus?: boolean
+  /** Werte dieses Satzes werden gerade bearbeitet (Fokus bleibt bis „Satz fertig“) */
+  onEngage?: () => void
 }) {
   const update = useUpdateSet()
   const del = useDeleteSet()
@@ -243,27 +246,11 @@ export function CompactSetRow({
     fireDone()
   }
 
-  // ✓ oder fertig eingetippte Wdh (Feld verlassen) lösen die Pause sofort aus. Bei −/+ zählt erst,
-  // wenn kurz nicht mehr getippt wird (0 → 1 → … → 10 ist ein Satz, nicht zehn) – vorher wurde der
-  // Satz per „+“ grün, die Pause startete aber nie.
-  const stepTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => () => clearTimeout(stepTimer.current), [])
-  // War der Satz schon vor dem ersten −/+ erledigt? Dann ist es eine Korrektur – keine neue Pause.
-  const seqWasDone = useRef<boolean | null>(null)
-  function setReps(key: 'reps' | 'reps_right', v: number, via: 'input' | 'step') {
+  // Abschluss ist immer ausdrücklich: Werte eintragen (tippen, −/+, „wie letztes Mal“) startet keine Pause –
+  // erst ✓ bzw. „Satz fertig“. So lösen Korrekturen und vorbefüllte Werte keinen Timer aus.
+  function setReps(key: 'reps' | 'reps_right', v: number, _via: 'input' | 'step') {
+    onEngage?.()
     update.mutate({ id: s.id, [key]: v })
-    clearTimeout(stepTimer.current)
-    if (via === 'input') {
-      seqWasDone.current = null
-      if (!done && v > 0) fireDone()
-      return
-    }
-    seqWasDone.current ??= done
-    const was = seqWasDone.current
-    stepTimer.current = setTimeout(() => {
-      seqWasDone.current = null
-      if (!was && v > 0) fireDone()
-    }, STEP_SETTLE_MS)
   }
 
   // Nach links wischen = löschen (wie Hevy/Strong). Nur waagerechte Gesten zählen,
@@ -348,7 +335,7 @@ export function CompactSetRow({
         onPointerCancel={onPointerEnd}
       >
         {done && dx < 0 && <div className="pointer-events-none absolute inset-0 rounded-2xl bg-success/10" />}
-        {focus && !done && !uni ? (
+        {focus && !uni ? (
           <div className="relative space-y-2.5 p-1">
             <div className="flex items-center justify-between px-1">
               <button
@@ -462,7 +449,7 @@ export function CompactSetRow({
                       ? { weight_right: prev.weight_right ?? prev.weight, reps_right: prev.reps_right ?? prev.reps }
                       : {}),
                   })
-                  fireDone()
+                  onEngage?.()
                 }}
               >
                 Letztes Mal{' '}

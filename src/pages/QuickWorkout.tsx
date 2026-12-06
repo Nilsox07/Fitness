@@ -141,7 +141,7 @@ export default function QuickWorkout() {
           </button>
         )}
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">Schnell-Workout</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Home-Workout</h1>
           <p className="text-sm text-cocoa-light">
             {phase === 'preview' ? 'Dein Zirkel ist bereit.' : 'Keine Zeit? Kein Problem.'}
           </p>
