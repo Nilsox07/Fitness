@@ -1021,6 +1021,16 @@ export default function Nutrition() {
   function openSetup() {
     setSetupOpen(true)
   }
+  // Von „Heute“ ohne Ziel (?setup=1): Einrichtung direkt öffnen
+  const setupParam = params.has('setup')
+  useEffect(() => {
+    if (!setupParam) return
+    setSetupOpen(true)
+    const next = new URLSearchParams(params)
+    next.delete('setup')
+    setParams(next, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setupParam])
 
   async function handleBarcode(code: string) {
     setScanning(false)
@@ -1198,7 +1208,6 @@ export default function Nutrition() {
           maxDate={maxDay}
         />
 
-        {isToday && <QuestStrip area="food" />}
 
         {!isToday && (
           <div className="anim-fade flex items-center justify-between gap-2 rounded-full bg-sand px-3 py-1.5 text-xs text-cocoa-light">
@@ -1267,16 +1276,6 @@ export default function Nutrition() {
           style={stagger(2)}
         />
 
-        {isToday && (
-          <ToolTiles
-            style={stagger(3)}
-            items={[
-              { to: '/recipes', label: 'Rezepte', sub: 'Entdecken & eigene', Icon: BookOpen },
-              { to: '/shopping?view=plan', label: 'Wochenplan', sub: 'Essen planen', Icon: CalendarDays },
-              { to: '/shopping?view=shopping', label: 'Einkauf', sub: 'Einkaufsliste', Icon: ShoppingBasket },
-            ]}
-          />
-        )}
 
         {homeCards.recent && isToday && (
           <div style={stagger(3)}>
@@ -1356,6 +1355,20 @@ export default function Nutrition() {
           </div>
         )}
         {isToday && (homeCards.weight || params.has('weigh')) && <BodyWeightCard />}
+        {isToday && (
+          <h2 className="px-1 pt-3 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Planen & Kochen</h2>
+        )}
+        {isToday && (
+          <ToolTiles
+            style={stagger(3)}
+            items={[
+              { to: '/recipes', label: 'Rezepte', sub: 'Entdecken & eigene', Icon: BookOpen },
+              { to: '/shopping?view=plan', label: 'Wochenplan', sub: 'Essen planen', Icon: CalendarDays },
+              { to: '/shopping?view=shopping', label: 'Einkauf', sub: 'Einkaufsliste', Icon: ShoppingBasket },
+            ]}
+          />
+        )}
+        {isToday && <QuestStrip area="food" />}
         {isToday && <CustomizeHome area="food" />}
       </>
 

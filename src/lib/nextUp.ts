@@ -82,7 +82,8 @@ export function nextUp(c: NextCtx): NextItem[] {
         kind: 'water',
         priority: 50,
         title: 'Etwas trinken',
-        sub: `${(behind / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} l hinter deinem Plan`,
+        // Neutral und nachvollziehbar: bisher / Tagesziel (Hinweis kommt, wenn es über den Tag verteilt fehlt)
+        sub: `${(c.waterMl / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} von ${(c.waterTarget / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} l bisher`,
       })
     if (c.supplementDue)
       out.push({

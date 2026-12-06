@@ -122,7 +122,7 @@ export function HeroCard({
                 </p>
                 {(targetHint ?? (trained && bonus > 0)) && (
                   <p className="text-[10px] text-bg/50 dark:text-cocoa-muted">
-                    {targetHint ?? `inkl. Training +${bonus}`}
+                    {targetHint ?? `inkl. Training +${bonus} (geschätzt)`}
                   </p>
                 )}
               </div>

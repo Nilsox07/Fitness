@@ -473,6 +473,22 @@ function KcalWidget({ t }: { t: TodaySummary }) {
   const left = t.kcalTarget - t.kcalEaten
   const pct = t.kcalTarget ? t.kcalEaten / t.kcalTarget : 0
   const pPct = t.proteinTarget ? t.proteinEaten / t.proteinTarget : 0
+  // Ohne Ziel keine Schein-Werte („0 / 0 kcal“), sondern direkt zur Einrichtung
+  if (!t.kcalTarget)
+    return (
+      <button onClick={() => navigate('/nutrition?setup=1')} className="card flex w-full items-center gap-3 text-left">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-brand text-on-brand">
+          <Flame size={18} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-bold">Kalorienziel festlegen</span>
+          <span className="block text-xs text-cocoa-light">
+            {t.kcalEaten > 0 ? `Heute ${fmt(t.kcalEaten)} kcal gegessen · ` : ''}2 Minuten, dann siehst du, was übrig ist
+          </span>
+        </span>
+        <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
+      </button>
+    )
   return (
     <button
       onClick={() => navigate('/nutrition')}

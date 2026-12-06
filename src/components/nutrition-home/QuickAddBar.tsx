@@ -31,27 +31,47 @@ export function QuickAddBar({
   onMore: () => void
   style?: CSSProperties
 }) {
+  // Ein klarer Einstieg für alle Wege (Suchen, Barcode, Foto, von Hand); darunter die Abkürzungen
+  const main = (
+    <button
+      type="button"
+      onClick={onMore}
+      className="btn-primary w-full justify-start gap-3 rounded-[20px] px-4 py-3.5 text-left"
+    >
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-white/20">
+        <Plus size={20} strokeWidth={2.6} />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[16px] font-extrabold leading-tight">Essen eintragen</span>
+        <span className="block truncate text-xs font-medium opacity-85">Suchen, Scannen, Foto oder von Hand</span>
+      </span>
+    </button>
+  )
   if (!aiOn) {
     return (
-      <div className="grid grid-cols-3 gap-2" style={style}>
-        <Tile icon={<ScanBarcode size={22} />} label="Scannen" onClick={onScan} primary />
-        <Tile icon={<Search size={22} />} label="Suchen" onClick={onSearch} />
-        <Tile icon={<Plus size={22} strokeWidth={2.25} />} label="Mehr" onClick={onMore} />
+      <div className="space-y-2" style={style}>
+        {main}
+        <div className="grid grid-cols-2 gap-2">
+          <Tile icon={<ScanBarcode size={22} />} label="Scannen" onClick={onScan} />
+          <Tile icon={<Search size={22} />} label="Suchen" onClick={onSearch} />
+        </div>
       </div>
     )
   }
   return (
-    <div className="grid grid-cols-5 gap-1.5" style={style}>
+    <div className="space-y-2" style={style}>
+      {main}
+    <div className="grid grid-cols-4 gap-1.5">
       {/* <label> öffnet direkt Kamera/Galerie — ohne Zwischen-Sheet */}
       <label
-        className={`${tile} relative cursor-pointer bg-brand text-on-brand`}
+        className={`${tile} glass relative cursor-pointer text-cocoa`}
         onClick={(e) => {
           if (!locked) return
           e.preventDefault()
           onLocked?.()
         }}
       >
-        <AiMark primary locked={locked} />
+        <AiMark locked={locked} />
         <Camera size={21} />
         <span>Foto</span>
         <input
@@ -68,7 +88,7 @@ export function QuickAddBar({
       <Tile icon={<MessageSquare size={21} />} label="Text" onClick={onDescribe} ai locked={locked} />
       <Tile icon={<UtensilsCrossed size={21} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
       <Tile icon={<Search size={21} />} label="Suchen" onClick={onSearch} />
-      <Tile icon={<Plus size={21} strokeWidth={2.25} />} label="Mehr" onClick={onMore} />
+    </div>
     </div>
   )
 }
