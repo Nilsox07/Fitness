@@ -3,7 +3,7 @@
 
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Check, Droplet, Dumbbell, HeartPulse, Moon, Pill, Sparkles, Utensils } from 'lucide-react'
+import { Droplet, Dumbbell, HeartPulse, Moon, Pill, Sparkles, Utensils } from 'lucide-react'
 import type { TodaySummary } from '../../hooks/useToday'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { useFoodEntries } from '../../hooks/useNutrition'
@@ -34,7 +34,7 @@ const ICON: Record<NextKind, ReactNode> = {
 }
 
 const pill =
-  'shrink-0 rounded-full bg-brand px-3.5 py-1.5 text-sm font-semibold text-on-brand transition active:scale-95'
+  'shrink-0 rounded-[12px] bg-brand px-3.5 py-2 text-[13px] font-bold text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.45)] transition active:scale-95'
 
 export function NextUpCard({ t, style }: { t: TodaySummary; style?: React.CSSProperties }) {
   const navigate = useNavigate()
@@ -77,7 +77,7 @@ export function NextUpCard({ t, style }: { t: TodaySummary; style?: React.CSSPro
     supplementDue: due ? { name: due.supplement.name, time: due.slot } : null,
     bedAt: plan?.bedAt ?? null,
     feelAnswered: todayEntry?.feel != null,
-  })
+  }).filter((it) => it.kind !== 'workout') // Training steht groß in „Heute dran“
 
   function action(it: NextItem): ReactNode {
     switch (it.kind) {
@@ -133,52 +133,51 @@ export function NextUpCard({ t, style }: { t: TodaySummary; style?: React.CSSPro
     }
   }
 
+  if (items.length === 0) return null
   return (
-    <section className="card space-y-1" style={style}>
-      <h2 className="px-0.5 pb-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Jetzt dran</h2>
-      {items.length === 0 ? (
-        <p className="flex items-center gap-2 py-1.5 text-sm text-cocoa-light">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-success/15 text-success">
-            <Check size={16} strokeWidth={3} />
-          </span>
-          Alles erledigt für jetzt – stark.
-        </p>
-      ) : (
-        <ul className="divide-y divide-sand-dark/40">
-          {items.map((it) => (
-            <li key={it.kind} className="py-2.5">
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">
-                  {ICON[it.kind]}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{it.title}</span>
-                  {it.sub && <span className="block truncate text-xs text-cocoa-light">{it.sub}</span>}
-                </span>
-                {action(it)}
+    <section className="glass rounded-[24px] p-1.5" style={style} aria-label="Jetzt dran">
+      <ul>
+        {items.map((it, i) => (
+          <li
+            key={it.kind}
+            className={`rounded-[18px] px-2.5 py-2 ${i === 0 ? 'bg-brand/10' : ''}`}
+            style={{ animation: `review-rise .4s ${0.1 + i * 0.06}s both` }}
+          >
+            <div className="flex items-center gap-3">
+              <span
+                className={`grid h-10 w-10 shrink-0 place-items-center rounded-[13px] ${
+                  i === 0 ? 'bg-brand text-on-brand anim-pulse-soft' : 'bg-sand text-cocoa-light'
+                }`}
+              >
+                {ICON[it.kind]}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-bold">{it.title}</span>
+                {it.sub && <span className="block truncate text-xs text-cocoa-light">{it.sub}</span>}
+              </span>
+              {action(it)}
+            </div>
+            {it.kind === 'feel' && (
+              <div className="mt-2 grid grid-cols-5 gap-1.5 pl-[3.25rem]">
+                {[1, 2, 3, 4, 5].map((v) => {
+                  const Icon = FEEL_ICON[v]
+                  return (
+                    <button
+                      key={v}
+                      aria-label={FEEL_LABEL[v]}
+                      onClick={() => saveJournal.mutate({ date: t.day, tags: todayEntry?.tags ?? [], feel: v })}
+                      className="glass flex flex-col items-center gap-0.5 rounded-[12px] py-1.5 text-cocoa-light"
+                    >
+                      <Icon size={18} />
+                      <span className="text-[9px] font-semibold">{FEEL_LABEL[v]}</span>
+                    </button>
+                  )
+                })}
               </div>
-              {it.kind === 'feel' && (
-                <div className="mt-2 grid grid-cols-5 gap-1.5 pl-[3.25rem]">
-                  {[1, 2, 3, 4, 5].map((v) => {
-                    const Icon = FEEL_ICON[v]
-                    return (
-                      <button
-                        key={v}
-                        aria-label={FEEL_LABEL[v]}
-                        onClick={() => saveJournal.mutate({ date: t.day, tags: todayEntry?.tags ?? [], feel: v })}
-                        className="flex flex-col items-center gap-0.5 rounded-xl bg-sand py-1.5 text-cocoa-light active:scale-95"
-                      >
-                        <Icon size={18} />
-                        <span className="text-[9px] font-semibold">{FEEL_LABEL[v]}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

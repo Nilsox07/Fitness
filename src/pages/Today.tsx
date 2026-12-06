@@ -22,7 +22,7 @@ import {
   type Modules,
   type WidgetId,
 } from '../lib/dashboard'
-import { TodayHero } from '../components/today/TodayHero'
+import { PlanHero, TodayBuddy, WeekSquares } from '../components/today/TodayParts'
 import { NextUpCard } from '../components/today/NextUpCard'
 
 export function useModules(): Modules {
@@ -74,15 +74,26 @@ export default function Today() {
     month: 'long',
   })
 
+  const h = new Date().getHours()
+  const greeting = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'
+
   return (
-    <div className="space-y-4">
-      <TabHeader overline={dateLabel} title="Heute" style={enter(0)} />
-      <TodayHero />
-      <NextUpCard t={t} style={enter(2)} />
-      <QuickLog t={t} style={enter(3)} />
+    <div className="space-y-3">
+      <TabHeader overline={dateLabel} title={greeting} style={enter(0)} />
+      <WeekSquares t={t} style={enter(1)} />
+      <TodayBuddy style={enter(2)} />
+      <PlanHero t={t} style={enter(3)} />
+      <NextUpCard t={t} style={enter(4)} />
+      <QuickLog t={t} style={enter(5)} />
+      <div className="flex items-baseline justify-between px-1 pt-3" style={enter(6)}>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Dein Tag</h2>
+        <button className="text-[13px] font-semibold text-brand" onClick={() => setEditing(true)}>
+          Anpassen
+        </button>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         {layout.map((id, i) => (
-          <div key={id} className={`empty:hidden ${wide[i] ? 'col-span-2' : ''}`} style={enter(i + 4)}>
+          <div key={id} className={`empty:hidden ${wide[i] ? 'col-span-2' : ''}`} style={enter(i + 7)}>
             {renderWidget(id, t)}
           </div>
         ))}
@@ -90,13 +101,6 @@ export default function Today() {
       {layout.length === 0 && (
         <p className="card text-center text-sm text-cocoa-light">Noch keine Widgets – füge welche hinzu.</p>
       )}
-      <button
-        className="mx-auto flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-cocoa-light transition active:scale-95"
-        onClick={() => setEditing(true)}
-      >
-        <LayoutGrid size={15} />
-        Heute anpassen
-      </button>
       {editing && <EditSheet caps={t.caps} onClose={() => setEditing(false)} />}
     </div>
   )

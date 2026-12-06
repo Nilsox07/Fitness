@@ -1209,6 +1209,38 @@ export default function Workout() {
     addExerciseToday(toId)
   }
 
+  // Von „Heute“: ?start=<planId> bzw. ?start=free startet direkt (danach Parameter weg)
+  const startParam = searchParams.get('start')
+  useEffect(() => {
+    if (!startParam || plans === undefined || workouts === undefined) return
+    setSearchParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        n.delete('start')
+        return n
+      },
+      { replace: true },
+    )
+    if (startParam === 'free') {
+      guarded(() => {
+        setFreeStarted(true)
+        if (todaysWorkout) setSheet('picker')
+        else startWorkout()
+      })
+      return
+    }
+    const p = plans.find((x) => x.id === startParam)
+    if (!p) return
+    guarded(() => {
+      if (todaysWorkout) loadPlanOrdered(p)
+      else {
+        setPendingPlanId(p.id)
+        startWorkout()
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startParam, plans, workouts])
+
   const dateLabel = new Date(today + 'T00:00:00').toLocaleDateString('de-DE', {
     weekday: 'long',
     day: 'numeric',

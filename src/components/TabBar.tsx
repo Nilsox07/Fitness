@@ -97,48 +97,47 @@ function isTabActive(t: Tab, pathname: string): boolean {
   return pathname === t.to || pathname.startsWith(t.to + '/')
 }
 
-/** Schwebende Pillen-Leiste mit gleitendem Aktiv-Indikator. */
+/**
+ * Schwebende Glas-Leiste (Design D): der aktive Bereich ist eine breite Rubin-Pille mit Namen,
+ * die anderen nur Symbole. Breiten wechseln federnd.
+ */
 function FloatingTabBar({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
   const active = tabs.findIndex((t) => isTabActive(t, pathname))
-  const n = tabs.length
-
   return (
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4 pb-[calc(env(safe-area-inset-bottom)+10px)]">
-      <div className="glass glass-bar pointer-events-auto relative mx-auto max-w-md rounded-[30px] p-1.5">
-        {/* Gleitende Pille hinter dem aktiven Tab */}
-        {active >= 0 && (
-          <div
-            aria-hidden
-            className="absolute inset-y-1.5 left-1.5 rounded-[24px] bg-brand bg-[radial-gradient(120%_140%_at_30%_0%,rgb(255_255_255/0.32),transparent_55%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_6px_18px_-4px_rgb(var(--c-ruby)/0.65)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
-            style={{ width: `calc((100% - 12px) / ${n})`, transform: `translateX(${active * 100}%)` }}
-          />
-        )}
-        <div className="relative grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-          {tabs.map((t, i) => {
-            const on = i === active
-            return (
-              <NavLink
-                key={t.to + t.label}
-                to={t.to}
-                end={t.end}
-                aria-current={on ? 'page' : undefined}
-                onClick={() => !on && void haptic()}
-                className={`flex h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10px] font-semibold transition-colors duration-200 active:scale-95 ${
-                  on ? 'text-on-brand' : 'text-cocoa-muted hover:text-cocoa'
-                }`}
+    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+      <div className="glass glass-bar pointer-events-auto mx-auto flex max-w-md items-center gap-1 rounded-full p-1.5">
+        {tabs.map((t, i) => {
+          const on = i === active
+          return (
+            <NavLink
+              key={t.to + t.label}
+              to={t.to}
+              end={t.end}
+              aria-current={on ? 'page' : undefined}
+              aria-label={t.label}
+              onClick={() => !on && void haptic()}
+              className={`flex h-[52px] min-w-0 items-center justify-center gap-2 overflow-hidden rounded-full text-sm font-bold transition-[flex-grow,background-color,color] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-95 ${
+                on
+                  ? 'grow-[2.4] bg-brand bg-[radial-gradient(120%_140%_at_30%_0%,rgb(255_255_255/0.32),transparent_55%)] text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_6px_18px_-4px_rgb(var(--c-ruby)/0.65)]'
+                  : 'grow text-cocoa-muted hover:text-cocoa'
+              }`}
+              style={{ flexBasis: 0 }}
+            >
+              <span
+                key={on ? 'on' : 'off'}
+                className="inline-block shrink-0"
+                style={on ? { animation: 'tab-bounce .55s cubic-bezier(.34,1.56,.64,1) both' } : undefined}
               >
-                <span
-                  key={on ? 'on' : 'off'}
-                  className="inline-block"
-                  style={on ? { animation: 'tab-bounce .55s cubic-bezier(.34,1.56,.64,1) both' } : undefined}
-                >
-                  <t.Icon />
+                <t.Icon />
+              </span>
+              {on && (
+                <span className="truncate" style={{ animation: 'fade-in .3s .1s both' }}>
+                  {t.label}
                 </span>
-                <span className="max-w-full truncate tracking-tight">{t.label}</span>
-              </NavLink>
-            )
-          })}
-        </div>
+              )}
+            </NavLink>
+          )
+        })}
       </div>
     </nav>
   )
