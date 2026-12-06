@@ -26,7 +26,6 @@ import Shopping from './pages/Shopping'
 import Feed from './pages/Feed'
 import History from './pages/History'
 import Analytics from './pages/Analytics'
-import Progress from './pages/Progress'
 import Cycle from './pages/Cycle'
 import Nutrition from './pages/Nutrition'
 import Profile from './pages/Profile'
@@ -43,6 +42,7 @@ import ActivityDetail from './pages/ActivityDetail'
 import { NativeNav, NativeSync } from './components/NativeSync'
 import { SearchHost } from './components/search/SearchSheet'
 import { Splash } from './components/Splash'
+import { GlassBackdrop } from './components/fx/GlassBackdrop'
 import { FloatingBuddy } from './components/buddy/FloatingBuddy'
 import { OnboardingHost } from './components/onboarding/Onboarding'
 import { ConsentGate } from './components/privacy/ConsentGate'
@@ -132,6 +132,7 @@ export default function App() {
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col">
+      <GlassBackdrop />
       {/* Statusleiste/Kamera-Bereich abdecken: gescrollter Inhalt läuft nicht unter die Uhrzeit */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-bg" />
       <AiActivityBar />
@@ -149,12 +150,15 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Workout />} />
             <Route path="/today" element={<Today />} />
-            <Route path="/cardio" element={hasWatch ? <Cardio /> : <Navigate to="/progress" replace />} />
-            <Route path="/cardio/:id" element={hasWatch ? <ActivityDetail /> : <Navigate to="/progress" replace />} />
-            <Route path="/sleep" element={hasWatch ? <Sleep /> : <Navigate to="/progress" replace />} />
+            <Route path="/cardio" element={hasWatch ? <Cardio /> : <Navigate to="/?view=verlauf" replace />} />
+            <Route
+              path="/cardio/:id"
+              element={hasWatch ? <ActivityDetail /> : <Navigate to="/?view=verlauf" replace />}
+            />
+            <Route path="/sleep" element={hasWatch ? <Sleep /> : <Navigate to="/?view=verlauf" replace />} />
             <Route path="/journal" element={<Journal />} />
             <Route path="/hybrid" element={hasHybrid ? <Hybrid /> : <Navigate to="/" replace />} />
-            <Route path="/vitals" element={hasWatch ? <Vitals /> : <Navigate to="/progress" replace />} />
+            <Route path="/vitals" element={hasWatch ? <Vitals /> : <Navigate to="/?view=verlauf" replace />} />
             <Route path="/nutrition" element={showNutrition ? <Nutrition /> : <Navigate to="/" replace />} />
             <Route path="/exercises" element={<Exercises />} />
             <Route path="/exercises/:id" element={<ExerciseDetail />} />
@@ -165,9 +169,9 @@ export default function App() {
             <Route path="/shopping" element={showNutrition ? <Shopping /> : <Navigate to="/" replace />} />
             <Route path="/feed" element={<Feed />} />
             <Route path="/history" element={<History />} />
-            <Route path="/progress" element={<Progress />} />
+            <Route path="/progress" element={<Navigate to="/?view=verlauf" replace />} />
             <Route path="/insights" element={<Insights />} />
-            <Route path="/cycle" element={hasCycle ? <Cycle /> : <Navigate to="/progress" replace />} />
+            <Route path="/cycle" element={hasCycle ? <Cycle /> : <Navigate to="/?view=verlauf" replace />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/body" element={<Body />} />
             <Route path="/profile" element={<Profile />} />

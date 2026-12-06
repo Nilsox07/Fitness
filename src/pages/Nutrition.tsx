@@ -111,6 +111,14 @@ import type { FoodEntry } from '../types'
 import { useNutrientPins, useNutritionPrefs } from '../hooks/usePrefsSync'
 import { ToolTiles } from '../components/home/ToolTiles'
 import { TabHeader } from '../components/ui/TabHeader'
+import { ViewSwitch } from '../components/ui/ViewSwitch'
+import { FoodStats } from '../components/stats/FoodStats'
+
+/** Ernährungs-Tab: Tag (Tagebuch) und Woche (Auswertung). */
+const NUTRITION_VIEWS = [
+  { id: 'tag', label: 'Tag' },
+  { id: 'woche', label: 'Woche' },
+]
 import { QuestStrip } from '../components/buddy/QuestStrip'
 import { CustomizeHome } from '../components/home/CustomizeHome'
 import { useHomeCards } from '../lib/homeCards'
@@ -168,7 +176,9 @@ function ErrorLine({ error }: { error: string | null }) {
 /** Fehlertext für fehlgeschlagene Speichervorgänge. */
 function saveError(e: unknown, what = 'Speichern'): string {
   const t = errText(e, '')
-  return t.startsWith('Keine Verbindung') ? `${what}: ${t}` : `${what} fehlgeschlagen${t ? ` (${t})` : ''}. Bitte nochmal versuchen.`
+  return t.startsWith('Keine Verbindung')
+    ? `${what}: ${t}`
+    : `${what} fehlgeschlagen${t ? ` (${t})` : ''}. Bitte nochmal versuchen.`
 }
 
 /** „Anderes Restaurant“ (ohne Kette): Speisekarte fotografieren oder beschreiben. */
@@ -1127,6 +1137,17 @@ export default function Nutrition() {
   const dayKcal = useMemo(() => kcalByDate(allEntries), [allEntries])
   const sheetOpen = addMode !== null || !!pending || !!aiResults || !!recipe || !!planItems || !!analysis
 
+  // Woche: Auswertung direkt im Tab (früher Fortschritt › Ernährung)
+  if (params.get('view') === 'woche') {
+    return (
+      <div className="space-y-4">
+        <TabHeader style={stagger(0)} overline="Deine Woche" title="Ernährung" />
+        <ViewSwitch options={NUTRITION_VIEWS} className="w-full" />
+        <FoodStats embedded />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
       {/* Fehler ohne offenes Sheet (sonst zeigt das Sheet ihn selbst) */}
@@ -1156,6 +1177,7 @@ export default function Nutrition() {
             </button>
           }
         />
+        <ViewSwitch options={NUTRITION_VIEWS} className="w-full" />
 
         {waterNote && (
           <div className="anim-fade rounded-full bg-brand/10 px-4 py-2 text-center text-sm font-semibold text-brand">

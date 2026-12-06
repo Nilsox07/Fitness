@@ -55,7 +55,10 @@ import { SortableSets } from '../components/workout/SortableSets'
 import { SessionClock } from '../components/workout/SessionClock'
 import { PremiumSheet, SheetHero } from '../components/ui/PremiumSheet'
 import { BIG_INPUT } from '../components/ui/GroupList'
-import { HomeStart } from '../components/home/HomeStart'
+import { HomeStart, TRAINING_VIEWS } from '../components/home/HomeStart'
+import { ViewSwitch } from '../components/ui/ViewSwitch'
+import { TabHeader } from '../components/ui/TabHeader'
+import Progress from './Progress'
 import { enter } from '../components/home/motion'
 import { MuscleChip } from '../components/exercises/MuscleBits'
 import { MyBuddy } from '../components/buddy/MyBuddy'
@@ -543,11 +546,11 @@ export default function Workout() {
         setConfetti(true)
         if (userPrefs.shareRecords)
           postActivity.mutate({
-          kind: 'pr',
-          title: `🏆 Neuer Rekord: ${exName}`,
-          detail: `~${Math.round(cur)} kg geschätztes 1RM`,
-          author_name: authorName,
-        })
+            kind: 'pr',
+            title: `🏆 Neuer Rekord: ${exName}`,
+            detail: `~${Math.round(cur)} kg geschätztes 1RM`,
+            author_name: authorName,
+          })
       }
     }
   }, [workoutSets, allSets, exercises, today])
@@ -888,6 +891,7 @@ export default function Workout() {
   // Aus der Suche: ?do=activity | swap | sort öffnet direkt den passenden Dialog (danach Parameter weg)
   const [searchParams, setSearchParams] = useSearchParams()
   const doParam = searchParams.get('do')
+  const trainingView = searchParams.get('view')
   const [activityOpen, setActivityOpen] = useState(false)
   useEffect(() => {
     if (!doParam) return
@@ -1219,6 +1223,15 @@ export default function Workout() {
     !freeStarted &&
     !pendingPlanId &&
     sheet === null
+  if ((!todaysWorkout || emptyToday) && trainingView === 'verlauf') {
+    return (
+      <div className="space-y-4">
+        <TabHeader overline="Deine Entwicklung" title="Training" />
+        <ViewSwitch options={TRAINING_VIEWS} className="w-full" />
+        <Progress embedded />
+      </div>
+    )
+  }
   if (!todaysWorkout || emptyToday) {
     return (
       <HomeStart

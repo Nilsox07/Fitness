@@ -20,6 +20,7 @@ import {
 } from '../../lib/home'
 import { MUSCLE_GROUPS, type MuscleGroup, type PlanWithExercises } from '../../types'
 import { HomeHeader } from './HomeHeader'
+import { ViewSwitch } from '../ui/ViewSwitch'
 import { useHeroBuddy } from './useHeroBuddy'
 import { WeekStrip } from './WeekStrip'
 import { NextWorkoutCard } from './NextWorkoutCard'
@@ -38,6 +39,12 @@ import { useHomeCards } from '../../lib/homeCards'
 import { usePrefs } from '../../lib/prefs'
 import { ClipboardList, Dumbbell, Footprints, Timer } from 'lucide-react'
 import { CardioPlanCard } from '../today/CardioPlanCard'
+
+/** Training-Tab: Plan (Start) und Verlauf (früher Fortschritt). */
+export const TRAINING_VIEWS = [
+  { id: 'plan', label: 'Plan' },
+  { id: 'verlauf', label: 'Verlauf' },
+]
 
 const SKIP_MUSCLES = new Set<MuscleGroup>(['Sonstige', 'Ganzkörper'])
 
@@ -151,6 +158,7 @@ export function HomeStart({
   return (
     <div className="space-y-4">
       <HomeHeader name={profile?.display_name ?? null} dateLabel={dateLabel} streak={streak} />
+      <ViewSwitch options={TRAINING_VIEWS} className="w-full" />
       <WeekStrip today={today} trainedDates={trainedDates} goal={rhythm.goal} planned={planned} index={++i} />
       {showPrompt && <RhythmPrompt index={++i} />}
       {plans === undefined ? (

@@ -15,6 +15,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
     alias: [
       { find: /^(?:\.\.\/)+lib\/auth$/, replacement: here + 'mocks/auth.tsx' },
+      { find: /^\.\/lib\/auth$/, replacement: here + 'mocks/auth.tsx' },
       ...(process.env.MOCK_WORKOUTS
         ? [{ find: /^(?:\.\.\/)+hooks\/useWorkouts$/, replacement: here + 'mocks/workouts.ts' }]
         : []),

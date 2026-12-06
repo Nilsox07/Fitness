@@ -52,7 +52,7 @@ const tons = (kg: number) =>
  * Fortschritt-Übersicht wie Apple Health / Whoop: Kacheln mit großer Zahl und kleinem Verlauf,
  * jede führt zu ihren Details. Uhr- und Ernährungs-Kacheln nur mit Modul; fehlende Werte → Kachel weg.
  */
-export default function Progress() {
+export default function Progress({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate()
   const { showNutrition, hasWatch, hasCycle } = usePrefs()
   const { data: journal = [] } = useJournal()
@@ -117,7 +117,7 @@ export default function Progress() {
 
   return (
     <div className="space-y-4">
-      <TabHeader overline="Deine Entwicklung" title="Fortschritt" />
+      {!embedded && <TabHeader overline="Deine Entwicklung" title="Fortschritt" />}
 
       {/* Woche: Ring + Serie + Level – Buddy sitzt auf der Karte, sein Spruch oben */}
       <div style={enter(i++)}>
@@ -218,7 +218,7 @@ export default function Progress() {
           <Tile
             icon={Apple}
             label="Ernährung"
-            onClick={() => navigate('/analytics?view=food')}
+            onClick={() => navigate('/nutrition?view=woche')}
             index={i++}
             value={fmt(t.kcalEaten)}
             unit="kcal"

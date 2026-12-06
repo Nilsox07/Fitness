@@ -22,7 +22,8 @@ import { useKcalTarget } from '../../hooks/useKcalTarget'
 const ddmm = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}`
 
 /** Ernährungs-Statistik (neue App). */
-export function FoodStats() {
+/** `embedded`: im Ernährungs-Tab (Woche) – ohne eigenen Seitenkopf, nur Zeitraum-Umschalter. */
+export function FoodStats({ embedded = false }: { embedded?: boolean } = {}) {
   const { targetOn } = useKcalTarget()
   const { data: entries, isLoading } = useAllFoodEntries()
   const { data: settings } = useNutritionSettings()
@@ -105,18 +106,32 @@ export function FoodStats() {
   let i = 1
   return (
     <div className="space-y-5">
-      <ProgressHeader
-        title="Ernährung"
-        subtitle={`${periodName} · ${stats.logged} ${stats.logged === 1 ? 'Tag' : 'Tage'} erfasst`}
-        action={
+      {embedded ? (
+        <div className="flex items-center justify-between gap-2 px-1">
+          <p className="min-w-0 truncate text-sm text-cocoa-light">
+            {`${periodName} · ${stats.logged} ${stats.logged === 1 ? 'Tag' : 'Tage'} erfasst`}
+          </p>
           <Segmented
             label="Zeitraum"
             value={period}
             onChange={setPeriod}
             options={(Object.keys(PERIOD_LABELS) as Period[]).map((p) => ({ value: p, label: PERIOD_LABELS[p] }))}
           />
-        }
-      />
+        </div>
+      ) : (
+        <ProgressHeader
+          title="Ernährung"
+          subtitle={`${periodName} · ${stats.logged} ${stats.logged === 1 ? 'Tag' : 'Tage'} erfasst`}
+          action={
+            <Segmented
+              label="Zeitraum"
+              value={period}
+              onChange={setPeriod}
+              options={(Object.keys(PERIOD_LABELS) as Period[]).map((p) => ({ value: p, label: PERIOD_LABELS[p] }))}
+            />
+          }
+        />
+      )}
 
       {!stats.hasAny && <p className="text-cocoa-light">Noch keine Ernährungsdaten — logge dein erstes Essen.</p>}
 

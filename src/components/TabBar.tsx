@@ -29,13 +29,6 @@ function IconFood({ className = S }: IconProps) {
     </svg>
   )
 }
-function IconChart({ className = S }: IconProps) {
-  return (
-    <svg className={className} {...common}>
-      <path d="M4 20V4M4 20h16M8 16v-3M12 16V9M16 16v-6" />
-    </svg>
-  )
-}
 function IconPeople({ className = S }: IconProps) {
   return (
     <svg className={className} {...common}>
@@ -67,19 +60,19 @@ const NUTRITION_TAB: Tab = {
   end: true,
   also: ['/recipes', '/shopping'],
 }
-const TODAY_TAB: Tab = { to: '/today', label: 'Heute', Icon: IconToday, end: true }
+const TODAY_TAB: Tab = {
+  to: '/today',
+  label: 'Heute',
+  Icon: IconToday,
+  end: true,
+  also: ['/body', '/sleep', '/vitals', '/cycle', '/journal'],
+}
 const TRAINING_TAB: Tab = {
   to: '/',
   label: 'Training',
   Icon: IconTrain,
   end: true,
-  also: ['/plans', '/exercises', '/quick'],
-}
-const PROGRESS_TAB: Tab = {
-  to: '/progress',
-  label: 'Fortschritt',
-  Icon: IconChart,
-  also: ['/analytics', '/history', '/badges', '/body', '/cardio', '/sleep', '/vitals', '/cycle', '/insights'],
+  also: ['/plans', '/exercises', '/quick', '/analytics', '/history', '/badges', '/cardio', '/insights', '/hybrid'],
 }
 const SOCIAL_TAB: Tab = { to: '/social', label: 'Community', Icon: IconPeople, also: ['/feed'] }
 
@@ -87,12 +80,11 @@ export function TabBar() {
   const { showNutrition, showSocial } = usePrefs()
   const { pathname } = useLocation()
 
-  // Höchstens fünf Bereiche – ausgeblendete Module verschwinden
+  // Vier Bereiche (Fortschritt steckt in Training › Verlauf) – ausgeblendete Module verschwinden
   const tabs: Tab[] = [
     TODAY_TAB,
     TRAINING_TAB,
     ...(showNutrition ? [NUTRITION_TAB] : []),
-    PROGRESS_TAB,
     ...(showSocial ? [SOCIAL_TAB] : []),
   ]
 
@@ -112,12 +104,12 @@ function FloatingTabBar({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
 
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4 pb-[calc(env(safe-area-inset-bottom)+10px)]">
-      <div className="pointer-events-auto relative mx-auto max-w-md rounded-[28px] bg-cream/80 p-1.5 shadow-[0_12px_32px_-10px_rgb(0_0_0/0.35)] ring-1 ring-black/5 backdrop-blur-xl dark:bg-sand-light/90 dark:ring-white/10">
+      <div className="glass glass-bar pointer-events-auto relative mx-auto max-w-md rounded-[30px] p-1.5">
         {/* Gleitende Pille hinter dem aktiven Tab */}
         {active >= 0 && (
           <div
             aria-hidden
-            className="absolute inset-y-1.5 left-1.5 rounded-[22px] bg-brand shadow-[0_6px_16px_-4px_rgb(var(--c-ruby)/0.6)] transition-transform duration-300 ease-[cubic-bezier(0.3,1.35,0.5,1)]"
+            className="absolute inset-y-1.5 left-1.5 rounded-[24px] bg-brand bg-[radial-gradient(120%_140%_at_30%_0%,rgb(255_255_255/0.32),transparent_55%)] shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_6px_18px_-4px_rgb(var(--c-ruby)/0.65)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
             style={{ width: `calc((100% - 12px) / ${n})`, transform: `translateX(${active * 100}%)` }}
           />
         )}
@@ -131,11 +123,15 @@ function FloatingTabBar({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
                 end={t.end}
                 aria-current={on ? 'page' : undefined}
                 onClick={() => !on && void haptic()}
-                className={`flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10px] font-semibold transition-colors duration-200 active:scale-95 ${
+                className={`flex h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10px] font-semibold transition-colors duration-200 active:scale-95 ${
                   on ? 'text-on-brand' : 'text-cocoa-muted hover:text-cocoa'
                 }`}
               >
-                <span className={`transition-transform duration-300 ${on ? '-translate-y-px scale-110' : ''}`}>
+                <span
+                  key={on ? 'on' : 'off'}
+                  className="inline-block"
+                  style={on ? { animation: 'tab-bounce .55s cubic-bezier(.34,1.56,.64,1) both' } : undefined}
+                >
                   <t.Icon />
                 </span>
                 <span className="max-w-full truncate tracking-tight">{t.label}</span>

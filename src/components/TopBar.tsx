@@ -10,7 +10,6 @@ export function navInfo(pathname: string, search = ''): NavInfo {
     return { title: 'Plan', back: { to: '/plans', label: 'Pläne' } }
   if (pathname === '/today') return { title: 'Heute' }
   if (pathname.startsWith('/cardio/')) return { title: 'Aktivität', back: { to: '/cardio', label: 'Ausdauer' } }
-  if (pathname === '/progress') return { title: 'Fortschritt' }
   const progressPages = [
     '/cardio',
     '/sleep',
@@ -22,7 +21,7 @@ export function navInfo(pathname: string, search = ''): NavInfo {
     '/cycle',
     '/insights',
   ]
-  if (progressPages.includes(pathname)) return { title: 'Fortschritt', back: { to: '/progress', label: 'Fortschritt' } }
+  if (progressPages.includes(pathname)) return { title: 'Training', back: { to: '/?view=verlauf', label: 'Verlauf' } }
   if (pathname === '/nutrition') return { title: 'Ernährung' }
   if (pathname === '/recipes') return { title: 'Rezepte', back: { to: '/nutrition', label: 'Ernährung' } }
   if (pathname === '/shopping') return { title: 'Wochenplan', back: { to: '/nutrition', label: 'Ernährung' } }
