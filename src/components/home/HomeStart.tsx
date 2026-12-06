@@ -158,7 +158,10 @@ export function HomeStart({
   return (
     <div className="space-y-4">
       <HomeHeader name={profile?.display_name ?? null} dateLabel={dateLabel} streak={streak} />
-      <ViewSwitch options={TRAINING_VIEWS} className="w-full" />
+      <div className="flex items-center gap-2">
+        <ViewSwitch options={TRAINING_VIEWS} className="flex-1" />
+        <CustomizeHome area="training" />
+      </div>
       <WeekStrip today={today} trainedDates={trainedDates} goal={rhythm.goal} planned={planned} index={++i} />
       {showPrompt && <RhythmPrompt index={++i} />}
       {plans === undefined ? (
@@ -213,7 +216,6 @@ export function HomeStart({
       )}
       {homeCards.nutrition && showNutrition && <NutritionRow allSets={allSets} index={++i} />}
       {homeCards.challenge && <ChallengeCard index={++i} />}
-      <CustomizeHome area="training" />
     </div>
   )
 }

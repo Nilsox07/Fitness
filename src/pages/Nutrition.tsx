@@ -1195,7 +1195,10 @@ export default function Nutrition() {
             </button>
           }
         />
-        <ViewSwitch options={NUTRITION_VIEWS} className="w-full" />
+        <div className="flex items-center gap-2">
+          <ViewSwitch options={NUTRITION_VIEWS} className="flex-1" />
+          <CustomizeHome area="food" />
+        </div>
 
         {waterNote && (
           <div className="anim-fade rounded-full bg-brand/10 px-4 py-2 text-center text-sm font-semibold text-brand">
@@ -1371,7 +1374,6 @@ export default function Nutrition() {
           />
         )}
         {isToday && <QuestStrip area="food" />}
-        {isToday && <CustomizeHome area="food" />}
       </>
 
       {saveMealFor && (

@@ -4,7 +4,7 @@ import { PremiumSheet } from '../ui/PremiumSheet'
 import { HOME_CARDS, useHomeCards } from '../../lib/homeCards'
 import { usePrefs } from '../../lib/prefs'
 
-/** Unauffälliger Knopf am Ende der Startseite + Sheet mit Schaltern für Zusatz-Karten. */
+/** Knopf oben neben dem Umschalter (gut sichtbar) + Sheet mit Schaltern für Zusatz-Karten. */
 export function CustomizeHome({ area }: { area: 'food' | 'training' }) {
   const [open, setOpen] = useState(false)
   const [cards, setCard] = useHomeCards()
@@ -14,15 +14,16 @@ export function CustomizeHome({ area }: { area: 'food' | 'training' }) {
   return (
     <>
       <button
-        className="mx-auto flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-cocoa-light transition active:scale-95"
+        className="glass grid h-11 w-11 shrink-0 place-items-center rounded-full text-cocoa"
         onClick={() => setOpen(true)}
+        aria-label="Seite anpassen"
+        title="Seite anpassen"
       >
-        <SlidersHorizontal size={15} />
-        Startseite anpassen
+        <SlidersHorizontal size={18} />
       </button>
       {open && (
         <PremiumSheet
-          title="Startseite anpassen"
+          title="Seite anpassen"
           subtitle="Zusätzliche Karten ein- oder ausblenden"
           leading={
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
