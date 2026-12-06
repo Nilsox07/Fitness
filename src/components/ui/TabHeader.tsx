@@ -54,9 +54,11 @@ export function TabHeader({
           <p className="tabular truncate text-[13px] font-medium text-cocoa-light">{overline}</p>
           <h1 className="truncate text-[30px] font-extrabold leading-tight tracking-[-0.03em]">{title}</h1>
         </div>
-        <HeaderActions />
+        <div className="flex shrink-0 items-center gap-2">
+          {action}
+          <HeaderActions />
+        </div>
       </div>
-      {action && <div className="mt-3 flex justify-end">{action}</div>}
     </header>
   )
 }

@@ -1168,7 +1168,7 @@ export default function Nutrition() {
           title="Ernährung"
           action={
             <button
-              className="flex max-w-[11rem] items-center gap-1.5 rounded-full bg-sand px-3 py-1.5 text-sm font-semibold text-cocoa transition active:scale-95"
+              className="glass flex h-11 max-w-[8rem] items-center gap-1.5 rounded-[15px] px-3 text-sm font-bold text-cocoa"
               onClick={openSetup}
               aria-label={hasTarget ? 'Ziel & Ernährungsweise bearbeiten' : 'Ziel festlegen'}
             >

@@ -8,19 +8,14 @@ import {
   CalendarDays,
   Droplet,
   ChevronRight,
-  Dumbbell,
   HeartPulse,
   NotebookPen,
   Scale,
-  TrendingDown,
-  TrendingUp,
   type LucideIcon,
   Trophy,
 } from 'lucide-react'
 import { useBuddyLevel } from '../components/buddy/useBuddy'
 import { TabHeader } from '../components/ui/TabHeader'
-import { BuddyLine, HeroWithBuddy } from '../components/home/HeroBuddy'
-import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { enter } from '../components/home/motion'
 import { useToday } from '../hooks/useToday'
 import { useCycleState } from '../hooks/useCycle'
@@ -34,7 +29,7 @@ import { InsightList } from '../components/insights/InsightList'
 import { SectionLabel } from '../components/progress/ProgressHeader'
 import { usePrefs } from '../lib/prefs'
 import { hoursText } from '../lib/health'
-import { isPerformed, setVolume } from '../lib/analytics'
+import { isoWeekKey, isPerformed, setVolume } from '../lib/analytics'
 import { dailySeries, lastWeeks, trendPct, weeklySum } from '../lib/progressSeries'
 import { useGoalPath } from '../hooks/useGoalPath'
 import { goalPathLine } from '../lib/goalPath'
@@ -42,7 +37,9 @@ import { useJournal } from '../hooks/useJournal'
 import { useJournalImpacts } from '../hooks/useRecovery'
 import { habitLabel } from '../lib/journal'
 import { impactLine } from '../components/journal/HabitImpactList'
-import { count } from '../lib/plural'
+import { useExercises } from '../hooks/useExercises'
+import { useHeroBuddy } from '../components/home/useHeroBuddy'
+import { BuddyPill } from '../components/home/HeroBuddy'
 import { FlowLine, TubeChart } from '../components/fx/Liquid'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('de-DE')
@@ -66,6 +63,7 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
   const { data: weights } = useBodyWeights()
   const goalLine = goalPathLine(useGoalPath())
   const { data: allSets } = useAllSets()
+  const { data: exercises } = useExercises()
   const { data: acts } = useHealthActivities(60)
   const { data: sleep } = useHealthSleep(14)
   const { data: daily } = useHealthDaily(14)
@@ -112,71 +110,146 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
   const has = (k: keyof NonNullable<typeof caps>['has']) => !caps?.known || caps.has[k]
   const lastSleep = sleepSeries[sleepSeries.length - 1]
   const lastRhr = [...rhrSeries].reverse().find((v) => v != null) ?? null
-  const goalPct = t.weekGoal ? Math.min(1, t.weekDone / t.weekGoal) : 0
   const volTrend = trendPct(volume.slice(-4))
+  // Häufigste Übungen der letzten 8 Wochen: bestes Gewicht je Woche
+  const exName = new Map((exercises ?? []).map((e) => [e.id, e.name]))
+  const strength = (() => {
+    const inRange = new Set(weeks)
+    const recent = performed.filter((s) => s.weight > 0 && inRange.has(isoWeekKey(s.date)))
+    const freq = new Map<string, number>()
+    for (const s of recent) freq.set(s.exercise_id, (freq.get(s.exercise_id) ?? 0) + 1)
+    return [...freq.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .filter(([id]) => exName.has(id))
+      .map(([id]) => {
+        const best = new Map<string, number>()
+        for (const s of recent)
+          if (s.exercise_id === id) {
+            const k = isoWeekKey(s.date)
+            best.set(k, Math.max(best.get(k) ?? 0, s.weight))
+          }
+        const pts = weeks.map((w) => best.get(w) ?? 0).filter((v) => v > 0)
+        return {
+          id,
+          name: exName.get(id)!,
+          series: pts,
+          best: Math.max(...pts),
+          delta: pts.length > 1 ? Math.round((pts[pts.length - 1] - pts[0]) * 10) / 10 : 0,
+        }
+      })
+      .filter((x) => x.series.length > 1)
+  })()
   let i = 1
 
   return (
     <div className="space-y-4">
       {!embedded && <TabHeader overline="Deine Entwicklung" title="Fortschritt" />}
 
-      {/* Woche: Ring + Serie + Level – Buddy sitzt auf der Karte, sein Spruch oben */}
-      <div style={enter(i++)}>
-        <HeroWithBuddy buddy={heroBuddy}>
-          <section className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-            <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
-            <div className="relative">
-              <BuddyLine line={heroBuddy.line} tone="dark" onClick={heroBuddy.onLine} />
-            </div>
-            <div className="relative flex items-center gap-5">
-              <Ring pct={goalPct} size={104}>
-                <span className="tabular text-3xl font-bold leading-none">
-                  {t.weekDone}
-                  <span className="text-base text-bg/50 dark:text-cocoa-light">/{t.weekGoal}</span>
-                </span>
-                <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-                  Woche
-                </span>
-              </Ring>
-              <div className="min-w-0 flex-1 space-y-3">
-                <div>
-                  <p className="tabular text-2xl font-bold leading-none">{t.streakWeeks}</p>
-                  <p className="text-xs text-bg/60 dark:text-cocoa-light">
-                    {t.streakWeeks === 1 ? 'Woche Serie' : 'Wochen Serie'}
-                  </p>
-                </div>
-                <button className="flex items-center gap-2 text-left" onClick={() => navigate('/badges')}>
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-bg/10 dark:bg-white/5">
-                    <Trophy size={16} />
-                  </span>
-                  <span>
-                    <span className="tabular block text-sm font-bold leading-none">Level {level.level}</span>
-                    <span className="block text-[11px] text-bg/60 dark:text-cocoa-light">Erfolge ansehen</span>
-                  </span>
-                </button>
-              </div>
-            </div>
-          </section>
-        </HeroWithBuddy>
+      <BuddyPill buddy={heroBuddy} style={enter(i++)} />
+
+      {/* Woche: Volumen als Glasröhren – die wichtigste Karte, volle Breite */}
+      <button
+        className="relative block w-full overflow-hidden rounded-3xl bg-cocoa p-5 text-left text-bg dark:text-cocoa"
+        style={enter(i++)}
+        onClick={() => navigate('/analytics?view=strength')}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em]">Diese Woche</p>
+            <p className="mt-1.5 flex items-baseline gap-1.5">
+              <span className="tabular text-[40px] font-extrabold leading-none tracking-[-0.04em]">
+                {tons(volume[volume.length - 1]).replace(/ (t|kg)$/, '')}
+              </span>
+              <span className="text-base font-semibold text-bg/60 dark:text-cocoa-light">
+                {tons(volume[volume.length - 1]).endsWith(' t') ? 't' : 'kg'} bewegt
+              </span>
+            </p>
+          </div>
+          {volTrend != null && (
+            <span className="tabular rounded-[10px] bg-white/15 px-2.5 py-1 text-xs font-extrabold">
+              {volTrend > 0 ? '↑' : volTrend < 0 ? '↓' : ''} {Math.abs(Math.round(volTrend))} %
+            </span>
+          )}
+        </div>
+        <div className="mt-4">
+          <TubeChart
+            values={volume}
+            highlight={volume.length - 1}
+            height={110}
+            gap={7}
+            labels={weeks.map((_, k) => (k === weeks.length - 1 ? 'jetzt' : `−${weeks.length - 1 - k}`))}
+          />
+        </div>
+      </button>
+
+      {/* Kennzahlen: je ein eigenes Detail */}
+      <div className="grid grid-cols-3 gap-2.5" style={enter(i++)}>
+        <div className="glass rounded-[22px] p-3.5">
+          <p className="text-[11px] text-cocoa-light">Trainings</p>
+          <p className="tabular mt-1 text-[24px] font-extrabold leading-none">
+            {t.weekDone}
+            <span className="text-sm text-cocoa-light">/{t.weekGoal}</span>
+          </p>
+          <div className="mt-2.5 flex gap-1">
+            {Array.from({ length: Math.max(1, t.weekGoal) }, (_, k) => (
+              <span key={k} className={`h-1.5 flex-1 rounded-full ${k < t.weekDone ? 'bg-brand' : 'bg-cocoa/10'}`} />
+            ))}
+          </div>
+        </div>
+        <div className="glass rounded-[22px] p-3.5">
+          <p className="text-[11px] text-cocoa-light">Serie</p>
+          <p className="tabular mt-1 text-[24px] font-extrabold leading-none">
+            {t.streakWeeks}
+            <span className="text-sm text-cocoa-light"> Wo.</span>
+          </p>
+          <p className="mt-2 truncate text-[11px] font-bold text-brand">in Folge dabei</p>
+        </div>
+        <button className="glass rounded-[22px] p-3.5 text-left" onClick={() => navigate('/badges')}>
+          <p className="text-[11px] text-cocoa-light">Level</p>
+          <p className="tabular mt-1 text-[24px] font-extrabold leading-none">{level.level}</p>
+          <p className="mt-2 flex items-center gap-1 truncate text-[11px] font-bold text-brand">
+            <Trophy size={12} /> Erfolge
+          </p>
+        </button>
       </div>
 
-      {/* Kraft – große Kachel */}
-      <Tile
-        icon={Dumbbell}
-        label="Kraft"
-        onClick={() => navigate('/analytics?view=strength')}
-        index={i++}
-        wide
-        value={tons(volume[volume.length - 1])}
-        sub={volTrend != null ? <Trend pct={volTrend} /> : 'Volumen diese Woche'}
-      >
-        <TubeChart values={volume} highlight={volume.length - 1} height={96} gap={6} />
-        <p className="mt-1 flex justify-between text-[10px] text-cocoa-muted">
-          <span>vor 8 Wochen</span>
-          <span>diese Woche · {count(sessions[sessions.length - 1], 'Training', 'Trainings')}</span>
-        </p>
-      </Tile>
+      {/* Kraftverlauf: deine häufigsten Übungen als leuchtende Kurve */}
+      {strength.length > 0 && (
+        <section style={enter(i++)} className="space-y-2.5">
+          <div className="flex items-baseline justify-between px-1 pt-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Kraftverlauf</h2>
+            <button className="text-[13px] font-semibold text-brand" onClick={() => navigate('/analytics?view=strength')}>
+              Alle Übungen
+            </button>
+          </div>
+          {strength.map((x) => (
+            <button
+              key={x.id}
+              className="glass flex w-full items-center gap-3 rounded-[22px] px-4 py-3 text-left"
+              onClick={() => navigate(`/exercises/${x.id}`)}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-bold">{x.name}</span>
+                <span className="tabular mt-0.5 block text-[24px] font-extrabold leading-none">
+                  {x.best.toLocaleString('de-DE')}
+                  <span className="text-[13px] font-medium text-cocoa-light"> kg</span>
+                  {x.delta > 0 && (
+                    <span className="ml-1.5 text-xs font-extrabold text-brand">+{x.delta.toLocaleString('de-DE')}</span>
+                  )}
+                </span>
+              </span>
+              <span className="w-32 shrink-0">
+                <FlowLine points={x.series} height={44} />
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
 
+      <div className="flex items-baseline justify-between px-1 pt-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Alles auf einen Blick</h2>
+      </div>
       <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
         {hasWatch && (
           <Tile
@@ -346,16 +419,6 @@ function Tile({
   )
 }
 
-function Trend({ pct }: { pct: number }) {
-  const up = pct >= 0
-  const Icon = up ? TrendingUp : TrendingDown
-  return (
-    <span className="inline-flex items-center gap-1 font-semibold text-brand">
-      <Icon size={13} /> {up ? '+' : ''}
-      {pct} % zum Schnitt
-    </span>
-  )
-}
 
 /** Balken; der letzte (aktuelle) kräftig, die anderen blass. */
 function Bars({ values, small, target }: { values: number[]; small?: boolean; target?: number }) {
@@ -391,38 +454,6 @@ function Line({ values }: { values: (number | null)[] }) {
   return <FlowLine points={pts} height={34} />
 }
 
-function Ring({ pct, size, children }: { pct: number; size: number; children: ReactNode }) {
-  const stroke = 9
-  const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
-  const mounted = useMounted()
-  return (
-    <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="absolute inset-0 -rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth={stroke}
-          className="stroke-white/10 dark:stroke-sand-dark/50"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - (mounted ? pct : 0))}
-          style={{ stroke: 'rgb(var(--c-ruby))', transition: 'stroke-dashoffset .6s ease' }}
-        />
-      </svg>
-      <span className="relative flex flex-col items-center">{children}</span>
-    </span>
-  )
-}
 
 /** Zyklus als Leiste: Periode (kräftig), Rest blass, Markierung = heute. */
 function CycleBar({ day, length, period }: { day: number; length: number; period: number }) {

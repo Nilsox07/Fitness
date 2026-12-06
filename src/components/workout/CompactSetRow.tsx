@@ -34,6 +34,7 @@ function MiniStepper({
   steps,
   dim,
   unit,
+  big = false,
 }: {
   label: string
   value: number
@@ -43,6 +44,8 @@ function MiniStepper({
   dim?: boolean
   /** Einheit klein unter der Zahl („kg“, „Wdh.“) */
   unit?: string
+  /** Große Fokus-Ansicht (aktueller Satz) */
+  big?: boolean
 }) {
   const hasLadder = !!steps && steps.length > 0
   const [text, setText] = useState(fmtInput(value))
@@ -63,6 +66,42 @@ function MiniStepper({
     onChange(next, 'step')
   }
 
+  if (big)
+    return (
+      <div className="glass flex min-w-0 flex-col items-center rounded-[22px] px-2 pb-2.5 pt-3">
+        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-cocoa-muted">{unit === 'kg' ? 'Gewicht' : 'Wdh.'}</span>
+        <label className="flex w-full items-baseline justify-center gap-1">
+          <input
+            type="text"
+            inputMode={Number.isInteger(step) ? 'numeric' : 'decimal'}
+            className="tabular w-full min-w-0 bg-transparent p-0 text-center text-[44px] font-extrabold leading-tight tracking-[-0.04em] text-cocoa outline-none"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => commit(e.target.value)}
+            aria-label={label}
+          />
+        </label>
+        <div className="mt-1 grid w-full grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            className="glass grid h-11 place-items-center rounded-[14px] text-cocoa"
+            onClick={() => adjust(-step)}
+            aria-label={`${label} verringern`}
+          >
+            <Minus size={18} strokeWidth={2.5} />
+          </button>
+          <button
+            type="button"
+            className="glass grid h-11 place-items-center rounded-[14px] text-cocoa"
+            onClick={() => adjust(step)}
+            aria-label={`${label} erhöhen`}
+          >
+            <Plus size={18} strokeWidth={2.5} />
+          </button>
+        </div>
+      </div>
+    )
   return (
     <div className="flex h-12 min-w-0 items-stretch overflow-hidden rounded-xl bg-sand">
       <button
@@ -129,6 +168,7 @@ export function CompactSetRow({
   onDuplicate,
   onSortMode,
   flash = false,
+  focus = false,
 }: {
   set: WorkoutSet
   exercise: Exercise
@@ -148,6 +188,8 @@ export function CompactSetRow({
   onSortMode?: () => void
   /** Kurz hervorheben (gerade hinzugefügt) */
   flash?: boolean
+  /** Nächster offener Satz: groß mit „Satz fertig“ (Design D) */
+  focus?: boolean
 }) {
   const update = useUpdateSet()
   const del = useDeleteSet()
@@ -304,6 +346,38 @@ export function CompactSetRow({
         onPointerCancel={onPointerEnd}
       >
         {done && dx < 0 && <div className="pointer-events-none absolute inset-0 rounded-2xl bg-success/10" />}
+        {focus && !done && !uni ? (
+          <div className="relative space-y-2.5 p-1">
+            <div className="flex items-center justify-between px-1">
+              <button
+                type="button"
+                onClick={() => setOpen((o) => !o)}
+                className="flex items-center gap-2 text-[13px] font-bold text-brand"
+                aria-label={`${SET_TYPE_LABEL[s.set_type]} – Optionen`}
+              >
+                <span className="grid h-7 min-w-7 place-items-center rounded-[9px] bg-brand px-1.5 text-xs text-on-brand">
+                  {s.set_type === 'warmup' ? <Flame size={14} /> : s.set_type === 'drop' ? <ArrowDown size={14} /> : badge}
+                </span>
+                {s.set_type === 'working' ? 'Jetzt dran' : SET_TYPE_LABEL[s.set_type]}
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <MiniStepper
+                big
+                label="Gewicht"
+                value={s.weight}
+                step={exercise.increment}
+                steps={steps}
+                unit="kg"
+                onChange={(weight) => update.mutate({ id: s.id, weight })}
+              />
+              <MiniStepper big label="Wiederholungen" value={s.reps} unit="Wdh." onChange={(v, via) => setReps('reps', v, via)} />
+            </div>
+            <button type="button" onClick={complete} className="btn-primary w-full gap-2 rounded-[18px] py-4 text-[17px] font-extrabold">
+              <Check size={20} strokeWidth={3} /> Satz fertig
+            </button>
+          </div>
+        ) : (
         <div className={`${GRID} relative`}>
           <button
             type="button"
@@ -345,6 +419,7 @@ export function CompactSetRow({
             <Check size={20} strokeWidth={3} />
           </button>
         </div>
+        )}
 
         {/* Satz-Art + letztes Mal (antippen = übernehmen) */}
         {(s.set_type !== 'working' || prev) && (
