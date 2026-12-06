@@ -483,7 +483,8 @@ function KcalWidget({ t }: { t: TodaySummary }) {
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-bold">Kalorienziel festlegen</span>
           <span className="block text-xs text-cocoa-light">
-            {t.kcalEaten > 0 ? `Heute ${fmt(t.kcalEaten)} kcal gegessen · ` : ''}2 Minuten, dann siehst du, was übrig ist
+            {t.kcalEaten > 0 ? `Heute ${fmt(t.kcalEaten)} kcal gegessen · ` : ''}2 Minuten, dann siehst du, was übrig
+            ist
           </span>
         </span>
         <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />

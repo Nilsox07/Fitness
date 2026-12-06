@@ -65,14 +65,28 @@ const TODAY_TAB: Tab = {
   label: 'Heute',
   Icon: IconToday,
   end: true,
-  also: ['/body', '/sleep', '/vitals', '/cycle', '/journal'],
 }
 const TRAINING_TAB: Tab = {
   to: '/',
   label: 'Training',
   Icon: IconTrain,
   end: true,
-  also: ['/plans', '/exercises', '/quick', '/analytics', '/history', '/badges', '/cardio', '/insights', '/hybrid'],
+  also: [
+    '/plans',
+    '/exercises',
+    '/quick',
+    '/analytics',
+    '/history',
+    '/badges',
+    '/cardio',
+    '/insights',
+    '/hybrid',
+    '/body',
+    '/sleep',
+    '/vitals',
+    '/cycle',
+    '/journal',
+  ],
 }
 const SOCIAL_TAB: Tab = { to: '/social', label: 'Community', Icon: IconPeople, also: ['/feed'] }
 

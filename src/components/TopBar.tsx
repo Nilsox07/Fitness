@@ -20,6 +20,7 @@ export function navInfo(pathname: string, search = ''): NavInfo {
     '/history',
     '/cycle',
     '/insights',
+    '/journal',
   ]
   if (progressPages.includes(pathname)) return { title: 'Training', back: { to: '/?view=verlauf', label: 'Verlauf' } }
   if (pathname === '/nutrition') return { title: 'Ernährung' }

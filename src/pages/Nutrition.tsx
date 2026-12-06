@@ -1208,7 +1208,6 @@ export default function Nutrition() {
           maxDate={maxDay}
         />
 
-
         {!isToday && (
           <div className="anim-fade flex items-center justify-between gap-2 rounded-full bg-sand px-3 py-1.5 text-xs text-cocoa-light">
             <span className="truncate">
@@ -1275,7 +1274,6 @@ export default function Nutrition() {
           }}
           style={stagger(2)}
         />
-
 
         {homeCards.recent && isToday && (
           <div style={stagger(3)}>

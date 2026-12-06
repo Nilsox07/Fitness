@@ -336,6 +336,14 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'übersicht entwicklung zusammenfassung woche statistik fortschritt verlauf',
   },
   {
+    id: 'playful',
+    label: 'Spiel-Elemente ein/aus',
+    sub: 'Quests, XP und Level-Feiern abschalten',
+    section: 'Einstellungen',
+    to: '/profile?s=modules',
+    keywords: 'quests xp level gamification spiel feiern ablenkung ruhig',
+  },
+  {
     id: 'food-week',
     label: 'Ernährung · Woche',
     sub: 'Kalorien & Nährstoffe im Wochenschnitt',

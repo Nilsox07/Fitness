@@ -38,6 +38,8 @@ import { useJournalImpacts } from '../hooks/useRecovery'
 import { habitLabel } from '../lib/journal'
 import { impactLine } from '../components/journal/HabitImpactList'
 import { useExercises } from '../hooks/useExercises'
+import { InfoTip } from '../components/ui/InfoTip'
+import { GLOSSARY } from '../lib/glossary'
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { BuddyPill } from '../components/home/HeroBuddy'
 import { FlowLine, TubeChart } from '../components/fx/Liquid'
@@ -149,14 +151,17 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
       <BuddyPill buddy={heroBuddy} style={enter(i++)} />
 
       {/* Woche: Volumen als Glasröhren – die wichtigste Karte, volle Breite */}
-      <button
-        className="relative block w-full overflow-hidden rounded-3xl bg-cocoa p-5 text-left text-bg dark:text-cocoa"
+      <section
+        role="link"
+        className="relative block w-full cursor-pointer overflow-hidden rounded-3xl bg-cocoa p-5 text-left text-bg dark:text-cocoa"
         style={enter(i++)}
         onClick={() => navigate('/analytics?view=strength')}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em]">Diese Woche</p>
+            <InfoTip className="text-[11px] font-bold uppercase tracking-[0.14em]" info={GLOSSARY.volume}>
+              Diese Woche
+            </InfoTip>
             <p className="mt-1.5 flex items-baseline gap-1.5">
               <span className="tabular text-[40px] font-extrabold leading-none tracking-[-0.04em]">
                 {tons(volume[volume.length - 1]).replace(/ (t|kg)$/, '')}
@@ -181,7 +186,7 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
             labels={weeks.map((_, k) => (k === weeks.length - 1 ? 'jetzt' : `−${weeks.length - 1 - k}`))}
           />
         </div>
-      </button>
+      </section>
 
       {/* Kennzahlen: je ein eigenes Detail */}
       <div className="grid grid-cols-3 gap-2.5" style={enter(i++)}>

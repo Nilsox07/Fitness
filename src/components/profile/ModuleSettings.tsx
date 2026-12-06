@@ -1,6 +1,6 @@
 import { useDietStyle } from '../../hooks/useNutrition'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Droplet, Dumbbell, HeartPulse, Lock, Users, Utensils, Watch } from 'lucide-react'
+import { Droplet, Dumbbell, HeartPulse, Lock, Sparkles, Users, Utensils, Watch } from 'lucide-react'
 import { usePrefs } from '../../lib/prefs'
 import { useNutritionSettings } from '../../hooks/useNutrition'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
@@ -199,6 +199,14 @@ export function ModuleSettings() {
             <Switch on={hasCycle} label="Zyklus" onChange={(v) => (v ? setCycleConsent(true) : setHasCycle(false))} />
           </ModuleRow>
         )}
+        <ModuleRow
+          icon={<Sparkles size={19} />}
+          tint="bg-sand text-cocoa-light"
+          title="Spiel-Elemente"
+          hint="Quests, XP und Level-Feiern – aus = nur das Wesentliche"
+        >
+          <Switch on={prefs.playful} label="Spiel-Elemente" onChange={(v) => void save({ playful: v })} />
+        </ModuleRow>
       </section>
 
       {cycleConsent && !hasCycle && (

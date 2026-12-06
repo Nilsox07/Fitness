@@ -48,6 +48,8 @@ export interface UserPrefs {
   shareNutrition: boolean
   /** Neue Rekorde (Übung + geschätztes Maximum) im Freundes-Feed – Standard an */
   shareRecords: boolean
+  /** Spiel-Elemente (Quests, XP, Level-Feiern) zeigen – Standard an, abschaltbar */
+  playful: boolean
   /** Eingeschaltete Module (für den Server, z. B. Erinnerungen); null = noch nie gespeichert */
   modules: Modules | null
   /** Zuletzt gesehene „Was ist neu?“-Version (geräteübergreifend) */
@@ -110,6 +112,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   shareCheat: false,
   shareNutrition: false,
   shareRecords: true,
+  playful: true,
   modules: null,
   seenVersion: null,
   consent: null,
@@ -259,6 +262,7 @@ export function normalizePrefs(raw: unknown): UserPrefs {
     shareCheat: r.shareCheat === true,
     shareNutrition: r.shareNutrition === true,
     shareRecords: r.shareRecords !== false,
+    playful: r.playful !== false,
     modules: normalizeModules(r.modules),
     seenVersion: typeof r.seenVersion === 'string' && r.seenVersion.length < 20 ? r.seenVersion : null,
     consent: normalizeConsent(r.consent),

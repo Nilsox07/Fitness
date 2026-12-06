@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { InfoTip } from '../ui/InfoTip'
+import { GLOSSARY } from '../../lib/glossary'
 import { haptic } from '../../lib/native'
 import { ArrowDown, Check, Flame, Minus, Plus, Trash2 } from 'lucide-react'
 import { SetOptionsSheet, type SetOrderItem } from './SetOptionsSheet'
@@ -355,6 +357,14 @@ export function CompactSetRow({
                 </span>
                 {s.set_type === 'working' ? 'Jetzt dran' : SET_TYPE_LABEL[s.set_type]}
               </button>
+              {s.set_type !== 'working' && (
+                <InfoTip
+                  className="max-w-[60%] text-right text-xs text-cocoa-light"
+                  info={GLOSSARY[s.set_type === 'drop' ? 'drop' : 'warmup']}
+                >
+                  Was heißt das?
+                </InfoTip>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <MiniStepper

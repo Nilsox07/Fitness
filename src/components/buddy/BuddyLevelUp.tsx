@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { mascotEmoji } from '../../lib/cosmetics'
 import { rankForSessions } from '../../lib/gamification'
 import { shareStatCard } from '../../lib/statcard'
@@ -14,9 +15,15 @@ import { useBuddyLevelUp } from './useBuddy'
 export function BuddyLevelUp() {
   const { info, celebrate, dismiss } = useBuddyLevelUp()
   const { level, sessions, xp } = info
+  const { playful } = useUserPrefs().prefs
 
   useEffect(() => {
     if (!celebrate) return
+    // Spiel-Elemente aus: Level still weiterzählen, keine Feier
+    if (!playful) {
+      dismiss()
+      return
+    }
     dismiss()
     showBuddyMoment({
       key: `level-${level}`,
@@ -48,7 +55,7 @@ export function BuddyLevelUp() {
           }),
       },
     })
-  }, [celebrate, dismiss, level, sessions, xp])
+  }, [celebrate, dismiss, level, sessions, xp, playful])
 
   return null
 }

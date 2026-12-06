@@ -61,34 +61,34 @@ export function QuickAddBar({
   return (
     <div className="space-y-2" style={style}>
       {main}
-    <div className="grid grid-cols-4 gap-1.5">
-      {/* <label> öffnet direkt Kamera/Galerie — ohne Zwischen-Sheet */}
-      <label
-        className={`${tile} glass relative cursor-pointer text-cocoa`}
-        onClick={(e) => {
-          if (!locked) return
-          e.preventDefault()
-          onLocked?.()
-        }}
-      >
-        <AiMark locked={locked} />
-        <Camera size={21} />
-        <span>Foto</span>
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={(e) => {
-            onPhoto(e.target.files?.[0])
-            e.target.value = ''
+      <div className="grid grid-cols-4 gap-1.5">
+        {/* <label> öffnet direkt Kamera/Galerie — ohne Zwischen-Sheet */}
+        <label
+          className={`${tile} glass relative cursor-pointer text-cocoa`}
+          onClick={(e) => {
+            if (!locked) return
+            e.preventDefault()
+            onLocked?.()
           }}
-        />
-      </label>
-      <Tile icon={<MessageSquare size={21} />} label="Text" onClick={onDescribe} ai locked={locked} />
-      <Tile icon={<UtensilsCrossed size={21} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
-      <Tile icon={<Search size={21} />} label="Suchen" onClick={onSearch} />
-    </div>
+        >
+          <AiMark locked={locked} />
+          <Camera size={21} />
+          <span>Foto</span>
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => {
+              onPhoto(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <Tile icon={<MessageSquare size={21} />} label="Text" onClick={onDescribe} ai locked={locked} />
+        <Tile icon={<UtensilsCrossed size={21} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
+        <Tile icon={<Search size={21} />} label="Suchen" onClick={onSearch} />
+      </div>
     </div>
   )
 }

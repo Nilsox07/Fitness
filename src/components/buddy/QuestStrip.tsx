@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { Check, ChevronRight, Sparkles } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { SeasonThemeCard } from './SeasonThemeCard'
@@ -13,6 +14,12 @@ import type { Quest } from '../../lib/xp'
  * wie viele Tagesquests erledigt sind. Tippen öffnet alle Quests.
  */
 export function QuestStrip({ area, style }: { area: 'training' | 'food'; style?: CSSProperties }) {
+  const { playful } = useUserPrefs().prefs
+  if (!playful) return null
+  return <QuestStripInner area={area} style={style} />
+}
+
+function QuestStripInner({ area, style }: { area: 'training' | 'food'; style?: CSSProperties }) {
   const lvl = useBuddyLevel()
   const quests = useQuests()
   const [open, setOpen] = useState(false)
