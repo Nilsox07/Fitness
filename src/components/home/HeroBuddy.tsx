@@ -32,7 +32,7 @@ export function HeroWithBuddy({ buddy, children }: { buddy?: HeroBuddyData; chil
 /** Glas-Pille: Buddy-Gesicht · Spruch (antippbar) · Chat. */
 export function BuddyPill({ buddy, style }: { buddy: HeroBuddyData; style?: CSSProperties }) {
   return (
-    <div className="glass flex items-center gap-3 rounded-[999px] py-2 pl-2 pr-2.5" style={style}>
+    <div className="flex items-center gap-3 px-1" style={style}>
       <button
         type="button"
         onClick={() => openBuddySheet()}
@@ -53,7 +53,7 @@ export function BuddyPill({ buddy, style }: { buddy: HeroBuddyData; style?: CSSP
         type="button"
         onClick={() => openBuddySheet()}
         aria-label="Mit Buddy schreiben"
-        className="glass grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa"
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-light"
       >
         <MessageCircle size={16} />
       </button>

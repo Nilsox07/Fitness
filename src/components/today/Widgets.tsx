@@ -39,7 +39,7 @@ import { PHASE_LABEL, trainingHint } from '../../lib/cycle'
 import { useSleepPlan } from '../../hooks/useRecovery'
 import { JournalCheckIn } from '../journal/JournalCheckIn'
 import { ActivitiesCard } from '../activity/ActivitiesCard'
-import { CheckSquares, Cups, EcgLine, GlassBar, GlassGauge, GlassTank, LiquidFill } from '../fx/Liquid'
+import { Cups, EcgLine, GlassBar, GlassGauge, GlassTank, LiquidFill } from '../fx/Liquid'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('de-DE')
 
@@ -417,18 +417,7 @@ function StreakWidget({ t }: { t: TodaySummary }) {
         {t.streakWeeks}{' '}
         <span className="text-sm font-semibold text-cocoa-light">{t.streakWeeks === 1 ? 'Woche' : 'Wochen'}</span>
       </span>
-      <span className="mt-auto" aria-label={`${t.weekDone} von ${t.weekGoal} Trainings diese Woche`}>
-        <CheckSquares
-          size={22}
-          items={Array.from({ length: Math.min(7, Math.max(t.weekGoal, t.weekDone)) }, (_, i) => ({
-            label: '',
-            state: i < t.weekDone ? 'done' : 'open',
-          }))}
-        />
-      </span>
-      <span className="text-xs text-cocoa-light">
-        {t.weekDone} von {t.weekGoal} diese Woche
-      </span>
+      <span className="mt-auto text-xs text-cocoa-light">Wochen in Folge trainiert</span>
     </Tile>
   )
 }

@@ -77,7 +77,7 @@ export function NextUpCard({ t, style }: { t: TodaySummary; style?: React.CSSPro
     supplementDue: due ? { name: due.supplement.name, time: due.slot } : null,
     bedAt: plan?.bedAt ?? null,
     feelAnswered: todayEntry?.feel != null,
-  }).filter((it) => it.kind !== 'workout') // Training steht groß in „Heute dran“
+  }).filter((it) => it.kind !== 'workout' && it.kind !== 'meal' && it.kind !== 'water') // stehen schon in „Heute dran“ bzw. „Schnell eintragen“
 
   function action(it: NextItem): ReactNode {
     switch (it.kind) {

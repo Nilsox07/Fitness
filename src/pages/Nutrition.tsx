@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Check,
   Camera,
@@ -114,7 +114,6 @@ import { TabHeader } from '../components/ui/TabHeader'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
 import { MealBento } from '../components/nutrition-home/MealBento'
 import { FoodWeek } from '../components/nutrition-home/FoodWeek'
-import { FoodStats } from '../components/stats/FoodStats'
 
 /** Ernährungs-Tab: Tag (Tagebuch) und Woche (Auswertung). */
 const NUTRITION_VIEWS = [
@@ -336,6 +335,7 @@ export default function Nutrition() {
   const addRecipe = useAddRecipe()
   // Ausgewählter Tag (?date=YYYY-MM-DD) — so lassen sich vergangene Tage nachtragen/korrigieren.
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const realToday = todayLocal()
   const paramDate = params.get('date')
 
@@ -1156,8 +1156,12 @@ export default function Nutrition() {
         <TabHeader style={stagger(0)} overline="Deine Woche" title="Ernährung" />
         <ViewSwitch options={NUTRITION_VIEWS} className="w-full" />
         <FoodWeek />
-        <h2 className="px-1 pt-3 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Mehr Auswertung</h2>
-        <FoodStats embedded />
+        <button
+          className="mx-auto flex items-center gap-1 px-4 py-3 text-sm font-semibold text-brand"
+          onClick={() => navigate('/analytics?view=food')}
+        >
+          Monat & Jahr ansehen ›
+        </button>
       </div>
     )
   }

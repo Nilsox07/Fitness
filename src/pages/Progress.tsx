@@ -188,36 +188,22 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
         </div>
       </section>
 
-      {/* Kennzahlen: je ein eigenes Detail */}
-      <div className="grid grid-cols-3 gap-2.5" style={enter(i++)}>
-        <div className="glass rounded-[22px] p-3.5">
-          <p className="text-[11px] text-cocoa-light">Trainings</p>
-          <p className="tabular mt-1 text-[24px] font-extrabold leading-none">
-            {t.weekDone}
-            <span className="text-sm text-cocoa-light">/{t.weekGoal}</span>
-          </p>
-          <div className="mt-2.5 flex gap-1">
-            {Array.from({ length: Math.max(1, t.weekGoal) }, (_, k) => (
-              <span key={k} className={`h-1.5 flex-1 rounded-full ${k < t.weekDone ? 'bg-brand' : 'bg-cocoa/10'}`} />
-            ))}
-          </div>
-        </div>
-        <div className="glass rounded-[22px] p-3.5">
-          <p className="text-[11px] text-cocoa-light">Serie</p>
-          <p className="tabular mt-1 text-[24px] font-extrabold leading-none">
-            {t.streakWeeks}
-            <span className="text-sm text-cocoa-light"> Wo.</span>
-          </p>
-          <p className="mt-2 truncate text-[11px] font-bold text-brand">in Folge dabei</p>
-        </div>
-        <button className="glass rounded-[22px] p-3.5 text-left" onClick={() => navigate('/badges')}>
-          <p className="text-[11px] text-cocoa-light">Level</p>
-          <p className="tabular mt-1 text-[24px] font-extrabold leading-none">{level.level}</p>
-          <p className="mt-2 flex items-center gap-1 truncate text-[11px] font-bold text-brand">
-            <Trophy size={12} /> Erfolge
-          </p>
-        </button>
-      </div>
+      {/* Serie & Level: eine ruhige Zeile statt weiterer Kacheln */}
+      <button
+        className="flex w-full items-center gap-4 px-1 text-left text-sm text-cocoa-light"
+        style={enter(i++)}
+        onClick={() => navigate('/badges')}
+      >
+        <span>
+          <b className="tabular text-cocoa">{t.streakWeeks}</b> Wochen Serie
+        </span>
+        <span>
+          Level <b className="tabular text-cocoa">{level.level}</b>
+        </span>
+        <span className="ml-auto flex items-center gap-1 font-semibold text-brand">
+          <Trophy size={14} /> Erfolge
+        </span>
+      </button>
 
       {/* Kraftverlauf: deine häufigsten Übungen als leuchtende Kurve */}
       {strength.length > 0 && (

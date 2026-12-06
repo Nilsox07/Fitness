@@ -19,7 +19,7 @@ export function WeekSquares({ t, style }: { t: TodaySummary; style?: CSSProperti
   const navigate = useNavigate()
   const { week } = useTodayPlan(t.trainingDay)
   return (
-    <section className="glass rounded-[26px] px-4 pb-2.5 pt-3.5" style={style} aria-label="Diese Woche">
+    <section className="px-1" style={style} aria-label="Diese Woche">
       <CheckSquares
         items={week.map((d, i) => ({
           label: DAY[i],
@@ -70,13 +70,6 @@ export function PlanHero({ t, style }: { t: TodaySummary; style?: CSSProperties 
   const { plan, exercises, fromRhythm, isRest, trainedToday, loading } = useTodayPlan(t.trainingDay)
   if (loading) return <div className="h-64 animate-pulse rounded-3xl" style={style} aria-hidden />
 
-  const wk = (
-    <span className="flex gap-1" aria-label={`${t.weekDone} von ${t.weekGoal} Trainings`}>
-      {Array.from({ length: Math.max(t.weekGoal, t.weekDone, 1) }, (_, i) => (
-        <span key={i} className={`h-[5px] w-4 rounded-full ${i < t.weekDone ? 'bg-brand' : 'bg-white/20'}`} />
-      ))}
-    </span>
-  )
   const cap = 'text-[11px] font-bold uppercase tracking-[0.14em]'
 
   let body
@@ -125,7 +118,6 @@ export function PlanHero({ t, style }: { t: TodaySummary; style?: CSSProperties 
               </>
             )}
           </p>
-          {wk}
         </div>
         <h2 className="mt-2 truncate text-[38px] font-extrabold leading-none tracking-[-0.045em]">{plan.name}</h2>
         <p className="mt-1.5 text-[13px] text-bg/70 dark:text-cocoa-light">

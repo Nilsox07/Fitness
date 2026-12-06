@@ -37,15 +37,17 @@ export function QuickLog({ t, style }: { t: TodaySummary; style?: CSSProperties 
               void haptic()
               run()
             }}
-            className="glass relative flex h-[78px] flex-col items-center justify-center gap-1.5 rounded-[22px] text-xs font-semibold"
+            className="flex flex-col items-center gap-1.5 text-xs font-semibold text-cocoa-light"
             style={{ animation: `review-rise .45s ${0.1 + i * 0.06}s both` }}
             aria-label={label === 'Wasser' ? '250 ml Wasser eintragen' : `${label} eintragen`}
           >
-            <Icon size={22} strokeWidth={1.9} />
-            {label === 'Wasser' ? '+250 ml' : label}
-            <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-[7px] bg-brand text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.45)]">
-              <Plus size={11} strokeWidth={3.4} />
+            <span className="glass relative grid h-14 w-14 place-items-center rounded-full text-cocoa">
+              <Icon size={22} strokeWidth={1.9} />
+              <span className="absolute -right-0.5 -top-0.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-on-brand">
+                <Plus size={11} strokeWidth={3.4} />
+              </span>
             </span>
+            {label === 'Wasser' ? '+250 ml' : label}
           </button>
         ))}
       </div>

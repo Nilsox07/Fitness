@@ -11,26 +11,17 @@ export interface ToolTile {
 
 /** Werkzeuge eines Bereichs als Glas-Kacheln (Symbol, Name, kurzer Hinweis). */
 export function ToolTiles({ items, style }: { items: ToolTile[]; style?: CSSProperties }) {
+  // Seltener gebraucht: ruhige Textzeile statt weiterer Kacheln
   return (
-    <nav
-      className={`grid gap-2.5 ${items.length === 4 ? 'grid-cols-2' : items.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}
-      style={style}
-      aria-label="Werkzeuge"
-    >
-      {items.map(({ to, label, sub, Icon }, i) => (
+    <nav className="flex flex-wrap justify-center gap-x-5 gap-y-2 px-1 py-1" style={style} aria-label="Werkzeuge">
+      {items.map(({ to, label, Icon }) => (
         <Link
           key={to}
           to={to}
-          className="glass flex min-w-0 flex-col items-start gap-2 rounded-[22px] p-3.5 text-cocoa"
-          style={{ animation: `review-rise .45s ${0.1 + i * 0.06}s both` }}
+          className="flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-cocoa-light"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-brand/10 text-brand">
-            <Icon size={18} />
-          </span>
-          <span className="w-full min-w-0">
-            <span className="block truncate text-[14px] font-bold">{label}</span>
-            {sub && <span className="block truncate text-[11px] text-cocoa-light">{sub}</span>}
-          </span>
+          <Icon size={16} className="text-brand" />
+          {label}
         </Link>
       ))}
     </nav>

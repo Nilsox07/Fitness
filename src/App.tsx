@@ -43,6 +43,7 @@ import { NativeNav, NativeSync } from './components/NativeSync'
 import { SearchHost } from './components/search/SearchSheet'
 import { Splash } from './components/Splash'
 import { GlassBackdrop } from './components/fx/GlassBackdrop'
+import { ScrollColors } from './components/fx/ScrollColors'
 import { FloatingBuddy } from './components/buddy/FloatingBuddy'
 import { OnboardingHost } from './components/onboarding/Onboarding'
 import { ConsentGate } from './components/privacy/ConsentGate'
@@ -146,7 +147,8 @@ export default function App() {
         ref={mainRef}
         className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4"
       >
-        <div key={pathname} className="anim-page">
+        <div key={pathname} className="anim-page relative isolate">
+          <ScrollColors />
           <Routes>
             <Route path="/" element={<Workout />} />
             <Route path="/today" element={<Today />} />

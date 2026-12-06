@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Camera, Lock, MessageSquare, Plus, ScanBarcode, Search, Sparkles, UtensilsCrossed } from 'lucide-react'
+import { Camera, Lock, MessageSquare, Plus, Search, Sparkles, UtensilsCrossed } from 'lucide-react'
 
 /**
  * Schnellerfassung in einer Reihe. Mit KI: Foto · Beschreiben · Was essen? · Suchen · Mehr
@@ -13,7 +13,7 @@ export function QuickAddBar({
   onPhoto,
   onDescribe,
   onSuggest,
-  onScan,
+  onScan: _onScan,
   onSearch,
   onMore,
   style,
@@ -51,17 +51,13 @@ export function QuickAddBar({
     return (
       <div className="space-y-2" style={style}>
         {main}
-        <div className="grid grid-cols-2 gap-2">
-          <Tile icon={<ScanBarcode size={22} />} label="Scannen" onClick={onScan} />
-          <Tile icon={<Search size={22} />} label="Suchen" onClick={onSearch} />
-        </div>
       </div>
     )
   }
   return (
     <div className="space-y-2" style={style}>
       {main}
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="flex justify-center gap-2">
         {/* <label> öffnet direkt Kamera/Galerie — ohne Zwischen-Sheet */}
         <label
           className={`${tile} glass relative cursor-pointer text-cocoa`}
@@ -72,7 +68,7 @@ export function QuickAddBar({
           }}
         >
           <AiMark locked={locked} />
-          <Camera size={21} />
+          <Camera size={16} />
           <span>Foto</span>
           <input
             type="file"
@@ -85,16 +81,16 @@ export function QuickAddBar({
             }}
           />
         </label>
-        <Tile icon={<MessageSquare size={21} />} label="Text" onClick={onDescribe} ai locked={locked} />
-        <Tile icon={<UtensilsCrossed size={21} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
-        <Tile icon={<Search size={21} />} label="Suchen" onClick={onSearch} />
+        <Tile icon={<MessageSquare size={16} />} label="Text" onClick={onDescribe} ai locked={locked} />
+        <Tile icon={<UtensilsCrossed size={16} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
+        <Tile icon={<Search size={16} />} label="Suchen" onClick={onSearch} />
       </div>
     </div>
   )
 }
 
 const tile =
-  'flex h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[11px] font-semibold leading-tight transition active:scale-95'
+  'flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-cocoa-light transition active:scale-95'
 
 /** Kleines Funkeln oben rechts = nutzt die KI; Schloss = nur mit Buddy Plus. */
 function AiMark({ primary = false, locked = false }: { primary?: boolean; locked?: boolean }) {
