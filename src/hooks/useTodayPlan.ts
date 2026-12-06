@@ -37,7 +37,10 @@ export function useTodayPlan(today: string): {
       if (q && (queueDates.get(q.planId) ?? '') < w.date) queueDates.set(q.planId, w.date)
     }
     const suggested = suggestNextPlan(list, sets, queueDates)
-    const rhythmPlan = rhythm.today.kind === 'train' ? (list.find((p) => p.id === (rhythm.today as { planId: string }).planId) ?? null) : null
+    const rhythmPlan =
+      rhythm.today.kind === 'train'
+        ? (list.find((p) => p.id === (rhythm.today as { planId: string }).planId) ?? null)
+        : null
     const plan = rhythmPlan ?? suggested ?? null
     const exById = new Map((exercises ?? []).map((e) => [e.id, e]))
     const dates = new Set(sessionDates(sets))

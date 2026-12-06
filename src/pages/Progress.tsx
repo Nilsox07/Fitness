@@ -219,7 +219,10 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
         <section style={enter(i++)} className="space-y-2.5">
           <div className="flex items-baseline justify-between px-1 pt-2">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Kraftverlauf</h2>
-            <button className="text-[13px] font-semibold text-brand" onClick={() => navigate('/analytics?view=strength')}>
+            <button
+              className="text-[13px] font-semibold text-brand"
+              onClick={() => navigate('/analytics?view=strength')}
+            >
               Alle Übungen
             </button>
           </div>
@@ -419,7 +422,6 @@ function Tile({
   )
 }
 
-
 /** Balken; der letzte (aktuelle) kräftig, die anderen blass. */
 function Bars({ values, small, target }: { values: number[]; small?: boolean; target?: number }) {
   const h = small ? 34 : 56
@@ -453,7 +455,6 @@ function Line({ values }: { values: (number | null)[] }) {
   if (pts.length < 2) return <span className="block h-[34px]" />
   return <FlowLine points={pts} height={34} />
 }
-
 
 /** Zyklus als Leiste: Periode (kräftig), Rest blass, Markierung = heute. */
 function CycleBar({ day, length, period }: { day: number; length: number; period: number }) {

@@ -98,8 +98,13 @@ export function PlanHero({ t, style }: { t: TodaySummary; style?: CSSProperties 
       <>
         <p className={`${cap} text-bg/70 dark:text-cocoa-light`}>Los geht's</p>
         <h2 className="mt-2 text-[30px] font-extrabold leading-tight tracking-[-0.03em]">Dein erster Plan</h2>
-        <p className="mt-1 text-sm text-bg/70 dark:text-cocoa-light">Mit Plan stehen Übungen und Gewichte schon bereit.</p>
-        <button className="btn-primary mt-5 w-full gap-2 rounded-[18px] py-3.5 text-base" onClick={() => navigate('/plans')}>
+        <p className="mt-1 text-sm text-bg/70 dark:text-cocoa-light">
+          Mit Plan stehen Übungen und Gewichte schon bereit.
+        </p>
+        <button
+          className="btn-primary mt-5 w-full gap-2 rounded-[18px] py-3.5 text-base"
+          onClick={() => navigate('/plans')}
+        >
           <Plus size={18} strokeWidth={2.6} /> Plan erstellen
         </button>
       </>
@@ -110,7 +115,11 @@ export function PlanHero({ t, style }: { t: TodaySummary; style?: CSSProperties 
       <>
         <div className="flex items-center justify-between">
           <p className={`${cap} flex items-center gap-1.5`}>
-            {isRest ? 'Laut Rhythmus Ruhetag' : fromRhythm ? 'Heute dran' : (
+            {isRest ? (
+              'Laut Rhythmus Ruhetag'
+            ) : fromRhythm ? (
+              'Heute dran'
+            ) : (
               <>
                 <Sparkles size={12} /> Vorschlag
               </>
@@ -129,10 +138,14 @@ export function PlanHero({ t, style }: { t: TodaySummary; style?: CSSProperties 
               className={`flex items-center gap-3 py-[7px] ${i ? 'border-t border-white/10' : ''}`}
               style={{ animation: `review-rise .4s ${0.2 + i * 0.07}s both` }}
             >
-              <span className={`tabular w-6 text-xs font-extrabold ${i === 0 ? 'text-brand' : 'text-bg/40 dark:text-cocoa-muted'}`}>
+              <span
+                className={`tabular w-6 text-xs font-extrabold ${i === 0 ? 'text-brand' : 'text-bg/40 dark:text-cocoa-muted'}`}
+              >
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <span className={`min-w-0 flex-1 truncate text-[15px] ${i === 0 ? 'font-bold' : 'font-medium'}`}>{e.name}</span>
+              <span className={`min-w-0 flex-1 truncate text-[15px] ${i === 0 ? 'font-bold' : 'font-medium'}`}>
+                {e.name}
+              </span>
             </li>
           ))}
         </ol>
@@ -151,7 +164,9 @@ export function PlanHero({ t, style }: { t: TodaySummary; style?: CSSProperties 
   }
   return (
     <section className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg dark:text-cocoa" style={style}>
-      <GhostNumber style={{ top: 'auto', bottom: 40 }}>{String(t.weekDone + (trainedToday ? 0 : 1)).padStart(2, '0')}</GhostNumber>
+      <GhostNumber style={{ top: 'auto', bottom: 40 }}>
+        {String(t.weekDone + (trainedToday ? 0 : 1)).padStart(2, '0')}
+      </GhostNumber>
       <div className="relative">{body}</div>
     </section>
   )

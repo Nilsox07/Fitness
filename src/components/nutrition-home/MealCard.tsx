@@ -8,7 +8,7 @@ import { fmtInt } from '../../lib/nutritionHome'
 import { type MealCopy, type RecentFood } from '../../lib/recentFoods'
 import { haptic } from '../../lib/native'
 
-const ICON: Record<Meal, LucideIcon> = {
+export const MEAL_ICON: Record<Meal, LucideIcon> = {
   breakfast: Coffee,
   lunch: Sun,
   dinner: Moon,
@@ -50,7 +50,7 @@ export function MealCard({
   onPick?: (e: FoodEntry) => void
   style?: CSSProperties
 }) {
-  const Icon = ICON[meal]
+  const Icon = MEAL_ICON[meal]
   const kcal = entries.reduce((s, e) => s + e.kcal, 0)
   const protein = entries.reduce((s, e) => s + e.protein, 0)
   const empty = entries.length === 0

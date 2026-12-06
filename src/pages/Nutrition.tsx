@@ -112,6 +112,8 @@ import { useNutrientPins, useNutritionPrefs } from '../hooks/usePrefsSync'
 import { ToolTiles } from '../components/home/ToolTiles'
 import { TabHeader } from '../components/ui/TabHeader'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
+import { MealBento } from '../components/nutrition-home/MealBento'
+import { FoodWeek } from '../components/nutrition-home/FoodWeek'
 import { FoodStats } from '../components/stats/FoodStats'
 
 /** Ernährungs-Tab: Tag (Tagebuch) und Woche (Auswertung). */
@@ -1143,6 +1145,8 @@ export default function Nutrition() {
       <div className="space-y-4">
         <TabHeader style={stagger(0)} overline="Deine Woche" title="Ernährung" />
         <ViewSwitch options={NUTRITION_VIEWS} className="w-full" />
+        <FoodWeek />
+        <h2 className="px-1 pt-3 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Mehr Auswertung</h2>
         <FoodStats embedded />
       </div>
     )
@@ -1288,10 +1292,16 @@ export default function Nutrition() {
           </div>
         )}
 
-        <div className="space-y-3">
-          {MEALS.map((meal, i) => (
+        <MealBento
+          entries={entries ?? []}
+          current={isToday ? currentMeal() : 'breakfast'}
+          recommended={(m) => (hasTarget ? mealRecommendation(m, kcalTarget, mealSplit) : 0)}
+          onAdd={(m) => {
+            setMealOverride(m)
+            go('menu')
+          }}
+          renderFull={(meal) => (
             <MealCard
-              key={meal}
               meal={meal}
               entries={(entries ?? []).filter((e) => (e.meal ?? 'snack') === meal)}
               recommended={hasTarget ? mealRecommendation(meal, kcalTarget, mealSplit) : 0}
@@ -1307,10 +1317,9 @@ export default function Nutrition() {
               onPrep={() => setPrepFor(meal)}
               picks={recentFor(meal)}
               onPick={(e) => quickRepeat(e, meal)}
-              style={stagger(4 + i)}
             />
-          ))}
-        </div>
+          )}
+        />
 
         {undo && (
           <div

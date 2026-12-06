@@ -69,7 +69,9 @@ function MiniStepper({
   if (big)
     return (
       <div className="glass flex min-w-0 flex-col items-center rounded-[22px] px-2 pb-2.5 pt-3">
-        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-cocoa-muted">{unit === 'kg' ? 'Gewicht' : 'Wdh.'}</span>
+        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-cocoa-muted">
+          {unit === 'kg' ? 'Gewicht' : 'Wdh.'}
+        </span>
         <label className="flex w-full items-baseline justify-center gap-1">
           <input
             type="text"
@@ -356,7 +358,13 @@ export function CompactSetRow({
                 aria-label={`${SET_TYPE_LABEL[s.set_type]} – Optionen`}
               >
                 <span className="grid h-7 min-w-7 place-items-center rounded-[9px] bg-brand px-1.5 text-xs text-on-brand">
-                  {s.set_type === 'warmup' ? <Flame size={14} /> : s.set_type === 'drop' ? <ArrowDown size={14} /> : badge}
+                  {s.set_type === 'warmup' ? (
+                    <Flame size={14} />
+                  ) : s.set_type === 'drop' ? (
+                    <ArrowDown size={14} />
+                  ) : (
+                    badge
+                  )}
                 </span>
                 {s.set_type === 'working' ? 'Jetzt dran' : SET_TYPE_LABEL[s.set_type]}
               </button>
@@ -371,54 +379,64 @@ export function CompactSetRow({
                 unit="kg"
                 onChange={(weight) => update.mutate({ id: s.id, weight })}
               />
-              <MiniStepper big label="Wiederholungen" value={s.reps} unit="Wdh." onChange={(v, via) => setReps('reps', v, via)} />
+              <MiniStepper
+                big
+                label="Wiederholungen"
+                value={s.reps}
+                unit="Wdh."
+                onChange={(v, via) => setReps('reps', v, via)}
+              />
             </div>
-            <button type="button" onClick={complete} className="btn-primary w-full gap-2 rounded-[18px] py-4 text-[17px] font-extrabold">
+            <button
+              type="button"
+              onClick={complete}
+              className="btn-primary w-full gap-2 rounded-[18px] py-4 text-[17px] font-extrabold"
+            >
               <Check size={20} strokeWidth={3} /> Satz fertig
             </button>
           </div>
         ) : (
-        <div className={`${GRID} relative`}>
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            className={`grid h-12 select-none place-items-center rounded-xl text-sm font-bold tabular transition ${
-              s.set_type === 'working' ? 'text-cocoa' : 'text-cocoa-light'
-            } ${open ? 'bg-sand-dark' : 'bg-sand'}`}
-            aria-label={`${SET_TYPE_LABEL[s.set_type]} – Optionen`}
-          >
-            {s.set_type === 'warmup' ? <Flame size={16} /> : s.set_type === 'drop' ? <ArrowDown size={16} /> : badge}
-          </button>
-          <MiniStepper
-            label="Gewicht"
-            value={s.weight}
-            step={exercise.increment}
-            steps={steps}
-            dim={!done}
-            unit="kg"
-            onChange={(weight) => update.mutate({ id: s.id, weight })}
-          />
-          <MiniStepper
-            label="Wiederholungen"
-            value={s.reps}
-            dim={!done}
-            unit="Wdh."
-            onChange={(v, via) => setReps('reps', v, via)}
-          />
-          <button
-            type="button"
-            onClick={complete}
-            aria-label={done ? 'Satz erledigt' : 'Satz abhaken'}
-            className={`relative grid h-12 w-11 place-items-center rounded-xl transition active:scale-90 ${
-              done
-                ? 'anim-check bg-success text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_0_16px_rgb(var(--c-ruby)/0.5)]'
-                : 'bg-sand text-cocoa-muted'
-            }`}
-          >
-            {done && <span aria-hidden className="set-burst" />}
-            <Check size={20} strokeWidth={3} />
-          </button>
-        </div>
+          <div className={`${GRID} relative`}>
+            <button
+              type="button"
+              onClick={() => setOpen((o) => !o)}
+              className={`grid h-12 select-none place-items-center rounded-xl text-sm font-bold tabular transition ${
+                s.set_type === 'working' ? 'text-cocoa' : 'text-cocoa-light'
+              } ${open ? 'bg-sand-dark' : 'bg-sand'}`}
+              aria-label={`${SET_TYPE_LABEL[s.set_type]} – Optionen`}
+            >
+              {s.set_type === 'warmup' ? <Flame size={16} /> : s.set_type === 'drop' ? <ArrowDown size={16} /> : badge}
+            </button>
+            <MiniStepper
+              label="Gewicht"
+              value={s.weight}
+              step={exercise.increment}
+              steps={steps}
+              dim={!done}
+              unit="kg"
+              onChange={(weight) => update.mutate({ id: s.id, weight })}
+            />
+            <MiniStepper
+              label="Wiederholungen"
+              value={s.reps}
+              dim={!done}
+              unit="Wdh."
+              onChange={(v, via) => setReps('reps', v, via)}
+            />
+            <button
+              type="button"
+              onClick={complete}
+              aria-label={done ? 'Satz erledigt' : 'Satz abhaken'}
+              className={`relative grid h-12 w-11 place-items-center rounded-xl transition active:scale-90 ${
+                done
+                  ? 'anim-check bg-success text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_0_16px_rgb(var(--c-ruby)/0.5)]'
+                  : 'bg-sand text-cocoa-muted'
+              }`}
+            >
+              {done && <span aria-hidden className="set-burst" />}
+              <Check size={20} strokeWidth={3} />
+            </button>
+          </div>
         )}
 
         {/* Satz-Art + letztes Mal (antippen = übernehmen) */}
