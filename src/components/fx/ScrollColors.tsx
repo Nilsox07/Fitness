@@ -16,12 +16,12 @@ export function ScrollColors() {
   }, [])
   // Abwechselnd links/rechts, unterschiedliche Größe und Stärke – keine gleichmäßige Tapete
   const spots: { top: number; side: 'l' | 'r' | 'c'; size: number; a: number; light?: boolean }[] = []
-  for (let y = 120, i = 0; y < h - 320; y += 420, i++) {
+  for (let y = 380, i = 0; y < h - 320; y += 900, i++) {
     spots.push({
       top: y,
       side: (['r', 'l', 'c', 'l', 'r'] as const)[i % 5],
       size: 260 + ((i * 70) % 160),
-      a: [0.55, 0.4, 0.3, 0.5, 0.35][i % 5],
+      a: [0.35, 0.28, 0.3, 0.32, 0.26][i % 5],
       light: i % 3 === 2,
     })
   }

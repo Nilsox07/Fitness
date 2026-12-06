@@ -44,26 +44,6 @@ export function GlassBackdrop() {
       </svg>
       <div className="page-backdrop" aria-hidden>
         <i style={{ top: -120, right: -90, width: 320, height: 320, background: 'rgb(var(--c-ruby))' }} />
-        <i
-          style={{
-            top: '38%',
-            left: -130,
-            width: 300,
-            height: 300,
-            background: 'rgb(var(--c-ruby) / 0.7)',
-            animationDelay: '-12s',
-          }}
-        />
-        <i
-          style={{
-            bottom: -110,
-            right: -60,
-            width: 280,
-            height: 280,
-            background: 'rgb(var(--c-ruby-light) / 0.8)',
-            animationDelay: '-24s',
-          }}
-        />
       </div>
     </>
   )
