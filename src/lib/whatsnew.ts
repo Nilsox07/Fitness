@@ -1,7 +1,7 @@
 // „Was ist neu?" — wird beim ersten Öffnen nach einem Versions-Update gezeigt.
 // Für ein neues Release: APP_VERSION erhöhen und oben ein RELEASE-Objekt ergänzen.
 
-export const APP_VERSION = '2.0'
+export const APP_VERSION = '3.0'
 
 export interface Release {
   version: string
@@ -10,6 +10,27 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    version: '3.0',
+    title: 'Neues Design: Liquid Glass ✨',
+    groups: [
+      {
+        title: '🧊 Neuer Look',
+        items: [
+          'Karten aus Glas mit Lichtkante – sie federn und leuchten, wo du tippst.',
+          'Kalorien, Wasser & Training füllen sich wie Flüssigkeit, Wochen als Glas-Säulen.',
+        ],
+      },
+      {
+        title: '🧭 Neue Bedienung',
+        items: [
+          'Nur noch vier Bereiche unten: Heute, Training, Ernährung, Community.',
+          'Fortschritt findest du jetzt unter Training › Verlauf, die Ernährungs-Statistik unter Ernährung › Woche.',
+          'Auf Heute: „Schnell eintragen“ für Essen, Wasser, Gewicht und Aktivität.',
+        ],
+      },
+    ],
+  },
   {
     version: '2.0',
     title: 'Großes Update 🎉',

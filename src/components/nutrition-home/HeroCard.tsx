@@ -1,10 +1,10 @@
 import { useState, type CSSProperties } from 'react'
+import { GlassTank } from '../fx/Liquid'
 import { ChevronDown, Target } from 'lucide-react'
 import { useCountUp } from '../food/useCountUp'
 import { TRAINING_BONUS } from '../../lib/dayTarget'
 import { fmtInt } from '../../lib/nutritionHome'
 import { DEFAULT_FIBER_TARGET, NUTRIENT_REFERENCE, type Nutrients } from '../../lib/nutrition'
-import { Ring } from './Ring'
 import { MyBuddy } from '../buddy/MyBuddy'
 import { BuddyLine, HeroWithBuddy, type HeroBuddyData } from '../home/HeroBuddy'
 import { fmtMicro, lowest, type MicroDay } from '../../lib/micros'
@@ -96,31 +96,41 @@ export function HeroCard({
           {/* dezenter Brand-Schimmer wie beim Training */}
           <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
-          <div className="relative flex items-center justify-between gap-2">
-            <Side label="Gegessen" value={fmtInt(eatenAnim)} />
-            <Ring
-              size={168}
-              stroke={12}
-              progress={eatenAnim / targets.kcal}
-              transition={false}
-              trackClass="stroke-bg/15 dark:stroke-sand-dark/45"
-            >
-              <div className="flex flex-col items-center leading-none">
-                <span className={`tabular text-[2.5rem] font-bold tracking-tight ${over ? 'text-gold' : ''}`}>
-                  {fmtInt(leftAnim)}
-                </span>
-                <span
-                  className={`mt-1.5 text-xs font-medium ${over ? 'text-gold' : 'text-bg/60 dark:text-cocoa-light'}`}
-                >
-                  kcal {over ? 'drüber' : 'übrig'}
-                </span>
+          <div className="relative">
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
+                  {over ? 'Drüber' : 'Noch übrig'}
+                </p>
+                <p className="mt-1 flex items-baseline gap-1.5">
+                  <span
+                    className={`tabular text-[3.25rem] font-bold leading-none tracking-tight ${over ? 'text-gold' : ''}`}
+                  >
+                    {fmtInt(leftAnim)}
+                  </span>
+                  <span className="text-lg font-semibold text-bg/60 dark:text-cocoa-light">kcal</span>
+                </p>
               </div>
-            </Ring>
-            <Side
-              label="Ziel"
-              value={fmtInt(targets.kcal)}
-              hint={targetHint ?? (trained && bonus > 0 ? `inkl. Training +${bonus}` : undefined)}
-            />
+              <div className="shrink-0 pb-1 text-right">
+                <p className="text-xs text-bg/60 dark:text-cocoa-light">gegessen</p>
+                <p className="tabular text-base font-bold">
+                  {fmtInt(eatenAnim)}
+                  <span className="text-sm font-medium text-bg/60 dark:text-cocoa-light">
+                    {' '}
+                    / {fmtInt(targets.kcal)}
+                  </span>
+                </p>
+                {(targetHint ?? (trained && bonus > 0)) && (
+                  <p className="text-[10px] text-bg/50 dark:text-cocoa-muted">
+                    {targetHint ?? `inkl. Training +${bonus}`}
+                  </p>
+                )}
+              </div>
+            </div>
+            {/* Tank füllt sich mit dem, was du gegessen hast */}
+            <div className="mt-3">
+              <GlassTank pct={targets.kcal ? eatenAnim / targets.kcal : 0} height={42} over={over} />
+            </div>
           </div>
 
           <div className="relative grid grid-cols-2 gap-x-4 gap-y-3">
@@ -205,16 +215,6 @@ export function HeroCard({
           </div>
         </section>
       </HeroWithBuddy>
-    </div>
-  )
-}
-
-function Side({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="flex w-16 flex-col items-center text-center">
-      <span className="tabular text-lg font-semibold">{value}</span>
-      <span className="text-[11px] text-bg/60 dark:text-cocoa-light">{label}</span>
-      {hint && <span className="mt-0.5 text-[10px] leading-tight text-brand">{hint}</span>}
     </div>
   )
 }

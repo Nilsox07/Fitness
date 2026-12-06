@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { QuickLog } from '../components/today/QuickLog'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { GripVertical, LayoutGrid, MinusCircle, PlusCircle, SlidersHorizontal } from 'lucide-react'
 import { TabHeader } from '../components/ui/TabHeader'
@@ -78,9 +79,10 @@ export default function Today() {
       <TabHeader overline={dateLabel} title="Heute" style={enter(0)} />
       <TodayHero />
       <NextUpCard t={t} style={enter(2)} />
+      <QuickLog t={t} style={enter(3)} />
       <div className="grid grid-cols-2 gap-3">
         {layout.map((id, i) => (
-          <div key={id} className={`empty:hidden ${wide[i] ? 'col-span-2' : ''}`} style={enter(i + 3)}>
+          <div key={id} className={`empty:hidden ${wide[i] ? 'col-span-2' : ''}`} style={enter(i + 4)}>
             {renderWidget(id, t)}
           </div>
         ))}

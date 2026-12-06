@@ -57,6 +57,7 @@ import { PremiumSheet, SheetHero } from '../components/ui/PremiumSheet'
 import { BIG_INPUT } from '../components/ui/GroupList'
 import { HomeStart, TRAINING_VIEWS } from '../components/home/HomeStart'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
+import { GlassBar, GlassTank } from '../components/fx/Liquid'
 import { TabHeader } from '../components/ui/TabHeader'
 import Progress from './Progress'
 import { enter } from '../components/home/motion'
@@ -1348,11 +1349,9 @@ export default function Workout() {
                 </div>
               ))}
             </div>
-            <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-cream/15 dark:bg-sand-dark/60">
-              <div
-                className="h-full rounded-full bg-success transition-[width] duration-500 ease-out"
-                style={{ width: `${Math.round((doneCount / workoutSets!.length) * 100)}%` }}
-              />
+            {/* Fortschritt als Glas-Tank: läuft mit jedem Satz weiter voll */}
+            <div className="relative mt-3">
+              <GlassTank pct={workoutSets!.length ? doneCount / workoutSets!.length : 0} height={16} />
             </div>
           </>
         )}
@@ -1396,10 +1395,10 @@ export default function Workout() {
                   aria-current={isActive ? 'true' : undefined}
                   className={`flex min-w-[6.5rem] shrink-0 flex-col items-start rounded-2xl px-3 py-2 text-left transition duration-200 active:scale-95 ${
                     isActive
-                      ? 'bg-cocoa text-cream shadow-md shadow-black/10 dark:shadow-none'
+                      ? 'glass bg-brand/20 text-cocoa ring-[1.5px] ring-brand shadow-[0_6px_18px_-6px_rgb(var(--c-ruby)/0.6)]'
                       : complete
-                        ? 'bg-success/10 text-cocoa'
-                        : 'bg-cream text-cocoa'
+                        ? 'glass text-cocoa'
+                        : 'glass text-cocoa'
                   }`}
                 >
                   <span className="flex max-w-[9rem] items-center gap-1 truncate text-sm font-semibold">
@@ -1409,14 +1408,8 @@ export default function Workout() {
                   <span className={`tabular text-[10px] ${isActive ? 'opacity-70' : 'text-cocoa-muted'}`}>
                     {d}/{list.length} Sätze
                   </span>
-                  <span
-                    className={`mt-1 h-0.5 w-full overflow-hidden rounded-full ${isActive ? 'bg-cream/20' : 'bg-sand-dark/50'}`}
-                    aria-hidden
-                  >
-                    <span
-                      className="block h-full rounded-full bg-success transition-[width] duration-500"
-                      style={{ width: `${list.length ? Math.round((d / list.length) * 100) : 0}%` }}
-                    />
+                  <span className="mt-1.5 block w-full" aria-hidden>
+                    <GlassBar pct={list.length ? d / list.length : 0} height={4} />
                   </span>
                 </button>
               </Fragment>

@@ -563,3 +563,66 @@ a.card:active {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: url(#lgf) blur(12px) saturate(180%);
 }
+@keyframes gauge-in {
+  from {
+    left: 0%;
+  }
+}
+/* Satz abgehakt: Lichtring platzt nach außen */
+.set-burst {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px rgb(var(--c-ruby));
+  animation: set-burst 0.6s ease-out both;
+  pointer-events: none;
+}
+@keyframes set-burst {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+/* Zahlen, die sich ändern, kurz anheben */
+@keyframes num-bump {
+  0% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-3px) scale(1.06);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* Heller Modus: Hero als kräftiges Rubin-Glas statt Grau */
+:root:not(.dark) .glass-hero,
+:root:not(.dark) .rounded-3xl.bg-cocoa {
+  background: radial-gradient(
+      200px circle at var(--px, -300px) var(--py, -300px),
+      rgb(255 255 255 / calc(0.2 * var(--lit))),
+      transparent 70%
+    ),
+    linear-gradient(150deg, rgb(var(--c-ruby) / 0.92), rgb(var(--c-ruby-dark) / 0.9) 45%, rgb(70 18 38 / 0.88)) !important;
+}
+/* Auf dem Rubin-Hero (hell) leuchten Füllungen und Knöpfe weiß statt Rubin auf Rubin */
+:root:not(.dark) :is(.glass-hero, .rounded-3xl.bg-cocoa) {
+  --tank-c: 255 255 255;
+}
+:root:not(.dark) :is(.glass-hero, .rounded-3xl.bg-cocoa) :is(.bg-brand, .bg-success, .bg-brand\/60, .bg-brand\/40) {
+  background-color: rgb(255 255 255 / 0.9);
+}
+:root:not(.dark) :is(.glass-hero, .rounded-3xl.bg-cocoa) .btn-primary {
+  background-color: #fff;
+  color: rgb(var(--c-ruby-dark));
+  box-shadow:
+    inset 0 -4px 10px -6px rgb(var(--c-ruby) / 0.4),
+    0 8px 22px -8px rgb(0 0 0 / 0.35);
+}
+:root:not(.dark) :is(.glass-hero, .rounded-3xl.bg-cocoa) .text-brand {
+  color: rgb(255 255 255 / 0.95);
+}

@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { weekDates } from '../../lib/home'
 import { enter, pop } from './motion'
+import { GlassBar } from '../fx/Liquid'
 
 const LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
@@ -37,11 +38,11 @@ export function WeekStrip({
           const future = d > today
           const isPlanned = !trained && Boolean(planned?.has(d))
           const num = Number(d.slice(8))
-          const base = 'mx-auto grid h-9 w-9 place-items-center rounded-full text-xs font-semibold tabular'
+          const base = 'mx-auto grid h-9 w-9 place-items-center rounded-[12px] text-xs font-semibold tabular'
           const look = trained
-            ? 'bg-brand text-on-brand shadow-sm shadow-brand/30'
+            ? 'bg-brand text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_0_14px_rgb(var(--c-ruby)/0.45)]'
             : isToday
-              ? 'bg-bg text-cocoa ring-2 ring-brand'
+              ? 'text-cocoa ring-2 ring-brand anim-pulse-soft'
               : isPlanned && future
                 ? 'border-2 border-dashed border-brand/60 text-cocoa'
                 : future
@@ -77,12 +78,9 @@ export function WeekStrip({
         })}
       </div>
       <div className="flex items-center gap-3">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand">
-          <div
-            className={`h-full rounded-full transition-[width] duration-700 ease-out ${reached ? 'bg-success' : 'bg-brand'}`}
-            style={{ width: `${goal > 0 ? Math.min(100, Math.round((count / goal) * 100)) : 0}%` }}
-          />
-        </div>
+        <span className="flex-1">
+          <GlassBar pct={goal > 0 ? count / goal : 0} />
+        </span>
         <p className="shrink-0 text-xs text-cocoa-light">
           <span className={`tabular font-bold ${reached ? 'text-success' : 'text-cocoa'}`}>
             {count} / {goal}
@@ -93,7 +91,7 @@ export function WeekStrip({
       {hasPlannedAhead && (
         <p className="-mt-1 flex items-center gap-1.5 text-[11px] text-cocoa-muted">
           <span
-            className="inline-block h-2.5 w-2.5 rounded-full border-[1.5px] border-dashed border-brand/70"
+            className="inline-block h-2.5 w-2.5 rounded-[4px] border-[1.5px] border-dashed border-brand/70"
             aria-hidden
           />
           Geplant laut Rhythmus

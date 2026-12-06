@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { GlassBar } from '../fx/Liquid'
 import { fluidOf } from '../../lib/fluid'
 import { Bookmark, CalendarPlus, Coffee, Cookie, Moon, Plus, RotateCcw, Sun, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -77,9 +78,18 @@ export function MealCard({
               </>
             )}
           </p>
+          {!empty && recommended > 0 && (
+            <div className="mt-1.5 max-w-[11rem]">
+              <GlassBar pct={kcal / recommended} height={5} />
+            </div>
+          )}
         </div>
         <button
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand transition active:scale-90"
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-[14px] transition active:scale-90 ${
+            empty && recommended > 0
+              ? 'bg-brand text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.45)] anim-pulse-soft'
+              : 'bg-brand/10 text-brand'
+          }`}
           onClick={onAdd}
           aria-label={`${MEAL_LABEL[meal]}: Lebensmittel hinzufügen`}
         >

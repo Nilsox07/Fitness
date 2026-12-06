@@ -42,7 +42,10 @@ export function HeroWithBuddy({ buddy, children }: { buddy?: HeroBuddyData; chil
           filter: 'drop-shadow(0 6px 8px rgb(0 0 0 / 0.18))',
         }}
       >
-        <Buddy size={SIZE} mood={buddy.mood} stage={buddy.stage} skin={buddy.skin} title="Buddy" />
+        {/* schwebt sanft über der Karte */}
+        <span className="anim-float block">
+          <Buddy size={SIZE} mood={buddy.mood} stage={buddy.stage} skin={buddy.skin} title="Buddy" />
+        </span>
       </button>
     </div>
   )

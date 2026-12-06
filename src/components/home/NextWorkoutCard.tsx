@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { GhostNumber } from '../fx/Liquid'
 import { useNavigate } from 'react-router-dom'
 import { CalendarCheck, Dumbbell, ListOrdered, Play, Plus, Sparkles } from 'lucide-react'
 import { estimateMinutes, type RecoveryLevel } from '../../lib/home'
@@ -103,6 +104,7 @@ export function NextWorkoutCard({
           {/* dezenter Brand-Schimmer */}
           <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
+          <GhostNumber style={{ top: 'auto', bottom: -30 }}>{String(exs.length).padStart(2, '0')}</GhostNumber>
 
           <div className="relative">
             {buddy && <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />}
@@ -125,15 +127,21 @@ export function NextWorkoutCard({
             {exs.length > 0 && (
               <ul className="mt-4 space-y-1.5">
                 {exs.slice(0, 4).map((e, i) => (
-                  <li key={e.id} className="flex items-center gap-2.5 text-sm">
-                    <span className="tabular grid h-5 w-5 shrink-0 place-items-center rounded-full bg-bg/10 text-[10px] font-bold text-bg/70 dark:bg-white/5 dark:text-cocoa-light">
-                      {i + 1}
+                  <li
+                    key={e.id}
+                    className={`flex items-center gap-3 py-1 text-[15px] ${i ? 'border-t border-white/10' : ''}`}
+                    style={{ animation: `review-rise .4s ${0.25 + i * 0.08}s both` }}
+                  >
+                    <span
+                      className={`tabular w-6 shrink-0 text-xs font-extrabold ${i === 0 ? 'text-brand' : 'text-bg/40 dark:text-cocoa-muted'}`}
+                    >
+                      {String(i + 1).padStart(2, '0')}
                     </span>
-                    <span className="truncate">{e.name}</span>
+                    <span className={`truncate ${i === 0 ? 'font-bold' : 'font-medium'}`}>{e.name}</span>
                   </li>
                 ))}
                 {exs.length > 4 && (
-                  <li className="pl-7 text-xs text-bg/50 dark:text-cocoa-muted">+ {exs.length - 4} weitere</li>
+                  <li className="pl-9 text-xs text-bg/50 dark:text-cocoa-muted">+ {exs.length - 4} weitere</li>
                 )}
               </ul>
             )}

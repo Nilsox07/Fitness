@@ -43,6 +43,7 @@ import { useJournalImpacts } from '../hooks/useRecovery'
 import { habitLabel } from '../lib/journal'
 import { impactLine } from '../components/journal/HabitImpactList'
 import { count } from '../lib/plural'
+import { FlowLine, TubeChart } from '../components/fx/Liquid'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('de-DE')
 const tons = (kg: number) =>
@@ -169,7 +170,7 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
         value={tons(volume[volume.length - 1])}
         sub={volTrend != null ? <Trend pct={volTrend} /> : 'Volumen diese Woche'}
       >
-        <Bars values={volume} />
+        <TubeChart values={volume} highlight={volume.length - 1} height={96} gap={6} />
         <p className="mt-1 flex justify-between text-[10px] text-cocoa-muted">
           <span>vor 8 Wochen</span>
           <span>diese Woche · {count(sessions[sessions.length - 1], 'Training', 'Trainings')}</span>
@@ -383,33 +384,11 @@ function Bars({ values, small, target }: { values: number[]; small?: boolean; ta
   )
 }
 
-/** Linie mit Punkt am letzten Wert; Lücken werden übersprungen. */
+/** Leuchtende Linie (zeichnet sich), Lücken werden übersprungen. */
 function Line({ values }: { values: (number | null)[] }) {
-  const pts = values.map((v, i) => ({ v, i })).filter((p): p is { v: number; i: number } => p.v != null)
-  const w = 120
-  const h = 34
+  const pts = values.filter((v): v is number => v != null)
   if (pts.length < 2) return <span className="block h-[34px]" />
-  const min = Math.min(...pts.map((p) => p.v))
-  const max = Math.max(...pts.map((p) => p.v))
-  const span = max - min || 1
-  const x = (i: number) => (i / Math.max(1, values.length - 1)) * (w - 6) + 3
-  const y = (v: number) => h - 4 - ((v - min) / span) * (h - 8)
-  const d = pts.map((p, k) => `${k ? 'L' : 'M'}${x(p.i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ')
-  const last = pts[pts.length - 1]
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-[34px] w-full" preserveAspectRatio="none" aria-hidden>
-      <path
-        d={d}
-        fill="none"
-        style={{ stroke: 'rgb(var(--c-ruby))' }}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-      <circle cx={x(last.i)} cy={y(last.v)} r={3} style={{ fill: 'rgb(var(--c-ruby))' }} />
-    </svg>
-  )
+  return <FlowLine points={pts} height={34} />
 }
 
 function Ring({ pct, size, children }: { pct: number; size: number; children: ReactNode }) {

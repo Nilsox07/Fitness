@@ -61,13 +61,21 @@ const workouts = []
 const sets = []
 let sid = 0
 for (let w = 8; w >= 0; w--) {
-  for (const [k, off] of [
-    [0, -2],
-    [1, -4],
-    [2, -6],
-  ]) {
+  // WORKOUT_TODAY=1: das jüngste Training liegt auf heute (laufendes Training)
+  const offs = process.env.WORKOUT_TODAY
+    ? [
+        [0, 0],
+        [1, -4],
+        [2, -6],
+      ]
+    : [
+        [0, -2],
+        [1, -4],
+        [2, -6],
+      ]
+  for (const [k, off] of offs) {
     const o = -w * 7 + off
-    if (o > -2) continue
+    if (o > 0 || (o > -2 && !process.env.WORKOUT_TODAY)) continue
     const id = `w${w}_${k}`
     const date = day(o)
     workouts.push({
@@ -163,7 +171,7 @@ const tables = {
       display_name: 'Test',
       avatar_url: null,
       friend_code: 'ABC123',
-      prefs: { onboarded: true, seenVersion: '2.0', consent: { version: '2026-11', at: now } },
+      prefs: { onboarded: true, seenVersion: '3.0', consent: { version: '2026-11', at: now } },
       created_at: now,
     },
   ],
@@ -172,7 +180,7 @@ const tables = {
   workouts,
   workout_sets: sets,
   food_entries: food,
-  water_intake: [{ id: 'wa', user_id: U, date: day(0), ml: 1250, created_at: now }],
+  water_intake: [{ id: 'wa', user_id: U, date: iso(new Date()), ml: 1250, created_at: now }],
   body_weights: [0, 2, 4, 6, 8, 10, 12, 14].map((o, i) => ({
     id: 'bw' + i,
     user_id: U,
@@ -238,7 +246,7 @@ const tables = {
     t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7))
     const w = Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)
     localStorage.setItem('weekly_review_seen', `${t.getUTCFullYear()}-W${String(w).padStart(2, '0')}`)
-    localStorage.setItem('whatsnew_v', '2.0')
+    localStorage.setItem('whatsnew_v', '3.0')
   }, !!flag('dark'))
   await ctx.route('http://localhost:54321/**', async (r) => {
     const u = new URL(r.request().url())

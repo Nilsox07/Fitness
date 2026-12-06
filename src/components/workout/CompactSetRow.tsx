@@ -335,10 +335,13 @@ export function CompactSetRow({
             type="button"
             onClick={complete}
             aria-label={done ? 'Satz erledigt' : 'Satz abhaken'}
-            className={`grid h-12 w-11 place-items-center rounded-xl transition active:scale-90 ${
-              done ? 'anim-check bg-success text-white shadow-sm shadow-success/30' : 'bg-sand text-cocoa-muted'
+            className={`relative grid h-12 w-11 place-items-center rounded-xl transition active:scale-90 ${
+              done
+                ? 'anim-check bg-success text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_0_16px_rgb(var(--c-ruby)/0.5)]'
+                : 'bg-sand text-cocoa-muted'
             }`}
           >
+            {done && <span aria-hidden className="set-burst" />}
             <Check size={20} strokeWidth={3} />
           </button>
         </div>
