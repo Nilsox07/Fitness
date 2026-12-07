@@ -306,8 +306,10 @@ export default function Workout() {
   }
 
   const [exerciseId, setExerciseId] = useState('')
-  // Satz in Bearbeitung bleibt groß, bis „Satz fertig“ getippt ist
-  const [focusLock, setFocusLock] = useState<string | null>(null)
+  // Groß gezeigter Satz: der erste, der weder beim Öffnen schon fertig war noch per ✓/„Satz fertig“
+  // bestätigt wurde. Wdh. per −/+ eintragen verschiebt ihn nie (vorher sprang er beim ersten „+“ weiter).
+  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(() => new Set())
+  const doneAtOpen = useRef<{ ex: string; ids: Set<string> }>({ ex: '', ids: new Set() })
   const selectedExercise = exercises?.find((e) => e.id === exerciseId)
 
   // Aktiver Plan filtert die Übungsauswahl (kein langes Scrollen).
@@ -1302,12 +1304,14 @@ export default function Workout() {
   const active = selectedExercise
   const activeSets = active ? setsOf(active.id) : []
   // Nächster offener Satz wird groß gezeigt (Fokus mit „Satz fertig“)
-  const focusId =
-    focusLock && activeSets.some((x) => x.id === focusLock)
-      ? focusLock
-      : active
-        ? (activeSets.find((x) => !isSetDone(x, active.unilateral))?.id ?? null)
-        : null
+  if (active && doneAtOpen.current.ex !== active.id && workoutSets !== undefined)
+    doneAtOpen.current = {
+      ex: active.id,
+      ids: new Set(activeSets.filter((x) => isSetDone(x, active.unilateral)).map((x) => x.id)),
+    }
+  const focusId = active
+    ? (activeSets.find((x) => !confirmed.has(x.id) && !doneAtOpen.current.ids.has(x.id))?.id ?? null)
+    : null
   const pair = active ? pairOf(pairs, active.id) : null
   const curIdx = todayExIds.indexOf(exerciseId)
   const nextExId = curIdx >= 0 ? todayExIds[curIdx + 1] : undefined
@@ -1616,10 +1620,9 @@ export default function Workout() {
                     badge={badgeFor(s, activeSets)}
                     prev={prevFor(active.id, s, activeSets)}
                     onDone={() => {
-                      if (focusLock === s.id) setFocusLock(null)
+                      setConfirmed((c) => new Set(c).add(s.id))
                       onSetDone(active.id, s)
                     }}
-                    onEngage={s.id === focusId ? () => setFocusLock(s.id) : undefined}
                     flash={flashId === s.id}
                     onSortMode={activeSets.length > 1 ? () => setSorting(true) : undefined}
                     onChangeType={(t) => changeSetType(s, t)}

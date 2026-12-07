@@ -255,6 +255,14 @@ const tables = {
     const method = r.request().method()
     if (!m || m[1] === 'rpc' || u.pathname.includes('/rpc/'))
       return r.fulfill({ status: 200, contentType: 'application/json', body: 'null' })
+    // PATCH: Änderung in den Beispieldaten übernehmen und die Zeile zurückgeben
+    if (method === 'PATCH' && tables[m[1]]) {
+      const id = (u.searchParams.get('id') || '').replace(/^eq\./, '')
+      const row = tables[m[1]].find((x) => x.id === id)
+      if (row) Object.assign(row, JSON.parse(r.request().postData() || '{}'))
+      const body = accept.includes('vnd.pgrst.object') ? JSON.stringify(row ?? {}) : JSON.stringify(row ? [row] : [])
+      return r.fulfill({ status: 200, contentType: 'application/json', body })
+    }
     if (method !== 'GET' && method !== 'HEAD')
       return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' })
     let rows = tables[m[1]] ?? []
