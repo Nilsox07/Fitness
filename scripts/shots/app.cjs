@@ -322,6 +322,37 @@ const tables = {
     })
     await page.waitForTimeout(500)
   }
+  // --perf: Bildrate beim Scrollen mit 4× gedrosselter CPU (wie Mittelklasse-Handy) messen
+  if (flag('perf')) {
+    const cdp = await ctx.newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    const res = await page.evaluate(async () => {
+      const m = document.querySelector('main')
+      const frames = []
+      let last = performance.now()
+      let run = true
+      const tick = (t) => {
+        frames.push(t - last)
+        last = t
+        if (run) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+      for (let i = 0; i < 60; i++) {
+        m.scrollBy(0, i < 30 ? 30 : -30)
+        await new Promise((r) => setTimeout(r, 16))
+      }
+      await new Promise((r) => setTimeout(r, 300))
+      run = false
+      const f = frames.slice(2)
+      const avg = f.reduce((a, b) => a + b, 0) / f.length
+      return {
+        fps: Math.round(1000 / avg),
+        ruckler: f.filter((x) => x > 50).length,
+        schlimmsterMs: Math.round(Math.max(...f)),
+      }
+    })
+    console.log(JSON.stringify(res))
+  }
   await page.screenshot({ path: out })
   await browser.close()
 })()

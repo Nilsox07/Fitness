@@ -45,7 +45,7 @@ export function BuddyPill({ buddy, style }: { buddy: HeroBuddyData; style?: CSSP
         type="button"
         onClick={buddy.onLine ?? (() => openBuddySheet())}
         className="line-clamp-2 min-w-0 flex-1 text-left text-[13.5px] font-medium leading-snug text-cocoa"
-        style={{ animation: 'review-rise .5s .15s both' }}
+        style={{ animation: 'fade-in .5s .15s both' }}
       >
         {buddy.line}
       </button>

@@ -130,7 +130,7 @@ export function NextWorkoutCard({
                   <li
                     key={e.id}
                     className={`flex items-center gap-3 py-1 text-[15px] ${i ? 'border-t border-white/10' : ''}`}
-                    style={{ animation: `review-rise .4s ${0.25 + i * 0.08}s both` }}
+                    style={{ animation: `fade-in .4s ${0.25 + i * 0.08}s both` }}
                   >
                     <span
                       className={`tabular w-6 shrink-0 text-xs font-extrabold ${i === 0 ? 'text-brand' : 'text-bg/40 dark:text-cocoa-muted'}`}

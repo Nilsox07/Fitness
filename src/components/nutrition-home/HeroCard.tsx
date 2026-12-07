@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
+import { CountUp } from '../ui/CountUp'
 import { GlassTank } from '../fx/Liquid'
 import { ChevronDown, Target } from 'lucide-react'
-import { useCountUp } from '../food/useCountUp'
 import { TRAINING_BONUS } from '../../lib/dayTarget'
 import { fmtInt } from '../../lib/nutritionHome'
 import { DEFAULT_FIBER_TARGET, NUTRIENT_REFERENCE, type Nutrients } from '../../lib/nutrition'
@@ -56,10 +56,8 @@ export function HeroCard({
   style?: CSSProperties
 }) {
   const [moreOpen, setMoreOpen] = useState(false)
-  const eatenAnim = useCountUp(totals.kcal, 700)
   const hasTarget = targets.kcal > 0
   const left = targets.kcal - totals.kcal
-  const leftAnim = useCountUp(Math.abs(left), 700)
   const over = left < 0
   const pinned = EXTRAS.filter((k) => (k === 'sugar' && pins.sugar) || (k === 'salt' && pins.salt))
   const hidden = EXTRAS.filter((k) => !pinned.includes(k))
@@ -106,7 +104,7 @@ export function HeroCard({
                   <span
                     className={`tabular text-[3.25rem] font-bold leading-none tracking-tight ${over ? 'text-gold' : ''}`}
                   >
-                    {fmtInt(leftAnim)}
+                    <CountUp value={Math.abs(left)} />
                   </span>
                   <span className="text-lg font-semibold text-bg/60 dark:text-cocoa-light">kcal</span>
                 </p>
@@ -114,7 +112,7 @@ export function HeroCard({
               <div className="shrink-0 pb-1 text-right">
                 <p className="text-xs text-bg/60 dark:text-cocoa-light">gegessen</p>
                 <p className="tabular text-base font-bold">
-                  {fmtInt(eatenAnim)}
+                  <CountUp value={totals.kcal} />
                   <span className="text-sm font-medium text-bg/60 dark:text-cocoa-light">
                     {' '}
                     / {fmtInt(targets.kcal)}
@@ -129,7 +127,7 @@ export function HeroCard({
             </div>
             {/* Tank füllt sich mit dem, was du gegessen hast */}
             <div className="mt-3">
-              <GlassTank pct={targets.kcal ? eatenAnim / targets.kcal : 0} height={42} over={over} />
+              <GlassTank pct={targets.kcal ? totals.kcal / targets.kcal : 0} height={42} over={over} />
             </div>
           </div>
 

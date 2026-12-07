@@ -38,7 +38,7 @@ export function QuickLog({ t, style }: { t: TodaySummary; style?: CSSProperties 
               run()
             }}
             className="flex flex-col items-center gap-1.5 text-xs font-semibold text-cocoa-light"
-            style={{ animation: `review-rise .45s ${0.1 + i * 0.06}s both` }}
+            style={{ animation: `fade-in .45s ${0.1 + i * 0.06}s both` }}
             aria-label={label === 'Wasser' ? '250 ml Wasser eintragen' : `${label} eintragen`}
           >
             <span className="glass relative grid h-14 w-14 place-items-center rounded-full text-cocoa">

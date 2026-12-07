@@ -130,7 +130,7 @@ function FloatingTabBar({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
               aria-current={on ? 'page' : undefined}
               aria-label={t.label}
               onClick={() => !on && void haptic()}
-              className={`flex h-[52px] min-w-0 items-center justify-center gap-2 overflow-hidden rounded-full text-sm font-bold transition-[flex-grow,background-color,color] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-95 ${
+              className={`flex h-[52px] min-w-0 items-center justify-center gap-2 overflow-hidden rounded-full text-sm font-bold transition-[flex-grow,background-color,color] duration-300 ease-out active:scale-95 ${
                 on
                   ? 'grow-[2.4] bg-brand bg-[radial-gradient(120%_140%_at_30%_0%,rgb(255_255_255/0.32),transparent_55%)] text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_6px_18px_-4px_rgb(var(--c-ruby)/0.65)]'
                   : 'grow text-cocoa-muted hover:text-cocoa'

@@ -141,7 +141,7 @@ export function NextUpCard({ t, style }: { t: TodaySummary; style?: React.CSSPro
           <li
             key={it.kind}
             className={`rounded-[18px] px-2.5 py-2 ${i === 0 ? 'bg-brand/10' : ''}`}
-            style={{ animation: `review-rise .4s ${0.1 + i * 0.06}s both` }}
+            style={{ animation: `fade-in .4s ${0.1 + i * 0.06}s both` }}
           >
             <div className="flex items-center gap-3">
               <span

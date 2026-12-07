@@ -13,7 +13,7 @@ function Wave({ color, height = 12, speed = 4 }: { color: string; height?: numbe
     <div
       aria-hidden
       className="absolute left-0"
-      style={{ top: -height + 3, width: '200%', height, animation: `liquid-wave ${speed}s linear infinite` }}
+      style={{ top: -height + 3, width: '200%', height, animation: `liquid-wave ${speed}s linear 3` }}
     >
       <svg width="100%" height={height} viewBox="0 0 200 12" preserveAspectRatio="none">
         <path d="M0 6 Q12.5 0 25 6 T50 6 T75 6 T100 6 T125 6 T150 6 T175 6 T200 6 V12 H0Z" fill={color} />
@@ -40,7 +40,7 @@ function Bubbles({ n = 2 }: { n?: number }) {
             bottom: `${bottom}%`,
             width: size,
             height: size,
-            animation: `bubble-up ${dur}s ${delay}s ease-in infinite`,
+            animation: `bubble-up ${dur}s ${delay}s ease-in 3`,
           }}
         />
       ))}
@@ -215,7 +215,7 @@ export function GlassTank({ pct, height = 40, over = false }: { pct: number; hei
               type="translate"
               values="0 0;0 -10;0 0"
               dur="2s"
-              repeatCount="indefinite"
+              repeatCount="3"
             />
           </path>
         </svg>
@@ -446,7 +446,7 @@ export function EcgLine({ height = 34 }: { height?: number }) {
         strokeLinejoin="round"
         strokeDasharray="130 260"
         vectorEffect="non-scaling-stroke"
-        style={{ animation: 'ecg-run 2.4s linear infinite', filter: 'drop-shadow(0 0 5px rgb(var(--c-ruby) / 0.5))' }}
+        style={{ animation: 'ecg-run 2.4s linear 6', filter: 'drop-shadow(0 0 5px rgb(var(--c-ruby) / 0.5))' }}
       />
     </svg>
   )

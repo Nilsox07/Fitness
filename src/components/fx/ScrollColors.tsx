@@ -41,9 +41,9 @@ export function ScrollColors() {
             height: s.size,
             left: s.side === 'l' ? -s.size * 0.25 : s.side === 'c' ? `calc(50% - ${s.size / 2}px)` : undefined,
             right: s.side === 'r' ? -s.size * 0.25 : undefined,
-            background: s.light ? 'rgb(var(--c-ruby-light))' : 'rgb(var(--c-ruby))',
+            // vorgeweichter Verlauf statt filter: blur – kostet beim Scrollen nichts
+            background: `radial-gradient(circle, ${s.light ? 'rgb(var(--c-ruby-light))' : 'rgb(var(--c-ruby))'} 0%, transparent 70%)`,
             opacity: `calc(${s.a} * var(--spot))`,
-            animationDelay: `${-i * 7}s`,
           }}
         />
       ))}

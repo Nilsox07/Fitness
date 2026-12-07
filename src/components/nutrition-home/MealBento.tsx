@@ -28,7 +28,7 @@ export function MealBento({
   const others = MEALS.filter((m) => m !== open)
   return (
     <section className="space-y-2.5" aria-label="Mahlzeiten">
-      <div key={open} style={{ animation: 'review-rise .35s both' }}>
+      <div key={open} style={{ animation: 'fade-in .35s both' }}>
         {renderFull(open)}
       </div>
       <div className="grid grid-cols-3 gap-2.5">
@@ -44,7 +44,7 @@ export function MealBento({
               className={`relative flex min-h-[118px] flex-col rounded-[22px] p-3 ${
                 empty ? 'border-[1.5px] border-dashed border-cocoa/15' : 'glass'
               }`}
-              style={{ animation: `review-rise .4s ${0.05 + i * 0.05}s both` }}
+              style={{ animation: `fade-in .4s ${0.05 + i * 0.05}s both` }}
             >
               <button
                 type="button"
