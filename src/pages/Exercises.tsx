@@ -308,7 +308,7 @@ export default function Exercises() {
             <ClipboardList size={18} />
           </button>
           <button
-            className="grid h-10 w-10 place-items-center rounded-full bg-brand text-on-brand shadow-md shadow-brand/25 transition active:scale-95"
+            className="grid h-10 w-10 place-items-center rounded-full bg-brand text-on-brand transition active:scale-95"
             onClick={() => setAddOpen(true)}
             aria-label="Übung hinzufügen"
           >

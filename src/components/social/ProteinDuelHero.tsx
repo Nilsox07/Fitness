@@ -59,9 +59,6 @@ export function ProteinDuelHero({
       className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       style={style}
     >
-      <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-success/25 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
-
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
@@ -118,7 +115,11 @@ export function ProteinDuelHero({
                               ? 'bg-bg/20 dark:bg-cocoa/20'
                               : 'bg-bg/[0.07] dark:bg-cocoa/[0.08]'
                         }`}
-                        style={i < r.days ? { animation: 'check-pop .28s ease-out backwards', animationDelay: `${i * 50}ms` } : undefined}
+                        style={
+                          i < r.days
+                            ? { animation: 'check-pop .28s ease-out backwards', animationDelay: `${i * 50}ms` }
+                            : undefined
+                        }
                       />
                     ))}
                   </div>

@@ -100,9 +100,6 @@ export function DuelHero({
         }}
         aria-label={`Wochen-Duell: ${headline}. Details öffnen`}
       >
-        <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
-
         <div className="relative">
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
@@ -140,9 +137,7 @@ export function DuelHero({
           </div>
 
           <div className="mt-3 flex items-center justify-between text-xs text-bg/60 dark:text-cocoa-light">
-            <span>
-              {more > 0 ? `Gegen die Spitze · ${oppName}` : `Du vs. ${oppName}`}
-            </span>
+            <span>{more > 0 ? `Gegen die Spitze · ${oppName}` : `Du vs. ${oppName}`}</span>
             <span className="flex items-center gap-0.5 font-semibold text-bg/80 dark:text-cocoa">
               Details
               <ChevronRight size={14} />

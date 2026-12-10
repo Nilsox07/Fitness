@@ -197,7 +197,6 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
     </div>
   ) : (
     <div className="relative -mx-5 overflow-hidden px-5 pb-1 pt-1 text-center">
-      <div className="pointer-events-none absolute left-1/2 top-4 h-40 w-40 -translate-x-1/2 rounded-full bg-brand/20 blur-3xl" />
       <div className="relative flex flex-col items-center">
         <Buddy size={140} mood={mood} stage={buddy.stage} skin={buddy.skin} title="Buddy" />
         <div className="relative mt-1 max-w-[19rem] rounded-2xl bg-cream px-4 py-2.5 text-[15px] font-medium leading-snug text-cocoa ring-1 ring-sand-dark/40">

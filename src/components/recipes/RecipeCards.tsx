@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { Check, Plus } from 'lucide-react'
+import { Check, Plus, Heart } from 'lucide-react'
 import type { MealScore, ScoreTone } from '../../lib/mealScore'
 import type { SavedRecipe } from '../../types'
 import { coverGradient, recipeIcon } from './recipeUtils'
@@ -77,11 +77,16 @@ export function RecipeGridCard({
   mine,
   onOpen,
   onQuickLog,
+  fav = false,
+  onFav,
   style,
 }: {
   recipe: SavedRecipe
   score: MealScore
   mine: boolean
+  /** Lieblingsrezept (erscheint auf Ernährung zum schnellen Eintragen) */
+  fav?: boolean
+  onFav?: () => void
   onOpen: () => void
   /** 1 Portion zur aktuellen Mahlzeit loggen; resolved = gespeichert */
   onQuickLog: () => Promise<unknown>
@@ -134,6 +139,18 @@ export function RecipeGridCard({
           <Plus size={16} strokeWidth={2.75} />
         )}
       </button>
+      {onFav && (
+        <button
+          className={`absolute right-11 top-2 grid h-8 w-8 place-items-center rounded-full bg-bg/90 shadow-sm transition active:scale-90 ${
+            fav ? 'text-brand' : 'text-cocoa-muted'
+          }`}
+          onClick={onFav}
+          aria-pressed={fav}
+          aria-label={fav ? `„${recipe.title}" aus Favoriten entfernen` : `„${recipe.title}" als Favorit merken`}
+        >
+          <Heart size={15} strokeWidth={2.5} fill={fav ? 'currentColor' : 'none'} />
+        </button>
+      )}
     </li>
   )
 }

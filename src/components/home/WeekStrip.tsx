@@ -39,7 +39,7 @@ export function WeekStrip({
           const num = Number(d.slice(8))
           const base = 'mx-auto grid h-9 w-9 place-items-center rounded-full text-xs font-semibold tabular'
           const look = trained
-            ? 'bg-brand text-on-brand shadow-sm shadow-brand/30'
+            ? 'bg-brand text-on-brand'
             : isToday
               ? 'bg-bg text-cocoa ring-2 ring-brand'
               : isPlanned && future

@@ -1326,9 +1326,6 @@ export default function Workout() {
         className="relative overflow-hidden rounded-3xl bg-cocoa p-4 text-cream shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
         style={enter(0)}
       >
-        {/* dezenter Brand-Schimmer */}
-        <div className="pointer-events-none absolute -right-12 -top-14 h-40 w-40 rounded-full bg-brand/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-16 -left-10 h-32 w-32 rounded-full bg-brand/10 blur-3xl" />
         <div className="relative flex items-center gap-2.5">
           <MyBuddy size={48} mood={prName && confetti ? 'cheer' : 'focus'} className="-my-1.5 -ml-1 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -1343,10 +1340,7 @@ export default function Workout() {
             <p className="truncate text-xs text-cream/60 dark:text-cocoa-light">{dateLabel}</p>
           </div>
           {hasSets && (
-            <button
-              className="btn-primary shrink-0 px-4 py-2 text-sm shadow-lg shadow-brand/30"
-              onClick={() => setSheet('finish')}
-            >
+            <button className="btn-primary shrink-0 px-4 py-2 text-sm" onClick={() => setSheet('finish')}>
               Beenden
             </button>
           )}
@@ -2124,10 +2118,7 @@ export default function Workout() {
           }
           footer={
             <>
-              <button
-                className="btn-primary w-full gap-2 py-3.5 text-base shadow-lg shadow-brand/30"
-                onClick={finishNew}
-              >
+              <button className="btn-primary w-full gap-2 py-3.5 text-base" onClick={finishNew}>
                 <Check size={18} strokeWidth={3} />
                 Speichern & zum Verlauf
               </button>

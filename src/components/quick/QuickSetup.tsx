@@ -45,7 +45,7 @@ function Tile({
       aria-label={label}
       onClick={onClick}
       className={`rounded-2xl px-2 py-2.5 text-sm font-semibold transition active:scale-[0.97] ${
-        on ? 'bg-brand text-on-brand shadow-md shadow-brand/20' : 'bg-cream text-cocoa'
+        on ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
       } ${className}`}
     >
       {children}
@@ -96,9 +96,6 @@ export function QuickSetup({
                     : 'bg-cream text-cocoa'
                 }`}
               >
-                {hero && (
-                  <span className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-brand/30 blur-2xl" />
-                )}
                 <span
                   className={`relative grid h-8 w-8 place-items-center rounded-full ${
                     hero ? 'bg-brand text-on-brand' : 'bg-brand/15 text-brand'
@@ -106,7 +103,9 @@ export function QuickSetup({
                 >
                   {hero ? <Zap size={16} strokeWidth={2.5} /> : <Flame size={16} />}
                 </span>
-                <span className="relative mt-2 block text-[15px] font-bold leading-tight tracking-tight">{p.title}</span>
+                <span className="relative mt-2 block text-[15px] font-bold leading-tight tracking-tight">
+                  {p.title}
+                </span>
                 <span
                   className={`tabular relative mt-0.5 block truncate text-xs ${
                     hero ? 'text-bg/70 dark:text-cocoa-light' : 'text-cocoa-light'
@@ -185,7 +184,7 @@ export function QuickSetup({
         </p>
         <button
           type="button"
-          className="btn-primary w-full gap-2 py-3.5 text-base shadow-md shadow-brand/25"
+          className="btn-primary w-full gap-2 py-3.5 text-base"
           onClick={onCreate}
           disabled={disabled}
         >

@@ -265,7 +265,7 @@ export function BuddyChatComposer({ chat }: { chat: BuddyChatState }) {
         </div>
         <button
           type="submit"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-on-brand shadow-lg shadow-brand/25 transition active:scale-90 disabled:opacity-40 disabled:shadow-none"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition active:scale-90 disabled:opacity-40 disabled:shadow-none"
           disabled={busy || !input.trim()}
           aria-label="Senden"
         >

@@ -53,12 +53,7 @@ export function PlanCard({
       }`}
       style={style}
     >
-      {dark && (
-        <>
-          <div className="pointer-events-none absolute -right-14 -top-14 h-40 w-40 rounded-full bg-brand/30 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 -left-10 h-32 w-32 rounded-full bg-brand/10 blur-3xl" />
-        </>
-      )}
+      {dark && <></>}
       <div className="relative flex items-center gap-3 p-4">
         <button className="min-w-0 flex-1 text-left" onClick={onOpen} aria-label={`${plan.name} bearbeiten`}>
           {dark && (
@@ -67,7 +62,9 @@ export function PlanCard({
               Vorschlag
             </span>
           )}
-          <span className={`block truncate font-bold tracking-tight ${dark ? 'text-2xl' : 'text-xl'}`}>{plan.name}</span>
+          <span className={`block truncate font-bold tracking-tight ${dark ? 'text-2xl' : 'text-xl'}`}>
+            {plan.name}
+          </span>
           <span
             className={`tabular mt-0.5 block truncate text-xs ${dark ? 'text-bg/65 dark:text-cocoa-light' : 'text-cocoa-light'}`}
           >
@@ -96,7 +93,7 @@ export function PlanCard({
 
         <button
           className={`grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition active:scale-90 disabled:opacity-40 ${
-            dark ? 'shadow-lg shadow-brand/40' : 'shadow-md shadow-brand/20'
+            dark ? 'shadow-lg' : 'shadow-md'
           }`}
           onClick={onStart}
           disabled={count === 0}

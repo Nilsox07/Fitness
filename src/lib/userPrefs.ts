@@ -50,6 +50,8 @@ export interface UserPrefs {
   shareRecords: boolean
   /** Spiel-Elemente (Quests, XP, Level-Feiern) zeigen – Standard an, abschaltbar */
   playful: boolean
+  /** Lieblingsrezepte (IDs) – erscheinen auf Ernährung zum Eintragen mit einem Tipp */
+  favoriteRecipes: string[]
   /** Eingeschaltete Module (für den Server, z. B. Erinnerungen); null = noch nie gespeichert */
   modules: Modules | null
   /** Zuletzt gesehene „Was ist neu?“-Version (geräteübergreifend) */
@@ -113,6 +115,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   shareNutrition: false,
   shareRecords: true,
   playful: true,
+  favoriteRecipes: [],
   modules: null,
   seenVersion: null,
   consent: null,
@@ -263,6 +266,9 @@ export function normalizePrefs(raw: unknown): UserPrefs {
     shareNutrition: r.shareNutrition === true,
     shareRecords: r.shareRecords !== false,
     playful: r.playful !== false,
+    favoriteRecipes: Array.isArray(r.favoriteRecipes)
+      ? [...new Set(r.favoriteRecipes.filter((x): x is string => typeof x === 'string' && x.length < 64))].slice(0, 50)
+      : [],
     modules: normalizeModules(r.modules),
     seenVersion: typeof r.seenVersion === 'string' && r.seenVersion.length < 20 ? r.seenVersion : null,
     consent: normalizeConsent(r.consent),

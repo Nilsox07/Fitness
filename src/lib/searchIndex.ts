@@ -156,10 +156,10 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   {
     id: 'food-photo',
     label: 'Essen fotografieren',
-    sub: 'KI schätzt die Nährwerte',
+    sub: 'Kamera oder Galerie – KI schätzt die Nährwerte',
     section: 'Ernährung',
     to: '/nutrition?add=photo',
-    keywords: 'foto kamera bild ki teller',
+    keywords: 'foto kamera bild ki teller galerie hochladen upload',
     needs: 'nutrition',
   },
   {
@@ -287,6 +287,15 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     section: 'Ernährung',
     to: '/nutrition',
     keywords: 'vorlage lieblingsfrühstück wiederholen gespeicherte mahlzeit favorit',
+    needs: 'nutrition',
+  },
+  {
+    id: 'favorite-recipes',
+    label: 'Lieblingsrezepte',
+    sub: 'Mit ♥ merken, auf Ernährung mit einem Tipp eintragen',
+    section: 'Ernährung',
+    to: '/recipes',
+    keywords: 'favorit herz merken lieblingsrezept rezept schnell eintragen',
     needs: 'nutrition',
   },
   {

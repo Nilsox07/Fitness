@@ -69,6 +69,7 @@ export default function Sleep() {
       {/* Tag wählen – wie in Ernährung: Ring = Schlaf im Verhältnis zum Ziel */}
       <div style={enter(1)}>
         <WeekPicker
+          barClass="stroke-rest"
           date={selDate}
           today={today}
           minDate={minDate}

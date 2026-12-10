@@ -25,6 +25,7 @@ import {
   CalendarDays,
   ChevronDown,
   ShoppingBasket,
+  Image as ImageIcon,
 } from 'lucide-react'
 import { Sheet } from '../components/workout/Sheet'
 import { PremiumSheet } from '../components/ui/PremiumSheet'
@@ -96,6 +97,8 @@ import { lastMealCopy, quickPicks, repeatEntry } from '../lib/recentFoods'
 import { microDay, scaleMicros } from '../lib/micros'
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { MealCard } from '../components/nutrition-home/MealCard'
+import { FavoritesStrip } from '../components/nutrition-home/FavoritesStrip'
+import { recipeLogEntry } from '../components/recipes/recipeUtils'
 import { SaveMealSheet, SavedMealChips } from '../components/nutrition-home/SavedMeals'
 import { entriesFromSaved, type SavedMeal } from '../lib/savedMeals'
 import { WaterRow } from '../components/nutrition-home/WaterRow'
@@ -107,7 +110,7 @@ import { dietShortLabel } from '../lib/dietStyle'
 import { stagger } from '../components/nutrition-home/motion'
 import { kcalByDate, mealRecommendation } from '../lib/nutritionHome'
 import { dayLabel, shiftDate } from '../lib/day'
-import type { FoodEntry } from '../types'
+import type { FoodEntry, SavedRecipe } from '../types'
 import { useNutrientPins, useNutritionPrefs } from '../hooks/usePrefsSync'
 import { ToolTiles } from '../components/home/ToolTiles'
 import { TabHeader } from '../components/ui/TabHeader'
@@ -276,7 +279,7 @@ function PrimaryButton({
 }) {
   return (
     <button
-      className="btn-primary w-full gap-2 rounded-2xl py-3.5 text-base shadow-lg shadow-brand/25 disabled:shadow-none"
+      className="btn-primary w-full gap-2 rounded-2xl py-3.5 text-base disabled:shadow-none"
       onClick={onClick}
       disabled={disabled}
     >
@@ -517,15 +520,26 @@ export default function Nutrition() {
     setWaterNote(m)
     setTimeout(() => setWaterNote(null), 3000)
   }
-  function logSavedMeal(m: SavedMeal) {
+  function logSavedMeal(m: SavedMeal, forMeal?: Meal) {
     if (addEntries.isPending || m.items.length === 0) return
-    const meal = addMeal()
+    const meal = forMeal ?? addMeal()
     setError(null)
     addEntries.mutate(entriesFromSaved(m.items, today, meal), {
       onSuccess: () => {
         go(null)
         flashNote(`„${m.name}“ zu ${MEAL_LABEL[meal]} eingetragen`)
       },
+      onError: (err) => setError(saveError(err)),
+    })
+  }
+
+  /** Lieblingsrezept mit einem Tipp: 1 Portion zur aktuellen Mahlzeit */
+  function logFavRecipe(r: SavedRecipe) {
+    if (addEntries.isPending) return
+    const meal = currentMeal()
+    setError(null)
+    addEntries.mutate([recipeLogEntry(r, 1, meal, today)], {
+      onSuccess: () => flashNote(`„${r.title}“ zu ${MEAL_LABEL[meal]} eingetragen`),
       onError: (err) => setError(saveError(err)),
     })
   }
@@ -1246,9 +1260,9 @@ export default function Nutrition() {
           aiOn={aiOn}
           locked={gate.locked}
           onLocked={() => gate.requirePlus()}
-          onPhoto={(file) => {
+          onPhoto={() => {
             setMealOverride(null)
-            void handlePhoto(file)
+            go('photo')
           }}
           onDescribe={() => {
             setMealOverride(null)
@@ -1272,6 +1286,13 @@ export default function Nutrition() {
             go('menu')
           }}
           style={stagger(2)}
+        />
+
+        <FavoritesStrip
+          meal={currentMeal()}
+          busy={addEntries.isPending}
+          onSaved={(m) => logSavedMeal(m, currentMeal())}
+          onRecipe={logFavRecipe}
         />
 
         {homeCards.recent && isToday && (
@@ -1431,7 +1452,7 @@ export default function Nutrition() {
                     accent
                     icon={<Camera size={18} />}
                     title="Foto"
-                    subtitle="Essen fotografieren, Buddy schätzt"
+                    subtitle="Kamera oder Galerie, Buddy schätzt"
                     right={lock}
                     onClick={() => go('photo')}
                   />
@@ -1616,7 +1637,6 @@ export default function Nutrition() {
             return (
               <>
                 <div className="relative overflow-hidden rounded-3xl bg-cream p-4 text-center">
-                  <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-brand/15 blur-3xl" />
                   <div className="relative">
                     <div className="flex items-baseline justify-center gap-1.5">
                       <span className="tabular text-4xl font-bold tracking-tight text-cocoa">{m.kcal}</span>
@@ -1977,7 +1997,6 @@ export default function Nutrition() {
               return (
                 <div className="space-y-2">
                   <section className="anim-fade relative overflow-hidden rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-                    <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-brand/25 blur-3xl" />
                     <span className="relative flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
                       <Sparkles size={13} className="text-brand" />
                       {best.fits ? 'Beste Wahl für dein Budget' : 'Kleinste sinnvolle Option'}
@@ -2078,28 +2097,40 @@ export default function Nutrition() {
           onBack={() => go('menu')}
           busy={aiBusy}
           footer={
-            <label
-              className={`btn-primary flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl py-3.5 text-base shadow-lg shadow-brand/25 ${
-                aiBusy ? 'pointer-events-none opacity-60' : ''
-              }`}
-            >
-              {aiBusy ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
-              {aiBusy ? 'Analysiere…' : 'Foto aufnehmen'}
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="hidden"
-                onChange={(e) => {
-                  void handlePhoto(e.target.files?.[0])
-                  e.target.value = ''
-                }}
-              />
-            </label>
+            <div className={`grid grid-cols-2 gap-2 ${aiBusy ? 'pointer-events-none opacity-60' : ''}`}>
+              <label className="btn-primary flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3.5 text-base">
+                {aiBusy ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
+                {aiBusy ? 'Analysiere…' : 'Kamera'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(e) => {
+                    void handlePhoto(e.target.files?.[0])
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-sand py-3.5 text-base font-semibold text-cocoa">
+                <ImageIcon size={18} />
+                Galerie
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    void handlePhoto(e.target.files?.[0])
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+            </div>
           }
         >
           <p className="text-sm text-cocoa-light">
-            Optional dazu schreiben oder diktieren, was drin ist oder wie viel — macht die Schätzung genauer.
+            Neues Foto machen oder eins aus der Galerie nehmen. Optional dazu schreiben, was drin ist oder wie viel –
+            macht die Schätzung genauer.
           </p>
           <div className="flex gap-2">
             <input

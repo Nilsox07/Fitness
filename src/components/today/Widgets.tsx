@@ -65,7 +65,9 @@ function Tile({
       className={`card flex h-full w-full flex-col gap-2 text-left ${onClick ? 'transition active:scale-[0.98]' : ''}`}
     >
       <span className="flex w-full items-center gap-2">
-        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${tint}`}>{icon}</span>
+        <span className={`shrink-0 ${tint.replace(/\bbg-\S+/g, '').replace('text-cocoa-light', 'text-cocoa-muted')}`}>
+          {icon}
+        </span>
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-cocoa-light">{title}</span>
         {right ?? (onClick && <ChevronRight size={15} className="shrink-0 text-cocoa-muted" />)}
       </span>
@@ -147,8 +149,6 @@ function ReadinessWidget({ t }: { t: TodaySummary }) {
   const color = 'rgb(var(--c-ruby))'
   return (
     <section className="relative w-full overflow-hidden rounded-3xl bg-cocoa p-5 text-left text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-      <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
       <button className="relative block w-full text-left" onClick={() => navigate('/sleep')}>
         <span className="flex items-center justify-between gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
           Tagesform · heute
@@ -395,7 +395,7 @@ function NextWorkoutWidget({ t }: { t: TodaySummary }) {
       onClick={() => navigate('/')}
       className="card flex w-full items-center gap-3 text-left transition active:scale-[0.99]"
     >
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/25">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-on-brand">
         <Dumbbell size={22} />
       </span>
       <span className="min-w-0 flex-1">

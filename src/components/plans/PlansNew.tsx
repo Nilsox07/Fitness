@@ -168,7 +168,7 @@ export default function PlansNew() {
             <List size={18} />
           </button>
           <button
-            className="grid h-10 w-10 place-items-center rounded-full bg-brand text-on-brand shadow-md shadow-brand/25 transition active:scale-95"
+            className="grid h-10 w-10 place-items-center rounded-full bg-brand text-on-brand transition active:scale-95"
             onClick={() => setSheet('create')}
             aria-label="Neuer Plan"
             title="Neuer Plan"
@@ -420,13 +420,10 @@ function EmptyTile({
   return (
     <button
       className={`relative flex h-36 flex-col justify-between overflow-hidden rounded-3xl p-4 text-left transition active:scale-[0.97] ${
-        primary ? 'bg-brand text-on-brand shadow-lg shadow-brand/25' : 'bg-cream text-cocoa'
+        primary ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
       }`}
       onClick={onClick}
     >
-      {primary && (
-        <span className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/15 blur-2xl" />
-      )}
       <span
         className={`relative grid h-11 w-11 place-items-center rounded-full ${
           primary ? 'bg-white/20' : 'bg-brand/15 text-brand'

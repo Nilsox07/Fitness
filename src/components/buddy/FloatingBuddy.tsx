@@ -45,17 +45,17 @@ export function FloatingBuddy() {
         void haptic()
         openBuddySheet()
       }}
-      className={`fixed right-4 z-[25] grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-ruby-light via-brand to-ruby-dark text-on-brand shadow-[0_10px_24px_-6px_rgb(var(--c-ruby)/0.65)] ring-1 ring-white/20 transition-all duration-300 active:scale-90 ${
+      className={`fixed right-4 z-[25] grid h-12 w-12 place-items-center rounded-full bg-cocoa text-bg shadow-[0_6px_20px_-6px_rgb(0_0_0/0.4)] dark:bg-sand-dark dark:text-cocoa transition-all duration-300 active:scale-90 ${
         hidden
           ? 'pointer-events-none translate-y-4 scale-75 opacity-0'
           : scrolling
             ? 'translate-y-2 opacity-40'
             : 'opacity-100'
       }`}
-      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 92px)' }}
+      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 76px)' }}
       aria-hidden={hidden}
     >
-      <Sparkles size={24} strokeWidth={2.2} />
+      <Sparkles size={20} strokeWidth={2.2} />
     </button>
   )
 }

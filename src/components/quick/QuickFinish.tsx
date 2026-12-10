@@ -98,7 +98,7 @@ export function QuickFinish({
             <>
               <button
                 type="button"
-                className="btn-primary w-full gap-2 py-3.5 text-base shadow-md shadow-brand/25"
+                className="btn-primary w-full gap-2 py-3.5 text-base"
                 onClick={() => save(result, workout.config.minutes)}
                 disabled={!ready || saving}
               >

@@ -93,9 +93,6 @@ export function HeroCard({
               <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />
             </div>
           )}
-          {/* Schimmer in der Bereichsfarbe Ernährung */}
-          <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-food/30 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-food/10 blur-3xl" />
           <div className="relative flex items-center justify-between gap-2">
             <Side label="Gegessen" value={fmtInt(eatenAnim)} />
             <Ring

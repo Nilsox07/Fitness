@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronLeft, ChevronUp, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
-import {
-  useDeletePlan,
-  useRemovePlanExercise,
-  useRenamePlan,
-  useReorderPlanExercises,
-} from '../../hooks/usePlans'
+import { useDeletePlan, useRemovePlanExercise, useRenamePlan, useReorderPlanExercises } from '../../hooks/usePlans'
 import { estimateMinutes } from '../../lib/home'
 import type { Exercise, PlanWithExercises } from '../../types'
 import { CoverageBar, MuscleChip } from '../exercises/MuscleBits'
@@ -207,7 +202,7 @@ export function PlanEditor({
         style={{ bottom: 'calc(82px + env(safe-area-inset-bottom))' }}
       >
         <button
-          className="btn-primary pointer-events-auto w-full gap-2 py-3.5 text-base shadow-lg shadow-brand/30"
+          className="btn-primary pointer-events-auto w-full gap-2 py-3.5 text-base"
           onClick={onStart}
           disabled={count === 0}
         >
@@ -217,9 +212,7 @@ export function PlanEditor({
         </button>
       </div>
 
-      {pickerOpen && (
-        <ExercisePickerSheet plan={plan} exercises={exercises} onClose={() => setPickerOpen(false)} />
-      )}
+      {pickerOpen && <ExercisePickerSheet plan={plan} exercises={exercises} onClose={() => setPickerOpen(false)} />}
     </div>
   )
 }

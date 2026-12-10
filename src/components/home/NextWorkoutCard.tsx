@@ -59,7 +59,6 @@ export function NextWorkoutCard({
       <section className="space-y-2" style={enter(index)}>
         <HeroWithBuddy buddy={buddy}>
           <div className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
-            <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-brand/30 blur-3xl" />
             {buddy && (
               <div className="relative">
                 <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />
@@ -100,10 +99,6 @@ export function NextWorkoutCard({
     <section className="space-y-2" style={enter(index)}>
       <HeroWithBuddy buddy={buddy}>
         <div className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-          {/* dezenter Brand-Schimmer */}
-          <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
-
           <div className="relative">
             {buddy && <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />}
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
@@ -153,7 +148,7 @@ export function NextWorkoutCard({
             )}
 
             <button
-              className="btn-primary mt-5 w-full gap-2 py-3.5 text-base shadow-lg shadow-brand/30"
+              className="btn-primary mt-5 w-full gap-2 py-3.5 text-base"
               disabled={busy}
               onClick={() => onStartPlan(suggested)}
             >

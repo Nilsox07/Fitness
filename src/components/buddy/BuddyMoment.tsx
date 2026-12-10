@@ -236,7 +236,7 @@ export function BuddyMoment({ moment, onClose }: { moment: BuddyMomentOptions; o
           <button
             ref={btnRef}
             type="button"
-            className="btn-primary relative w-full overflow-hidden py-3.5 text-base shadow-lg shadow-brand/30"
+            className="btn-primary relative w-full overflow-hidden py-3.5 text-base"
             onClick={(e) => {
               e.stopPropagation()
               closeRef.current()

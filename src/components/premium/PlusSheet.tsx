@@ -62,7 +62,7 @@ export function PlusSheet({ onClose }: { onClose: () => void }) {
             </p>
           )}
           <button
-            className="btn-primary w-full rounded-2xl py-3.5 text-base shadow-lg shadow-brand/25"
+            className="btn-primary w-full rounded-2xl py-3.5 text-base"
             onClick={() => setSoon(true)}
             disabled={soon}
           >

@@ -11,7 +11,7 @@ import { FEEL_LABEL, defaultJournalDay, habitLabel, trackedHabits, type JournalE
 
 const tile = (on: boolean) =>
   `flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2 text-center transition active:scale-95 ${
-    on ? 'bg-brand text-white shadow-sm shadow-brand/30' : 'bg-sand text-cocoa-light'
+    on ? 'bg-brand text-white' : 'bg-sand text-cocoa-light'
   }`
 
 export function JournalCheckIn({ compact = false }: { compact?: boolean }) {

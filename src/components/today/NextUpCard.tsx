@@ -33,18 +33,17 @@ const ICON: Record<NextKind, ReactNode> = {
   bedtime: <Moon size={18} />,
 }
 
-const pill =
-  'shrink-0 rounded-full bg-brand px-3.5 py-1.5 text-sm font-semibold text-on-brand transition active:scale-95'
+const pill = 'shrink-0 rounded-full bg-sand px-3.5 py-1.5 text-sm font-semibold text-cocoa transition active:scale-95'
 
 /** Kennfarbe je Bereich: Training rubin, Ernährung gold, Erholung blau. */
 const TONE: Record<NextKind, string> = {
-  feel: 'bg-rest/10 text-rest',
-  workout: 'bg-brand/10 text-brand',
-  cardio: 'bg-brand/10 text-brand',
-  meal: 'bg-food/15 text-food',
-  water: 'bg-rest/10 text-rest',
-  supplement: 'bg-food/15 text-food',
-  bedtime: 'bg-rest/10 text-rest',
+  feel: 'text-rest',
+  workout: 'text-brand',
+  cardio: 'text-brand',
+  meal: 'text-food',
+  water: 'text-rest',
+  supplement: 'text-food',
+  bedtime: 'text-rest',
 }
 
 export function NextUpCard({
@@ -168,9 +167,7 @@ export function NextUpCard({
           {items.map((it) => (
             <li key={it.kind} className="py-2.5">
               <div className="flex items-center gap-3">
-                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${TONE[it.kind]}`}>
-                  {ICON[it.kind]}
-                </span>
+                <span className={`grid h-9 w-6 shrink-0 place-items-center ${TONE[it.kind]}`}>{ICON[it.kind]}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{it.title}</span>
                   {it.sub && <span className="block truncate text-xs text-cocoa-light">{it.sub}</span>}
@@ -178,7 +175,7 @@ export function NextUpCard({
                 {action(it)}
               </div>
               {it.kind === 'feel' && (
-                <div className="mt-2 grid grid-cols-5 gap-1.5 pl-[3.25rem]">
+                <div className="mt-2 grid grid-cols-5 gap-1.5 pl-9">
                   {[1, 2, 3, 4, 5].map((v) => {
                     const Icon = FEEL_ICON[v]
                     return (

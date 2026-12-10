@@ -73,7 +73,7 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
     body = (
       <>
         <p className={cap}>Heute geschafft</p>
-        <h2 className="mt-1.5 text-[30px] font-extrabold leading-tight tracking-[-0.03em]">Stark gemacht 💪</h2>
+        <h2 className="mt-1.5 text-[30px] font-extrabold leading-tight tracking-[-0.03em]">Training erledigt</h2>
         <p className="mt-1 text-sm text-bg/70 dark:text-cocoa-light">
           {t.streakWeeks > 1 ? `${t.streakWeeks} Wochen am Stück dabei` : 'Erholung zählt jetzt genauso'}
         </p>
@@ -129,7 +129,7 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
               .join(', ')}${exercises.length > 2 ? ' …' : ''}`}
         </p>
         <button
-          className={`${isRest ? 'bg-bg/10 dark:bg-white/10' : 'btn-primary shadow-lg shadow-brand/30'} mt-4 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-semibold`}
+          className={`${isRest ? 'bg-bg/10 dark:bg-white/10' : 'btn-primary'} mt-4 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-semibold`}
           onClick={() => navigate(`/?start=${plan.id}`)}
         >
           {isRest ? <Dumbbell size={17} /> : <Play size={16} fill="currentColor" />}
@@ -144,7 +144,6 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
       style={style}
       aria-label="Training heute"
     >
-      <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
       <div className="relative">
         <WeekDots t={t} />
         <div className="my-4 h-px bg-bg/10 dark:bg-white/10" />

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChefHat, Ellipsis, Loader2, Minus, Plus, Share2, Trash2, TriangleAlert, X } from 'lucide-react'
+import { Check, ChefHat, Ellipsis, Loader2, Minus, Plus, Share2, Trash2, TriangleAlert, X, Heart } from 'lucide-react'
 import { scoreMeal } from '../../lib/mealScore'
 import { MEALS, MEAL_LABEL, type Meal, type NutritionGoal, type SavedRecipe } from '../../types'
 import { ScoreRing, TONE_TEXT } from '../food/ScoreRing'
@@ -41,6 +41,8 @@ export function RecipeDetailSheet({
   heroImage,
   footerAction,
   onSaveRecipe,
+  fav,
+  onFav,
 }: {
   recipe: SavedRecipe
   mine: boolean
@@ -61,6 +63,9 @@ export function RecipeDetailSheet({
   footerAction?: ReactNode
   /** Beim Nachkochen anbieten: Rezept in „Meine Rezepte“ speichern (nur wenn noch nicht gespeichert) */
   onSaveRecipe?: () => Promise<unknown>
+  /** Lieblingsrezept-Herz im Kopf (nur für gespeicherte Rezepte) */
+  fav?: boolean
+  onFav?: () => void
 }) {
   const titleId = useId()
   const [portions, setPortions] = useState(1)
@@ -150,55 +155,67 @@ export function RecipeDetailSheet({
               <button className={`${overlayBtn} mt-2`} onClick={onClose} disabled={saving} aria-label="Schließen">
                 <X size={18} strokeWidth={2.5} />
               </button>
-              {mine && (
-                <div className="relative mt-2">
+              <div className="mt-2 flex gap-2">
+                {onFav && (
                   <button
                     className={overlayBtn}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setMenu((m) => !m)
-                    }}
-                    aria-label="Rezept-Aktionen"
-                    aria-haspopup="menu"
-                    aria-expanded={menu}
+                    onClick={onFav}
+                    aria-pressed={!!fav}
+                    aria-label={fav ? 'Aus Favoriten entfernen' : 'Als Favorit merken'}
                   >
-                    <Ellipsis size={18} strokeWidth={2.5} />
+                    <Heart size={17} strokeWidth={2.5} fill={fav ? 'currentColor' : 'none'} />
                   </button>
-                  {menu && (
-                    <div
-                      role="menu"
-                      className="anim-fade absolute right-0 top-11 z-10 w-56 overflow-hidden rounded-2xl bg-bg py-1 text-sm text-cocoa shadow-xl ring-1 ring-sand-dark/50"
+                )}
+                {mine && (
+                  <div className="relative">
+                    <button
+                      className={overlayBtn}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setMenu((m) => !m)
+                      }}
+                      aria-label="Rezept-Aktionen"
+                      aria-haspopup="menu"
+                      aria-expanded={menu}
                     >
-                      <button
-                        role="menuitem"
-                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-sand-light"
-                        onClick={() => {
-                          onToggleShared()
-                          setMenu(false)
-                        }}
+                      <Ellipsis size={18} strokeWidth={2.5} />
+                    </button>
+                    {menu && (
+                      <div
+                        role="menu"
+                        className="anim-fade absolute right-0 top-11 z-10 w-56 overflow-hidden rounded-2xl bg-bg py-1 text-sm text-cocoa shadow-xl ring-1 ring-sand-dark/50"
                       >
-                        {recipe.shared ? (
-                          <Check size={16} className="text-success" />
-                        ) : (
-                          <Share2 size={16} className="text-cocoa-light" />
-                        )}
-                        {recipe.shared ? 'Nicht mehr teilen' : 'Mit Freunden teilen'}
-                      </button>
-                      <button
-                        role="menuitem"
-                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-red-500 hover:bg-sand-light dark:text-red-400"
-                        onClick={() => {
-                          setMenu(false)
-                          if (confirm(`„${recipe.title}" löschen?`)) onDelete()
-                        }}
-                      >
-                        <Trash2 size={16} />
-                        Löschen
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+                        <button
+                          role="menuitem"
+                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-sand-light"
+                          onClick={() => {
+                            onToggleShared()
+                            setMenu(false)
+                          }}
+                        >
+                          {recipe.shared ? (
+                            <Check size={16} className="text-success" />
+                          ) : (
+                            <Share2 size={16} className="text-cocoa-light" />
+                          )}
+                          {recipe.shared ? 'Nicht mehr teilen' : 'Mit Freunden teilen'}
+                        </button>
+                        <button
+                          role="menuitem"
+                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-red-500 hover:bg-sand-light dark:text-red-400"
+                          onClick={() => {
+                            setMenu(false)
+                            if (confirm(`„${recipe.title}" löschen?`)) onDelete()
+                          }}
+                        >
+                          <Trash2 size={16} />
+                          Löschen
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent px-5 pb-4 pt-16">
               <h2 id={titleId} className="line-clamp-2 text-2xl font-bold leading-tight text-white drop-shadow-sm">

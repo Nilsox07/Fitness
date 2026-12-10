@@ -12,9 +12,7 @@ import { enter } from '../home/motion'
 
 function todayLocal(): string {
   const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate(),
-  ).padStart(2, '0')}`
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 /** Profil-Kopf: Buddy, Name, Buddy-Level mit XP-Balken und ein paar Kennzahlen. Tippen → Buddy-Seite. */
@@ -75,13 +73,8 @@ export function ProfileHeader({
       className="relative block w-full overflow-hidden rounded-3xl bg-cocoa p-4 text-left text-bg shadow-lg shadow-black/10 transition active:scale-[0.99] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       aria-label={`Buddy öffnen – Level ${level.level}`}
     >
-      {/* dezenter Brand-Schimmer */}
-      <div className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
-
       <div className="relative flex items-center gap-3">
         <div className="relative -my-1 -ml-1 shrink-0">
-          <div className="pointer-events-none absolute inset-2 rounded-full bg-brand/25 blur-2xl" aria-hidden />
           <Buddy
             size={88}
             stage={mascotStageIndex(g.sessions)}
@@ -112,7 +105,9 @@ export function ProfileHeader({
           <span className="tabular">
             {level.xpInLevel.toLocaleString('de-DE')} / {level.xpForLevel.toLocaleString('de-DE')} XP
           </span>
-          <span className="tabular">noch {toNext.toLocaleString('de-DE')} bis Lv {level.level + 1}</span>
+          <span className="tabular">
+            noch {toNext.toLocaleString('de-DE')} bis Lv {level.level + 1}
+          </span>
         </div>
         <div className="mt-1 h-2 overflow-hidden rounded-full bg-bg/15 dark:bg-sand-dark/60">
           <div

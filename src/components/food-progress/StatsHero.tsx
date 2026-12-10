@@ -36,9 +36,6 @@ export function StatsHero({
       className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       style={style}
     >
-      <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
-
       <div className="relative">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
           <Sparkles size={13} className="text-brand" />Ø kcal / Tag
@@ -76,9 +73,7 @@ export function StatsHero({
 
         <div className="tabular mt-4 flex flex-wrap items-center gap-1.5 text-xs">
           {n === 0 ? (
-            <span className="text-bg/70 dark:text-cocoa-light">
-              Noch kein abgeschlossener Tag in diesem Zeitraum.
-            </span>
+            <span className="text-bg/70 dark:text-cocoa-light">Noch kein abgeschlossener Tag in diesem Zeitraum.</span>
           ) : (
             <>
               {hasTarget && (
@@ -89,9 +84,7 @@ export function StatsHero({
               {avgProtein !== null && (
                 <span
                   className={`flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
-                    proteinOk
-                      ? 'bg-success/20 text-success'
-                      : 'bg-bg/10 text-bg/85 dark:bg-white/5 dark:text-cocoa'
+                    proteinOk ? 'bg-success/20 text-success' : 'bg-bg/10 text-bg/85 dark:bg-white/5 dark:text-cocoa'
                   }`}
                 >
                   Ø {fmtInt(avgProtein)} g Eiweiß

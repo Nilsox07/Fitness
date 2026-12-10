@@ -182,7 +182,7 @@ export default function Login() {
 
         <button
           type="submit"
-          className="btn-primary w-full gap-2 rounded-2xl py-3.5 text-base shadow-lg shadow-brand/25"
+          className="btn-primary w-full gap-2 rounded-2xl py-3.5 text-base"
           disabled={busy || (mode === 'signup' && !agree)}
         >
           {busy && <Loader2 size={18} className="animate-spin" />}

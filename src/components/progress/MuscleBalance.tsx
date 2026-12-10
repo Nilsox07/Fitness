@@ -14,7 +14,19 @@ function useGrow(): boolean {
   return ready
 }
 
-function Split({ a, b, labelA, labelB, grow }: { a: number; b: number; labelA: string; labelB: string; grow: boolean }) {
+function Split({
+  a,
+  b,
+  labelA,
+  labelB,
+  grow,
+}: {
+  a: number
+  b: number
+  labelA: string
+  labelB: string
+  grow: boolean
+}) {
   const total = a + b
   const pct = total > 0 ? Math.round((a / total) * 100) : 50
   return (
@@ -89,7 +101,7 @@ export function MuscleBalance({
                 <div className="relative h-3 flex-1 overflow-hidden rounded-full bg-sand-dark/35">
                   <div
                     className={`h-full rounded-full transition-[width] duration-700 ease-out ${
-                      top ? 'bg-brand shadow-sm shadow-brand/30' : 'bg-brand/45'
+                      top ? 'bg-brand' : 'bg-brand/45'
                     }`}
                     style={{
                       width: grow ? `${Math.max(4, (m.value / max) * 100)}%` : '0%',

@@ -177,11 +177,12 @@ export default function History() {
                 <div className="tabular text-sm text-cocoa-light">
                   {sorted.map((s, i) => {
                     const prefix = s.set_type === 'warmup' ? 'Aufw. ' : s.set_type === 'drop' ? 'Drop ' : ''
-                    const text = (s.duration_s ?? 0) > 0 && s.reps <= 0
-                      ? `${prefix}${s.duration_s} s`
-                      : s.reps_right != null
-                        ? `${prefix}L ${s.reps}×${s.weight} / R ${s.reps_right}×${s.weight_right}kg`
-                        : `${prefix}${s.reps}×${s.weight}kg`
+                    const text =
+                      (s.duration_s ?? 0) > 0 && s.reps <= 0
+                        ? `${prefix}${s.duration_s} s`
+                        : s.reps_right != null
+                          ? `${prefix}L ${s.reps}×${s.weight} / R ${s.reps_right}×${s.weight_right}kg`
+                          : `${prefix}${s.reps}×${s.weight}kg`
                     return (
                       <span key={s.id}>
                         {i > 0 && ' · '}
@@ -352,7 +353,7 @@ function NewHistory({
         action={
           <button
             className={`grid h-10 w-10 place-items-center rounded-full shadow-sm transition active:scale-95 ${
-              backfill ? 'bg-sand text-cocoa' : 'bg-brand text-on-brand shadow-brand/30'
+              backfill ? 'bg-sand text-cocoa' : 'bg-brand text-on-brand'
             }`}
             onClick={() => setBackfill(!backfill)}
             aria-label={backfill ? 'Nachtragen abbrechen' : 'Training nachtragen'}

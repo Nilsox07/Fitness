@@ -46,7 +46,6 @@ export function RestDayCard({
     <section className="space-y-2" style={enter(index)}>
       <HeroWithBuddy buddy={buddy}>
         <div className="relative overflow-hidden rounded-3xl bg-cream p-5 ring-1 ring-sand-dark/40">
-          <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-gold/15 blur-3xl" />
           <div className="relative">
             {buddy && <BuddyLine line={buddy.line} tone="light" onClick={buddy.onLine} />}
             <div className="flex items-start gap-3">

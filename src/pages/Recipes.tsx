@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { useAiStatus } from '../hooks/useAi'
 import { useAiGate } from '../hooks/usePremium'
 import { PlusBadge } from '../components/premium/PlusBadge'
+import { useFavoriteRecipes } from '../hooks/useFavoriteRecipes'
 import { useRecipes, useToggleRecipeShared, useDeleteRecipe } from '../hooks/useRecipes'
 import { useAddFoodEntry, useDietStyle, useFoodEntries, useNutritionSettings } from '../hooks/useNutrition'
 import { useAllSets } from '../hooks/useWorkouts'
@@ -188,6 +189,7 @@ function NewRecipes() {
     return addEntry.mutateAsync(recipeLogEntry(r, portions, meal, localDate()))
   }
 
+  const favs = useFavoriteRecipes()
   const iconBtn = 'grid h-10 w-10 place-items-center rounded-full transition active:scale-90'
 
   return (
@@ -380,6 +382,8 @@ function NewRecipes() {
                       mine={r.user_id === user?.id}
                       onOpen={() => setOpenId(r.id)}
                       onQuickLog={() => log(r, 1, currentMeal())}
+                      fav={favs.isFav(r.id)}
+                      onFav={() => favs.toggle(r.id)}
                       style={stagger(Math.min(i, 8) + 3, 45)}
                     />
                   ))}
@@ -406,6 +410,8 @@ function NewRecipes() {
           day={day}
           defaultMeal={currentMeal()}
           onLog={(p, m) => log(openRecipe, p, m)}
+          fav={favs.isFav(openRecipe.id)}
+          onFav={() => favs.toggle(openRecipe.id)}
           onToggleShared={() => toggle.mutate({ id: openRecipe.id, shared: !openRecipe.shared })}
           onDelete={() => {
             del.mutate(openRecipe.id)

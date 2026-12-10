@@ -148,7 +148,7 @@ export function pageTip(page: TipPage, c: TipContext): Tip | null {
                 action: { label: 'Suchen', to: '/nutrition?add=search' },
               }
             : {
-                text: 'Noch nichts eingetragen – ein Foto reicht.',
+                text: 'Noch nichts eingetragen – ein Foto reicht, auch aus der Galerie.',
                 action: { label: 'Foto', to: '/nutrition?add=photo' },
               }),
         }
@@ -164,6 +164,13 @@ export function pageTip(page: TipPage, c: TipContext): Tip | null {
           key: 'food-over',
           mood: 'happy',
           text: `${fmt(-kcalLeft)} kcal drüber – kein Drama.`,
+        }
+      if (c.hour < 10)
+        return {
+          key: 'food-favs',
+          mood: 'happy',
+          text: 'Isst du oft das Gleiche? Merk dir Rezepte mit ♥ – dann reicht ein Tipp.',
+          action: { label: 'Rezepte', to: '/recipes' },
         }
       return {
         key: 'food-out',

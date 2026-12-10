@@ -53,8 +53,6 @@ export function TodayHero() {
     <div style={enter(1)}>
       <HeroWithBuddy buddy={buddy}>
         <section className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-          <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
           <div className="relative">
             <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />
             {open && rest && (

@@ -41,9 +41,6 @@ export function PlanHero({
       className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       style={style}
     >
-      <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
-
       <div className="relative">
         <div className="flex items-start justify-between gap-2">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
@@ -102,11 +99,7 @@ export function PlanHero({
           {routineCount > 0 && ` · ${routineCount} ${routineCount === 1 ? 'Routine' : 'Routinen'}`}
         </p>
 
-        <button
-          className="btn-primary mt-4 w-full gap-2 py-3.5 text-base shadow-lg shadow-brand/30"
-          onClick={onGenerate}
-          disabled={busy}
-        >
+        <button className="btn-primary mt-4 w-full gap-2 py-3.5 text-base" onClick={onGenerate} disabled={busy}>
           {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}
           {busy ? 'Erstelle Plan…' : 'Plan erstellen'}
           {locked && <PlusBadge onDark />}

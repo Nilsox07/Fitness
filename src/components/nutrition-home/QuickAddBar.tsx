@@ -22,8 +22,8 @@ export function QuickAddBar({
   /** KI da, aber kein Buddy Plus */
   locked?: boolean
   onLocked?: () => void
-  /** Foto-Datei gewählt/aufgenommen */
-  onPhoto: (file: File | undefined) => void
+  /** Foto-Erfassung öffnen (Kamera oder Galerie) */
+  onPhoto: () => void
   onDescribe: () => void
   onSuggest: () => void
   onScan: () => void
@@ -42,29 +42,16 @@ export function QuickAddBar({
   }
   return (
     <div className="grid grid-cols-5 gap-1.5" style={style}>
-      {/* <label> öffnet direkt Kamera/Galerie — ohne Zwischen-Sheet */}
-      <label
-        className={`${tile} relative cursor-pointer bg-brand text-on-brand`}
-        onClick={(e) => {
-          if (!locked) return
-          e.preventDefault()
-          onLocked?.()
-        }}
+      {/* Öffnet „Foto“ mit Kamera oder Galerie */}
+      <button
+        type="button"
+        className={`${tile} relative bg-brand text-on-brand`}
+        onClick={() => (locked ? onLocked?.() : onPhoto())}
       >
         <AiMark primary locked={locked} />
         <Camera size={21} />
         <span>Foto</span>
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={(e) => {
-            onPhoto(e.target.files?.[0])
-            e.target.value = ''
-          }}
-        />
-      </label>
+      </button>
       <Tile icon={<MessageSquare size={21} />} label="Text" onClick={onDescribe} ai locked={locked} />
       <Tile icon={<UtensilsCrossed size={21} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
       <Tile icon={<Search size={21} />} label="Suchen" onClick={onSearch} />

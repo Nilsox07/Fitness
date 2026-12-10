@@ -280,7 +280,6 @@ function Runner({
       </header>
 
       <section className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-        <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
         <div className="relative">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
             Gesamt{paused ? ' · Pause' : ''}

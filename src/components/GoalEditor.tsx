@@ -80,8 +80,6 @@ function TargetHero({
 }) {
   return (
     <div className="relative overflow-hidden rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-      <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-brand/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-16 -left-10 h-32 w-32 rounded-full bg-brand/10 blur-3xl" />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
@@ -444,11 +442,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
             Abbrechen
           </button>
         )}
-        <button
-          className="btn-primary flex-1 rounded-2xl py-3 text-base shadow-lg shadow-brand/25"
-          onClick={save}
-          disabled={upsert.isPending}
-        >
+        <button className="btn-primary flex-1 rounded-2xl py-3 text-base" onClick={save} disabled={upsert.isPending}>
           {upsert.isPending ? 'Speichert…' : 'Speichern'}
         </button>
       </div>

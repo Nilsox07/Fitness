@@ -402,7 +402,7 @@ export function QuickPlayer({
           <button
             type="button"
             onClick={togglePause}
-            className="grid h-20 w-20 place-items-center rounded-full bg-brand text-on-brand shadow-lg shadow-brand/30 transition active:scale-95"
+            className="grid h-20 w-20 place-items-center rounded-full bg-brand text-on-brand transition active:scale-95"
             aria-label={paused ? 'Weiter' : 'Pause'}
           >
             {paused ? <Play size={32} fill="currentColor" /> : <Pause size={32} fill="currentColor" />}

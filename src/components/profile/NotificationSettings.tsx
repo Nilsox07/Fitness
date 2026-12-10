@@ -112,7 +112,6 @@ export function NotificationSettings() {
   return (
     <div className="space-y-6">
       <section className="relative overflow-hidden rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-brand/30 blur-3xl" />
         <div className="relative flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-on-brand">
             {subscribed ? <BellRing size={21} /> : <Bell size={21} />}

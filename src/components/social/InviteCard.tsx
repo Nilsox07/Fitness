@@ -32,7 +32,6 @@ export function InviteCard({
     <div style={style}>
       <HeroWithBuddy buddy={buddy}>
         <section className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-          <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
           <div className="relative space-y-4">
             {buddy && <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />}
             <div className="flex items-center gap-3">
@@ -56,7 +55,7 @@ export function InviteCard({
                 </li>
               ))}
             </ul>
-            <button className="btn-primary w-full gap-2 py-3 shadow-lg shadow-brand/30" onClick={onAdd}>
+            <button className="btn-primary w-full gap-2 py-3" onClick={onAdd}>
               <UserPlus size={18} />
               Freund hinzufügen
             </button>

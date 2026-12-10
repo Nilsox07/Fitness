@@ -151,7 +151,6 @@ export function SheetFooter({ children }: { children: ReactNode }) {
 export function SheetHero({ art, title, subtitle }: { art: ReactNode; title: ReactNode; subtitle?: ReactNode }) {
   return (
     <div className="relative -mx-5 overflow-hidden px-5 pb-1 pt-2 text-center">
-      <div className="pointer-events-none absolute left-1/2 top-2 h-36 w-36 -translate-x-1/2 rounded-full bg-brand/20 blur-3xl" />
       <div className="relative flex flex-col items-center">
         {art}
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-cocoa">{title}</h2>

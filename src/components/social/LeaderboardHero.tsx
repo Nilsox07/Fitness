@@ -61,7 +61,6 @@ export function LeaderboardHero({
       className="relative flex flex-col gap-4 overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       style={style}
     >
-      <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-gold/20 blur-3xl" />
       <div className="relative flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
           <Medal size={14} className="text-gold" /> Bestenliste

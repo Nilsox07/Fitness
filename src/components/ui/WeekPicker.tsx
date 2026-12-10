@@ -19,6 +19,8 @@ export function WeekPicker({
   describe,
   minDate,
   maxDate,
+  barClass = 'stroke-brand',
+  overClass = 'stroke-gold',
 }: {
   date: string
   today: string
@@ -30,6 +32,9 @@ export function WeekPicker({
   minDate?: string
   /** spätester wählbarer Tag (Standard: heute; z. B. Essen vorab eintragen) */
   maxDate?: string
+  /** Ringfarbe = Bereichsfarbe (Ernährung food, Schlaf rest) */
+  barClass?: string
+  overClass?: string
 }) {
   const days = weekOf(date)
   const last = maxDate && maxDate > today ? maxDate : today
@@ -83,7 +88,8 @@ export function WeekPicker({
                 stroke={3}
                 progress={progress ?? 0}
                 trackClass={selected ? 'stroke-cream/25' : 'stroke-sand-dark/60'}
-                overClass="stroke-gold"
+                barClass={barClass}
+                overClass={overClass}
               >
                 <span className={`tabular text-xs font-semibold ${!selected && isToday ? 'text-brand' : ''}`}>
                   {dayNum}

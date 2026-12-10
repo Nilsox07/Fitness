@@ -3,13 +3,7 @@ import { ArrowLeftRight, Clock, Flame, Layers, Play, Repeat, Search, Shuffle } f
 import { Sheet } from '../workout/Sheet'
 import { ExerciseAnimation } from '../library/ExerciseAnimation'
 import { searchLibrary, type LibraryExercise } from '../../lib/exerciseLibrary'
-import {
-  ROUND_REST_SECONDS,
-  focusLabel,
-  mmss,
-  swapCandidates,
-  type QuickWorkout,
-} from '../../lib/quickWorkout'
+import { ROUND_REST_SECONDS, focusLabel, mmss, swapCandidates, type QuickWorkout } from '../../lib/quickWorkout'
 import { SectionTitle } from '../food-progress/ui'
 import { enter } from '../exercises/muscle'
 
@@ -43,12 +37,15 @@ export function QuickPreview({
         className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
         style={enter(1)}
       >
-        <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
         <p className="relative flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
           <Flame size={13} className="text-brand" /> {focusLabel(config.focus)}
         </p>
-        <h2 className="tabular relative mt-1 text-3xl font-bold tracking-tight">~{Math.max(1, Math.round(workout.totalSeconds / 60))} Min</h2>
-        <p className="tabular relative text-sm text-bg/70 dark:text-cocoa-light">Gesamtzeit {mmss(workout.totalSeconds)}</p>
+        <h2 className="tabular relative mt-1 text-3xl font-bold tracking-tight">
+          ~{Math.max(1, Math.round(workout.totalSeconds / 60))} Min
+        </h2>
+        <p className="tabular relative text-sm text-bg/70 dark:text-cocoa-light">
+          Gesamtzeit {mmss(workout.totalSeconds)}
+        </p>
         <div className="tabular relative mt-3 grid grid-cols-3 gap-2 text-center">
           {[
             { icon: <Layers size={14} />, v: workout.stations.length, l: 'Übungen' },
@@ -123,12 +120,7 @@ export function QuickPreview({
         <button type="button" className="btn-ghost gap-1.5 px-3.5" onClick={onShuffle}>
           <Shuffle size={16} /> Neu mischen
         </button>
-        <button
-          type="button"
-          className="btn-primary gap-2 py-3.5 text-base shadow-md shadow-brand/25"
-          onClick={onStart}
-          disabled={empty}
-        >
+        <button type="button" className="btn-primary gap-2 py-3.5 text-base" onClick={onStart} disabled={empty}>
           <Play size={18} fill="currentColor" /> Start
         </button>
       </div>
@@ -173,18 +165,15 @@ function SwapSheet({
     [workout.stations, workout.warmupId],
   )
   const candidates = useMemo(() => swapCandidates(list, workout.config, exclude), [list, workout.config, exclude])
-  const results = useMemo(
-    () => (query.trim() ? searchLibrary(candidates, { query }) : candidates),
-    [candidates, query],
-  )
+  const results = useMemo(() => (query.trim() ? searchLibrary(candidates, { query }) : candidates), [candidates, query])
   const shown = results.slice(0, limit)
 
   return (
     <Sheet title="Übung tauschen" onClose={onClose}>
       <div className="space-y-3">
         <p className="text-sm text-cocoa-light">
-          Ersatz für <span className="font-semibold text-cocoa">{currentName}</span> · {focusLabel(workout.config.focus)},
-          für zu Hause
+          Ersatz für <span className="font-semibold text-cocoa">{currentName}</span> ·{' '}
+          {focusLabel(workout.config.focus)}, für zu Hause
         </p>
         <div className="relative">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-cocoa-muted" />

@@ -39,10 +39,7 @@ export default function ResetPassword() {
             <Check size={24} strokeWidth={2.75} />
           </div>
           <p className="text-sm text-cocoa-light">Du kannst dich ab jetzt mit dem neuen Passwort anmelden.</p>
-          <button
-            className="btn-primary w-full rounded-2xl py-3.5 text-base shadow-lg shadow-brand/25"
-            onClick={() => clearRecovery()}
-          >
+          <button className="btn-primary w-full rounded-2xl py-3.5 text-base" onClick={() => clearRecovery()}>
             Weiter zur App
           </button>
         </div>
@@ -67,11 +64,7 @@ export default function ResetPassword() {
 
           {error && <AuthNote kind="error">{error}</AuthNote>}
 
-          <button
-            type="submit"
-            className="btn-primary w-full gap-2 rounded-2xl py-3.5 text-base shadow-lg shadow-brand/25"
-            disabled={busy}
-          >
+          <button type="submit" className="btn-primary w-full gap-2 rounded-2xl py-3.5 text-base" disabled={busy}>
             {busy && <Loader2 size={18} className="animate-spin" />}
             Passwort speichern
           </button>

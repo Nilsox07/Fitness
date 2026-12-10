@@ -10,7 +10,7 @@ const FILL: Record<1 | 2 | 3 | 4, string> = {
   1: 'bg-brand/35 text-cocoa',
   2: 'bg-brand/55 text-cocoa',
   3: 'bg-brand/80 text-on-brand',
-  4: 'bg-brand text-on-brand shadow-sm shadow-brand/30',
+  4: 'bg-brand text-on-brand',
 }
 
 /**
@@ -101,10 +101,7 @@ export function MonthHeatmap({
             )
           }
           return (
-            <span
-              key={d}
-              className={`${base} ${future ? 'text-cocoa-muted/50' : 'bg-sand/70 text-cocoa-muted'}`}
-            >
+            <span key={d} className={`${base} ${future ? 'text-cocoa-muted/50' : 'bg-sand/70 text-cocoa-muted'}`}>
               {day}
             </span>
           )

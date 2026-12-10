@@ -25,6 +25,8 @@ export function WeekStrip({
       today={today}
       onChange={onChange}
       maxDate={maxDate}
+      barClass="stroke-food"
+      overClass="stroke-brand"
       progressFor={(d) => {
         const target = targetFor(d)
         return target > 0 ? (kcalByDate.get(d) ?? 0) / target : 0

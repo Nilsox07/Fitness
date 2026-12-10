@@ -72,12 +72,16 @@ body {
   background-color: rgb(var(--c-bg));
   color: rgb(var(--c-text));
   font-family:
+    'Geist Variable',
     system-ui,
     -apple-system,
     'Segoe UI',
     Roboto,
     sans-serif;
   -webkit-tap-highlight-color: transparent;
+  font-feature-settings: 'ss01', 'cv11';
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 @layer components {
@@ -149,10 +153,6 @@ body {
 .anim-check {
   animation: check-pop 0.28s ease-out;
 }
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
 /* Sprechblase von Buddy: federnd aufploppen */
 @keyframes bubble-in {
   0% {
@@ -297,4 +297,16 @@ a.card:active {
   --c-sand-light: 18 24 42;
   --c-sand: 22 30 54;
   --c-sand-dark: 38 50 82;
+}
+
+/* Typografie: große Zahlen und Überschriften enger, Fließtext normal */
+h1,
+h2,
+.text-2xl,
+.text-3xl,
+.text-4xl {
+  letter-spacing: -0.02em;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
