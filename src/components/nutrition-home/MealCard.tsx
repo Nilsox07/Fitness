@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react'
-import { GlassBar } from '../fx/Liquid'
 import { fluidOf } from '../../lib/fluid'
 import { Bookmark, CalendarPlus, Coffee, Cookie, Moon, Plus, RotateCcw, Sun, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -8,7 +7,7 @@ import { fmtInt } from '../../lib/nutritionHome'
 import { type MealCopy, type RecentFood } from '../../lib/recentFoods'
 import { haptic } from '../../lib/native'
 
-export const MEAL_ICON: Record<Meal, LucideIcon> = {
+const ICON: Record<Meal, LucideIcon> = {
   breakfast: Coffee,
   lunch: Sun,
   dinner: Moon,
@@ -50,7 +49,7 @@ export function MealCard({
   onPick?: (e: FoodEntry) => void
   style?: CSSProperties
 }) {
-  const Icon = MEAL_ICON[meal]
+  const Icon = ICON[meal]
   const kcal = entries.reduce((s, e) => s + e.kcal, 0)
   const protein = entries.reduce((s, e) => s + e.protein, 0)
   const empty = entries.length === 0
@@ -78,18 +77,9 @@ export function MealCard({
               </>
             )}
           </p>
-          {!empty && recommended > 0 && (
-            <div className="mt-1.5 max-w-[11rem]">
-              <GlassBar pct={kcal / recommended} height={5} />
-            </div>
-          )}
         </div>
         <button
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-[14px] transition active:scale-90 ${
-            empty && recommended > 0
-              ? 'bg-brand text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.45)] anim-pulse-soft'
-              : 'bg-brand/10 text-brand'
-          }`}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand transition active:scale-90"
           onClick={onAdd}
           aria-label={`${MEAL_LABEL[meal]}: Lebensmittel hinzufügen`}
         >

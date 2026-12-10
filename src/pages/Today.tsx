@@ -22,7 +22,7 @@ import {
   type Modules,
   type WidgetId,
 } from '../lib/dashboard'
-import { PlanHero, TodayBuddy, WeekSquares } from '../components/today/TodayParts'
+import { TrainingHero, TodayBuddy } from '../components/today/TodayParts'
 import { NextUpCard } from '../components/today/NextUpCard'
 
 export function useModules(): Modules {
@@ -79,13 +79,25 @@ export default function Today() {
 
   return (
     <div className="space-y-3">
-      <TabHeader overline={dateLabel} title={greeting} style={enter(0)} />
-      <WeekSquares t={t} style={enter(1)} />
+      <TabHeader
+        overline={dateLabel}
+        title={greeting}
+        style={enter(0)}
+        action={
+          <button
+            className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95"
+            onClick={() => setEditing(true)}
+            aria-label="Heute anpassen"
+          >
+            <LayoutGrid size={18} />
+          </button>
+        }
+      />
+      <TrainingHero t={t} style={enter(1)} />
       <TodayBuddy style={enter(2)} />
-      <PlanHero t={t} style={enter(3)} />
-      <NextUpCard t={t} style={enter(4)} />
-      <QuickLog t={t} style={enter(5)} />
-      <div className="flex items-baseline justify-between px-1 pt-3" style={enter(6)}>
+      <NextUpCard t={t} skip={['workout']} style={enter(3)} />
+      <QuickLog t={t} style={enter(4)} />
+      <div className="flex items-baseline justify-between px-1 pt-3" style={enter(5)}>
         <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Dein Tag</h2>
         <button className="text-[13px] font-semibold text-brand" onClick={() => setEditing(true)}>
           Anpassen
@@ -93,7 +105,7 @@ export default function Today() {
       </div>
       <div className="grid grid-cols-2 gap-3">
         {layout.map((id, i) => (
-          <div key={id} className={`empty:hidden ${wide[i] ? 'col-span-2' : ''}`} style={enter(i + 7)}>
+          <div key={id} className={`empty:hidden ${wide[i] ? 'col-span-2' : ''}`} style={enter(i + 6)}>
             {renderWidget(id, t)}
           </div>
         ))}

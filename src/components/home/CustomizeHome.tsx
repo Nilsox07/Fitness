@@ -4,7 +4,7 @@ import { PremiumSheet } from '../ui/PremiumSheet'
 import { HOME_CARDS, useHomeCards } from '../../lib/homeCards'
 import { usePrefs } from '../../lib/prefs'
 
-/** Knopf oben neben dem Umschalter (gut sichtbar) + Sheet mit Schaltern für Zusatz-Karten. */
+/** Unauffälliger Knopf am Ende der Startseite + Sheet mit Schaltern für Zusatz-Karten. */
 export function CustomizeHome({ area }: { area: 'food' | 'training' }) {
   const [open, setOpen] = useState(false)
   const [cards, setCard] = useHomeCards()
@@ -14,12 +14,12 @@ export function CustomizeHome({ area }: { area: 'food' | 'training' }) {
   return (
     <>
       <button
-        className="glass grid h-11 w-11 shrink-0 place-items-center rounded-full text-cocoa"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
         onClick={() => setOpen(true)}
         aria-label="Seite anpassen"
         title="Seite anpassen"
       >
-        <SlidersHorizontal size={18} />
+        <SlidersHorizontal size={17} />
       </button>
       {open && (
         <PremiumSheet

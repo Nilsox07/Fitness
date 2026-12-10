@@ -12,13 +12,13 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     version: '3.0',
-    title: 'Neues Design: Liquid Glass ✨',
+    title: 'Aufgeräumt & neu sortiert ✨',
     groups: [
       {
-        title: '🧊 Neuer Look',
+        title: '🎨 Neuer Look',
         items: [
-          'Karten aus Glas mit Lichtkante – sie federn und leuchten, wo du tippst.',
-          'Kalorien, Wasser & Training füllen sich wie Flüssigkeit, Wochen als Glas-Säulen.',
+          'Heute neu sortiert: oben groß dein Training mit der Woche, darunter Buddy und was jetzt dran ist.',
+          'Jeder Bereich hat seine Farbe: Training rubin, Ernährung gold, Erholung & Schlaf blau.',
         ],
       },
       {

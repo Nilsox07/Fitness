@@ -1,6 +1,5 @@
 import { useRef, type CSSProperties } from 'react'
-import { Minus, Plus } from 'lucide-react'
-import { Cups, LiquidFill } from '../fx/Liquid'
+import { GlassWater, Minus, Plus } from 'lucide-react'
 import { useWater, useSetWater } from '../../hooks/useWater'
 import { useFoodEntries, useNutritionSettings } from '../../hooks/useNutrition'
 import { fluidTotal } from '../../lib/fluid'
@@ -42,9 +41,8 @@ export function WaterRow({ date, style }: { date: string; style?: CSSProperties 
   }
 
   return (
-    <section className="card relative space-y-3 overflow-hidden" style={style}>
-      <LiquidFill pct={goalMl ? total / goalMl : 0} />
-      <div className="relative flex items-center justify-between">
+    <section className="card space-y-3" style={style}>
+      <div className="flex items-center justify-between">
         <div>
           <h2 className="font-semibold">Trinken</h2>
           {fromDrinks > 0 && (
@@ -58,7 +56,7 @@ export function WaterRow({ date, style }: { date: string; style?: CSSProperties 
           {fmtLiters(goalMl)} l
         </span>
       </div>
-      <div className="relative flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <button
           className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90 disabled:opacity-40"
           onClick={() => change(-STEP)}
@@ -67,8 +65,17 @@ export function WaterRow({ date, style }: { date: string; style?: CSSProperties 
         >
           <Minus size={16} />
         </button>
-        <div className="flex flex-1 justify-center" aria-hidden>
-          <Cups filled={filled} total={GLASSES} size={22} />
+        <div className="flex flex-1 items-center justify-between" aria-hidden>
+          {Array.from({ length: GLASSES }, (_, i) => (
+            <GlassWater
+              key={i}
+              size={22}
+              strokeWidth={1.75}
+              className={`transition-colors duration-300 ${i < filled ? 'text-brand' : 'text-sand-dark'}`}
+              fill={i < filled ? 'currentColor' : 'none'}
+              fillOpacity={0.18}
+            />
+          ))}
         </div>
         <button
           className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition active:scale-90"

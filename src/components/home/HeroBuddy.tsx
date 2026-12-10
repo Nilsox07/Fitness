@@ -1,5 +1,4 @@
-import { createContext, useContext, type CSSProperties, type ReactNode } from 'react'
-import { MessageCircle } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Buddy, type BuddyMood } from '../buddy/Buddy'
 import { openBuddySheet } from '../buddy/BuddySheet'
 
@@ -12,50 +11,38 @@ export interface HeroBuddyData {
   onLine?: () => void
 }
 
-/** Innerhalb einer Karte mit Buddy-Pille: der alte Spruch in der Karte entfällt. */
-const InPill = createContext(false)
+const SIZE = 84
+/** Buddy-Oberkante relativ zum Wrapper (der obere SVG-Rand ist größtenteils leer). */
+const TOP = -8
+/** Abstand Wrapper → Karte: ≈ 40 % von Buddys sichtbarem Körper ragen über die Kante. */
+const PEEK = 30
 
 /**
- * Buddy als Glas-Pille über der Karte (Design D): Gesicht, Spruch, Chat-Knopf.
- * Ohne `buddy` wird nur `children` gerendert.
+ * Hero-Karte mit Buddy, der oben rechts über die Kante „lugt" (wie über ein Regal).
+ * Die Karte selbst bleibt `overflow-hidden` (Schimmer), Buddy sitzt deshalb im
+ * äußeren Wrapper. Ohne `buddy` wird nur `children` gerendert.
  */
 export function HeroWithBuddy({ buddy, children }: { buddy?: HeroBuddyData; children: ReactNode }) {
   if (!buddy) return <>{children}</>
   return (
-    <div className="space-y-3">
-      <BuddyPill buddy={buddy} />
-      <InPill.Provider value={true}>{children}</InPill.Provider>
-    </div>
-  )
-}
-
-/** Glas-Pille: Buddy-Gesicht · Spruch (antippbar) · Chat. */
-export function BuddyPill({ buddy, style }: { buddy: HeroBuddyData; style?: CSSProperties }) {
-  return (
-    <div className="flex items-center gap-3 px-1" style={style}>
+    <div className="relative" style={{ paddingTop: PEEK }}>
+      {children}
       <button
         type="button"
         onClick={() => openBuddySheet()}
-        aria-label="Buddy öffnen"
-        className="anim-float grid h-12 w-12 shrink-0 place-items-center overflow-visible"
+        aria-label={`Buddy öffnen – „${buddy.line}"`}
+        className="absolute right-3 z-10 rounded-full outline-offset-2 transition-transform active:scale-95"
+        style={{
+          top: TOP,
+          width: SIZE,
+          height: SIZE,
+          transformOrigin: '50% 100%',
+          animation: 'check-pop .4s ease-out backwards',
+          animationDelay: '220ms',
+          filter: 'drop-shadow(0 6px 8px rgb(0 0 0 / 0.18))',
+        }}
       >
-        <Buddy size={52} mood={buddy.mood} stage={buddy.stage} skin={buddy.skin} title="Buddy" />
-      </button>
-      <button
-        type="button"
-        onClick={buddy.onLine ?? (() => openBuddySheet())}
-        className="line-clamp-2 min-w-0 flex-1 text-left text-[13.5px] font-medium leading-snug text-cocoa"
-        style={{ animation: 'fade-in .5s .15s both' }}
-      >
-        {buddy.line}
-      </button>
-      <button
-        type="button"
-        onClick={() => openBuddySheet()}
-        aria-label="Mit Buddy schreiben"
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-light"
-      >
-        <MessageCircle size={16} />
+        <Buddy size={SIZE} mood={buddy.mood} stage={buddy.stage} skin={buddy.skin} title="Buddy" />
       </button>
     </div>
   )
@@ -77,9 +64,6 @@ export function BuddyLine({
   /** etwas mehr Platz (3 statt 2 Zeilen) */
   long?: boolean
 }) {
-  // In Karten mit Buddy-Pille steht der Spruch schon oben in der Pille
-  const inPill = useContext(InPill)
-  if (inPill) return null
   // Buddys Spruch ist die Überschrift der Karte: groß, fett, kurz – keine graue Sprechblase mit Fließtext
   const color = tone === 'dark' ? 'text-bg dark:text-cocoa' : 'text-cocoa'
   const cls = `mb-3 mr-[5.5rem] ${long ? 'line-clamp-3' : 'line-clamp-2'} text-left text-[17px] font-bold leading-snug tracking-tight ${color}`

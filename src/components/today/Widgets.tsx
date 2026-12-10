@@ -2,7 +2,7 @@
 // seine Daten aus useToday() – so lassen sie sich frei anordnen.
 
 import type { ReactNode } from 'react'
-import { CountUp } from '../ui/CountUp'
+import { CountUp, useMounted } from '../ui/CountUp'
 import { useNavigate } from 'react-router-dom'
 import {
   Activity,
@@ -39,7 +39,6 @@ import { PHASE_LABEL, trainingHint } from '../../lib/cycle'
 import { useSleepPlan } from '../../hooks/useRecovery'
 import { JournalCheckIn } from '../journal/JournalCheckIn'
 import { ActivitiesCard } from '../activity/ActivitiesCard'
-import { Cups, EcgLine, GlassBar, GlassGauge, GlassTank, LiquidFill } from '../fx/Liquid'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('de-DE')
 
@@ -75,6 +74,56 @@ function Tile({
   )
 }
 
+/** Ring 0–1 als SVG. */
+function Ring({
+  value,
+  size = 56,
+  stroke = 6,
+  color = 'rgb(var(--c-ruby))',
+  track = 'text-sand-dark/50',
+  children,
+}: {
+  value: number
+  size?: number
+  stroke?: number
+  color?: string
+  track?: string
+  children?: ReactNode
+}) {
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  const mounted = useMounted()
+  const v = mounted ? Math.max(0, Math.min(1, value)) : 0
+  return (
+    <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={stroke}
+          className={track}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - v)}
+          style={{ transition: 'stroke-dashoffset 900ms cubic-bezier(.2,.8,.2,1)' }}
+        />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center">{children}</span>
+    </span>
+  )
+}
+
 function ConnectWatch() {
   const navigate = useNavigate()
   return (
@@ -95,6 +144,7 @@ function ConnectWatch() {
 function ReadinessWidget({ t }: { t: TodaySummary }) {
   const navigate = useNavigate()
   const r = t.readiness
+  const color = 'rgb(var(--c-ruby))'
   return (
     <section className="relative w-full overflow-hidden rounded-3xl bg-cocoa p-5 text-left text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
       <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-brand/30 blur-3xl" />
@@ -105,15 +155,16 @@ function ReadinessWidget({ t }: { t: TodaySummary }) {
           <ChevronRight size={15} />
         </span>
         {r ? (
-          <div className="mt-2 space-y-3">
-            <div className="flex items-end gap-3">
-              <span className="tabular text-5xl font-bold leading-none tracking-tight">
+          <div className="mt-2 flex items-center gap-4">
+            <Ring value={r.score / 100} size={76} stroke={8} color={color} track="text-white/10 dark:text-sand-dark/50">
+              <span className="tabular text-2xl font-bold">
                 <CountUp value={r.score} />
               </span>
-              <p className="min-w-0 flex-1 pb-1 text-[15px] font-semibold leading-snug">{r.advice}</p>
+            </Ring>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold leading-snug">{r.advice}</p>
+              <FactorChips r={r} />
             </div>
-            <GlassGauge pct={r.score / 100} left="müde" right="topfit" />
-            <FactorChips r={r} />
           </div>
         ) : (
           <div className="mt-2">
@@ -130,16 +181,10 @@ function SleepWidget({ t }: { t: TodaySummary }) {
   const navigate = useNavigate()
   const s = t.sleep
   return (
-    <Tile
-      icon={<BedDouble size={15} />}
-      tint="bg-sand text-cocoa-light"
-      title="Schlaf"
-      onClick={() => navigate('/sleep')}
-    >
+    <Tile icon={<BedDouble size={15} />} tint="bg-rest/10 text-rest" title="Schlaf" onClick={() => navigate('/sleep')}>
       {s ? (
         <>
           <span className="tabular text-2xl font-bold leading-none">{hoursText(s.asleep_min)}</span>
-          {s.deep_min != null && s.rem_min != null && s.asleep_min > 0 && <SleepPhases s={s} />}
           <span className="text-xs text-cocoa-light">
             {s.deep_min != null ? `Tief ${hoursText(s.deep_min)}` : 'letzte Nacht'}
             {s.rem_min != null && ` · REM ${hoursText(s.rem_min)}`}
@@ -152,53 +197,13 @@ function SleepWidget({ t }: { t: TodaySummary }) {
   )
 }
 
-/** Schlafphasen als schwebende Stufen (leicht · tief · REM). */
-function SleepPhases({ s }: { s: { asleep_min: number; deep_min: number | null; rem_min: number | null } }) {
-  const deep = s.deep_min ?? 0
-  const rem = s.rem_min ?? 0
-  const light = Math.max(0, s.asleep_min - deep - rem)
-  // grobe, typische Abfolge über die Nacht
-  const parts: [number, number, string][] = [
-    [light * 0.3, 0, 'rgb(var(--c-text) / 0.3)'],
-    [deep * 0.6, 2, 'rgb(var(--c-ruby))'],
-    [light * 0.3, 0, 'rgb(var(--c-text) / 0.3)'],
-    [rem * 0.5, 1, 'rgb(var(--c-ruby) / 0.55)'],
-    [deep * 0.4, 2, 'rgb(var(--c-ruby))'],
-    [light * 0.4, 0, 'rgb(var(--c-text) / 0.3)'],
-    [rem * 0.5, 1, 'rgb(var(--c-ruby) / 0.55)'],
-  ]
-  const total = parts.reduce((a, p) => a + p[0], 0) || 1
-  let x = 0
-  return (
-    <span className="relative block h-7" aria-hidden>
-      {parts.map(([v, lvl, c], i) => {
-        const left = (x / total) * 100
-        x += v
-        return (
-          <span
-            key={i}
-            className="absolute h-1.5 origin-left rounded-full"
-            style={{
-              left: `${left}%`,
-              width: `calc(${(v / total) * 100}% - 2px)`,
-              top: lvl * 10,
-              background: c,
-              animation: `grow-x .6s ${0.3 + i * 0.07}s ease-out both`,
-            }}
-          />
-        )
-      })}
-    </span>
-  )
-}
-
 function BedtimeWidget() {
   const navigate = useNavigate()
   const plan = useSleepPlan()
   return (
     <Tile
       icon={<Moon size={15} />}
-      tint="bg-sand text-cocoa-light"
+      tint="bg-rest/10 text-rest"
       title="Schlafenszeit"
       onClick={() => navigate('/sleep')}
     >
@@ -235,14 +240,12 @@ function StepsWidget({ t }: { t: TodaySummary }) {
   return (
     <Tile icon={<Footprints size={15} />} tint="bg-sand text-cocoa-light" title="Schritte">
       {t.steps != null ? (
-        <span className="flex flex-1 flex-col justify-end gap-2.5">
+        <span className="flex items-center gap-3">
+          <Ring value={t.steps / goal} size={46} stroke={5} color="rgb(var(--c-ruby))" />
           <span>
-            <span className="tabular block text-2xl font-bold leading-none">
-              <CountUp value={t.steps} />
-            </span>
+            <span className="tabular block text-xl font-bold leading-none">{fmt(t.steps)}</span>
             <span className="text-xs text-cocoa-light">von {fmt(goal)}</span>
           </span>
-          <GlassTank pct={t.steps / goal} height={22} />
         </span>
       ) : (
         <span className="text-sm text-cocoa-light">Noch keine Daten</span>
@@ -306,7 +309,6 @@ function HeartWidget({ t }: { t: TodaySummary }) {
           <span className="tabular text-2xl font-bold leading-none">
             {t.restingHr ?? '–'} <span className="text-sm font-semibold text-cocoa-light">bpm Ruhe</span>
           </span>
-          <EcgLine height={26} />
           <span className="text-xs text-cocoa-light">
             {t.hrv != null ? `Erholung (HRV) ${Math.round(t.hrv)} ms` : 'HRV noch nicht gemessen'}
           </span>
@@ -417,7 +419,11 @@ function StreakWidget({ t }: { t: TodaySummary }) {
         {t.streakWeeks}{' '}
         <span className="text-sm font-semibold text-cocoa-light">{t.streakWeeks === 1 ? 'Woche' : 'Wochen'}</span>
       </span>
-      <span className="mt-auto text-xs text-cocoa-light">Wochen in Folge trainiert</span>
+      <span className="flex gap-1" aria-label={`${t.weekDone} von ${t.weekGoal} Trainings diese Woche`}>
+        {Array.from({ length: Math.max(t.weekGoal, t.weekDone) }, (_, i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${i < t.weekDone ? 'bg-brand' : 'bg-sand-dark/60'}`} />
+        ))}
+      </span>
     </Tile>
   )
 }
@@ -466,7 +472,7 @@ function KcalWidget({ t }: { t: TodaySummary }) {
   if (!t.kcalTarget)
     return (
       <button onClick={() => navigate('/nutrition?setup=1')} className="card flex w-full items-center gap-3 text-left">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-brand text-on-brand">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-food/15 text-food">
           <Flame size={18} />
         </span>
         <span className="min-w-0 flex-1">
@@ -482,37 +488,33 @@ function KcalWidget({ t }: { t: TodaySummary }) {
   return (
     <button
       onClick={() => navigate('/nutrition')}
-      className="card relative flex min-h-[168px] w-full flex-col overflow-hidden text-left"
+      className="card flex w-full items-center gap-4 text-left transition active:scale-[0.99]"
     >
-      {/* Die Karte füllt sich wie ein Glas mit dem, was du heute gegessen hast */}
-      <LiquidFill pct={pct} />
-      <span className="relative flex w-full items-center gap-2">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-sand text-cocoa-light">
-          <Flame size={15} />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-cocoa-light">Kalorien & Eiweiß</span>
-        <ChevronRight size={15} className="shrink-0 text-cocoa-muted" />
-      </span>
-      <span className="relative mt-auto flex items-end justify-between gap-4 pt-4">
-        <span className="min-w-0">
-          <span
-            className={`tabular block text-[40px] font-bold leading-none tracking-tight ${left < 0 ? 'text-gold' : ''}`}
-          >
+      <Ring value={pct} size={72} stroke={7} color={pct > 1.05 ? 'rgb(var(--c-ruby))' : 'rgb(var(--c-food))'}>
+        <span className="text-center leading-none">
+          <span className="tabular block text-lg font-bold">
             <CountUp value={Math.abs(left)} />
           </span>
-          <span className="mt-1 block text-sm font-semibold text-cocoa-light">
-            kcal {left >= 0 ? 'übrig' : 'drüber'} · {fmt(t.kcalEaten)} / {fmt(t.kcalTarget)}
+          <span className="text-[9px] font-semibold text-cocoa-muted">{left >= 0 ? 'übrig' : 'drüber'}</span>
+        </span>
+      </Ring>
+      <span className="min-w-0 flex-1 space-y-2">
+        <span className="block">
+          <span className="block text-[11px] font-semibold uppercase tracking-wider text-cocoa-muted">Kalorien</span>
+          <span className="tabular text-sm font-semibold">
+            {fmt(t.kcalEaten)} <span className="font-normal text-cocoa-light">/ {fmt(t.kcalTarget)} kcal</span>
           </span>
         </span>
-        <span className="w-28 shrink-0 space-y-1.5 pb-1">
+        <span className="block">
           <span className="flex justify-between text-xs">
             <span className="font-semibold text-cocoa-light">Eiweiß</span>
-            <span className="tabular font-semibold">
-              {t.proteinEaten}
-              <span className="font-normal text-cocoa-light">/{t.proteinTarget} g</span>
+            <span className="tabular text-cocoa-light">
+              {t.proteinEaten} / {t.proteinTarget} g
             </span>
           </span>
-          <GlassBar pct={pPct} />
+          <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-sand-dark/50">
+            <span className="block h-full rounded-full bg-food" style={{ width: `${Math.min(100, pPct * 100)}%` }} />
+          </span>
         </span>
       </span>
     </button>
@@ -524,12 +526,12 @@ function WaterWidget({ t }: { t: TodaySummary }) {
   return (
     <Tile
       icon={<Droplet size={15} />}
-      tint="bg-sand text-cocoa-light"
+      tint="bg-rest/10 text-rest"
       title="Wasser"
       right={
         <button
           aria-label="250 ml trinken"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-white transition active:scale-90"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rest text-white transition active:scale-90"
           onClick={() => setWater.mutate({ date: t.day, ml: t.waterMl + 250 })}
         >
           <Plus size={16} strokeWidth={3} />
@@ -543,8 +545,11 @@ function WaterWidget({ t }: { t: TodaySummary }) {
           / {(t.waterTarget / 1000).toLocaleString('de-DE')} l
         </span>
       </span>
-      <span className="mt-auto">
-        <Cups filled={Math.floor(t.waterMl / 250)} total={Math.min(12, Math.ceil(t.waterTarget / 250))} size={15} />
+      <span className="block h-1.5 overflow-hidden rounded-full bg-sand-dark/50">
+        <span
+          className="block h-full rounded-full bg-rest"
+          style={{ width: `${Math.min(100, (t.waterMl / t.waterTarget) * 100)}%` }}
+        />
       </span>
     </Tile>
   )

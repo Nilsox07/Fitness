@@ -42,8 +42,6 @@ import ActivityDetail from './pages/ActivityDetail'
 import { NativeNav, NativeSync } from './components/NativeSync'
 import { SearchHost } from './components/search/SearchSheet'
 import { Splash } from './components/Splash'
-import { GlassBackdrop } from './components/fx/GlassBackdrop'
-import { ScrollColors } from './components/fx/ScrollColors'
 import { FloatingBuddy } from './components/buddy/FloatingBuddy'
 import { OnboardingHost } from './components/onboarding/Onboarding'
 import { ConsentGate } from './components/privacy/ConsentGate'
@@ -133,7 +131,6 @@ export default function App() {
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col">
-      <GlassBackdrop />
       {/* Statusleiste/Kamera-Bereich abdecken: gescrollter Inhalt läuft nicht unter die Uhrzeit */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-bg" />
       <AiActivityBar />
@@ -147,8 +144,7 @@ export default function App() {
         ref={mainRef}
         className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4"
       >
-        <div key={pathname} className="anim-page relative isolate">
-          <ScrollColors />
+        <div key={pathname} className="anim-page">
           <Routes>
             <Route path="/" element={<Workout />} />
             <Route path="/today" element={<Today />} />

@@ -26,6 +26,9 @@ export default {
         success: 'rgb(var(--c-success) / <alpha-value>)',
         good: 'rgb(var(--c-good) / <alpha-value>)',
         gold: 'rgb(var(--c-gold) / <alpha-value>)',
+        // Bereichsfarben: Training = brand, Ernährung = food, Erholung/Schlaf = rest
+        food: 'rgb(var(--c-food) / <alpha-value>)',
+        rest: 'rgb(var(--c-rest) / <alpha-value>)',
         brand: {
           DEFAULT: 'rgb(var(--c-ruby) / <alpha-value>)',
           dark: 'rgb(var(--c-ruby-dark) / <alpha-value>)',

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import {
   Check,
   Camera,
@@ -112,8 +112,7 @@ import { useNutrientPins, useNutritionPrefs } from '../hooks/usePrefsSync'
 import { ToolTiles } from '../components/home/ToolTiles'
 import { TabHeader } from '../components/ui/TabHeader'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
-import { MealBento } from '../components/nutrition-home/MealBento'
-import { FoodWeek } from '../components/nutrition-home/FoodWeek'
+import { FoodStats } from '../components/stats/FoodStats'
 
 /** Ernährungs-Tab: Tag (Tagebuch) und Woche (Auswertung). */
 const NUTRITION_VIEWS = [
@@ -335,7 +334,6 @@ export default function Nutrition() {
   const addRecipe = useAddRecipe()
   // Ausgewählter Tag (?date=YYYY-MM-DD) — so lassen sich vergangene Tage nachtragen/korrigieren.
   const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
   const realToday = todayLocal()
   const paramDate = params.get('date')
 
@@ -1155,13 +1153,7 @@ export default function Nutrition() {
       <div className="space-y-4">
         <TabHeader style={stagger(0)} overline="Deine Woche" title="Ernährung" />
         <ViewSwitch options={NUTRITION_VIEWS} className="w-full" />
-        <FoodWeek />
-        <button
-          className="mx-auto flex items-center gap-1 px-4 py-3 text-sm font-semibold text-brand"
-          onClick={() => navigate('/analytics?view=food')}
-        >
-          Monat & Jahr ansehen ›
-        </button>
+        <FoodStats embedded />
       </div>
     )
   }
@@ -1186,11 +1178,11 @@ export default function Nutrition() {
           title="Ernährung"
           action={
             <button
-              className="glass flex h-11 max-w-[8rem] items-center gap-1.5 rounded-[15px] px-3 text-sm font-bold text-cocoa"
+              className="flex h-10 max-w-[8rem] items-center gap-1.5 rounded-full bg-sand px-3 text-sm font-bold text-cocoa"
               onClick={openSetup}
               aria-label={hasTarget ? 'Ziel & Ernährungsweise bearbeiten' : 'Ziel festlegen'}
             >
-              <Target size={15} className="shrink-0 text-brand" />
+              <Target size={15} className="shrink-0 text-food" />
               <span className="truncate">{dietLabel || (hasTarget ? 'Ziel' : 'Ziel festlegen')}</span>
             </button>
           }
@@ -1296,16 +1288,10 @@ export default function Nutrition() {
           </div>
         )}
 
-        <MealBento
-          entries={entries ?? []}
-          current={isToday ? currentMeal() : 'breakfast'}
-          recommended={(m) => (hasTarget ? mealRecommendation(m, kcalTarget, mealSplit) : 0)}
-          onAdd={(m) => {
-            setMealOverride(m)
-            go('menu')
-          }}
-          renderFull={(meal) => (
+        <div className="space-y-3">
+          {MEALS.map((meal, i) => (
             <MealCard
+              key={meal}
               meal={meal}
               entries={(entries ?? []).filter((e) => (e.meal ?? 'snack') === meal)}
               recommended={hasTarget ? mealRecommendation(meal, kcalTarget, mealSplit) : 0}
@@ -1321,9 +1307,10 @@ export default function Nutrition() {
               onPrep={() => setPrepFor(meal)}
               picks={recentFor(meal)}
               onPick={(e) => quickRepeat(e, meal)}
+              style={stagger(4 + i)}
             />
-          )}
-        />
+          ))}
+        </div>
 
         {undo && (
           <div

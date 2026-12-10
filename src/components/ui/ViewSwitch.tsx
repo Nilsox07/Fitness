@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router-dom'
 import { haptic } from '../../lib/native'
 
 /**
- * Umschalter aus Glas mit gleitender Pille (z. B. Training „Plan | Verlauf“).
+ * Umschalter mit gleitender Pille (z. B. Training „Plan | Verlauf“).
  * Der Zustand steht in der URL (?view=…), damit Zurück und Links funktionieren.
  */
 export function ViewSwitch({
@@ -23,12 +23,12 @@ export function ViewSwitch({
   const n = options.length
   return (
     <div
-      className={`glass relative grid rounded-full p-1 ${className}`}
+      className={`relative grid rounded-full bg-sand p-1 ${className}`}
       style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}
     >
       <span
         aria-hidden
-        className="absolute inset-y-1 left-1 rounded-full bg-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_6px_16px_-4px_rgb(var(--c-ruby)/0.6)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+        className="absolute inset-y-1 left-1 rounded-full bg-bg shadow-sm transition-transform duration-300 ease-out dark:bg-sand-dark"
         style={{ width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)` }}
       />
       {options.map((o, i) => (
@@ -45,7 +45,7 @@ export function ViewSwitch({
             setParams(next, { replace: true })
           }}
           className={`relative h-9 rounded-full px-4 text-sm font-semibold transition-colors duration-300 ${
-            i === idx ? 'text-on-brand' : 'text-cocoa-light'
+            i === idx ? 'text-cocoa' : 'text-cocoa-light'
           }`}
         >
           {o.label}

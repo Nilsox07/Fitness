@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { InfoTip } from '../ui/InfoTip'
-import { GLOSSARY } from '../../lib/glossary'
 import { haptic } from '../../lib/native'
 import { ArrowDown, Check, Flame, Minus, Plus, Trash2 } from 'lucide-react'
 import { SetOptionsSheet, type SetOrderItem } from './SetOptionsSheet'
@@ -36,7 +34,6 @@ function MiniStepper({
   steps,
   dim,
   unit,
-  big = false,
 }: {
   label: string
   value: number
@@ -46,8 +43,6 @@ function MiniStepper({
   dim?: boolean
   /** Einheit klein unter der Zahl („kg“, „Wdh.“) */
   unit?: string
-  /** Große Fokus-Ansicht (aktueller Satz) */
-  big?: boolean
 }) {
   const hasLadder = !!steps && steps.length > 0
   const [text, setText] = useState(fmtInput(value))
@@ -68,44 +63,6 @@ function MiniStepper({
     onChange(next, 'step')
   }
 
-  if (big)
-    return (
-      <div className="glass flex min-w-0 flex-col items-center rounded-[22px] px-2 pb-2.5 pt-3">
-        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-cocoa-muted">
-          {unit === 'kg' ? 'Gewicht' : 'Wdh.'}
-        </span>
-        <label className="flex w-full items-baseline justify-center gap-1">
-          <input
-            type="text"
-            inputMode={Number.isInteger(step) ? 'numeric' : 'decimal'}
-            className="tabular w-full min-w-0 bg-transparent p-0 text-center text-[44px] font-extrabold leading-tight tracking-[-0.04em] text-cocoa outline-none"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            onBlur={(e) => commit(e.target.value)}
-            aria-label={label}
-          />
-        </label>
-        <div className="mt-1 grid w-full grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            className="glass grid h-11 place-items-center rounded-[14px] text-cocoa"
-            onClick={() => adjust(-step)}
-            aria-label={`${label} verringern`}
-          >
-            <Minus size={18} strokeWidth={2.5} />
-          </button>
-          <button
-            type="button"
-            className="glass grid h-11 place-items-center rounded-[14px] text-cocoa"
-            onClick={() => adjust(step)}
-            aria-label={`${label} erhöhen`}
-          >
-            <Plus size={18} strokeWidth={2.5} />
-          </button>
-        </div>
-      </div>
-    )
   return (
     <div className="flex h-12 min-w-0 items-stretch overflow-hidden rounded-xl bg-sand">
       <button
@@ -172,8 +129,6 @@ export function CompactSetRow({
   onDuplicate,
   onSortMode,
   flash = false,
-  focus = false,
-  onEngage,
 }: {
   set: WorkoutSet
   exercise: Exercise
@@ -193,10 +148,6 @@ export function CompactSetRow({
   onSortMode?: () => void
   /** Kurz hervorheben (gerade hinzugefügt) */
   flash?: boolean
-  /** Nächster offener Satz: groß mit „Satz fertig“ (Design D) */
-  focus?: boolean
-  /** Werte dieses Satzes werden gerade bearbeitet (Fokus bleibt bis „Satz fertig“) */
-  onEngage?: () => void
 }) {
   const update = useUpdateSet()
   const del = useDeleteSet()
@@ -249,9 +200,8 @@ export function CompactSetRow({
   }
 
   // Abschluss ist immer ausdrücklich: Werte eintragen (tippen, −/+, „wie letztes Mal“) startet keine Pause –
-  // erst ✓ bzw. „Satz fertig“. So lösen Korrekturen und vorbefüllte Werte keinen Timer aus.
+  // erst ✓. So lösen Korrekturen und vorbefüllte Werte keinen Timer aus.
   function setReps(key: 'reps' | 'reps_right', v: number, _via: 'input' | 'step') {
-    onEngage?.()
     update.mutate({ id: s.id, [key]: v })
   }
 
@@ -337,104 +287,44 @@ export function CompactSetRow({
         onPointerCancel={onPointerEnd}
       >
         {done && dx < 0 && <div className="pointer-events-none absolute inset-0 rounded-2xl bg-success/10" />}
-        {focus && !uni ? (
-          <div className="relative space-y-2.5 p-1">
-            <div className="flex items-center justify-between px-1">
-              <button
-                type="button"
-                onClick={() => setOpen((o) => !o)}
-                className="flex items-center gap-2 text-[13px] font-bold text-brand"
-                aria-label={`${SET_TYPE_LABEL[s.set_type]} – Optionen`}
-              >
-                <span className="grid h-7 min-w-7 place-items-center rounded-[9px] bg-brand px-1.5 text-xs text-on-brand">
-                  {s.set_type === 'warmup' ? (
-                    <Flame size={14} />
-                  ) : s.set_type === 'drop' ? (
-                    <ArrowDown size={14} />
-                  ) : (
-                    badge
-                  )}
-                </span>
-                {s.set_type === 'working' ? 'Jetzt dran' : SET_TYPE_LABEL[s.set_type]}
-              </button>
-              {s.set_type !== 'working' && (
-                <InfoTip
-                  className="max-w-[60%] text-right text-xs text-cocoa-light"
-                  info={GLOSSARY[s.set_type === 'drop' ? 'drop' : 'warmup']}
-                >
-                  Was heißt das?
-                </InfoTip>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <MiniStepper
-                big
-                label="Gewicht"
-                value={s.weight}
-                step={exercise.increment}
-                steps={steps}
-                unit="kg"
-                onChange={(weight) => update.mutate({ id: s.id, weight })}
-              />
-              <MiniStepper
-                big
-                label="Wiederholungen"
-                value={s.reps}
-                unit="Wdh."
-                onChange={(v, via) => setReps('reps', v, via)}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={complete}
-              className="btn-primary w-full gap-2 rounded-[18px] py-4 text-[17px] font-extrabold"
-            >
-              <Check size={20} strokeWidth={3} /> Satz fertig
-            </button>
-          </div>
-        ) : (
-          <div className={`${GRID} relative`}>
-            <button
-              type="button"
-              onClick={() => setOpen((o) => !o)}
-              className={`grid h-12 select-none place-items-center rounded-xl text-sm font-bold tabular transition ${
-                s.set_type === 'working' ? 'text-cocoa' : 'text-cocoa-light'
-              } ${open ? 'bg-sand-dark' : 'bg-sand'}`}
-              aria-label={`${SET_TYPE_LABEL[s.set_type]} – Optionen`}
-            >
-              {s.set_type === 'warmup' ? <Flame size={16} /> : s.set_type === 'drop' ? <ArrowDown size={16} /> : badge}
-            </button>
-            <MiniStepper
-              label="Gewicht"
-              value={s.weight}
-              step={exercise.increment}
-              steps={steps}
-              dim={!done}
-              unit="kg"
-              onChange={(weight) => update.mutate({ id: s.id, weight })}
-            />
-            <MiniStepper
-              label="Wiederholungen"
-              value={s.reps}
-              dim={!done}
-              unit="Wdh."
-              onChange={(v, via) => setReps('reps', v, via)}
-            />
-            <button
-              type="button"
-              onClick={complete}
-              aria-label={done ? 'Satz erledigt' : 'Satz abhaken'}
-              className={`relative grid h-12 w-11 place-items-center rounded-xl transition active:scale-90 ${
-                done
-                  ? 'anim-check bg-success text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_0_16px_rgb(var(--c-ruby)/0.5)]'
-                  : 'bg-sand text-cocoa-muted'
-              }`}
-            >
-              {done && <span aria-hidden className="set-burst" />}
-              <Check size={20} strokeWidth={3} />
-            </button>
-          </div>
-        )}
+        <div className={`${GRID} relative`}>
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            className={`grid h-12 select-none place-items-center rounded-xl text-sm font-bold tabular transition ${
+              s.set_type === 'working' ? 'text-cocoa' : 'text-cocoa-light'
+            } ${open ? 'bg-sand-dark' : 'bg-sand'}`}
+            aria-label={`${SET_TYPE_LABEL[s.set_type]} – Optionen`}
+          >
+            {s.set_type === 'warmup' ? <Flame size={16} /> : s.set_type === 'drop' ? <ArrowDown size={16} /> : badge}
+          </button>
+          <MiniStepper
+            label="Gewicht"
+            value={s.weight}
+            step={exercise.increment}
+            steps={steps}
+            dim={!done}
+            unit="kg"
+            onChange={(weight) => update.mutate({ id: s.id, weight })}
+          />
+          <MiniStepper
+            label="Wiederholungen"
+            value={s.reps}
+            dim={!done}
+            unit="Wdh."
+            onChange={(v, via) => setReps('reps', v, via)}
+          />
+          <button
+            type="button"
+            onClick={complete}
+            aria-label={done ? 'Satz erledigt' : 'Satz abhaken'}
+            className={`grid h-12 w-11 place-items-center rounded-xl transition active:scale-90 ${
+              done ? 'anim-check bg-success text-white shadow-sm shadow-success/30' : 'bg-sand text-cocoa-muted'
+            }`}
+          >
+            <Check size={20} strokeWidth={3} />
+          </button>
+        </div>
 
         {/* Satz-Art + letztes Mal (antippen = übernehmen) */}
         {(s.set_type !== 'working' || prev) && (
@@ -459,7 +349,7 @@ export function CompactSetRow({
                       ? { weight_right: prev.weight_right ?? prev.weight, reps_right: prev.reps_right ?? prev.reps }
                       : {}),
                   })
-                  onEngage?.()
+                  // nur übernehmen, abhaken mit ✓
                 }}
               >
                 Letztes Mal{' '}

@@ -9,19 +9,18 @@ export interface ToolTile {
   Icon: LucideIcon
 }
 
-/** Werkzeuge eines Bereichs als Glas-Kacheln (Symbol, Name, kurzer Hinweis). */
+/** Werkzeuge eines Bereichs als schmale Zeile (eine Ebene tiefer, Zurück oben links). */
 export function ToolTiles({ items, style }: { items: ToolTile[]; style?: CSSProperties }) {
-  // Seltener gebraucht: ruhige Textzeile statt weiterer Kacheln
   return (
-    <nav className="flex flex-wrap justify-center gap-x-5 gap-y-2 px-1 py-1" style={style} aria-label="Werkzeuge">
+    <nav className={items.length > 3 ? 'grid grid-cols-2 gap-2' : 'flex gap-2'} style={style} aria-label="Werkzeuge">
       {items.map(({ to, label, Icon }) => (
         <Link
           key={to}
           to={to}
-          className="flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-cocoa-light"
+          className="flex min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full bg-cream px-2.5 py-2.5 text-[13px] font-semibold text-cocoa transition active:scale-[0.97]"
         >
-          <Icon size={16} className="text-brand" />
-          {label}
+          <Icon size={15} className="shrink-0 text-brand" />
+          <span>{label}</span>
         </Link>
       ))}
     </nav>

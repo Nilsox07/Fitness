@@ -56,7 +56,6 @@ import { PremiumSheet, SheetHero } from '../components/ui/PremiumSheet'
 import { BIG_INPUT } from '../components/ui/GroupList'
 import { HomeStart, TRAINING_VIEWS } from '../components/home/HomeStart'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
-import { GlassBar } from '../components/fx/Liquid'
 import { useMarkWorkoutView } from '../lib/workoutView'
 import { TabHeader } from '../components/ui/TabHeader'
 import Progress from './Progress'
@@ -306,10 +305,6 @@ export default function Workout() {
   }
 
   const [exerciseId, setExerciseId] = useState('')
-  // Groß gezeigter Satz: der erste, der weder beim Öffnen schon fertig war noch per ✓/„Satz fertig“
-  // bestätigt wurde. Wdh. per −/+ eintragen verschiebt ihn nie (vorher sprang er beim ersten „+“ weiter).
-  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(() => new Set())
-  const doneAtOpen = useRef<{ ex: string; ids: Set<string> }>({ ex: '', ids: new Set() })
   const selectedExercise = exercises?.find((e) => e.id === exerciseId)
 
   // Aktiver Plan filtert die Übungsauswahl (kein langes Scrollen).
@@ -1303,15 +1298,6 @@ export default function Workout() {
   const hasSets = (workoutSets?.length ?? 0) > 0
   const active = selectedExercise
   const activeSets = active ? setsOf(active.id) : []
-  // Nächster offener Satz wird groß gezeigt (Fokus mit „Satz fertig“)
-  if (active && doneAtOpen.current.ex !== active.id && workoutSets !== undefined)
-    doneAtOpen.current = {
-      ex: active.id,
-      ids: new Set(activeSets.filter((x) => isSetDone(x, active.unilateral)).map((x) => x.id)),
-    }
-  const focusId = active
-    ? (activeSets.find((x) => !confirmed.has(x.id) && !doneAtOpen.current.ids.has(x.id))?.id ?? null)
-    : null
   const pair = active ? pairOf(pairs, active.id) : null
   const curIdx = todayExIds.indexOf(exerciseId)
   const nextExId = curIdx >= 0 ? todayExIds[curIdx + 1] : undefined
@@ -1336,29 +1322,29 @@ export default function Workout() {
         </div>
       )}
 
-      {/* Kopf (Design D): Zeit als Glas-Pille, Plan, Beenden – darunter Fortschritt je Übung */}
-      <header className="space-y-3" style={enter(0)}>
-        <div className="flex items-center gap-2">
-          <span className="glass flex h-11 shrink-0 items-center gap-2 rounded-[15px] px-3.5 text-[15px] font-extrabold">
-            <span className="anim-pulse-soft h-2 w-2 rounded-full bg-brand" />
-            <SessionClock startMs={startMs} />
-          </span>
-          <span className="flex min-w-0 flex-1 items-center gap-2">
-            <MyBuddy size={34} mood={prName && confetti ? 'cheer' : 'focus'} className="-my-1 shrink-0" />
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-bold leading-tight">
-                {queuePlan?.name ?? 'Training'}
-              </span>
-              <span className="tabular block truncate text-[11px] text-cocoa-light">
-                {hasSets
-                  ? `${doneCount}/${workoutSets!.length} Sätze · ${Math.round(totalVolume(workoutSets!)).toLocaleString('de-DE')} kg`
-                  : dateLabel}
-              </span>
-            </span>
-          </span>
+      <header
+        className="relative overflow-hidden rounded-3xl bg-cocoa p-4 text-cream shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+        style={enter(0)}
+      >
+        {/* dezenter Brand-Schimmer */}
+        <div className="pointer-events-none absolute -right-12 -top-14 h-40 w-40 rounded-full bg-brand/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-16 -left-10 h-32 w-32 rounded-full bg-brand/10 blur-3xl" />
+        <div className="relative flex items-center gap-2.5">
+          <MyBuddy size={48} mood={prName && confetti ? 'cheer' : 'focus'} className="-my-1.5 -ml-1 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <h1 className="shrink-0 text-xl font-bold tracking-tight">Heute</h1>
+              {queuePlan && (
+                <span className="truncate rounded-full bg-cream/10 px-2.5 py-0.5 text-[11px] font-semibold text-cream/85 dark:bg-white/5 dark:text-cocoa">
+                  {queuePlan.name}
+                </span>
+              )}
+            </div>
+            <p className="truncate text-xs text-cream/60 dark:text-cocoa-light">{dateLabel}</p>
+          </div>
           {hasSets && (
             <button
-              className="glass h-11 shrink-0 rounded-[15px] px-4 text-sm font-bold"
+              className="btn-primary shrink-0 px-4 py-2 text-sm shadow-lg shadow-brand/30"
               onClick={() => setSheet('finish')}
             >
               Beenden
@@ -1366,21 +1352,44 @@ export default function Workout() {
           )}
         </div>
         {hasSets && (
-          <div className="flex gap-1" aria-label={`${doneCount} von ${workoutSets!.length} Sätzen`}>
-            {todayExIds.map((id) => {
-              const list = setsOf(id)
-              const d = list.filter((x) => isSetDone(x, isUni(id))).length
-              const pct = list.length ? d / list.length : 0
-              return (
-                <span key={id} className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-cocoa/10">
-                  <span
-                    className="absolute inset-y-0 left-0 rounded-full bg-brand shadow-[0_0_8px_rgb(var(--c-ruby)/0.6)] transition-[width] duration-500"
-                    style={{ width: `${pct * 100}%` }}
-                  />
-                </span>
-              )
-            })}
-          </div>
+          <>
+            <div className="relative mt-4 grid grid-cols-3 gap-2">
+              {(
+                [
+                  [<SessionClock key="t" startMs={startMs} />, 'Dauer', Timer],
+                  [
+                    <span key="s" className="tabular">
+                      {doneCount}
+                      <span className="text-sm font-semibold opacity-50">/{workoutSets!.length}</span>
+                    </span>,
+                    'Sätze',
+                    Check,
+                  ],
+                  [
+                    <span key="v" className="tabular">
+                      {Math.round(totalVolume(workoutSets!)).toLocaleString('de-DE')}
+                    </span>,
+                    'kg Volumen',
+                    Dumbbell,
+                  ],
+                ] as const
+              ).map(([value, label, Icon]) => (
+                <div key={label} className="min-w-0 rounded-2xl bg-cream/10 px-2.5 py-2 dark:bg-white/5">
+                  <div className="truncate text-lg font-bold leading-tight">{value}</div>
+                  <div className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-cream/55 dark:text-cocoa-light">
+                    <Icon size={11} strokeWidth={2.5} className="shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-cream/15 dark:bg-sand-dark/60">
+              <div
+                className="h-full rounded-full bg-success transition-[width] duration-500 ease-out"
+                style={{ width: `${Math.round((doneCount / workoutSets!.length) * 100)}%` }}
+              />
+            </div>
+          </>
         )}
       </header>
 
@@ -1422,10 +1431,10 @@ export default function Workout() {
                   aria-current={isActive ? 'true' : undefined}
                   className={`flex min-w-[6.5rem] shrink-0 flex-col items-start rounded-2xl px-3 py-2 text-left transition duration-200 active:scale-95 ${
                     isActive
-                      ? 'glass bg-brand/20 text-cocoa ring-[1.5px] ring-brand shadow-[0_6px_18px_-6px_rgb(var(--c-ruby)/0.6)]'
+                      ? 'bg-cocoa text-cream shadow-md shadow-black/10 dark:shadow-none'
                       : complete
-                        ? 'glass text-cocoa'
-                        : 'glass text-cocoa'
+                        ? 'bg-success/10 text-cocoa'
+                        : 'bg-cream text-cocoa'
                   }`}
                 >
                   <span className="flex max-w-[9rem] items-center gap-1 truncate text-sm font-semibold">
@@ -1435,8 +1444,14 @@ export default function Workout() {
                   <span className={`tabular text-[10px] ${isActive ? 'opacity-70' : 'text-cocoa-muted'}`}>
                     {d}/{list.length} Sätze
                   </span>
-                  <span className="mt-1.5 block w-full" aria-hidden>
-                    <GlassBar pct={list.length ? d / list.length : 0} height={4} />
+                  <span
+                    className={`mt-1 h-0.5 w-full overflow-hidden rounded-full ${isActive ? 'bg-cream/20' : 'bg-sand-dark/50'}`}
+                    aria-hidden
+                  >
+                    <span
+                      className="block h-full rounded-full bg-success transition-[width] duration-500"
+                      style={{ width: `${list.length ? Math.round((d / list.length) * 100) : 0}%` }}
+                    />
                   </span>
                 </button>
               </Fragment>
@@ -1619,16 +1634,12 @@ export default function Workout() {
                     exercise={active}
                     badge={badgeFor(s, activeSets)}
                     prev={prevFor(active.id, s, activeSets)}
-                    onDone={() => {
-                      setConfirmed((c) => new Set(c).add(s.id))
-                      onSetDone(active.id, s)
-                    }}
+                    onDone={() => onSetDone(active.id, s)}
                     flash={flashId === s.id}
                     onSortMode={activeSets.length > 1 ? () => setSorting(true) : undefined}
                     onChangeType={(t) => changeSetType(s, t)}
                     onDeleted={onSetDeleted}
                     onDuplicate={() => duplicateSet(s)}
-                    focus={s.id === focusId}
                   />
                 ))
               )}

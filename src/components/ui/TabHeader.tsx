@@ -13,7 +13,7 @@ export function HeaderActions() {
         type="button"
         onClick={openSearch}
         aria-label="Suchen"
-        className="glass grid h-11 w-11 place-items-center rounded-[15px] text-cocoa"
+        className="grid h-9 w-9 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
       >
         <Search size={18} />
       </button>
@@ -21,7 +21,7 @@ export function HeaderActions() {
         type="button"
         onClick={() => navigate('/profile')}
         aria-label="Profil"
-        className="glass grid h-11 w-11 place-items-center rounded-[15px] text-cocoa"
+        className="grid h-9 w-9 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
       >
         <User size={18} />
       </button>
@@ -48,16 +48,14 @@ export function TabHeader({
   // Unter der Zurück-Zeile kein zweiter Statusleisten-Abstand (sonst große Lücke zwischen „Zurück“ und Titel)
   const backBar = useHasBackBar()
   return (
-    <header className={`${backBar ? '' : 'pt-[env(safe-area-inset-top)]'}`} style={style}>
-      <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="tabular truncate text-[13px] font-medium text-cocoa-light">{overline}</p>
-          <h1 className="truncate text-[30px] font-extrabold leading-tight tracking-[-0.03em]">{title}</h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {action}
-          <HeaderActions />
-        </div>
+    <header className={`space-y-1 ${backBar ? '' : 'pt-[env(safe-area-inset-top)]'}`} style={style}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="tabular min-w-0 truncate text-sm text-cocoa-light">{overline}</p>
+        <HeaderActions />
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0 truncate text-[28px] font-bold leading-tight tracking-tight">{title}</h1>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
     </header>
   )

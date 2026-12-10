@@ -13,9 +13,11 @@ Ausführliche Übergabe und Plan: [`docs/UEBERGABE.md`](docs/UEBERGABE.md).
 - Keine PRs, außer ausdrücklich gewünscht. Deploy = Arbeitsbranch per Fast-Forward nach `main` mergen und pushen.
 - Bestehende Dateien nicht blind überschreiben (vorher lesen). Keine fremden Dateien umformatieren.
 - Sprache in der App: Deutsch, du-Form, kurz und freundlich.
-- **Design einheitlich:** Rubin (`brand`) ist die einzige Akzentfarbe, Abstufungen über Transparenz; `success` nur für
-  „erledigt“ (folgt der App-Farbe), `good` (grün) nur für echte Bewertungen „gut“, `gold` für Hinweise. Keine weiteren Farben (kein Blau/Orange/Lila …). Seiten beginnen mit der dunklen
-  Hero-Karte, Abschnitte mit `SectionLabel`, Listen gruppiert, Symbole neutral (`bg-sand`). Bausteine:
+- **Design einheitlich:** Rubin (`brand`) ist die Akzentfarbe, Abstufungen über Transparenz. Dazu je Bereich eine
+  Kennfarbe (nur für Symbole, Ringe, Balken dieses Bereichs): Training = `brand`, Ernährung = `food` (warm-gold),
+  Erholung/Schlaf/Wasser = `rest` (ruhiges Blau). `success` nur für „erledigt“ (folgt der App-Farbe), `good` (grün) nur
+  für echte Bewertungen „gut“, `gold` für Hinweise. Keine weiteren Farben, kein Glas-Effekt. Seiten beginnen mit der dunklen
+  Hero-Karte, Abschnitte mit `SectionLabel`, Listen gruppiert, sonstige Symbole neutral (`bg-sand`). Bausteine:
   `src/components/health/ui.tsx`.
 
 ## Arbeitsweise

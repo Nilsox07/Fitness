@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Camera, Lock, MessageSquare, Plus, Search, Sparkles, UtensilsCrossed } from 'lucide-react'
+import { Camera, Lock, MessageSquare, Plus, ScanBarcode, Search, Sparkles, UtensilsCrossed } from 'lucide-react'
 
 /**
  * Schnellerfassung in einer Reihe. Mit KI: Foto · Beschreiben · Was essen? · Suchen · Mehr
@@ -13,7 +13,7 @@ export function QuickAddBar({
   onPhoto,
   onDescribe,
   onSuggest,
-  onScan: _onScan,
+  onScan,
   onSearch,
   onMore,
   style,
@@ -31,66 +31,50 @@ export function QuickAddBar({
   onMore: () => void
   style?: CSSProperties
 }) {
-  // Ein klarer Einstieg für alle Wege (Suchen, Barcode, Foto, von Hand); darunter die Abkürzungen
-  const main = (
-    <button
-      type="button"
-      onClick={onMore}
-      className="btn-primary w-full justify-start gap-3 rounded-[20px] px-4 py-3.5 text-left"
-    >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-white/20">
-        <Plus size={20} strokeWidth={2.6} />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-[16px] font-extrabold leading-tight">Essen eintragen</span>
-        <span className="block truncate text-xs font-medium opacity-85">Suchen, Scannen, Foto oder von Hand</span>
-      </span>
-    </button>
-  )
   if (!aiOn) {
     return (
-      <div className="space-y-2" style={style}>
-        {main}
+      <div className="grid grid-cols-3 gap-2" style={style}>
+        <Tile icon={<ScanBarcode size={22} />} label="Scannen" onClick={onScan} primary />
+        <Tile icon={<Search size={22} />} label="Suchen" onClick={onSearch} />
+        <Tile icon={<Plus size={22} strokeWidth={2.25} />} label="Mehr" onClick={onMore} />
       </div>
     )
   }
   return (
-    <div className="space-y-2" style={style}>
-      {main}
-      <div className="flex justify-center gap-2">
-        {/* <label> öffnet direkt Kamera/Galerie — ohne Zwischen-Sheet */}
-        <label
-          className={`${tile} glass relative cursor-pointer text-cocoa`}
-          onClick={(e) => {
-            if (!locked) return
-            e.preventDefault()
-            onLocked?.()
+    <div className="grid grid-cols-5 gap-1.5" style={style}>
+      {/* <label> öffnet direkt Kamera/Galerie — ohne Zwischen-Sheet */}
+      <label
+        className={`${tile} relative cursor-pointer bg-brand text-on-brand`}
+        onClick={(e) => {
+          if (!locked) return
+          e.preventDefault()
+          onLocked?.()
+        }}
+      >
+        <AiMark primary locked={locked} />
+        <Camera size={21} />
+        <span>Foto</span>
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            onPhoto(e.target.files?.[0])
+            e.target.value = ''
           }}
-        >
-          <AiMark locked={locked} />
-          <Camera size={16} />
-          <span>Foto</span>
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => {
-              onPhoto(e.target.files?.[0])
-              e.target.value = ''
-            }}
-          />
-        </label>
-        <Tile icon={<MessageSquare size={16} />} label="Text" onClick={onDescribe} ai locked={locked} />
-        <Tile icon={<UtensilsCrossed size={16} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
-        <Tile icon={<Search size={16} />} label="Suchen" onClick={onSearch} />
-      </div>
+        />
+      </label>
+      <Tile icon={<MessageSquare size={21} />} label="Text" onClick={onDescribe} ai locked={locked} />
+      <Tile icon={<UtensilsCrossed size={21} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
+      <Tile icon={<Search size={21} />} label="Suchen" onClick={onSearch} />
+      <Tile icon={<Plus size={21} strokeWidth={2.25} />} label="Mehr" onClick={onMore} />
     </div>
   )
 }
 
 const tile =
-  'flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-cocoa-light transition active:scale-95'
+  'flex h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[11px] font-semibold leading-tight transition active:scale-95'
 
 /** Kleines Funkeln oben rechts = nutzt die KI; Schloss = nur mit Buddy Plus. */
 function AiMark({ primary = false, locked = false }: { primary?: boolean; locked?: boolean }) {
