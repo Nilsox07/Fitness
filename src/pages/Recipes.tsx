@@ -270,7 +270,7 @@ function NewRecipes() {
           }}
           style={stagger(1)}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
             <Link2 size={20} />
           </span>
           <span className="min-w-0 flex-1">

@@ -167,7 +167,7 @@ export function BodyScanFlow({
       title={step === 'manual' ? 'Körperfett eintragen' : 'Körperfett schätzen'}
       subtitle={step === 'guide' ? 'So wird dein Foto vergleichbar' : undefined}
       leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
           <ScanLine size={18} />
         </span>
       }
@@ -218,7 +218,7 @@ export function BodyScanFlow({
           <div className="space-y-2">
             {TIPS.map(({ Icon, title, text }) => (
               <div key={title} className="flex items-start gap-3 rounded-2xl bg-cream p-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
                   <Icon size={18} />
                 </span>
                 <div className="min-w-0">
@@ -286,7 +286,7 @@ export function BodyScanFlow({
 
       {step === 'result' && est && (
         <>
-          <div className="flex items-center gap-4 rounded-3xl bg-cocoa p-4 text-bg dark:bg-sand-light dark:text-cocoa">
+          <div className="flex items-center gap-4 hero rounded-3xl bg-cocoa p-4 text-bg dark:bg-sand-light dark:text-cocoa">
             {photo && <img src={photo} alt="" className="h-28 w-20 shrink-0 rounded-2xl object-cover" />}
             <div className="min-w-0">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">

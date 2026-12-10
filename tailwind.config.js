@@ -4,6 +4,8 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      // Kleinere Radien: ruhiger, weniger „Blasen“
+      borderRadius: { xl: '10px', '2xl': '12px', '3xl': '14px' },
       // Farben kommen aus CSS-Variablen → Light/Dark per .dark-Klasse umschaltbar
       colors: {
         sand: {

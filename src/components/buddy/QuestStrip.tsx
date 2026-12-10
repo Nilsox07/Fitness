@@ -68,7 +68,7 @@ function QuestStripInner({ area, style }: { area: 'training' | 'food'; style?: C
           title="Buddy-Quests"
           subtitle={xpToday > 0 ? `Heute schon +${xpToday} XP` : 'Jede Quest bringt XP – Buddy wächst mit'}
           leading={
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
               <Sparkles size={18} />
             </span>
           }

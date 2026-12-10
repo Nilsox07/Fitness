@@ -217,7 +217,7 @@ export function RestControl({
           title="Pausentimer"
           subtitle="Pause zwischen den Sätzen"
           leading={
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
               <Timer size={18} />
             </span>
           }

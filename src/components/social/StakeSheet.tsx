@@ -35,7 +35,7 @@ export function StakeSheet({
       title="Wette starten"
       subtitle={`Du gegen ${friendName} – diese Woche`}
       leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
           <Handshake size={18} />
         </span>
       }

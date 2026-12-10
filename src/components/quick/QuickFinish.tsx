@@ -68,7 +68,9 @@ export function QuickFinish({
       <section className="grid grid-cols-4 gap-2" style={enter(1)}>
         {stats.map((s) => (
           <div key={s.l} className="rounded-2xl bg-cream px-1 py-3 text-center">
-            <div className="mx-auto grid h-7 w-7 place-items-center rounded-full bg-brand/15 text-brand">{s.icon}</div>
+            <div className="mx-auto grid h-7 w-7 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
+              {s.icon}
+            </div>
             <div className="tabular mt-1.5 text-base font-bold leading-tight">{s.v}</div>
             <div className="truncate text-[11px] text-cocoa-light">{s.l}</div>
           </div>

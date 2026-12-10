@@ -259,7 +259,7 @@ function FlowSheet({
 
 function IconTile({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
+    <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
       <Icon size={18} />
     </span>
   )
@@ -1837,7 +1837,7 @@ export default function Nutrition() {
                   className="flex cursor-pointer items-center gap-3 rounded-2xl bg-cream p-3.5 transition active:scale-[0.99]"
                   onClick={gate.guard}
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
                     <Camera size={19} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -1868,7 +1868,7 @@ export default function Nutrition() {
               className="flex w-full items-center gap-3 rounded-2xl bg-cream p-3 text-left"
               onClick={() => pickPlace('')}
             >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
                 <Store size={17} />
               </span>
               <span className="min-w-0 flex-1">
@@ -1884,7 +1884,7 @@ export default function Nutrition() {
             <div className="space-y-2">
               <div className="space-y-2.5 rounded-2xl bg-cream p-3.5">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
                     <Camera size={19} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -1996,7 +1996,7 @@ export default function Nutrition() {
               if (!best) return null
               return (
                 <div className="space-y-2">
-                  <section className="anim-fade relative overflow-hidden rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+                  <section className="anim-fade relative overflow-hidden hero rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
                     <span className="relative flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
                       <Sparkles size={13} className="text-brand" />
                       {best.fits ? 'Beste Wahl für dein Budget' : 'Kleinste sinnvolle Option'}

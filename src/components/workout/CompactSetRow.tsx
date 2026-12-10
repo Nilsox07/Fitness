@@ -273,7 +273,7 @@ export function CompactSetRow({
         </div>
       )}
       <div
-        className={`relative rounded-2xl p-1 transition-colors duration-200 ${done && !dx ? 'bg-success/10' : ''} ${
+        className={`relative rounded-2xl p-1 transition-colors duration-200 ${done && !dx ? 'bg-cream' : ''} ${
           dx < 0 ? 'bg-cream' : ''
         }`}
         style={{
@@ -286,7 +286,7 @@ export function CompactSetRow({
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
       >
-        {done && dx < 0 && <div className="pointer-events-none absolute inset-0 rounded-2xl bg-success/10" />}
+        {done && dx < 0 && <div className="pointer-events-none absolute inset-0 rounded-2xl bg-cream" />}
         <div className={`${GRID} relative`}>
           <button
             type="button"
@@ -319,7 +319,7 @@ export function CompactSetRow({
             onClick={complete}
             aria-label={done ? 'Satz erledigt' : 'Satz abhaken'}
             className={`grid h-12 w-11 place-items-center rounded-xl transition active:scale-90 ${
-              done ? 'anim-check bg-success text-white shadow-sm shadow-success/30' : 'bg-sand text-cocoa-muted'
+              done ? 'anim-check bg-success text-white' : 'bg-sand text-cocoa-muted'
             }`}
           >
             <Check size={20} strokeWidth={3} />

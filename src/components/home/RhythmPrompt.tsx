@@ -29,13 +29,16 @@ export function RhythmPrompt({ index }: { index: number }) {
   }
 
   return (
-    <section className="flex items-center gap-1 rounded-2xl bg-cream pr-1.5 ring-1 ring-sand-dark/40" style={enter(index)}>
+    <section
+      className="flex items-center gap-1 rounded-2xl bg-cream pr-1.5 ring-1 ring-sand-dark/40"
+      style={enter(index)}
+    >
       <button
         type="button"
         className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left"
         onClick={() => navigate('/plans?rhythm=1')}
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
           <CalendarDays size={18} />
         </span>
         <span className="min-w-0 flex-1">

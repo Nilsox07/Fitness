@@ -34,7 +34,7 @@ export function QuickPreview({
     <div className="space-y-4">
       {/* Kopf-Karte */}
       <section
-        className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+        className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
         style={enter(1)}
       >
         <p className="relative flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">

@@ -13,7 +13,7 @@ export function HeaderActions() {
         type="button"
         onClick={openSearch}
         aria-label="Suchen"
-        className="grid h-9 w-9 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
+        className="grid h-10 w-9 place-items-center text-cocoa transition active:opacity-50"
       >
         <Search size={18} />
       </button>
@@ -21,7 +21,7 @@ export function HeaderActions() {
         type="button"
         onClick={() => navigate('/profile')}
         aria-label="Profil"
-        className="grid h-9 w-9 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
+        className="grid h-10 w-9 place-items-center text-cocoa transition active:opacity-50"
       >
         <User size={18} />
       </button>

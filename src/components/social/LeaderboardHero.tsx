@@ -58,7 +58,7 @@ export function LeaderboardHero({
 
   return (
     <section
-      className="relative flex flex-col gap-4 overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+      className="relative flex flex-col gap-4 overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       style={style}
     >
       <div className="relative flex items-center justify-between gap-2">

@@ -14,7 +14,7 @@ export function CustomizeHome({ area }: { area: 'food' | 'training' }) {
   return (
     <>
       <button
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
+        className="grid h-10 w-9 shrink-0 place-items-center text-cocoa transition active:opacity-50"
         onClick={() => setOpen(true)}
         aria-label="Seite anpassen"
         title="Seite anpassen"
@@ -26,7 +26,7 @@ export function CustomizeHome({ area }: { area: 'food' | 'training' }) {
           title="Seite anpassen"
           subtitle="Zusätzliche Karten ein- oder ausblenden"
           leading={
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
               <SlidersHorizontal size={18} />
             </span>
           }

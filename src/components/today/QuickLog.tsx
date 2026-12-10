@@ -28,9 +28,9 @@ export function QuickLog({ t, style }: { t: TodaySummary; style?: CSSProperties 
   ]
   return (
     <section style={style} aria-label="Schnell eintragen">
-      <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Schnell eintragen</h2>
+      <h2 className="mb-2 text-[11px] font-medium uppercase tracking-[0.12em] text-cocoa-muted">Schnell eintragen</h2>
       <div
-        className="grid divide-x divide-sand-dark/50 overflow-hidden rounded-2xl bg-cream"
+        className="grid divide-x divide-sand-dark/60 border-y border-sand-dark/60"
         style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
       >
         {items.map(({ label, Icon, tone, run }) => (
@@ -41,10 +41,10 @@ export function QuickLog({ t, style }: { t: TodaySummary; style?: CSSProperties 
               void haptic()
               run()
             }}
-            className="flex flex-col items-center gap-1.5 py-3.5 text-[12px] font-semibold text-cocoa transition active:bg-sand"
+            className="flex flex-col items-center gap-1.5 py-4 text-[12px] font-medium text-cocoa-light transition active:bg-sand"
             aria-label={label === 'Wasser' ? '250 ml Wasser eintragen' : `${label} eintragen`}
           >
-            <Icon size={20} strokeWidth={2} className={tone} />
+            <Icon size={20} strokeWidth={1.75} className={tone} />
             {label === 'Wasser' ? '+250 ml' : label}
           </button>
         ))}

@@ -52,7 +52,7 @@ export function TodayHero() {
   return (
     <div style={enter(1)}>
       <HeroWithBuddy buddy={buddy}>
-        <section className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+        <section className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
           <div className="relative">
             <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />
             {open && rest && (

@@ -16,9 +16,11 @@ Ausführliche Übergabe und Plan: [`docs/UEBERGABE.md`](docs/UEBERGABE.md).
 - **Design einheitlich:** Rubin (`brand`) ist die Akzentfarbe, Abstufungen über Transparenz. Dazu je Bereich eine
   Kennfarbe (nur für Symbole, Ringe, Balken dieses Bereichs): Training = `brand`, Ernährung = `food` (warm-gold),
   Erholung/Schlaf/Wasser = `rest` (ruhiges Blau). `success` nur für „erledigt“ (folgt der App-Farbe), `good` (grün) nur
-  für echte Bewertungen „gut“, `gold` für Hinweise. Keine weiteren Farben, kein Glas-Effekt. Seiten beginnen mit der dunklen
-  Hero-Karte, Abschnitte mit `SectionLabel`, Listen gruppiert, sonstige Symbole neutral (`bg-sand`). Bausteine:
-  `src/components/health/ui.tsx`.
+  für echte Bewertungen „gut“, `gold` für Hinweise. Keine weiteren Farben, kein Glas-Effekt.
+- **Minimal-Stil:** keine Leuchtflecken, keine farbigen Schatten, keine rosa Tönungsflächen (`bg-brand/10`), kleine Radien.
+  Hero-Karten (`hero`-Klasse) stehen als Typografie direkt auf der Seite; Karten in `<main class="flat">` werden zu
+  Abschnitten mit Haarlinie. Pro Bildschirm nur ein gefüllter Hauptknopf, Nebenaktionen als Text oder Umriss.
+  Bausteine: `src/components/health/ui.tsx`.
 
 ## Arbeitsweise
 

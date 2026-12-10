@@ -116,7 +116,7 @@ export default function Journal() {
                 aria-pressed={on}
                 title={h.hint}
                 className={`rounded-full px-3 py-2 text-sm font-semibold transition active:scale-95 ${
-                  on ? 'bg-brand/15 text-brand' : 'bg-sand text-cocoa-muted'
+                  on ? 'bg-sand text-cocoa' : 'bg-sand text-cocoa-muted'
                 }`}
               >
                 {h.label}

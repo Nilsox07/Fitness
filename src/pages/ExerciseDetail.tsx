@@ -299,7 +299,7 @@ export default function ExerciseDetail() {
     <div className="space-y-5 pb-2">
       {/* Hero */}
       <section
-        className="relative overflow-hidden rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+        className="relative overflow-hidden hero rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
         style={enter(0)}
       >
         <div className="relative flex items-start gap-3">
@@ -369,7 +369,7 @@ export default function ExerciseDetail() {
           onClick={() => setLinkOpen(true)}
           style={enter(1)}
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
             <PlayCircle size={18} />
           </span>
           <span className="min-w-0 flex-1">
@@ -544,7 +544,7 @@ export default function ExerciseDetail() {
               onClick={() => setStepsOpen((o) => !o)}
               aria-expanded={stepsOpen}
             >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
                 <ListOrdered size={18} />
               </span>
               <span className="min-w-0 flex-1">

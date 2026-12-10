@@ -70,7 +70,7 @@ export function ProfileHeader({
       type="button"
       onClick={onOpen}
       style={enter(0)}
-      className="relative block w-full overflow-hidden rounded-3xl bg-cocoa p-4 text-left text-bg shadow-lg shadow-black/10 transition active:scale-[0.99] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+      className="relative block w-full overflow-hidden hero rounded-3xl bg-cocoa p-4 text-left text-bg shadow-lg shadow-black/10 transition active:scale-[0.99] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       aria-label={`Buddy öffnen – Level ${level.level}`}
     >
       <div className="relative flex items-center gap-3">

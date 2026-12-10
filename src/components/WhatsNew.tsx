@@ -55,7 +55,7 @@ export function WhatsNew() {
           <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
             {g.items.map((it, i) => (
               <li key={i} className="flex gap-3 px-4 py-3 text-[15px] leading-snug text-cocoa">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
                   <Check size={12} strokeWidth={3} />
                 </span>
                 <span className="min-w-0">{it}</span>

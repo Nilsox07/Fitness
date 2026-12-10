@@ -36,11 +36,7 @@ export function TeamGoalCard({
       <div className="flex items-center gap-3">
         <span
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${
-            reached
-              ? 'bg-success text-white'
-              : tone === 'success'
-                ? 'bg-success/10 text-success'
-                : 'bg-brand/10 text-brand'
+            reached ? 'bg-success text-white' : tone === 'success' ? 'bg-success/10 text-success' : 'bg-sand text-cocoa'
           }`}
         >
           {reached ? <Check size={18} strokeWidth={3} className="anim-check" /> : icon}

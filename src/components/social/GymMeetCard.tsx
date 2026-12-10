@@ -80,7 +80,7 @@ export function GymMeetCard({
       {/* Eigener Plan */}
       <div className="space-y-3">
         <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
             <CalendarClock size={17} />
           </span>
           <div className="min-w-0 flex-1">

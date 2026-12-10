@@ -140,13 +140,13 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
   }
   return (
     <section
-      className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+      className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       style={style}
       aria-label="Training heute"
     >
       <div className="relative">
         <WeekDots t={t} />
-        <div className="my-4 h-px bg-bg/10 dark:bg-white/10" />
+        <div className="h-5" />
         {body}
       </div>
     </section>
@@ -167,21 +167,17 @@ export function TodayBuddy({ style }: { style?: CSSProperties }) {
       ? () => void brief.load()
       : (tip.onLine ?? (() => openBuddySheet()))
   return (
-    <div className="flex items-end gap-2" style={style}>
+    <div className="flex items-center gap-3" style={style}>
       <button
         type="button"
         onClick={() => openBuddySheet()}
         aria-label="Buddy öffnen"
         className="shrink-0 transition active:scale-95"
       >
-        <MyBuddy size={56} mood={brief.busy ? 'focus' : tip.mood} />
+        <MyBuddy size={40} mood={brief.busy ? 'focus' : tip.mood} />
       </button>
-      <button
-        type="button"
-        onClick={onTap}
-        className="relative mb-2 min-w-0 flex-1 rounded-2xl rounded-bl-md bg-cream px-4 py-3 text-left transition active:scale-[0.99]"
-      >
-        <span className="block text-[15px] font-semibold leading-snug">{head}</span>
+      <button type="button" onClick={onTap} className="relative min-w-0 flex-1 text-left transition active:opacity-60">
+        <span className="block text-[15px] font-medium leading-snug">{head}</span>
         {open && rest && (
           <span className="anim-fade mt-1.5 block text-[13px] leading-relaxed text-cocoa-light">{rest}</span>
         )}

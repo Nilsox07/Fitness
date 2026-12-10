@@ -71,7 +71,7 @@ export function CardioPlanCard() {
             onClick={toggle}
             aria-pressed={doneToday}
             className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold transition ${
-              doneToday ? 'bg-success text-on-brand' : 'bg-brand/10 text-brand'
+              doneToday ? 'bg-success text-on-brand' : 'bg-sand text-cocoa'
             }`}
           >
             {doneToday ? (

@@ -70,7 +70,7 @@ export function ShareImportOverlay({
                 s.state === 'done'
                   ? 'bg-success text-white'
                   : s.state === 'active'
-                    ? 'bg-brand/15 text-brand'
+                    ? 'bg-sand text-cocoa'
                     : 'bg-sand text-cocoa-muted'
               }`}
             >

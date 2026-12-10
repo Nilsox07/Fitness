@@ -389,7 +389,7 @@ function RhythmEditorInner() {
                 >
                   <span
                     className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
-                      id ? 'bg-brand/15 text-brand' : 'bg-sand text-cocoa-light'
+                      id ? 'bg-sand text-cocoa' : 'bg-sand text-cocoa-light'
                     }`}
                   >
                     {id ? <span className="text-sm font-bold">{nameOf(id).slice(0, 1)}</span> : <Moon size={16} />}
@@ -423,7 +423,7 @@ function PlanChip({
       onClick={onClick}
       aria-label={`${label}: ${name} — ändern`}
       className={`flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
-        id ? 'bg-brand/10 text-brand' : 'bg-sand text-cocoa-light'
+        id ? 'bg-sand text-cocoa' : 'bg-sand text-cocoa-light'
       }`}
     >
       <span className="flex min-w-0 items-center gap-1.5">

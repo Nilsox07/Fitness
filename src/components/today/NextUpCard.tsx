@@ -33,7 +33,7 @@ const ICON: Record<NextKind, ReactNode> = {
   bedtime: <Moon size={18} />,
 }
 
-const pill = 'shrink-0 rounded-full bg-sand px-3.5 py-1.5 text-sm font-semibold text-cocoa transition active:scale-95'
+const pill = 'shrink-0 px-1 py-1.5 text-sm font-semibold text-brand transition active:opacity-50'
 
 /** Kennfarbe je Bereich: Training rubin, Ernährung gold, Erholung blau. */
 const TONE: Record<NextKind, string> = {
@@ -154,7 +154,7 @@ export function NextUpCard({
 
   return (
     <section className="card space-y-1" style={style}>
-      <h2 className="px-0.5 pb-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Jetzt dran</h2>
+      <h2 className="pb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-cocoa-muted">Jetzt dran</h2>
       {items.length === 0 ? (
         <p className="flex items-center gap-2 py-1.5 text-sm text-cocoa-light">
           <span className="grid h-8 w-8 place-items-center rounded-full bg-success/15 text-success">

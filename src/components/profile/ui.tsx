@@ -54,11 +54,11 @@ export function Group({ title, children, footer }: { title?: string; children: R
 export type RowTint = 'brand' | 'success' | 'gold' | 'sky' | 'violet' | 'neutral'
 
 const TINT: Record<RowTint, string> = {
-  brand: 'bg-brand/10 text-brand',
-  success: 'bg-brand/10 text-brand',
-  gold: 'bg-brand/10 text-brand',
-  sky: 'bg-brand/10 text-brand',
-  violet: 'bg-brand/10 text-brand',
+  brand: 'bg-sand text-cocoa',
+  success: 'bg-sand text-cocoa',
+  gold: 'bg-sand text-cocoa',
+  sky: 'bg-sand text-cocoa',
+  violet: 'bg-sand text-cocoa',
   neutral: 'bg-sand text-cocoa-light',
 }
 

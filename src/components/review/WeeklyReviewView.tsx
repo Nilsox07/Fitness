@@ -150,7 +150,9 @@ function TextCard({
   return (
     <section className="rounded-2xl bg-cream p-4" style={style}>
       <h3 className="mb-1.5 flex items-center gap-2 text-sm font-bold text-cocoa">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-brand/10 text-brand">{icon}</span>
+        <span className="grid h-7 w-7 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
+          {icon}
+        </span>
         {title}
       </h3>
       <p className="text-[15px] leading-relaxed text-cocoa">{text}</p>

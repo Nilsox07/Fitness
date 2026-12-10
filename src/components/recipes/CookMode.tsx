@@ -335,7 +335,7 @@ export function CookMode({
         {stage === 'finish' && (
           <div key="finish" className="anim-fade space-y-5">
             <div className="flex flex-col items-center gap-3 pt-2 text-center">
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-brand/10 text-brand">
+              <span className="grid h-16 w-16 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
                 <ChefHat size={30} />
               </span>
               <h3 className="text-2xl font-bold leading-tight">Fertig gekocht?</h3>

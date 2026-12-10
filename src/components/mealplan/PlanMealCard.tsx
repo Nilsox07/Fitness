@@ -54,7 +54,7 @@ export function PlanMealCard({
         </div>
         <button
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-60 ${
-            logged ? 'bg-success/15 text-success' : 'bg-brand/10 text-brand'
+            logged ? 'bg-success/15 text-success' : 'bg-sand text-cocoa'
           }`}
           onClick={onLog}
           disabled={logging}

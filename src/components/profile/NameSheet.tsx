@@ -26,7 +26,7 @@ export function NameSheet({ current, onClose }: { current: string; onClose: () =
       title="Dein Name"
       subtitle="Begrüßung & Community"
       leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
           <PencilLine size={18} />
         </span>
       }

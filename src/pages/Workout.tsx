@@ -228,7 +228,7 @@ function MenuIcon({ children, danger = false }: { children: ReactNode; danger?: 
   return (
     <span
       className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
-        danger ? 'bg-red-500/10 text-red-500 dark:text-red-400' : 'bg-brand/10 text-brand'
+        danger ? 'bg-red-500/10 text-red-500 dark:text-red-400' : 'bg-sand text-cocoa'
       }`}
     >
       {children}
@@ -1323,7 +1323,7 @@ export default function Workout() {
       )}
 
       <header
-        className="relative overflow-hidden rounded-3xl bg-cocoa p-4 text-cream shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+        className="relative overflow-hidden hero rounded-3xl bg-cocoa p-4 text-cream shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
         style={enter(0)}
       >
         <div className="relative flex items-center gap-2.5">

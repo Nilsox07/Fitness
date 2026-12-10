@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router-dom'
 import { haptic } from '../../lib/native'
 
 /**
- * Umschalter mit gleitender Pille (z. B. Training „Plan | Verlauf“).
+ * Umschalter als Reiter mit gleitendem Strich (z. B. Training „Plan | Verlauf“).
  * Der Zustand steht in der URL (?view=…), damit Zurück und Links funktionieren.
  */
 export function ViewSwitch({
@@ -23,13 +23,13 @@ export function ViewSwitch({
   const n = options.length
   return (
     <div
-      className={`relative grid rounded-full bg-sand p-1 ${className}`}
+      className={`relative grid border-b border-sand-dark/70 ${className}`}
       style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}
     >
       <span
         aria-hidden
-        className="absolute inset-y-1 left-1 rounded-full bg-bg shadow-sm transition-transform duration-300 ease-out dark:bg-sand-dark"
-        style={{ width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)` }}
+        className="absolute -bottom-px left-0 h-0.5 bg-cocoa transition-transform duration-300 ease-out"
+        style={{ width: `calc(100% / ${n})`, transform: `translateX(${idx * 100}%)` }}
       />
       {options.map((o, i) => (
         <button
@@ -44,8 +44,8 @@ export function ViewSwitch({
             else next.set(param, o.id)
             setParams(next, { replace: true })
           }}
-          className={`relative h-9 rounded-full px-4 text-sm font-semibold transition-colors duration-300 ${
-            i === idx ? 'text-cocoa' : 'text-cocoa-light'
+          className={`relative h-11 px-4 text-[15px] font-semibold transition-colors duration-300 ${
+            i === idx ? 'text-cocoa' : 'text-cocoa-muted'
           }`}
         >
           {o.label}

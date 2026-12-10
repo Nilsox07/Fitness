@@ -78,14 +78,14 @@ export default function Today() {
   const greeting = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <TabHeader
         overline={dateLabel}
         title={greeting}
         style={enter(0)}
         action={
           <button
-            className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95"
+            className="grid h-10 w-9 place-items-center text-cocoa transition active:opacity-50"
             onClick={() => setEditing(true)}
             aria-label="Heute anpassen"
           >
@@ -97,13 +97,13 @@ export default function Today() {
       <TodayBuddy style={enter(2)} />
       <NextUpCard t={t} skip={['workout']} style={enter(3)} />
       <QuickLog t={t} style={enter(4)} />
-      <div className="flex items-baseline justify-between px-1 pt-3" style={enter(5)}>
+      <div className="-mb-3 flex items-baseline justify-between" style={enter(5)}>
         <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Dein Tag</h2>
         <button className="text-[13px] font-semibold text-brand" onClick={() => setEditing(true)}>
           Anpassen
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-x-5">
         {layout.map((id, i) => (
           <div key={id} className={`empty:hidden ${wide[i] ? 'col-span-2' : ''}`} style={enter(i + 6)}>
             {renderWidget(id, t)}
@@ -179,7 +179,7 @@ function EditSheet({ onClose, caps }: { onClose: () => void; caps: Capabilities 
       title="Heute anpassen"
       subtitle="Ziehen zum Sortieren"
       leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
           <LayoutGrid size={18} />
         </span>
       }

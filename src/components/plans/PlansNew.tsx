@@ -211,7 +211,7 @@ export default function PlansNew() {
         onClick={openPlanWizard}
         style={enter(idx++)}
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/15 text-brand">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
           <Wand2 size={17} />
         </span>
         <span className="min-w-0 flex-1">
@@ -227,7 +227,7 @@ export default function PlansNew() {
           onClick={openAi}
           style={enter(idx++)}
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/15 text-brand">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
             <Sparkles size={17} />
           </span>
           <span className="min-w-0 flex-1">
@@ -350,7 +350,7 @@ function RhythmCard({ onOpen, style }: { onOpen: () => void; style?: CSSProperti
       aria-label="Trainingsrhythmus bearbeiten"
     >
       <span className="flex items-center gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
           <CalendarDays size={18} />
         </span>
         <span className="min-w-0 flex-1">
@@ -379,7 +379,7 @@ function RhythmCard({ onOpen, style }: { onOpen: () => void; style?: CSSProperti
                 </span>
                 <span
                   className={`grid h-9 w-full place-items-center rounded-xl text-[11px] font-bold ${
-                    d.done ? 'bg-success text-white' : train ? 'bg-brand/15 text-brand' : 'bg-sand text-cocoa-muted'
+                    d.done ? 'bg-success text-white' : train ? 'bg-sand text-cocoa' : 'bg-sand text-cocoa-muted'
                   }`}
                 >
                   {d.done ? (
@@ -426,7 +426,7 @@ function EmptyTile({
     >
       <span
         className={`relative grid h-11 w-11 place-items-center rounded-full ${
-          primary ? 'bg-white/20' : 'bg-brand/15 text-brand'
+          primary ? 'bg-white/20' : 'bg-sand text-cocoa'
         }`}
       >
         {icon}

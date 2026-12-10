@@ -49,13 +49,13 @@ function kindStyle(kind: string): KindStyle {
   if (k === 'pr' || k.includes('record') || k.includes('rekord'))
     return { Icon: Trophy, tint: 'bg-gold/15 text-gold', label: 'Rekord' }
   if (k.includes('level')) return { Icon: Star, tint: 'bg-gold/15 text-gold', label: 'Level' }
-  if (k.includes('streak')) return { Icon: Flame, tint: 'bg-brand/10 text-brand', label: 'Serie' }
-  if (k === 'cheat') return { Icon: Pizza, tint: 'bg-brand/10 text-brand', label: 'Cheat-Meal' }
+  if (k.includes('streak')) return { Icon: Flame, tint: 'bg-sand text-cocoa', label: 'Serie' }
+  if (k === 'cheat') return { Icon: Pizza, tint: 'bg-sand text-cocoa', label: 'Cheat-Meal' }
   if (k.includes('recipe') || k.includes('rezept'))
     return { Icon: ChefHat, tint: 'bg-success/10 text-success', label: 'Rezept' }
   if (activityWorld(k) === 'food') return { Icon: Utensils, tint: 'bg-success/10 text-success', label: 'Ernährung' }
   if (k.includes('workout') || k.includes('training'))
-    return { Icon: Dumbbell, tint: 'bg-brand/10 text-brand', label: 'Training' }
+    return { Icon: Dumbbell, tint: 'bg-sand text-cocoa', label: 'Training' }
   return { Icon: ActivityIcon, tint: 'bg-sand text-cocoa-light', label: 'Aktivität' }
 }
 

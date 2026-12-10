@@ -39,7 +39,7 @@ function RowInner({
       {icon && (
         <span
           className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
-            accent ? 'bg-brand text-on-brand' : 'bg-brand/10 text-brand'
+            accent ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
           }`}
         >
           {icon}

@@ -318,7 +318,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
               </div>
               <span
                 className={`tabular shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                  splitOk ? 'bg-success/15 text-success' : 'bg-brand/10 text-brand'
+                  splitOk ? 'bg-success/15 text-success' : 'bg-sand text-cocoa'
                 }`}
                 aria-live="polite"
               >

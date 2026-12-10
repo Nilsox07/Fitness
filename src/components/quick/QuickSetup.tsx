@@ -98,7 +98,7 @@ export function QuickSetup({
               >
                 <span
                   className={`relative grid h-8 w-8 place-items-center rounded-full ${
-                    hero ? 'bg-brand text-on-brand' : 'bg-brand/15 text-brand'
+                    hero ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
                   }`}
                 >
                   {hero ? <Zap size={16} strokeWidth={2.5} /> : <Flame size={16} />}

@@ -78,7 +78,7 @@ export function WaterRow({ date, style }: { date: string; style?: CSSProperties 
           ))}
         </div>
         <button
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition active:scale-90"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-rest ring-1 ring-inset ring-rest/40 transition active:scale-90"
           onClick={() => change(STEP)}
           aria-label="250 ml mehr"
         >

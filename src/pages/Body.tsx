@@ -94,7 +94,7 @@ export default function Body() {
       </header>
 
       {!latest && (
-        <section className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+        <section className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
           <div className="relative space-y-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand text-on-brand">
               <ScanLine size={22} />
@@ -111,7 +111,7 @@ export default function Body() {
       )}
 
       {latest && (
-        <section className="relative overflow-hidden rounded-3xl bg-cocoa p-4 text-bg dark:bg-sand-light dark:text-cocoa">
+        <section className="relative overflow-hidden hero rounded-3xl bg-cocoa p-4 text-bg dark:bg-sand-light dark:text-cocoa">
           <div className="relative flex items-center gap-4">
             {latest.photo_path && urls[latest.photo_path] ? (
               <img src={urls[latest.photo_path]} alt="" className="h-32 w-24 shrink-0 rounded-2xl object-cover" />

@@ -135,7 +135,7 @@ function BuddyPage() {
         className="flex w-full items-center gap-3 rounded-2xl bg-cream p-3.5 text-left transition active:scale-[0.99]"
         onClick={() => setRecapOpen(true)}
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
           <Share2 size={19} />
         </span>
         <span className="min-w-0 flex-1">
@@ -287,7 +287,7 @@ function BuddyPage() {
 
       {/* Prestige */}
       {level.level >= PRESTIGE_LEVEL && (
-        <section className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+        <section className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
           <div className="relative space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
               Prestige {level.prestige + 1}

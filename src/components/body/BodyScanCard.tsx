@@ -17,7 +17,7 @@ export function BodyScanCard({ style }: { style?: CSSProperties }) {
     <section style={style}>
       <SectionTitle>Körper</SectionTitle>
       <Link to="/body" className="card flex items-center gap-3 transition active:scale-[0.98]">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
           <ScanLine size={20} />
         </span>
         <div className="min-w-0 flex-1">

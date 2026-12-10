@@ -87,7 +87,7 @@ export function HeroCard({
   return (
     <div style={style}>
       <HeroWithBuddy buddy={buddy}>
-        <section className="relative space-y-4 overflow-hidden rounded-3xl bg-cocoa p-4 pt-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+        <section className="relative space-y-4 overflow-hidden hero rounded-3xl bg-cocoa p-4 pt-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
           {buddy && (
             <div className="relative -mb-2">
               <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />

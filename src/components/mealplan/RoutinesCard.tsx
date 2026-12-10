@@ -32,7 +32,7 @@ export function RoutinesCard({
           <p className="mt-0.5 truncate text-xs text-cocoa-light">Kommt jeden Tag in den Plan</p>
         </div>
         <button
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand/10 text-brand transition active:scale-90"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark transition active:scale-90"
           onClick={() => setOpen(true)}
           aria-label="Routine hinzufügen"
         >

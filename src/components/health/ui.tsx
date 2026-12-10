@@ -28,7 +28,7 @@ export function Hero({
   return (
     <div style={enter(index)}>
       <HeroWithBuddy buddy={buddy}>
-        <section className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+        <section className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
           <div className="relative">
             {buddy && <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />}
             <div className="flex items-center justify-between gap-2">

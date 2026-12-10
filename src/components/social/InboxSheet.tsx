@@ -21,15 +21,7 @@ function line(x: InboxItem): { text: string; quote?: string } {
 }
 
 /** Nachrichten-Glocke: Anstupser, Kudos, Kommentare und Reaktionen an einem Ort. */
-export function InboxSheet({
-  people,
-  today,
-  onClose,
-}: {
-  people: Person[]
-  today: string
-  onClose: () => void
-}) {
+export function InboxSheet({ people, today, onClose }: { people: Person[]; today: string; onClose: () => void }) {
   const { items, seen } = useInbox()
   const dismiss = useDismissPoke()
   const sendPoke = useSendPoke()
@@ -44,7 +36,7 @@ export function InboxSheet({
       title="Nachrichten"
       subtitle={items.length ? `${items.length} in den letzten 14 Tagen` : undefined}
       leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
           <Bell size={18} />
         </span>
       }

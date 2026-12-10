@@ -148,7 +148,7 @@ function ReadinessWidget({ t }: { t: TodaySummary }) {
   const r = t.readiness
   const color = 'rgb(var(--c-ruby))'
   return (
-    <section className="relative w-full overflow-hidden rounded-3xl bg-cocoa p-5 text-left text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+    <section className="relative w-full overflow-hidden hero rounded-3xl bg-cocoa p-5 text-left text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
       <button className="relative block w-full text-left" onClick={() => navigate('/sleep')}>
         <span className="flex items-center justify-between gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
           Tagesform · heute
@@ -531,7 +531,7 @@ function WaterWidget({ t }: { t: TodaySummary }) {
       right={
         <button
           aria-label="250 ml trinken"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rest text-white transition active:scale-90"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-rest ring-1 ring-rest/40 transition active:scale-90"
           onClick={() => setWater.mutate({ date: t.day, ml: t.waterMl + 250 })}
         >
           <Plus size={16} strokeWidth={3} />

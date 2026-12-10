@@ -115,7 +115,7 @@ export function LibraryResults({
           onClick={onBrowseAll}
           className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors active:bg-sand ${bg}`}
         >
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
             <BookOpen size={16} />
           </span>
           <span className="min-w-0 flex-1">

@@ -58,7 +58,7 @@ export function NextWorkoutCard({
     return (
       <section className="space-y-2" style={enter(index)}>
         <HeroWithBuddy buddy={buddy}>
-          <div className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+          <div className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
             {buddy && (
               <div className="relative">
                 <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />
@@ -98,7 +98,7 @@ export function NextWorkoutCard({
   return (
     <section className="space-y-2" style={enter(index)}>
       <HeroWithBuddy buddy={buddy}>
-        <div className="relative overflow-hidden rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+        <div className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
           <div className="relative">
             {buddy && <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />}
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">

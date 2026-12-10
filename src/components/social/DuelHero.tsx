@@ -90,7 +90,7 @@ export function DuelHero({
       <div
         role="button"
         tabIndex={0}
-        className="relative w-full flex-1 cursor-pointer overflow-hidden rounded-3xl bg-cocoa p-5 text-left text-bg shadow-lg shadow-black/10 transition active:scale-[0.99] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+        className="relative w-full flex-1 cursor-pointer overflow-hidden hero rounded-3xl bg-cocoa p-5 text-left text-bg shadow-lg shadow-black/10 transition active:scale-[0.99] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
         onClick={() => setOpen(true)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -223,7 +223,7 @@ function DuelSheet({
           <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-sand-light ring-1 ring-sand-dark/50">
             {rules.map(({ Icon, pts, text }) => (
               <li key={text} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
                   <Icon size={15} />
                 </span>
                 <span className="tabular w-12 shrink-0 font-bold">{pts}</span>
