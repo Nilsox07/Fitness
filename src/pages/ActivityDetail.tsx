@@ -1,10 +1,11 @@
 import { useMemo, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
-import { Activity, Flame, Gauge, HeartPulse, Mountain, Timer, Zap } from 'lucide-react'
+import { Activity, Flame, Gauge as GaugeIcon, HeartPulse, Mountain, Timer, Zap } from 'lucide-react'
 import { enter } from '../components/home/motion'
-import { LoadGauge, MetricCard, SeriesChart, ZoneBars } from '../components/health/Charts'
-import { Hero, HeroPill, Stat, ruby } from '../components/health/ui'
-import { SectionLabel } from '../components/progress/ProgressHeader'
+import { MetricCard, SeriesChart, ZoneBars } from '../components/health/Charts'
+import { Hero, HeroPill, HeroStats, RouteLine, Stat, Tile } from '../components/health/ui'
+import { ProgressHeader } from '../components/progress/ProgressHeader'
+import { BigNum, Gauge } from '../components/ui/f2'
 import { useHealthActivities } from '../hooks/useHealth'
 import { useNutritionSettings } from '../hooks/useNutrition'
 import {
@@ -13,7 +14,6 @@ import {
   durationText,
   elevationProfile,
   estimateMaxHr,
-  hrZone,
   kmSplits,
   kmText,
   loadLabel,
@@ -55,7 +55,7 @@ export default function ActivityDetail() {
   const stats: { label: string; value: string | null; icon: ReactNode }[] = [
     { label: 'Distanz', value: a.distance_m ? kmText(a.distance_m) : null, icon: <Activity size={14} /> },
     { label: 'Dauer', value: durationText(a.duration_s), icon: <Timer size={14} /> },
-    { label: isRide ? 'Ø Tempo' : 'Ø Pace', value: paceText(a), icon: <Gauge size={14} /> },
+    { label: isRide ? 'Ø Tempo' : 'Ø Pace', value: paceText(a), icon: <GaugeIcon size={14} /> },
     { label: 'Ø Puls', value: a.avg_hr ? `${a.avg_hr} bpm` : null, icon: <HeartPulse size={14} /> },
     { label: 'Max. Puls', value: a.max_hr ? `${a.max_hr} bpm` : null, icon: <HeartPulse size={14} /> },
     { label: 'Kalorien', value: a.kcal ? `${Math.round(a.kcal)} kcal` : null, icon: <Flame size={14} /> },
@@ -67,7 +67,7 @@ export default function ActivityDetail() {
     {
       label: 'Höchsttempo',
       value: a.max_speed ? `${(a.max_speed * 3.6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} km/h` : null,
-      icon: <Gauge size={14} />,
+      icon: <GaugeIcon size={14} />,
     },
     { label: 'Schritte', value: a.steps ? a.steps.toLocaleString('de-DE') : null, icon: <Activity size={14} /> },
     {
@@ -84,7 +84,6 @@ export default function ActivityDetail() {
   const paceData: [number, number][] = isRide
     ? speed.map(([t, v]) => [t, v * 3.6])
     : speed.map(([t, v]) => [t, Math.min(1200, 1000 / v)])
-  const zoneColor = (bpm: number) => ZONES[(hrZone(bpm, maxHr) ?? 1) - 1].color
   const mainZone = derived.zones.indexOf(Math.max(...derived.zones)) + 1
   const fastest = derived.splits.filter((s) => s.meters >= 1000).reduce((m, s) => Math.min(m, s.seconds), Infinity)
 
@@ -98,15 +97,15 @@ export default function ActivityDetail() {
     minute: '2-digit',
   })
 
+  const LOAD_MAX = 220
+  let i = 2
+
   return (
-    <div className="space-y-5">
-      <header style={enter(0)}>
-        <h1 className="text-[28px] font-bold leading-tight">{a.title || ACTIVITY_LABEL[a.type]}</h1>
-        <p className="text-sm text-cocoa-light">
-          {dateText}
-          {a.source && ` · ${a.source}`}
-        </p>
-      </header>
+    <div className="space-y-4">
+      <ProgressHeader
+        title={a.title || ACTIVITY_LABEL[a.type]}
+        subtitle={`${dateText}${a.source ? ` · ${a.source}` : ''}`}
+      />
 
       <Hero
         overline={ACTIVITY_LABEL[a.type]}
@@ -114,18 +113,9 @@ export default function ActivityDetail() {
         unit={a.distance_m ? 'km' : undefined}
       >
         {derived.route && (
-          <svg viewBox="0 0 340 210" className="mt-3 w-full">
-            <path
-              d={derived.route}
-              fill="none"
-              style={{ stroke: ruby() }}
-              strokeWidth={4}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          </svg>
+          <RouteLine d={derived.route} width={340} height={210} strokeWidth={3.5} dark className="mt-3 w-full" />
         )}
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <HeroStats>
           {a.distance_m ? <HeroPill value={durationText(a.duration_s)} label="Dauer" /> : null}
           {paceText(a) && (
             <HeroPill
@@ -135,52 +125,56 @@ export default function ActivityDetail() {
           )}
           {a.avg_hr && <HeroPill value={a.avg_hr} label="Ø Puls" />}
           {!a.distance_m && a.kcal ? <HeroPill value={Math.round(a.kcal)} label="kcal" /> : null}
-        </div>
+        </HeroStats>
       </Hero>
 
+      {/* Belastung als Tacho, daneben die empfohlene Erholung */}
+      <div className="grid grid-cols-2 gap-3" style={enter(i++)}>
+        <Tile label="Belastung">
+          <Gauge pct={derived.load / LOAD_MAX} width={132} stroke={11}>
+            <BigNum value={derived.load} size="md" />
+          </Gauge>
+          <p className="text-center text-xs font-semibold text-cocoa-light">{loadLabel(derived.load)}</p>
+        </Tile>
+        <Tile label="Erholung">
+          <BigNum value={recoveryHours(derived.load)} unit="Std." size="lg" className="mt-1" />
+          <p className="text-xs leading-snug text-cocoa-light">bis zur nächsten harten Einheit</p>
+          {a.hr_series && mainZone > 0 && (
+            <p className="mt-auto text-xs text-cocoa-muted">
+              Meist Zone {mainZone} · {ZONES[mainZone - 1].label}
+            </p>
+          )}
+        </Tile>
+      </div>
+
       {rest.length > 0 && (
-        <section style={enter(2)}>
-          <SectionLabel>Details</SectionLabel>
-          <div className="card grid grid-cols-2 gap-2">
+        <MetricCard title="Details" index={i++}>
+          <div className="grid grid-cols-3 gap-x-3 gap-y-4">
             {rest.map((x) => (
               <Stat key={x.label} value={x.value} label={x.label} />
             ))}
           </div>
-        </section>
+        </MetricCard>
       )}
-
-      <MetricCard title="Belastung" value={derived.load} sub={loadLabel(derived.load)}>
-        <LoadGauge load={derived.load} />
-        <p className="text-sm text-cocoa-light">
-          Empfohlene Erholung: ca. <b>{recoveryHours(derived.load)} Stunden</b> bis zur nächsten harten Einheit.
-          {a.hr_series && mainZone > 0 && ` Meistens in Zone ${mainZone} (${ZONES[mainZone - 1].info}).`}
-        </p>
-      </MetricCard>
 
       {a.hr_series && a.hr_series.length > 1 && (
         <MetricCard
           title="Puls"
+          index={i++}
           value={a.avg_hr ? `Ø ${a.avg_hr}` : undefined}
-          sub={a.max_hr ? `max. ${a.max_hr} bpm` : undefined}
+          unit={a.avg_hr ? 'bpm' : undefined}
+          sub={a.max_hr ? `max. ${a.max_hr}` : undefined}
         >
-          <SeriesChart
-            data={a.hr_series}
-            colorFor={zoneColor}
-            height={130}
-            unit="bpm"
-            label="Puls im Verlauf"
-            xLabel={fmtTime}
-          />
-          <h3 className="pt-1 text-xs font-semibold text-cocoa-muted">Zeit in Pulszonen (Max-Puls {maxHr})</h3>
+          <SeriesChart data={a.hr_series} height={130} unit="bpm" label="Puls im Verlauf" xLabel={fmtTime} />
+          <p className="pt-1 text-xs font-semibold text-cocoa-muted">Zeit in Pulszonen · Max-Puls {maxHr}</p>
           <ZoneBars times={derived.zones} />
         </MetricCard>
       )}
 
       {paceData.length > 1 && !isSwim && (
-        <MetricCard title={isRide ? 'Geschwindigkeit' : 'Pace'} value={paceText(a) ?? undefined}>
+        <MetricCard title={isRide ? 'Geschwindigkeit' : 'Pace'} value={paceText(a) ?? undefined} index={i++}>
           <SeriesChart
             data={paceData}
-            color={ruby()}
             height={120}
             invert={!isRide}
             unit={isRide ? 'km/h' : '/km'}
@@ -194,12 +188,13 @@ export default function ActivityDetail() {
       {derived.elevation.length > 1 && (
         <MetricCard
           title="Höhenprofil"
-          value={a.elevation_m ? `${Math.round(a.elevation_m)} m` : undefined}
+          index={i++}
+          value={a.elevation_m ? Math.round(a.elevation_m) : undefined}
+          unit="m"
           sub="bergauf"
         >
           <SeriesChart
             data={derived.elevation}
-            color={ruby(0.8)}
             height={100}
             unit="m"
             label="Höhenprofil"
@@ -210,10 +205,9 @@ export default function ActivityDetail() {
       )}
 
       {a.power_series && a.power_series.length > 1 && (
-        <MetricCard title="Leistung" value={`Ø ${Math.round(a.avg_power ?? 0)} W`}>
+        <MetricCard title="Leistung" value={`Ø ${Math.round(a.avg_power ?? 0)}`} unit="W" index={i++}>
           <SeriesChart
             data={a.power_series}
-            color={ruby(0.8)}
             height={110}
             unit="W"
             label="Leistung im Verlauf"
@@ -224,8 +218,8 @@ export default function ActivityDetail() {
       )}
 
       {derived.splits.length > 0 && (
-        <MetricCard title="Kilometer">
-          <div className="grid grid-cols-[2rem_1fr_3.5rem_3rem] gap-x-2 gap-y-1 text-sm">
+        <MetricCard title="Kilometer" index={i++}>
+          <div className="grid grid-cols-[2.75rem_1fr_3rem_3rem] items-center gap-x-2 gap-y-1.5 text-sm">
             <span className="text-[11px] text-cocoa-muted">km</span>
             <span className="text-[11px] text-cocoa-muted">{isRide ? 'Zeit' : 'Pace /km'}</span>
             <span className="text-right text-[11px] text-cocoa-muted">Ø bpm</span>
@@ -235,12 +229,14 @@ export default function ActivityDetail() {
               const best = s.seconds === fastest
               return (
                 <div key={s.km} className="contents">
-                  <span className="tabular font-semibold">{s.meters < 1000 ? `+${s.meters} m` : s.km}</span>
+                  <span className="tabular whitespace-nowrap font-semibold">
+                    {s.meters < 1000 ? <span className="text-xs">+{s.meters} m</span> : s.km}
+                  </span>
                   <span className="flex items-center gap-2">
                     <span className="tabular w-12 shrink-0">{isRide ? fmtTime(s.seconds) : mmss(pace)}</span>
-                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-sand-dark/40">
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-sand">
                       <span
-                        className={`block h-full rounded-full ${best ? 'bg-brand' : 'bg-brand/40'}`}
+                        className={`anim-grow-x block h-full rounded-full ${best ? 'bg-brand' : 'bg-cocoa-muted/45'}`}
                         style={{ width: `${Math.min(100, ((fastest === Infinity ? pace : fastest) / pace) * 100)}%` }}
                       />
                     </span>
@@ -257,24 +253,24 @@ export default function ActivityDetail() {
       )}
 
       {derived.splits.length === 0 && a.laps && a.laps.length > 1 && (
-        <MetricCard title="Runden">
+        <MetricCard title="Runden" index={i++}>
           {(() => {
             const laps = a.laps!.map((l) => l.end_s - l.start_s)
             const longest = Math.max(1, ...laps)
             const best = Math.min(...laps)
             return (
               <div className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-x-2 gap-y-1.5 text-sm">
-                {a.laps!.map((l, i) => (
-                  <div key={i} className="contents">
-                    <span className="text-cocoa-light">Runde {i + 1}</span>
-                    <span className="h-2 overflow-hidden rounded-full bg-sand-dark/40">
+                {a.laps!.map((l, k) => (
+                  <div key={k} className="contents">
+                    <span className="text-cocoa-light">Runde {k + 1}</span>
+                    <span className="h-2 overflow-hidden rounded-full bg-sand">
                       <span
-                        className={`block h-full rounded-full ${laps[i] === best ? 'bg-brand' : 'bg-brand/40'}`}
-                        style={{ width: `${(laps[i] / longest) * 100}%` }}
+                        className={`anim-grow-x block h-full rounded-full ${laps[k] === best ? 'bg-brand' : 'bg-cocoa-muted/45'}`}
+                        style={{ width: `${(laps[k] / longest) * 100}%` }}
                       />
                     </span>
                     <span className="tabular text-right">
-                      {fmtTime(laps[i])}
+                      {fmtTime(laps[k])}
                       {l.length_m ? <span className="text-cocoa-muted"> · {kmText(l.length_m)}</span> : null}
                     </span>
                   </div>

@@ -50,16 +50,16 @@ export function impactLine(h: HabitImpact): string {
   return h.main ? effectText(h.main) : 'Kein deutlicher Unterschied'
 }
 
-/** Balken ab der Mitte: links gold (schlechter), rechts grün (besser). */
+/** Balken ab der Mitte: links gold (schlechter), rechts Akzent (besser). */
 function Diverging({ e }: { e: Effect | null }) {
   const w = e ? Math.max(6, (Math.min(e.score, 3) / 3) * 50) : 3
   const side = !e ? 'center' : e.better ? 'right' : 'left'
   return (
-    <div className="relative h-2.5 rounded-full bg-sand">
-      <span className="absolute inset-y-[-3px] left-1/2 w-px -translate-x-1/2 bg-cocoa-muted/50" />
+    <div className="relative h-2 rounded-full bg-sand">
+      <span className="absolute inset-y-[-3px] left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-cocoa-muted/50" />
       <span
         className={`absolute inset-y-0 rounded-full transition-all duration-700 ${
-          side === 'center' ? 'bg-cocoa-muted/40' : side === 'right' ? 'bg-good' : 'bg-gold'
+          side === 'center' ? 'bg-cocoa-muted/40' : side === 'right' ? 'bg-brand' : 'bg-gold'
         }`}
         style={
           side === 'center'
@@ -78,7 +78,7 @@ function Dots({ n, label }: { n: number; label: string }) {
   return (
     <span className="flex items-center gap-1">
       {Array.from({ length: MIN_EACH }, (_, i) => (
-        <span key={i} className={`h-2 w-2 rounded-full ${i < n ? 'bg-brand' : 'bg-sand-dark'}`} />
+        <span key={i} className={`h-2 w-2 rounded-full ${i < n ? 'bg-cocoa' : 'bg-sand-dark'}`} />
       ))}
       <span className="ml-0.5">{label}</span>
     </span>
@@ -89,16 +89,12 @@ function Dots({ n, label }: { n: number; label: string }) {
 function Pair({ e }: { e: Effect }) {
   const max = Math.max(e.yes, e.no) || 1
   const notable = e.score >= 1
-  const color = notable ? (e.better ? 'bg-good' : 'bg-gold') : 'bg-cocoa-muted/50'
+  const color = notable ? (e.better ? 'bg-brand' : 'bg-gold') : 'bg-cocoa-muted/50'
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between text-xs">
         <span className="font-semibold">{OUTCOME_LABEL[e.outcome]}</span>
-        <span
-          className={`tabular font-semibold ${notable ? (e.better ? 'text-good' : 'text-gold') : 'text-cocoa-muted'}`}
-        >
-          {effectShort(e)}
-        </span>
+        <span className={`tabular font-semibold ${notable ? 'text-cocoa' : 'text-cocoa-muted'}`}>{effectShort(e)}</span>
       </div>
       {(
         [
@@ -123,7 +119,6 @@ function Row({ h }: { h: HabitImpact }) {
   const ready = h.status === 'ready'
   const main = ready ? h.main : null
   const Icon = habitIcon(h.habit)
-  const tone = main ? (main.better ? 'text-good' : 'text-gold') : 'text-cocoa-muted'
   return (
     <div>
       <button
@@ -133,11 +128,7 @@ function Row({ h }: { h: HabitImpact }) {
         aria-expanded={open}
       >
         <span className="flex items-center gap-3">
-          <span
-            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-              main ? (main.better ? 'bg-good/15 text-good' : 'bg-gold/15 text-gold') : 'bg-sand text-cocoa-light'
-            }`}
-          >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa-light">
             <Icon size={19} />
           </span>
           <span className="min-w-0 flex-1">
@@ -148,7 +139,7 @@ function Row({ h }: { h: HabitImpact }) {
           </span>
           {main && (
             <span className="shrink-0 text-right">
-              <span className={`tabular block text-lg font-bold leading-tight ${tone}`}>{effectShort(main)}</span>
+              <span className="tabular block text-lg font-bold leading-tight">{effectShort(main)}</span>
               <span className="block text-[10px] text-cocoa-muted">{OUTCOME_LABEL[main.outcome]}</span>
             </span>
           )}
@@ -184,7 +175,7 @@ function Row({ h }: { h: HabitImpact }) {
 export function HabitImpactList({ impacts }: { impacts: HabitImpact[] }) {
   if (!impacts.length) return null
   return (
-    <div className="overflow-hidden rounded-2xl bg-cream">
+    <div className="overflow-hidden rounded-[24px] bg-cream">
       <div className="flex justify-between px-4 pb-1 pt-3 pl-[4.25rem] text-[10px] font-semibold uppercase tracking-wide text-cocoa-muted">
         <span>← schlechter</span>
         <span>besser →</span>

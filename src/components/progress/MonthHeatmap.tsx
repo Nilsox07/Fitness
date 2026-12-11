@@ -5,17 +5,17 @@ import { formatVolume, intensityLevel, monthGrid, MONTHS_LONG, shiftMonth } from
 
 const LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
-// Intensität per Deckkraft der Brand-Farbe (Stufen 1–4)
+// Intensität in Grautönen, die stärksten Tage in Akzentfarbe (Stufen 1–4)
 const FILL: Record<1 | 2 | 3 | 4, string> = {
-  1: 'bg-brand/35 text-cocoa',
-  2: 'bg-brand/55 text-cocoa',
-  3: 'bg-brand/80 text-on-brand',
+  1: 'bg-cocoa-muted/35 text-cocoa',
+  2: 'bg-cocoa-muted/70 text-bg',
+  3: 'bg-cocoa text-bg',
   4: 'bg-brand text-on-brand',
 }
 
 /**
- * Monatskalender als Heatmap (Mo–So): trainierte Tage in Brand-Farbe, je nach
- * Volumen kräftiger; heute umrandet. Tippen auf einen Tag → `onPick`.
+ * Monatskalender als Heatmap (Mo–So): trainierte Tage je nach Volumen dunkler,
+ * die stärksten in Akzentfarbe; heute umrandet. Tippen auf einen Tag → `onPick`.
  */
 export function MonthHeatmap({
   today,
@@ -45,7 +45,7 @@ export function MonthHeatmap({
     <section className="card space-y-3" style={enter(index)} aria-label="Trainingskalender">
       <div className="flex items-center gap-2">
         <button
-          className="grid h-8 w-8 place-items-center rounded-full bg-sand text-cocoa-light disabled:opacity-30"
+          className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95 disabled:opacity-30"
           onClick={() => setMonth((mm) => shiftMonth(mm, -1))}
           disabled={!canPrev}
           aria-label="Vorheriger Monat"
@@ -63,7 +63,7 @@ export function MonthHeatmap({
           </div>
         </div>
         <button
-          className="grid h-8 w-8 place-items-center rounded-full bg-sand text-cocoa-light disabled:opacity-30"
+          className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95 disabled:opacity-30"
           onClick={() => setMonth((mm) => shiftMonth(mm, 1))}
           disabled={!canNext}
           aria-label="Nächster Monat"
@@ -84,7 +84,7 @@ export function MonthHeatmap({
           const isToday = d === today
           const future = d > today
           const day = Number(d.slice(8))
-          const ring = isToday ? 'ring-2 ring-brand ring-offset-2 ring-offset-cream' : ''
+          const ring = isToday ? 'ring-2 ring-cocoa ring-offset-2 ring-offset-cream' : ''
           const base = `tabular mx-auto grid aspect-square w-full max-w-[40px] place-items-center rounded-xl text-xs font-semibold ${ring}`
           if (trained) {
             const vol = volumeByDate.get(d) ?? 0
@@ -101,7 +101,7 @@ export function MonthHeatmap({
             )
           }
           return (
-            <span key={d} className={`${base} ${future ? 'text-cocoa-muted/50' : 'bg-sand/70 text-cocoa-muted'}`}>
+            <span key={d} className={`${base} ${future ? 'text-cocoa-muted/50' : 'bg-sand text-cocoa-muted'}`}>
               {day}
             </span>
           )
@@ -111,7 +111,7 @@ export function MonthHeatmap({
       <div className="flex items-center justify-end gap-1 text-[10px] text-cocoa-muted">
         weniger
         {([1, 2, 3, 4] as const).map((l) => (
-          <span key={l} className={`h-2.5 w-2.5 rounded-[4px] ${FILL[l].split(' ')[0]}`} />
+          <span key={l} className={`h-2.5 w-2.5 rounded-full ${FILL[l].split(' ')[0]}`} />
         ))}
         mehr
       </div>

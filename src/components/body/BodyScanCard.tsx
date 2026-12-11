@@ -4,7 +4,7 @@ import { ChevronRight, ScanLine } from 'lucide-react'
 import { useBodyScans } from '../../hooks/useBodyScans'
 import { bfRangeLabel, photoDue } from '../../lib/bodyScan'
 import { localDate } from '../../lib/day'
-import { SectionTitle } from '../food-progress/ui'
+import { SectionLabel } from '../progress/ProgressHeader'
 
 /** Kompakter Einstieg in „Körper“ (Körperfett & Fotos) auf den Fortschritts-Seiten. */
 export function BodyScanCard({ style }: { style?: CSSProperties }) {
@@ -15,9 +15,9 @@ export function BodyScanCard({ style }: { style?: CSSProperties }) {
 
   return (
     <section style={style}>
-      <SectionTitle>Körper</SectionTitle>
-      <Link to="/body" className="card flex items-center gap-3 transition active:scale-[0.98]">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
+      <SectionLabel>Körper</SectionLabel>
+      <Link to="/body" className="card press flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa-light">
           <ScanLine size={20} />
         </span>
         <div className="min-w-0 flex-1">

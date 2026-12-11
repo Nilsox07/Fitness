@@ -1,7 +1,7 @@
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { enter } from '../components/home/motion'
 import { ProgressHeader, SectionLabel } from '../components/progress/ProgressHeader'
-import { Hero, HeroPill } from '../components/health/ui'
+import { Hero, HeroPill, HeroStats } from '../components/health/ui'
 import { InsightList } from '../components/insights/InsightList'
 import { useInsights } from '../hooks/useInsights'
 import { usePrefs } from '../lib/prefs'
@@ -18,10 +18,10 @@ export default function Insights() {
     (g) => g.items.length > 0,
   )
 
-  if (loading) return <div className="h-64 animate-pulse rounded-3xl bg-sand" />
+  if (loading) return <div className="h-64 animate-pulse rounded-[30px] bg-sand" />
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <ProgressHeader title="Erkenntnisse" subtitle="Aus deinen Daten" />
 
       <Hero
@@ -31,10 +31,19 @@ export default function Insights() {
         unit={insights.length === 1 ? 'Erkenntnis' : 'Erkenntnisse'}
       >
         {insights.length > 0 && (
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <HeroPill value={hints} label={hints === 1 ? 'Hinweis' : 'Hinweise'} />
-            <HeroPill value={good} label="läuft gut" />
-          </div>
+          <HeroStats>
+            <HeroPill
+              value={hints}
+              label={hints === 1 ? 'Hinweis' : 'Hinweise'}
+              icon={<span className="h-2 w-2 rounded-full bg-gold" aria-hidden />}
+            />
+            <HeroPill
+              value={good}
+              label="läuft gut"
+              icon={<span className="h-2 w-2 rounded-full bg-good" aria-hidden />}
+            />
+            <HeroPill value={groups.length} label={groups.length === 1 ? 'Bereich' : 'Bereiche'} />
+          </HeroStats>
         )}
       </Hero>
 

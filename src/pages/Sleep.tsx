@@ -3,8 +3,9 @@ import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { enter } from '../components/home/motion'
 import { ProgressHeader, SectionLabel } from '../components/progress/ProgressHeader'
-import { Group, GroupRow, Hero, IconBox, Stat } from '../components/health/ui'
-import { Hypnogram, MetricCard, RangeBar, SeriesChart, StatusChip } from '../components/health/Charts'
+import { Capsules, Group, GroupRow, HERO_SUB, Hero, HeroChip, IconBox, Stat } from '../components/health/ui'
+import { Hypnogram, MetricCard, RangeBar, STAGE_BG, SeriesChart, StatusChip } from '../components/health/Charts'
+import { BigNum, Gauge, VFill } from '../components/ui/f2'
 import { FactorChips, ReadinessFactors } from '../components/health/ReadinessFactors'
 import { WeekPicker } from '../components/ui/WeekPicker'
 import { InfoTip } from '../components/ui/InfoTip'
@@ -59,8 +60,15 @@ export default function Sleep() {
   const missingIn = t.caps ? missingReadinessInputs(t.caps) : []
 
   const days = Array.from({ length: 14 }, (_, i) => shiftDate(today, i - 13))
-  const MAX_MIN = 600
-  const BAR_H = 96
+  const night14 = days.map((d) => byDate.get(d)?.asleep_min ?? null)
+  const nightDate = night
+    ? new Date(night.date + 'T00:00:00').toLocaleDateString('de-DE', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      })
+    : ''
+  let i = 3
 
   return (
     <div className="space-y-4">
@@ -69,7 +77,6 @@ export default function Sleep() {
       {/* Tag wählen – wie in Ernährung: Ring = Schlaf im Verhältnis zum Ziel */}
       <div style={enter(1)}>
         <WeekPicker
-          barClass="stroke-rest"
           date={selDate}
           today={today}
           minDate={minDate}
@@ -85,56 +92,53 @@ export default function Sleep() {
         />
       </div>
 
-      {/* Tagesform – Zahl, Balken und die stärksten Einflüsse */}
+      {/* Tagesform als Tacho, darunter Rat und die stärksten Einflüsse */}
       <Hero
         buddy={heroBuddy}
         index={2}
         overline={`Tagesform · ${isToday ? 'heute' : dayLabel(selDate, today)}`}
-        value={r ? r.score : '–'}
-        unit={r ? '/ 100' : undefined}
-        right={
-          r && (
-            <span className="rounded-full bg-bg/10 px-2 py-0.5 text-xs font-semibold capitalize text-bg/80 dark:bg-white/5 dark:text-cocoa-light">
-              {r.level}
-            </span>
-          )
-        }
+        right={r && <HeroChip>{r.level.charAt(0).toUpperCase() + r.level.slice(1)}</HeroChip>}
       >
-        <p className="mt-2 text-sm font-semibold leading-snug">
-          {r
-            ? isToday
-              ? r.advice
-              : 'So erholt warst du an diesem Morgen.'
-            : t.caps?.known && !t.caps.has.sleep && !t.caps.has.hrv && !t.caps.has.restingHr
+        {r ? (
+          <>
+            <div className="pt-3">
+              <Gauge
+                pct={r.score / 100}
+                width={220}
+                stroke={16}
+                trackClass="stroke-bg/[0.14] dark:stroke-white/10"
+                barClass="stroke-brand"
+              >
+                <p className="tabular text-[46px] font-bold leading-none tracking-[-0.045em]">{r.score}</p>
+                <p className={`mt-1 text-[13px] ${HERO_SUB}`}>von 100</p>
+              </Gauge>
+            </div>
+            <p className="mt-4 text-center text-[15px] font-semibold leading-snug">
+              {isToday ? r.advice : 'So erholt warst du an diesem Morgen.'}
+            </p>
+            <div className="flex justify-center">
+              <FactorChips r={r} />
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 text-[17px] font-semibold leading-snug">
+            {t.caps?.known && !t.caps.has.sleep && !t.caps.has.hrv && !t.caps.has.restingHr
               ? 'Deine Uhr liefert dafür keine Werte.'
               : isToday
                 ? 'Noch keine Nacht aufgezeichnet.'
                 : 'Für diesen Tag fehlen Werte deiner Uhr.'}
-        </p>
-        {r && (
-          <>
-            <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-bg/10 dark:bg-white/10">
-              <div className="h-full rounded-full bg-brand" style={{ width: `${r.score}%` }} />
-            </div>
-            <div className="mt-1 flex justify-between text-[10px] text-bg/55 dark:text-cocoa-muted" aria-hidden>
-              <span>niedrig</span>
-              <span>mittel</span>
-              <span>hoch</span>
-            </div>
-            <FactorChips r={r} />
-          </>
+          </p>
         )}
       </Hero>
 
       {isToday && plan && (
-        <section style={enter(3)}>
-          <SectionLabel>Heute Nacht</SectionLabel>
+        <div style={enter(i++)}>
           <SleepPlanCard plan={plan} />
-        </section>
+        </div>
       )}
 
       {r && r.factors.length > 0 && (
-        <section style={enter(3)}>
+        <section style={enter(i++)}>
           <SectionLabel>Was deine Tagesform beeinflusst</SectionLabel>
           <ReadinessFactors r={r} />
           {(!isToday || missingIn.length > 0) && (
@@ -156,7 +160,7 @@ export default function Sleep() {
       )}
 
       {isLoading ? (
-        <div className="h-64 animate-pulse rounded-3xl bg-sand" />
+        <div className="h-64 animate-pulse rounded-[24px] bg-sand" />
       ) : !night || !score ? (
         <p className="card text-sm text-cocoa-light">
           {t.caps?.known && !t.caps.has.sleep
@@ -165,103 +169,89 @@ export default function Sleep() {
         </p>
       ) : (
         <>
-          <section style={enter(4)}>
-            <SectionLabel
-              right={
-                <span className="text-xs text-cocoa-muted">
-                  {clock(night.start_at)} – {clock(night.end_at)}
-                </span>
-              }
-            >
-              Nacht ·{' '}
-              {new Date(night.date + 'T00:00:00').toLocaleDateString('de-DE', {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              })}
-            </SectionLabel>
-            <div className="card space-y-3">
-              <div className="flex items-end gap-4">
-                <div>
-                  <div className="tabular text-4xl font-bold">{hoursText(night.asleep_min)}</div>
-                  <div className="text-xs text-cocoa-light">
-                    geschlafen{night.in_bed_min ? ` · ${hoursText(night.in_bed_min)} im Bett` : ''}
-                  </div>
-                </div>
-                {score.detailed && (
-                  <div className="ml-auto text-right">
-                    <div className="tabular text-3xl font-bold text-brand">{score.score}</div>
-                    <div className="text-xs font-semibold text-cocoa-light">{score.label}</div>
-                  </div>
-                )}
-              </div>
-              {!score.detailed && (
-                <p className="rounded-xl bg-sand-light px-3 py-2 text-xs text-cocoa-light dark:bg-sand">
-                  Deine Uhr liefert keine Schlafphasen – du siehst nur Dauer und Zeiten.
+          <MetricCard
+            title={`Nacht · ${nightDate}`}
+            index={i++}
+            right={
+              <span className="tabular text-xs text-cocoa-muted">
+                {clock(night.start_at)} – {clock(night.end_at)}
+              </span>
+            }
+          >
+            <div className="flex items-end justify-between gap-4">
+              <div className="min-w-0">
+                <BigNum value={hoursText(night.asleep_min).replace(' h', '')} unit="h" size="lg" />
+                <p className="mt-1.5 truncate text-xs text-cocoa-light">
+                  geschlafen{night.in_bed_min ? ` · ${hoursText(night.in_bed_min)} im Bett` : ''}
                 </p>
-              )}
-              {night.stages && night.stages.length > 0 && <Hypnogram stages={night.stages} start={night.start_at} />}
-              {score.pct.deep != null && (
-                <div className="grid grid-cols-4 gap-2">
-                  {(
-                    [
-                      [3, night.deep_min],
-                      [4, night.rem_min],
-                      [2, night.light_min],
-                      [1, night.awake_min],
-                    ] as const
-                  ).map(([code, min]) => {
-                    const st = STAGE[code]
-                    const pct = min != null && night.asleep_min ? Math.round((min / night.asleep_min) * 100) : null
-                    return (
-                      <div key={code} className="min-w-0 rounded-xl bg-sand-light p-2 dark:bg-sand">
-                        <div className="flex items-center gap-1 text-[11px] font-semibold">
-                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: st.color }} />
-                          {st.label}
-                        </div>
-                        <div className="tabular text-sm font-bold">{min != null ? hoursText(min) : '–'}</div>
-                        {code !== 1 && pct != null && (
-                          <>
-                            <RangeBar
-                              className="mt-1"
-                              range={{ value: pct, min: 0, max: 70, lo: st.normal[0], hi: st.normal[1] }}
-                            />
-                            <div className="tabular mt-0.5 text-[10px] leading-tight text-cocoa-muted">
-                              <span className="font-semibold text-cocoa-light">{pct} %</span>
-                              <span className="block">
-                                {st.normal[0]}–{st.normal[1]} %
-                              </span>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    )
-                  })}
+              </div>
+              {score.detailed && (
+                <div className="shrink-0 text-right">
+                  <BigNum value={score.score} size="lg" />
+                  <p className="mt-1.5 text-xs font-semibold text-cocoa-light">{score.label}</p>
                 </div>
               )}
-              <ul className="divide-y divide-sand-dark/40">
-                {score.parts.map((p) => (
-                  <li key={p.label} className="py-2">
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="min-w-0 flex-1 truncate font-semibold">{p.label}</span>
-                      <span className="tabular font-semibold">{p.value}</span>
-                      <StatusChip status={p.status} />
-                    </div>
-                    {p.range && <RangeBar className="mt-1.5" range={p.range} status={p.status} />}
-                    <span className="mt-0.5 block text-[11px] text-cocoa-muted">{p.hint}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="flex items-center gap-1.5 text-[10px] text-cocoa-muted">
-                <span className="inline-block h-1.5 w-3 rounded-full bg-sand-dark" aria-hidden />
-                Zielbereich
-              </p>
             </div>
-          </section>
+            {!score.detailed && (
+              <p className="rounded-2xl bg-sand px-3 py-2 text-xs text-cocoa-light">
+                Deine Uhr liefert keine Schlafphasen – du siehst nur Dauer und Zeiten.
+              </p>
+            )}
+            {night.stages && night.stages.length > 0 && <Hypnogram stages={night.stages} start={night.start_at} />}
+            {score.pct.deep != null && (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-sand-dark/40 pt-3">
+                {(
+                  [
+                    [3, night.deep_min],
+                    [4, night.rem_min],
+                    [2, night.light_min],
+                    [1, night.awake_min],
+                  ] as const
+                ).map(([code, min]) => {
+                  const st = STAGE[code]
+                  const pct = min != null && night.asleep_min ? Math.round((min / night.asleep_min) * 100) : null
+                  return (
+                    <div key={code} className="flex min-w-0 items-center gap-3">
+                      <VFill pct={(pct ?? 0) / 60} className="bg-sand" barClass={STAGE_BG[code]} />
+                      <div className="min-w-0">
+                        <div className="tabular truncate text-[16px] font-bold leading-tight">
+                          {min != null ? hoursText(min) : '–'}
+                          {pct != null && <span className="text-[11px] font-medium text-cocoa-muted"> · {pct} %</span>}
+                        </div>
+                        <div className="truncate text-xs text-cocoa-light">
+                          {st.label}
+                          {code !== 1 && (
+                            <span className="tabular text-cocoa-muted">
+                              {' '}
+                              · normal {st.normal[0]}–{st.normal[1]} %
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            <ul className="divide-y divide-sand-dark/40 border-t border-sand-dark/40">
+              {score.parts.map((p) => (
+                <li key={p.label} className="py-2.5">
+                  <div className="flex items-center gap-2 text-sm">
+                    <InfoTip className="min-w-0 flex-1 font-semibold" info={p.hint}>
+                      {p.label}
+                    </InfoTip>
+                    <span className="tabular font-semibold">{p.value}</span>
+                    <StatusChip status={p.status} />
+                  </div>
+                  {p.range && <RangeBar className="mt-2" range={p.range} status={p.status} />}
+                </li>
+              ))}
+            </ul>
+          </MetricCard>
 
           {(night.hr_avg || night.hrv_avg || night.spo2_avg || night.resp_rate || night.skin_temp_delta != null) && (
-            <MetricCard title="Körper in der Nacht">
-              <div className="grid grid-cols-3 gap-2">
+            <MetricCard title="Körper in der Nacht" index={i++}>
+              <div className="grid grid-cols-3 gap-x-3 gap-y-4">
                 {(
                   [
                     ['Ø Puls', night.hr_avg ? `${Math.round(night.hr_avg)} bpm` : null],
@@ -291,7 +281,7 @@ export default function Sleep() {
               </div>
               {night.hr_series && night.hr_series.length > 1 && (
                 <>
-                  <h3 className="pt-1 text-xs font-semibold text-cocoa-muted">Puls in der Nacht</h3>
+                  <p className="pt-1 text-xs font-semibold text-cocoa-muted">Puls in der Nacht</p>
                   <SeriesChart
                     data={night.hr_series}
                     height={110}
@@ -302,7 +292,8 @@ export default function Sleep() {
                 </>
               )}
               {night.spo2_min != null && night.spo2_min < 90 && (
-                <p className="rounded-xl bg-gold/20 px-3 py-2 text-xs">
+                <p className="flex gap-2 rounded-2xl bg-sand px-3 py-2 text-xs">
+                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" aria-hidden />
                   Sauerstoff fiel nachts auf {night.spo2_min.toLocaleString('de-DE')} %. Wiederholt sich das, lass es
                   ärztlich abklären.
                 </p>
@@ -312,96 +303,48 @@ export default function Sleep() {
         </>
       )}
 
-      {/* 14 Nächte – Balken antippen wählt die Nacht */}
+      {/* 14 Nächte – Säule antippen wählt die Nacht */}
       {nights.length > 0 && (
         <MetricCard
           title="Letzte 14 Nächte"
-          right={stats && <span className="tabular text-sm font-bold">Ø {hoursText(stats.avgMin)}</span>}
+          index={i++}
+          value={stats ? hoursText(stats.avgMin).replace(' h', '') : undefined}
+          unit={stats ? 'h Ø' : undefined}
+          sub={`Ziel ${hoursText(NEED_MIN)}`}
         >
-          <div className="relative pl-7">
-            {/* y-Achse: 4 h / 8 h (Ziel) */}
-            {[240, NEED_MIN].map((m) => (
-              <span
-                key={m}
-                className="tabular absolute left-0 text-[9px] text-cocoa-muted"
-                style={{ bottom: (m / MAX_MIN) * BAR_H + 14 - 5 }}
-              >
-                {Math.round(m / 60)} h
-              </span>
-            ))}
-            <div className="relative flex items-end gap-1" style={{ height: BAR_H + 18 }}>
-              <div
-                className="pointer-events-none absolute inset-x-0 border-t border-dashed border-cocoa-muted/50"
-                style={{ bottom: (NEED_MIN / MAX_MIN) * BAR_H + 14 }}
-              />
-              <div
-                className="pointer-events-none absolute inset-x-0 border-t border-sand-dark/50"
-                style={{ bottom: (240 / MAX_MIN) * BAR_H + 14 }}
-              />
-              {days.map((d) => {
-                const n = byDate.get(d)
-                const h = n ? Math.min(BAR_H, (n.asleep_min / MAX_MIN) * BAR_H) : 3
-                const deep = n?.deep_min ? Math.min(h, (n.deep_min / MAX_MIN) * BAR_H) : 0
-                const on = d === selDate
-                return (
-                  <button
-                    key={d}
-                    onClick={() => setDay(d)}
-                    className="flex flex-1 flex-col items-center gap-1"
-                    aria-label={
-                      n ? `${dayLabel(d, today)}: ${hoursText(n.asleep_min)}` : `${dayLabel(d, today)}: keine Daten`
-                    }
-                    aria-pressed={on}
-                  >
-                    <div
-                      className={`relative w-full overflow-hidden rounded-md ${on ? 'bg-brand/60 ring-2 ring-brand/40' : 'bg-brand/25'}`}
-                      style={{ height: h }}
-                    >
-                      {deep > 0 && <div className="absolute inset-x-0 bottom-0 bg-brand" style={{ height: deep }} />}
-                    </div>
-                    <span className={`tabular text-[9px] ${on ? 'font-bold text-cocoa' : 'text-cocoa-muted'}`}>
-                      {Number(d.slice(8))}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-cocoa-muted">
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-2 rounded-sm bg-brand/25" /> Schlaf
-            </span>
-            {nights.some((n) => n.deep_min) && (
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-sm bg-brand" /> Tiefschlaf
-              </span>
-            )}
-            <span className="flex items-center gap-1">
-              <span className="w-3 border-t border-dashed border-cocoa-muted" /> Ziel {hoursText(NEED_MIN)}
-            </span>
-          </div>
+          <Capsules
+            height={88}
+            values={night14}
+            target={NEED_MIN}
+            active={days.indexOf(selDate)}
+            onPick={(k) => setDay(days[k])}
+            labels={days.map((d) => Number(d.slice(8)))}
+            ariaLabel="Schlafdauer der letzten 14 Nächte"
+          />
           {stats && (
             <p className="text-xs text-cocoa-light">
               {stats.bedtimeSpreadMin <= 30
-                ? 'Du gehst sehr regelmäßig ins Bett 👍'
-                : `Deine Einschlafzeit schwankt um ±${stats.bedtimeSpreadMin} min – regelmäßiger schlafen hilft der Erholung.`}
+                ? 'Du gehst sehr regelmäßig ins Bett.'
+                : `Deine Einschlafzeit schwankt um ±${stats.bedtimeSpreadMin} min – regelmäßiger hilft der Erholung.`}
             </p>
           )}
         </MetricCard>
       )}
 
-      <Group>
-        <GroupRow
-          leading={
-            <IconBox>
-              <NotebookPen size={18} />
-            </IconBox>
-          }
-          title="Journal"
-          sub="Was deinen Schlaf beeinflusst"
-          onClick={() => navigate('/journal')}
-        />
-      </Group>
+      <div style={enter(i++)}>
+        <Group>
+          <GroupRow
+            leading={
+              <IconBox>
+                <NotebookPen size={18} />
+              </IconBox>
+            }
+            title="Journal"
+            sub="Was deinen Schlaf beeinflusst"
+            onClick={() => navigate('/journal')}
+          />
+        </Group>
+      </div>
     </div>
   )
 }

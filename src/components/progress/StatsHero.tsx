@@ -1,40 +1,13 @@
-import type { ReactNode } from 'react'
-import { Dumbbell, Layers, Trophy } from 'lucide-react'
 import { useCountUp } from '../food/useCountUp'
 import { enter } from '../home/motion'
+import { HERO_CLS, HERO_SUB, HeroChip, HeroPill, HeroStats } from '../health/ui'
 import { AreaSpark } from './Sparklines'
 
 const nf = (n: number, digits = 0) =>
   n.toLocaleString('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: digits })
 
-function Pill({ icon, value, label, accent }: { icon: ReactNode; value: number; label: string; accent?: boolean }) {
-  const anim = useCountUp(value, 600)
-  return (
-    <div className="min-w-0 rounded-2xl bg-bg/10 px-3 py-2.5 dark:bg-white/5">
-      <div className={`tabular flex items-center gap-1.5 text-lg font-bold leading-tight ${accent ? 'text-gold' : ''}`}>
-        {icon}
-        {nf(Math.round(anim))}
-      </div>
-      <div className="truncate text-[11px] text-bg/60 dark:text-cocoa-light">{label}</div>
-    </div>
-  )
-}
-
-/** Trend-Chip auf dunklem Grund: steigend grün, fallend neutral. */
-function TrendChip({ pct, compare }: { pct: number | null; compare: string }) {
-  if (pct === null) return null
-  const up = pct > 0
-  const down = pct < 0
-  return (
-    <span
-      className={`tabular inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
-        up ? 'bg-good/20 text-good' : 'bg-bg/10 text-bg/70 dark:bg-white/5 dark:text-cocoa-light'
-      }`}
-      title={`ggü. ${compare}`}
-    >
-      {up ? '▲' : down ? '▼' : '±'} {nf(Math.abs(pct))} %
-    </span>
-  )
+function Count({ value }: { value: number }) {
+  return <>{nf(Math.round(useCountUp(value, 600)))}</>
 }
 
 /**
@@ -75,49 +48,38 @@ export function StatsHero({
   const value = tons ? nf(anim / 1000, 1) : nf(Math.round(anim))
 
   return (
-    <section
-      className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
-      style={enter(index)}
-    >
-      <div className="relative">
-        <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-            Volumen · {label}
-          </p>
-          <TrendChip pct={trend} compare={compare} />
-        </div>
-        <p className="mt-1 flex items-baseline gap-1.5">
-          <span className="tabular text-5xl font-bold tracking-tight">{value}</span>
-          <span className="text-xl font-semibold text-bg/60 dark:text-cocoa-light">{tons ? 't' : 'kg'}</span>
+    <section className={HERO_CLS} style={enter(index)}>
+      <div className="flex items-center justify-between gap-2">
+        <p className={`truncate text-[12px] font-semibold uppercase tracking-[0.06em] ${HERO_SUB}`}>
+          Volumen · {label}
         </p>
-
-        <AreaSpark values={spark} ghost={ghost} length={length} height={64} className="mt-3" />
-        <div className="mt-1.5 flex justify-between text-[10px] text-bg/45 dark:text-cocoa-muted">
-          <span>{axis[0]}</span>
-          <span className="flex items-center gap-1">
-            <span className="inline-block w-3 border-t border-dashed border-current" />
-            {compare}
-          </span>
-          <span>{axis[1]}</span>
-        </div>
-
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <Pill icon={<Dumbbell size={15} className="text-brand" />} value={sessions} label="Trainings" />
-          <Pill icon={<Layers size={15} className="text-brand" />} value={sets} label="Sätze" />
-          <Pill
-            icon={
-              <Trophy
-                size={15}
-                strokeWidth={2.5}
-                className={prs > 0 ? 'text-gold' : 'text-bg/40 dark:text-cocoa-muted'}
-              />
-            }
-            value={prs}
-            label={prs === 1 ? 'Rekord' : 'Rekorde'}
-            accent={prs > 0}
-          />
-        </div>
+        {trend !== null && (
+          <HeroChip accent={trend > 0}>
+            {trend > 0 ? '+' : trend < 0 ? '−' : '±'}
+            {nf(Math.abs(trend))} %
+          </HeroChip>
+        )}
       </div>
+      <p className="mt-2 flex items-baseline gap-1.5">
+        <span className="tabular text-[46px] font-bold leading-none tracking-[-0.045em]">{value}</span>
+        <span className={`text-[15px] font-medium ${HERO_SUB}`}>{tons ? 't' : 'kg'}</span>
+      </p>
+
+      <AreaSpark values={spark} ghost={ghost} length={length} height={64} className="mt-4" />
+      <div className="mt-2 flex justify-between text-[10px] text-bg/45 dark:text-cocoa-muted">
+        <span>{axis[0]}</span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block w-3 border-t border-dashed border-current" />
+          {compare}
+        </span>
+        <span>{axis[1]}</span>
+      </div>
+
+      <HeroStats>
+        <HeroPill value={<Count value={sessions} />} label={sessions === 1 ? 'Training' : 'Trainings'} />
+        <HeroPill value={<Count value={sets} />} label="Sätze" />
+        <HeroPill value={<Count value={prs} />} label={prs === 1 ? 'Rekord' : 'Rekorde'} />
+      </HeroStats>
     </section>
   )
 }

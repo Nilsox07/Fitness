@@ -148,7 +148,7 @@ export function ActivitySheet({
             {(() => {
               const Icon = sportIcon(sport)
               return (
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand text-on-brand">
+                <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-cream text-cocoa">
                   <Icon size={19} />
                 </span>
               )
@@ -181,7 +181,7 @@ export function ActivitySheet({
                 <button
                   key={m}
                   onClick={() => setMinutes(m)}
-                  className={`tabular rounded-full px-3 py-1 text-xs font-semibold ${minutes === m ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'}`}
+                  className={`tabular h-8 rounded-full px-3 text-xs font-semibold ${minutes === m ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'}`}
                 >
                   {m < 60 ? `${m} min` : `${(m / 60).toLocaleString('de-DE')} h`}
                 </button>
@@ -197,7 +197,7 @@ export function ActivitySheet({
                   key={i}
                   onClick={() => setIntensity(i)}
                   aria-pressed={intensity === i}
-                  className={`rounded-2xl py-2.5 text-sm font-semibold ${intensity === i ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'}`}
+                  className={`h-11 rounded-full text-sm font-semibold transition-colors ${intensity === i ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'}`}
                 >
                   {INTENSITY_LABEL[i]}
                 </button>
@@ -232,7 +232,7 @@ export function ActivitySheet({
           </button>
           {edit && (
             <button
-              className="w-full py-2 text-center text-sm font-semibold text-red-500"
+              className="min-h-[2.75rem] w-full py-2 text-center text-sm font-semibold text-cocoa-light"
               onClick={() => {
                 del.mutate(edit.id)
                 onClose()

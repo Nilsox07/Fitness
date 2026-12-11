@@ -152,14 +152,17 @@ export function BodyScanFlow({
       </div>
       <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${keepPhoto ? 'bg-brand' : 'bg-sand-dark'}`}>
         <span
-          className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${keepPhoto ? 'left-[22px]' : 'left-0.5'}`}
+          className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${keepPhoto ? 'left-[22px]' : 'left-0.5'}`}
         />
       </span>
     </button>
   )
 
   const errorBox = error && (
-    <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>
+    <p className="flex gap-2 rounded-2xl bg-cream px-3 py-2.5 text-sm text-cocoa">
+      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" aria-hidden />
+      {error}
+    </p>
   )
 
   return (
@@ -273,9 +276,9 @@ export function BodyScanFlow({
       {step === 'analyzing' && (
         <div className="space-y-4 py-2 text-center">
           {photo && (
-            <div className="relative mx-auto aspect-[3/4] w-48 overflow-hidden rounded-3xl">
+            <div className="relative mx-auto aspect-[3/4] w-48 overflow-hidden rounded-[24px]">
               <img src={photo} alt="" className="h-full w-full object-cover" />
-              <div className="absolute inset-x-0 h-1/3 animate-[scan_1.6s_ease-in-out_infinite_alternate] bg-gradient-to-b from-transparent via-brand/40 to-transparent" />
+              <div className="absolute inset-x-0 h-1/3 animate-[scan_1.6s_ease-in-out_infinite_alternate] bg-gradient-to-b from-transparent via-white/40 to-transparent" />
             </div>
           )}
           <p className="flex items-center justify-center gap-2 text-sm font-semibold text-cocoa-light">
@@ -286,13 +289,13 @@ export function BodyScanFlow({
 
       {step === 'result' && est && (
         <>
-          <div className="flex items-center gap-4 hero rounded-3xl bg-cocoa p-4 text-bg dark:bg-sand-light dark:text-cocoa">
+          <div className="hero flex items-center gap-4 bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
             {photo && <img src={photo} alt="" className="h-28 w-20 shrink-0 rounded-2xl object-cover" />}
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
+              <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
                 Geschätztes Körperfett
               </div>
-              <div className="tabular text-4xl font-bold tracking-tight">
+              <div className="tabular mt-1 text-[40px] font-bold leading-tight tracking-[-0.04em]">
                 {est.low}–{est.high}
                 <span className="ml-1 text-lg font-semibold text-bg/60 dark:text-cocoa-light">%</span>
               </div>
@@ -309,8 +312,8 @@ export function BodyScanFlow({
             </div>
           </div>
           {est.hints.length > 0 && (
-            <div className="rounded-2xl bg-cream p-3.5">
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">
+            <div className="rounded-[24px] bg-cream p-4">
+              <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
                 Fürs nächste Foto
               </div>
               <ul className="list-disc space-y-0.5 pl-4 text-sm text-cocoa-light">

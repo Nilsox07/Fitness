@@ -4,6 +4,7 @@ import { useGoalPath } from '../../hooks/useGoalPath'
 import { signedKg, weeksLabel } from '../../lib/goalPath'
 import { InfoTip } from '../ui/InfoTip'
 import { IconBox } from '../health/ui'
+import { BigNum } from '../ui/f2'
 
 const kg = (n: number) => `${n.toLocaleString('de-DE', { maximumFractionDigits: 1 })} kg`
 
@@ -13,7 +14,7 @@ export function GoalPathCard() {
 
   if (p.status === 'no_target') {
     return (
-      <Link to="/profile?s=goal" className="flex items-center gap-3 rounded-2xl bg-cream p-3.5 active:bg-sand/60">
+      <Link to="/profile?s=goal" className="card press flex items-center gap-3">
         <IconBox>
           <Flag size={18} />
         </IconBox>
@@ -30,12 +31,12 @@ export function GoalPathCard() {
   const pct = Math.round(p.progress * 100)
 
   return (
-    <section className="card space-y-2.5">
-      <div className="flex items-start justify-between gap-2">
+    <section className="card space-y-3">
+      <div className="flex items-center justify-between gap-2">
         <InfoTip
-          className="text-sm font-semibold text-cocoa-light"
+          className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted"
           info={
-            <span className="font-normal">
+            <span className="font-normal normal-case tracking-normal">
               Ungefährer Weg, kein Versprechen – Wochenziele zählen. Gerechnet mit deinem geglätteten Gewicht und{' '}
               {p.direction === 'up' ? '0,25–0,5 %' : '0,5–1 %'} deines Gewichts pro Woche.
             </span>
@@ -53,18 +54,22 @@ export function GoalPathCard() {
       {reached && <p className="text-xl font-bold tracking-tight">Ziel erreicht – jetzt halten</p>}
 
       {p.status === 'path' && (
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="tabular text-2xl font-bold tracking-tight">noch {kg(p.remaining)}</span>
-          <span className="tabular text-sm text-cocoa-light">
-            diese Woche: <b className="font-semibold text-cocoa">{signedKg(p.weekly)}</b>
-          </span>
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <BigNum value={p.remaining.toLocaleString('de-DE', { maximumFractionDigits: 1 })} unit="kg" />
+            <p className="mt-1 text-xs text-cocoa-light">noch bis zum Ziel</p>
+          </div>
+          <div className="text-right">
+            <p className="tabular text-[17px] font-bold leading-tight">{signedKg(p.weekly)}</p>
+            <p className="mt-1 text-xs text-cocoa-light">diese Woche</p>
+          </div>
         </div>
       )}
 
       {p.start !== null && (p.total > 0 || reached) && (
         <div>
           <div
-            className="h-2 overflow-hidden rounded-full bg-sand"
+            className="h-2.5 overflow-hidden rounded-full bg-sand"
             role="progressbar"
             aria-valuenow={pct}
             aria-valuemin={0}
@@ -72,11 +77,11 @@ export function GoalPathCard() {
             aria-label="Weg zum Zielgewicht"
           >
             <div
-              className={`h-full rounded-full ${reached ? 'bg-success' : 'bg-brand'}`}
+              className={`anim-grow-x h-full rounded-full ${reached ? 'bg-success' : 'bg-brand'}`}
               style={{ width: `${Math.max(pct, 2)}%` }}
             />
           </div>
-          <div className="tabular mt-1 flex justify-between text-[11px] text-cocoa-muted">
+          <div className="tabular mt-1.5 flex justify-between text-[11px] text-cocoa-muted">
             <span>Start {kg(p.start)}</span>
             {p.current !== null && !reached && <span>jetzt {kg(p.current)}</span>}
             <span>{kg(p.target!)}</span>
@@ -85,7 +90,11 @@ export function GoalPathCard() {
       )}
 
       {p.mismatch && (
-        <Link to="/profile?s=goal" className="block text-xs font-medium text-gold">
+        <Link
+          to="/profile?s=goal"
+          className="flex min-h-[2.75rem] items-center gap-1.5 text-xs font-medium text-cocoa-light"
+        >
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" aria-hidden />
           Passt nicht ganz zu deinem Ziel – im Profil prüfen
         </Link>
       )}

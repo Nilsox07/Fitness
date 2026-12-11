@@ -32,13 +32,21 @@ function NewAnalytics() {
 
   // Fitness: Kopf (Titel, Zeitraum, Umschalter) rendert FitnessStats selbst.
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {sets.length > 0 ? (
         <FitnessStats sets={sets} exercises={exercises ?? []} />
       ) : (
         <>
           <ProgressHeader title="Kraft" subtitle="Noch keine Trainings" />
-          <p className="text-cocoa-light">Noch keine Daten — erfasse dein erstes Training.</p>
+          <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
+              Volumen
+            </p>
+            <p className="mt-2 text-[22px] font-bold leading-tight tracking-[-0.02em]">Noch keine Trainings</p>
+            <p className="mt-1 text-sm text-bg/60 dark:text-cocoa-light">
+              Nach deinem ersten Training siehst du hier Volumen, Rekorde und Muskelbalance.
+            </p>
+          </section>
         </>
       )}
     </div>

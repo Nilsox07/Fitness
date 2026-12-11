@@ -239,8 +239,8 @@ export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]
         <SectionLabel
           right={
             prCount > 0 && (
-              <span className="tabular flex items-center gap-1 text-xs font-semibold text-gold">
-                <Trophy size={13} strokeWidth={2.5} />
+              <span className="tabular flex items-center gap-1 text-xs font-semibold text-cocoa-light">
+                <Trophy size={13} strokeWidth={2.5} className="text-brand" />
                 {prCount} {prCount === 1 ? 'Rekord' : 'Rekorde'}
               </span>
             )
@@ -248,21 +248,21 @@ export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]
         >
           Übungen
         </SectionLabel>
-        <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+        <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
           {exerciseRows.length === 0 && (
             <p className="px-4 py-3 text-sm text-cocoa-light">In diesem Zeitraum noch keine Arbeitssätze.</p>
           )}
           {visibleRows.map((r) => (
             <button
               key={r.id}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-sand/60"
+              className="flex min-h-[3.5rem] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-sand/60"
               onClick={() => navigate(`/exercises/${r.id}`)}
             >
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
-                  <span className="truncate text-sm font-semibold text-cocoa">{r.name}</span>
+                  <span className="truncate font-semibold text-cocoa">{r.name}</span>
                   {r.pr && (
-                    <Trophy size={14} strokeWidth={2.5} className="shrink-0 text-gold" aria-label="Neuer Rekord" />
+                    <Trophy size={14} strokeWidth={2.5} className="shrink-0 text-brand" aria-label="Neuer Rekord" />
                   )}
                 </span>
                 <span className="tabular block truncate text-xs text-cocoa-light">
@@ -285,14 +285,14 @@ export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]
           ))}
           {exerciseRows.length > 6 && (
             <button
-              className="w-full px-4 py-2.5 text-left text-sm font-semibold text-brand"
+              className="min-h-[2.75rem] w-full px-4 py-2.5 text-left text-sm font-semibold text-brand"
               onClick={() => setShowAllEx((v) => !v)}
             >
               {showAllEx ? 'Weniger anzeigen' : `${exerciseRows.length - 6} weitere anzeigen`}
             </button>
           )}
           <button
-            className="flex w-full items-center gap-3 px-4 py-2.5 text-left"
+            className="flex min-h-[2.75rem] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-sand/60"
             onClick={() => navigate('/exercises')}
           >
             <span className="flex-1 text-sm font-semibold text-cocoa">Alle Übungen</span>
@@ -305,7 +305,7 @@ export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]
 
       {/* Gamification (kompakt, aufklappbar) — Buddy-Level + Quests */}
       <GameCard
-        style={enter(4)}
+        style={enter(5)}
         buddy={<MyBuddy size={44} mood="happy" animate={false} />}
         banner={<BuddyLevelUp />}
         title={`Buddy-Level ${buddyLevel.level}`}

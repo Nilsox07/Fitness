@@ -1,13 +1,14 @@
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { useState } from 'react'
 import { Check, Droplet, Lock, Trash2, Watch } from 'lucide-react'
+import { enter } from '../components/home/motion'
 import { ProgressHeader, SectionLabel } from '../components/progress/ProgressHeader'
-import { Group, GroupRow, Hero, HeroPill } from '../components/health/ui'
+import { Group, GroupRow, HERO_SUB, Hero, HeroPill, HeroStats } from '../components/health/ui'
 import { InfoTip } from '../components/ui/InfoTip'
 import { useCycleActions, useCycleLog, useCyclePeriods, useCycleState } from '../hooks/useCycle'
 import { localDate, shiftDate } from '../lib/day'
 import { daysBetween } from '../lib/schedule'
-import { PHASE_INFO, PHASE_LABEL, SYMPTOMS, trainingHint } from '../lib/cycle'
+import { PHASE_INFO, PHASE_LABEL, SYMPTOMS, trainingHint, type CycleState } from '../lib/cycle'
 
 const dateDe = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })
 
@@ -31,12 +32,12 @@ export default function Cycle() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <ProgressHeader title="Zyklus" subtitle="Nur für dich sichtbar" />
 
       {state ? (
         <Hero buddy={heroBuddy} overline={PHASE_LABEL[state.phase]} value={`Tag ${state.day}`} index={1}>
-          <p className="mt-1 text-sm text-bg/70 dark:text-cocoa-light">
+          <p className={`mt-2 text-sm ${HERO_SUB}`}>
             {state.onPeriod
               ? `Periode läuft · Ø ${state.periodLength} Tage`
               : state.daysUntilNext <= 0
@@ -44,23 +45,26 @@ export default function Cycle() {
                 : `Nächste Periode in ${state.daysUntilNext} ${state.daysUntilNext === 1 ? 'Tag' : 'Tagen'}`}
             {state.rough && ' · grobe Schätzung'}
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <CycleStrip s={state} />
+          <HeroStats>
             <HeroPill value={`${state.length} T.`} label="Ø Zyklus" />
             <HeroPill value={`${state.periodLength} T.`} label="Ø Periode" />
             <HeroPill value={dateDe(state.nextPeriod)} label="Nächste" />
-          </div>
+          </HeroStats>
         </Hero>
       ) : (
         <Hero buddy={heroBuddy} overline="Zyklus" index={1}>
-          <p className="mt-1 text-xl font-bold">Wann hat deine letzte Periode begonnen?</p>
-          <p className="mt-1 text-sm text-bg/70 dark:text-cocoa-light">
+          <p className="mt-2 text-[22px] font-bold leading-tight tracking-[-0.02em]">
+            Wann hat deine letzte Periode begonnen?
+          </p>
+          <p className={`mt-2 text-sm ${HERO_SUB}`}>
             {isLoading ? 'Lädt …' : 'Ein Eintrag reicht – danach wird es mit jedem Zyklus genauer.'}
           </p>
         </Hero>
       )}
 
-      {/* Periode eintragen */}
-      <section className="card space-y-3">
+      {/* Periode eintragen – die eine Hauptaktion */}
+      <section className="card space-y-3" style={enter(2)}>
         {running && last ? (
           <button
             className="btn-primary w-full gap-2 py-3"
@@ -74,31 +78,29 @@ export default function Cycle() {
             <Droplet size={18} /> Periode hat begonnen
           </button>
         )}
-        <label className="flex items-center justify-between gap-3 text-sm text-cocoa-light">
-          Datum
+        <label className="flex items-center justify-between gap-3 px-1 text-sm text-cocoa-light">
+          am
           <input
             type="date"
             value={date}
             max={today}
             min={shiftDate(today, -120)}
             onChange={(e) => setDate(e.target.value || today)}
-            className="rounded-xl bg-sand px-3 py-1.5 text-cocoa outline-none"
+            className="tabular h-10 rounded-full bg-sand px-4 font-semibold text-cocoa outline-none"
           />
         </label>
       </section>
 
       {state && (
-        <section>
-          <SectionLabel>Training heute</SectionLabel>
-          <div className="card">
-            <InfoTip className="text-[15px] font-semibold" info={PHASE_INFO[state.phase]}>
-              {trainingHint(state)}
-            </InfoTip>
-          </div>
+        <section className="card space-y-1.5" style={enter(3)}>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Training heute</p>
+          <InfoTip className="text-[15px] font-semibold leading-snug" info={PHASE_INFO[state.phase]}>
+            {trainingHint(state)}
+          </InfoTip>
         </section>
       )}
 
-      <section>
+      <section style={enter(4)}>
         <SectionLabel>Wie fühlst du dich heute?</SectionLabel>
         <div className="flex flex-wrap gap-2">
           {SYMPTOMS.map((s) => {
@@ -108,8 +110,8 @@ export default function Cycle() {
                 key={s}
                 onClick={() => toggleSymptom(s)}
                 aria-pressed={on}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition active:scale-95 ${
-                  on ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'
+                className={`min-h-[2.5rem] rounded-full px-4 text-sm font-semibold transition-colors duration-200 active:scale-95 ${
+                  on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                 }`}
               >
                 {s}
@@ -120,7 +122,7 @@ export default function Cycle() {
       </section>
 
       {!!periods?.length && (
-        <section>
+        <section style={enter(5)}>
           <SectionLabel>Letzte Perioden</SectionLabel>
           <Group>
             {periods.slice(0, 8).map((p) => (
@@ -134,10 +136,10 @@ export default function Cycle() {
                   ) : (
                     <button
                       aria-label="Eintrag löschen"
-                      className="grid h-8 w-8 place-items-center rounded-full text-cocoa-muted active:bg-sand"
+                      className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-cocoa-muted active:bg-sand"
                       onClick={() => remove.mutate(p.id)}
                     >
-                      <Trash2 size={15} />
+                      <Trash2 size={16} />
                     </button>
                   )
                 }
@@ -147,7 +149,7 @@ export default function Cycle() {
         </section>
       )}
 
-      <section className="space-y-2 px-1">
+      <section className="space-y-3 px-1">
         <InfoTip
           className="text-xs text-cocoa-muted"
           info="Zyklusdaten sind Gesundheitsdaten: Nur du kannst sie sehen, sie erscheinen nie in der Community. Die Schätzung ist ein Richtwert und nicht zur Verhütung oder Familienplanung geeignet."
@@ -158,11 +160,11 @@ export default function Cycle() {
         </InfoTip>
         {confirmWipe ? (
           <div className="flex items-center gap-2">
-            <button className="btn-ghost flex-1 py-2 text-sm" onClick={() => setConfirmWipe(false)}>
+            <button className="btn-ghost flex-1 bg-cream py-2.5 text-sm" onClick={() => setConfirmWipe(false)}>
               Abbrechen
             </button>
             <button
-              className="flex-1 rounded-xl bg-red-500/10 py-2 text-sm font-semibold text-red-500"
+              className="btn flex-1 bg-cocoa py-2.5 text-sm text-bg"
               onClick={() => {
                 wipe.mutate()
                 setConfirmWipe(false)
@@ -172,11 +174,54 @@ export default function Cycle() {
             </button>
           </div>
         ) : (
-          <button className="text-xs font-semibold text-cocoa-muted underline" onClick={() => setConfirmWipe(true)}>
+          <button
+            className="min-h-[2.75rem] text-xs font-semibold text-cocoa-muted underline"
+            onClick={() => setConfirmWipe(true)}
+          >
             Alle Zyklusdaten löschen
           </button>
         )}
       </section>
+    </div>
+  )
+}
+
+/** Der Zyklus als Tages-Kapseln: Periode Akzent, Eisprung-Fenster heller, heute hoch. */
+function CycleStrip({ s }: { s: CycleState }) {
+  const n = Math.max(s.length, s.day)
+  const ov = s.length - 14
+  return (
+    <div className="mt-5" aria-hidden>
+      <div className="flex h-11 items-end gap-[3px]">
+        {Array.from({ length: n }, (_, k) => {
+          const d = k + 1
+          const today = d === s.day
+          const period = d <= s.periodLength
+          const fertile = Math.abs(d - ov) <= 1
+          return (
+            <span
+              key={d}
+              className={`anim-grow-y min-w-0 flex-1 rounded-full ${today ? 'h-11' : fertile ? 'h-6' : 'h-4'} ${
+                period
+                  ? 'bg-brand'
+                  : today
+                    ? 'bg-bg dark:bg-cocoa'
+                    : fertile
+                      ? 'bg-bg/45 dark:bg-cocoa/45'
+                      : d < s.day
+                        ? 'bg-bg/25 dark:bg-white/20'
+                        : 'bg-bg/[0.12] dark:bg-white/10'
+              }`}
+              style={{ animationDelay: `${k * 15}ms` }}
+            />
+          )
+        })}
+      </div>
+      <div className={`mt-2 flex justify-between text-[11px] ${HERO_SUB}`}>
+        <span>Periode</span>
+        <span>Eisprung ~ Tag {ov}</span>
+        <span>Tag {n}</span>
+      </div>
     </div>
   )
 }

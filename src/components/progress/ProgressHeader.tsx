@@ -24,14 +24,14 @@ export function ProgressHeader({
 /** Kleine Abschnitts-Überschrift (Versalien, gedämpft) mit optionalem rechten Slot. */
 export function SectionLabel({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{children}</h2>
+    <div className="mb-2 flex min-h-[20px] items-center justify-between gap-2 px-1">
+      <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">{children}</h2>
       {right}
     </div>
   )
 }
 
-/** Kompakter Segment-Schalter im Stil der TopBar (helle aktive Fläche, keine Signalfarbe). */
+/** Kapsel-Umschalter (wie ViewSwitch): der aktive Teil gleitet als dunkle Kapsel hinüber. */
 export function Segmented<T extends string>({
   value,
   options,
@@ -43,24 +43,36 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void
   label?: string
 }) {
+  const idx = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  )
+  const n = options.length
   return (
-    <div className="flex gap-0.5 rounded-full bg-sand p-1" role="tablist" aria-label={label}>
-      {options.map((o) => {
-        const active = o.value === value
-        return (
-          <button
-            key={o.value}
-            role="tab"
-            aria-selected={active}
-            onClick={() => onChange(o.value)}
-            className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 ${
-              active ? 'bg-sand-light text-cocoa shadow-sm dark:bg-sand-dark' : 'text-cocoa-light'
-            }`}
-          >
-            {o.label}
-          </button>
-        )
-      })}
+    <div
+      className="relative inline-grid rounded-full bg-cream p-1"
+      style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
+      role="tablist"
+      aria-label={label}
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-1 left-1 rounded-full bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+        style={{ width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)` }}
+      />
+      {options.map((o, i) => (
+        <button
+          key={o.value}
+          role="tab"
+          aria-selected={i === idx}
+          onClick={() => onChange(o.value)}
+          className={`relative h-9 px-3.5 text-[13px] font-semibold transition-colors duration-300 ${
+            i === idx ? 'text-bg' : 'text-cocoa-light'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   )
 }

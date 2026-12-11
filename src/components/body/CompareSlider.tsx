@@ -26,7 +26,7 @@ export function CompareSlider({
   return (
     <div
       ref={ref}
-      className="relative aspect-[3/4] w-full touch-none select-none overflow-hidden rounded-3xl bg-sand"
+      className="relative aspect-[3/4] w-full touch-none select-none overflow-hidden rounded-[24px] bg-sand"
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
         move(e.clientX)
@@ -48,7 +48,7 @@ export function CompareSlider({
         {afterLabel}
       </span>
       <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow" style={{ left: `${pos}%` }}>
-        <span className="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-cocoa shadow-lg">
+        <span className="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-[#111113]">
           <ChevronsLeftRight size={20} />
         </span>
       </div>

@@ -11,7 +11,7 @@ import { FEEL_LABEL, defaultJournalDay, habitLabel, trackedHabits, type JournalE
 
 const tile = (on: boolean) =>
   `flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2 text-center transition active:scale-95 ${
-    on ? 'bg-brand text-white' : 'bg-sand text-cocoa-light'
+    on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
   }`
 
 export function JournalCheckIn({ compact = false }: { compact?: boolean }) {
@@ -48,8 +48,8 @@ export function JournalCheckIn({ compact = false }: { compact?: boolean }) {
               role="radio"
               aria-checked={feel === v}
               onClick={() => write(today, { feel: feel === v ? null : v })}
-              className={`flex flex-col items-center rounded-2xl py-2.5 transition active:scale-95 ${
-                feel === v ? 'bg-brand text-white' : 'bg-sand text-cocoa-light'
+              className={`flex min-h-[3.5rem] flex-col items-center justify-center rounded-2xl py-2.5 transition active:scale-95 ${
+                feel === v ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
               }`}
             >
               {(() => {
@@ -65,7 +65,7 @@ export function JournalCheckIn({ compact = false }: { compact?: boolean }) {
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-sm font-semibold">Was war {day === today ? 'heute' : 'gestern'}?</p>
-          <div className="flex rounded-full bg-sand p-0.5 text-xs font-semibold">
+          <div className="flex rounded-full bg-sand p-1 text-xs font-semibold">
             {[
               [yesterday, 'Gestern'],
               [today, 'Heute'],
@@ -74,7 +74,9 @@ export function JournalCheckIn({ compact = false }: { compact?: boolean }) {
                 key={d}
                 onClick={() => setDay(d)}
                 aria-pressed={day === d}
-                className={`rounded-full px-3 py-1 ${day === d ? 'bg-cream text-cocoa shadow-sm' : 'text-cocoa-muted'}`}
+                className={`h-8 rounded-full px-3.5 transition-colors duration-200 ${
+                  day === d ? 'bg-cocoa text-bg' : 'text-cocoa-light'
+                }`}
               >
                 {l}
               </button>

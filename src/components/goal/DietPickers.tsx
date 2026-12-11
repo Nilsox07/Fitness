@@ -40,8 +40,8 @@ function InfoBody({ info }: { info: DietInfo }) {
         ))}
       </ul>
       {info.example && (
-        <p className="flex gap-2 rounded-xl bg-sand/70 px-2.5 py-2">
-          <Utensils size={13} className="mt-0.5 shrink-0 text-brand" />
+        <p className="flex gap-2 rounded-xl bg-sand px-2.5 py-2">
+          <Utensils size={13} className="mt-0.5 shrink-0 text-cocoa-muted" />
           <span>{info.example}</span>
         </p>
       )}
@@ -52,8 +52,8 @@ function InfoBody({ info }: { info: DietInfo }) {
 
 export function Warning({ children }: { children: ReactNode }) {
   return (
-    <p className="flex gap-2 rounded-xl bg-red-500/10 px-2.5 py-2 text-[13px] leading-snug text-red-600 dark:text-red-400">
-      <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+    <p className="flex gap-2 rounded-xl bg-sand px-2.5 py-2 text-[13px] leading-snug text-cocoa">
+      <AlertTriangle size={14} className="mt-0.5 shrink-0 text-gold" />
       <span>{children}</span>
     </p>
   )
@@ -78,7 +78,7 @@ function OptionRow({
   const [open, setOpen] = useState(false)
   return (
     <div
-      className={`rounded-2xl p-3.5 transition ${selected ? 'bg-brand/[0.07] ring-2 ring-brand' : 'bg-cream ring-1 ring-transparent'}`}
+      className={`rounded-[24px] bg-cream p-4 transition ${selected ? 'ring-2 ring-cocoa' : 'ring-1 ring-transparent'}`}
     >
       <button
         type="button"
@@ -89,7 +89,7 @@ function OptionRow({
       >
         <span
           className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center ${multi ? 'rounded-md' : 'rounded-full'} ${
-            selected ? 'bg-brand text-on-brand' : 'ring-2 ring-inset ring-sand-dark'
+            selected ? 'bg-cocoa text-bg' : 'ring-2 ring-inset ring-sand-dark'
           }`}
         >
           {selected && <Check size={13} strokeWidth={3} />}
@@ -105,7 +105,7 @@ function OptionRow({
             type="button"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
-            className="ml-8 mt-1.5 flex items-center gap-1 text-xs font-semibold text-brand"
+            className="ml-8 mt-1 flex min-h-[2.25rem] items-center gap-1 text-xs font-semibold text-brand"
           >
             {open ? 'Weniger' : 'Mehr erfahren'}
             <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />

@@ -3,7 +3,7 @@
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { enter } from '../components/home/motion'
 import { ProgressHeader, SectionLabel } from '../components/progress/ProgressHeader'
-import { Hero } from '../components/health/ui'
+import { Capsules, HERO_SUB, Hero } from '../components/health/ui'
 import { JournalCheckIn } from '../components/journal/JournalCheckIn'
 import { HabitImpactList, impactLine } from '../components/journal/HabitImpactList'
 import { InfoTip } from '../components/ui/InfoTip'
@@ -47,36 +47,28 @@ export default function Journal() {
         value={streak}
         unit={streak === 1 ? 'Tag in Folge' : 'Tage in Folge'}
       >
-        <p className="mt-2 text-sm font-semibold leading-snug">
+        <p className="mt-3 text-[15px] font-semibold leading-snug">
           {top
             ? `${habitLabel(top.habit)}: ${impactLine(top)}`
             : logged < MIN_TOTAL
               ? `Noch ${MIN_TOTAL - logged} Tage eintragen – dann siehst du, was dich beeinflusst.`
               : 'Bisher kein deutlicher Einfluss – trag weiter ein.'}
         </p>
-        {/* Letzte 14 Tage: Höhe = wie ausgeruht, Punkt = Gewohnheiten eingetragen */}
-        <div className="mt-4 flex h-16 items-end gap-1" role="img" aria-label="Journal der letzten 14 Tage">
-          {days.map((d) => {
+        {/* Letzte 14 Tage: Höhe = wie ausgeruht, heute in Akzentfarbe */}
+        <Capsules
+          dark
+          className="mt-5"
+          height={60}
+          max={5}
+          values={days.map((d) => {
             const e = entries.find((x) => x.date === d)
-            const has = !!e && (e.tags.length > 0 || e.feel != null)
-            return (
-              <div key={d} className="flex flex-1 flex-col items-center gap-1">
-                <div className="flex h-11 w-full items-end">
-                  <div
-                    className={`w-full rounded-md ${
-                      e?.feel ? 'bg-brand' : has ? 'bg-brand/40' : 'bg-bg/10 dark:bg-white/10'
-                    } ${d === today ? 'ring-2 ring-bg/40 dark:ring-white/30' : ''}`}
-                    style={{ height: e?.feel ? `${(e.feel / 5) * 100}%` : has ? '20%' : '10%' }}
-                  />
-                </div>
-                <span className="text-[9px] text-bg/50 dark:text-cocoa-muted">
-                  {WD[(new Date(d + 'T12:00:00').getDay() + 6) % 7]}
-                </span>
-              </div>
-            )
+            return e?.feel ?? (e && e.tags.length > 0 ? 1 : null)
           })}
-        </div>
-        <p className="mt-2 text-[11px] text-bg/60 dark:text-cocoa-light">
+          active={entries.some((e) => e.date === today && (e.tags.length > 0 || e.feel != null)) ? 13 : -1}
+          labels={days.map((d) => WD[(new Date(d + 'T12:00:00').getDay() + 6) % 7])}
+          ariaLabel="Journal der letzten 14 Tage"
+        />
+        <p className={`mt-3 text-[12px] ${HERO_SUB}`}>
           {count(logged, 'Tag', 'Tage')} eingetragen · {found.length} {found.length === 1 ? 'Einfluss' : 'Einflüsse'}{' '}
           gefunden
         </p>
@@ -105,8 +97,8 @@ export default function Journal() {
       </section>
 
       <section style={enter(4)}>
-        <SectionLabel>Abgefragt</SectionLabel>
-        <div className="card flex flex-wrap gap-1.5">
+        <SectionLabel>Was du abfragst</SectionLabel>
+        <div className="card flex flex-wrap gap-2">
           {JOURNAL_HABITS.filter((h) => !h.auto).map((h) => {
             const on = tracked.includes(h.id)
             return (
@@ -115,8 +107,8 @@ export default function Journal() {
                 onClick={() => toggleHabit(h.id)}
                 aria-pressed={on}
                 title={h.hint}
-                className={`rounded-full px-3 py-2 text-sm font-semibold transition active:scale-95 ${
-                  on ? 'bg-sand text-cocoa' : 'bg-sand text-cocoa-muted'
+                className={`min-h-[2.5rem] rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 active:scale-95 ${
+                  on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
                 }`}
               >
                 {h.label}

@@ -46,7 +46,7 @@ export function InsightRow({ insight: x }: { insight: Insight }) {
       type="button"
       onClick={() => setOpen((v) => !v)}
       aria-expanded={open}
-      className="flex w-full items-start gap-3 px-4 py-3 text-left active:bg-sand/60"
+      className="flex min-h-[3.5rem] w-full items-start gap-3 px-4 py-3 text-left transition-colors active:bg-sand/60"
     >
       <IconBox>
         <Icon size={18} />
@@ -93,7 +93,7 @@ function VizLine({ viz }: { viz: InsightViz }) {
           />
         ) : (
           <span
-            className="absolute inset-y-0 left-0 rounded-full bg-brand/70"
+            className="anim-grow-x absolute inset-y-0 left-0 rounded-full bg-brand"
             style={{ width: `${pct(viz.value)}%` }}
           />
         )}
@@ -111,7 +111,7 @@ function VizLine({ viz }: { viz: InsightViz }) {
           <span className="truncate text-[10px] text-cocoa-muted">{p.label}</span>
           <span className="flex items-center gap-1.5">
             <span
-              className={`h-1.5 rounded-full ${i === 0 ? 'bg-brand/70' : 'bg-sand-dark'}`}
+              className={`anim-grow-x h-1.5 rounded-full ${i === 0 ? 'bg-brand' : 'bg-sand-dark'}`}
               style={{ width: `${Math.max(4, (p.value / max) * 75)}%` }}
             />
             <span className="tabular shrink-0 text-[10px] text-cocoa-light">

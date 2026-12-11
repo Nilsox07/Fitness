@@ -8,6 +8,7 @@ import { weekdayIndex } from '../../lib/schedule'
 import { INTENSITY_LABEL, activityTitle, type ManualActivity } from '../../lib/sports'
 import { sportIcon } from './sportIcons'
 import { ActivitySheet } from './ActivitySheet'
+import { Label } from '../ui/f2'
 
 export function ActivitiesCard({ style, days }: { style?: CSSProperties; days?: number }) {
   const today = localDate()
@@ -22,8 +23,8 @@ export function ActivitiesCard({ style, days }: { style?: CSSProperties; days?: 
     <section className="card space-y-2.5" style={style}>
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="font-semibold">Aktivitäten</h2>
-          <p className="text-xs text-cocoa-light">
+          <Label>Aktivitäten</Label>
+          <p className="mt-1 truncate text-xs text-cocoa-light">
             {shown.length
               ? `${days ? `Letzte ${days} Tage` : 'Diese Woche'} · ≈ ${kcal.toLocaleString('de-DE')} kcal`
               : 'Radfahren, Volleyball, Schwimmen …'}
@@ -31,7 +32,7 @@ export function ActivitiesCard({ style, days }: { style?: CSSProperties; days?: 
         </div>
         <button
           onClick={() => setOpen(true)}
-          className="flex shrink-0 items-center gap-1 rounded-full bg-brand/10 px-3 py-1.5 text-sm font-semibold text-brand"
+          className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
         >
           <Plus size={15} /> Eintragen
         </button>
@@ -41,8 +42,8 @@ export function ActivitiesCard({ style, days }: { style?: CSSProperties; days?: 
           {shown.map((a) => {
             const Icon = sportIcon(a.sport)
             return (
-              <li key={a.id} className="flex items-center gap-3 py-2">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">
+              <li key={a.id} className="flex min-h-[3.25rem] items-center gap-3 py-2">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa-light">
                   <Icon size={17} />
                 </span>
                 <button className="min-w-0 flex-1 text-left" onClick={() => setEditing(a)}>

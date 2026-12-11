@@ -11,12 +11,11 @@ import {
   type MeasurementRow,
 } from '../../lib/measurements'
 import { localDate } from '../../lib/day'
-import { SectionTitle } from '../food-progress/ui'
-import { Sparkline } from '../exercises/MuscleBits'
+import { SectionLabel } from '../progress/ProgressHeader'
 import { InfoTip } from '../ui/InfoTip'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { ErrorNote } from '../ui/GroupList'
-import { IconBox } from '../health/ui'
+import { IconBox, Spark } from '../health/ui'
 
 const HOW_TO =
   'Morgens vor dem Frühstück, entspannt stehen, Maßband waagerecht und anliegend – nicht einschnüren. ' +
@@ -33,10 +32,10 @@ export function MeasurementsSection() {
 
   return (
     <section>
-      <SectionTitle
+      <SectionLabel
         right={
           <button
-            className="flex items-center gap-1 font-semibold text-brand"
+            className="-my-2 flex min-h-[2.75rem] items-center gap-1 text-xs font-semibold text-brand"
             aria-label="Körpermaße eintragen"
             onClick={() => setOpen(true)}
           >
@@ -45,13 +44,10 @@ export function MeasurementsSection() {
         }
       >
         Körpermaße
-      </SectionTitle>
+      </SectionLabel>
 
       {summary.length === 0 ? (
-        <button
-          className="flex w-full items-center gap-3 rounded-2xl bg-cream p-3.5 text-left active:bg-sand/60"
-          onClick={() => setOpen(true)}
-        >
+        <button className="card press flex w-full items-center gap-3 text-left" onClick={() => setOpen(true)}>
           <IconBox>
             <Ruler size={18} />
           </IconBox>
@@ -61,16 +57,16 @@ export function MeasurementsSection() {
           </span>
         </button>
       ) : (
-        <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+        <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
           {summary.map((s) => (
-            <div key={s.key} className="flex items-center gap-3 px-4 py-3">
+            <div key={s.key} className="flex min-h-[3.5rem] items-center gap-3 px-4 py-3">
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{s.label}</span>
                 {s.series.length > 1 && (
                   <span className="tabular block text-xs text-cocoa-light">{signedCm(s.change)} seit Start</span>
                 )}
               </span>
-              <Sparkline values={s.series} />
+              <Spark values={s.series} height={24} className="w-14 shrink-0" />
               <span className="tabular w-[4.5rem] shrink-0 text-right font-semibold">{cm(s.latest)}</span>
             </div>
           ))}

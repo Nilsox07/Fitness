@@ -1,6 +1,3 @@
-import { useId } from 'react'
-import { accentColor } from '../../lib/cosmetics'
-
 type Pt = [number, number]
 
 /** Monotone kubische Interpolation (Fritsch–Carlson) → weicher Pfad ohne Überschwinger. */
@@ -43,9 +40,9 @@ function smoothPath(pts: Pt[]): string {
 const W = 100
 
 /**
- * Weiche Flächen-Sparkline für die Hero-Karte. `values` = laufender Zeitraum
- * (bis heute), `ghost` = Vergleichszeitraum als gestrichelte Linie; beide auf
- * einer x-Achse mit `length` Punkten.
+ * Weiche Sparkline für die Hauptkarte (Linie in Textfarbe, Akzent-Punkt am Ende). `values` = laufender
+ * Zeitraum (bis heute), `ghost` = Vergleichszeitraum als gestrichelte Linie; beide auf einer x-Achse
+ * mit `length` Punkten.
  */
 export function AreaSpark({
   values,
@@ -60,7 +57,6 @@ export function AreaSpark({
   height?: number
   className?: string
 }) {
-  const gid = useId()
   const H = height
   const pad = 4
   const max = Math.max(1, ...values, ...ghost)
@@ -69,8 +65,6 @@ export function AreaSpark({
   const pts: Pt[] = values.map((v, i) => [x(i), y(v)])
   const ghostPts: Pt[] = ghost.slice(0, length).map((v, i) => [x(i), y(v)])
   const line = smoothPath(pts)
-  const area = pts.length > 1 ? `${line} L${pts[pts.length - 1][0]},${H} L${pts[0][0]},${H} Z` : ''
-  const color = accentColor()
   const last = pts[pts.length - 1]
 
   return (
@@ -78,32 +72,25 @@ export function AreaSpark({
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className="absolute inset-0 h-full w-full overflow-visible"
+        className="anim-fade absolute inset-0 h-full w-full overflow-visible"
         aria-hidden
       >
-        <defs>
-          <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.45} />
-            <stop offset="100%" stopColor={color} stopOpacity={0} />
-          </linearGradient>
-        </defs>
         {ghostPts.length > 1 && (
           <path
             d={smoothPath(ghostPts)}
             fill="none"
             stroke="currentColor"
-            strokeOpacity={0.28}
+            strokeOpacity={0.3}
             strokeWidth={1.5}
-            strokeDasharray="3 3"
+            strokeDasharray="3 4"
             vectorEffect="non-scaling-stroke"
           />
         )}
-        {area && <path d={area} fill={`url(#${gid})`} />}
         {pts.length > 1 && (
           <path
             d={line}
             fill="none"
-            stroke={color}
+            stroke="currentColor"
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -113,8 +100,13 @@ export function AreaSpark({
       </svg>
       {last && (
         <span
-          className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-cocoa dark:ring-sand-light"
-          style={{ left: `${last[0]}%`, top: `${(last[1] / H) * 100}%`, background: color }}
+          className="anim-fade absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-[3px] ring-cocoa dark:ring-sand-light"
+          style={{
+            left: `${last[0]}%`,
+            top: `${(last[1] / H) * 100}%`,
+            animationDelay: '800ms',
+            animationFillMode: 'backwards',
+          }}
         />
       )}
     </div>
@@ -153,9 +145,9 @@ export function MiniSpark({
         strokeWidth={1.75}
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={highlight ? 'stroke-gold' : 'stroke-brand'}
+        className={highlight ? 'stroke-cocoa' : 'stroke-cocoa-muted'}
       />
-      <circle cx={lx} cy={ly} r={2.25} className={highlight ? 'fill-gold' : 'fill-brand'} />
+      <circle cx={lx} cy={ly} r={2.75} className="fill-brand" />
     </svg>
   )
 }

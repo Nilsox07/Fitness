@@ -100,14 +100,14 @@ export function MonthRecapSheet({ onClose }: { onClose: () => void }) {
             key={m}
             onClick={() => setMonth(m)}
             aria-pressed={month === m}
-            className={`flex-1 rounded-full py-2 text-sm font-semibold ${month === m ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'}`}
+            className={`h-11 flex-1 rounded-full text-sm font-semibold transition-colors ${month === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'}`}
           >
             {new Date(`${m}-15T12:00:00`).toLocaleDateString('de-DE', { month: 'long' })}
           </button>
         ))}
       </div>
 
-      <div className="mx-auto aspect-[9/16] w-[62%] overflow-hidden rounded-2xl bg-sand shadow-lg">
+      <div className="mx-auto aspect-[9/16] w-[62%] overflow-hidden rounded-[24px] bg-cream">
         {preview ? (
           <img src={preview.url} alt={`Rückblick ${recap.monthName}`} className="h-full w-full object-cover" />
         ) : (

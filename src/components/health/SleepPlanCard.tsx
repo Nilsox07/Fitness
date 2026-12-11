@@ -8,6 +8,7 @@ import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { hoursText } from '../../lib/health'
 import { STRAIN_LABEL } from '../../lib/sleepNeed'
 import { InfoTip } from '../ui/InfoTip'
+import { Label } from '../ui/f2'
 
 const pad = (t: string) => (t.length === 4 ? `0${t}` : t)
 const toMin = (t: string) => {
@@ -21,9 +22,9 @@ export function SleepPlanCard({ plan }: { plan: SleepPlan }) {
   const awake = Math.max(0, plan.inBedMin - plan.needMin)
   const segs = [
     { label: 'Wach im Bett', min: awake, cls: 'bg-sand-dark', text: `${awake} min` },
-    { label: 'Grundbedarf', min: plan.baseMin, cls: 'bg-brand', text: hoursText(plan.baseMin) },
-    { label: STRAIN_LABEL[plan.strain], min: plan.strainMin, cls: 'bg-brand/60', text: `+ ${plan.strainMin} min` },
-    { label: 'Schuld nachholen', min: plan.paybackMin, cls: 'bg-brand/30', text: `+ ${plan.paybackMin} min` },
+    { label: 'Grundbedarf', min: plan.baseMin, cls: 'bg-cocoa/80', text: hoursText(plan.baseMin) },
+    { label: STRAIN_LABEL[plan.strain], min: plan.strainMin, cls: 'bg-brand', text: `+ ${plan.strainMin} min` },
+    { label: 'Schuld nachholen', min: plan.paybackMin, cls: 'bg-cocoa-muted/55', text: `+ ${plan.paybackMin} min` },
   ].filter((x) => x.min > 0)
   const total = segs.reduce((a, x) => a + x.min, 0) || 1
   // volle Stunden zwischen Bett- und Aufstehzeit als Achse
@@ -35,41 +36,40 @@ export function SleepPlanCard({ plan }: { plan: SleepPlan }) {
   }
   return (
     <div className="card space-y-4">
+      <Label>Heute Nacht</Label>
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className="flex items-center gap-1.5 text-xs font-semibold text-cocoa-muted">
             <Moon size={13} /> Ins Bett
           </p>
-          <p className="tabular text-4xl font-bold leading-none tracking-tight">{plan.bedAt}</p>
+          <p className="tabular mt-1 text-[34px] font-bold leading-none tracking-[-0.035em]">{plan.bedAt}</p>
         </div>
         <div className="pb-0.5 text-center">
-          <p className="tabular text-lg font-bold leading-none text-brand">{hoursText(plan.needMin)}</p>
-          <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-cocoa-muted">Schlaf</p>
+          <p className="tabular text-lg font-bold leading-none">{hoursText(plan.needMin)}</p>
+          <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Schlaf</p>
         </div>
         <div className="text-right">
           <p className="flex items-center justify-end gap-1.5 text-xs font-semibold text-cocoa-muted">
             Aufstehen <Sunrise size={13} />
           </p>
-          <p className="tabular text-4xl font-bold leading-none tracking-tight text-cocoa-light">{plan.wake}</p>
+          <p className="tabular mt-1 text-[34px] font-bold leading-none tracking-[-0.035em] text-cocoa-light">
+            {plan.wake}
+          </p>
         </div>
       </div>
 
       {/* Die Nacht als Zeitleiste: Bettzeit → Aufstehen */}
       <div>
-        <div
-          className="flex h-9 gap-0.5 overflow-hidden rounded-xl"
-          role="img"
-          aria-label={`Ins Bett ${plan.bedAt}, aufstehen ${plan.wake}`}
-        >
+        <div className="flex h-3 gap-1" role="img" aria-label={`Ins Bett ${plan.bedAt}, aufstehen ${plan.wake}`}>
           {segs.map((x) => (
             <div
               key={x.label}
-              className={`${x.cls} h-full first:rounded-l-xl last:rounded-r-xl`}
-              style={{ width: `${(x.min / total) * 100}%` }}
+              className={`${x.cls} anim-grow-x h-full rounded-full`}
+              style={{ width: `${(x.min / total) * 100}%`, animationDelay: `${segs.indexOf(x) * 80}ms` }}
             />
           ))}
         </div>
-        <div className="relative mt-1 h-3.5">
+        <div className="relative mt-1.5 h-3.5">
           {ticks.map((t) => (
             <span
               key={t.label}
@@ -82,12 +82,12 @@ export function SleepPlanCard({ plan }: { plan: SleepPlan }) {
         </div>
       </div>
 
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
         {segs.map((x) => (
-          <li key={x.label} className="flex min-w-0 items-center gap-2 text-xs">
-            <span className={`h-3 w-3 shrink-0 rounded ${x.cls}`} />
-            <span className="min-w-0 flex-1 truncate text-cocoa-light">{x.label}</span>
-            <span className="tabular shrink-0 font-semibold">{x.text}</span>
+          <li key={x.label} className="flex items-center gap-1.5 text-xs">
+            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${x.cls}`} />
+            <span className="text-cocoa-light">{x.label}</span>
+            <span className="tabular font-semibold">{x.text}</span>
           </li>
         ))}
       </ul>
@@ -103,20 +103,20 @@ export function SleepPlanCard({ plan }: { plan: SleepPlan }) {
         <button
           onClick={() => setEdit((e) => !e)}
           aria-expanded={edit}
-          className="flex items-center gap-1 rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa-light"
+          className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-sand px-3.5 text-xs font-semibold text-cocoa"
         >
           <SlidersHorizontal size={13} /> Anpassen
         </button>
       </div>
 
       {edit && (
-        <div className="space-y-3 rounded-2xl bg-sand-light p-3 dark:bg-sand">
+        <div className="anim-fade space-y-3 rounded-2xl bg-sand p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold">Grundbedarf</span>
             <div className="flex items-center gap-2">
               <button
                 aria-label="Weniger"
-                className="grid h-9 w-9 place-items-center rounded-full bg-cream"
+                className="grid h-10 w-10 place-items-center rounded-full bg-cream active:scale-95"
                 onClick={() => void save({ sleepGoalMin: prefs.sleepGoalMin - 15 })}
               >
                 <Minus size={16} />
@@ -124,7 +124,7 @@ export function SleepPlanCard({ plan }: { plan: SleepPlan }) {
               <span className="tabular w-16 text-center font-bold">{hoursText(prefs.sleepGoalMin)}</span>
               <button
                 aria-label="Mehr"
-                className="grid h-9 w-9 place-items-center rounded-full bg-cream"
+                className="grid h-10 w-10 place-items-center rounded-full bg-cream active:scale-95"
                 onClick={() => void save({ sleepGoalMin: prefs.sleepGoalMin + 15 })}
               >
                 <Plus size={16} />

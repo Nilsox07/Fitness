@@ -59,23 +59,23 @@ export function ReadinessFactors({ r }: { r: Readiness }) {
   const minus = list.reduce((s, f) => s + Math.min(0, f.effect), 0)
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-cream">
+    <div className="overflow-hidden rounded-[24px] bg-cream">
       {/* Bilanz: Start → hebt → senkt */}
-      <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2 pt-3 text-xs">
-        <span className="tabular rounded-full bg-sand px-2 py-0.5 font-semibold text-cocoa-light">Start {BASE}</span>
+      <div className="tabular flex flex-wrap items-center gap-1.5 px-4 pb-2 pt-3.5 text-xs font-semibold text-cocoa-light">
+        <span className="rounded-full bg-sand px-2 py-0.5">Start {BASE}</span>
         {plus > 0 && (
-          <span className="tabular flex items-center gap-0.5 rounded-full bg-good/15 px-2 py-0.5 font-semibold text-good">
-            <ArrowUp size={12} strokeWidth={2.5} />
+          <span className="flex items-center gap-0.5 rounded-full bg-sand px-2 py-0.5">
+            <ArrowUp size={12} strokeWidth={2.5} className="text-brand" />
             {pts(plus)} hebt
           </span>
         )}
         {minus < 0 && (
-          <span className="tabular flex items-center gap-0.5 rounded-full bg-gold/15 px-2 py-0.5 font-semibold text-cocoa">
+          <span className="flex items-center gap-0.5 rounded-full bg-sand px-2 py-0.5">
             <ArrowDown size={12} strokeWidth={2.5} className="text-gold" />
             {pts(minus)} senkt
           </span>
         )}
-        <span className="tabular ml-auto font-semibold text-cocoa">= {r.score}</span>
+        <span className="ml-auto text-sm font-bold text-cocoa">= {r.score}</span>
       </div>
       <div
         className="grid grid-cols-[2.25rem_minmax(0,1fr)_4.75rem_1.75rem_0.875rem] gap-x-2.5 px-4 pb-1 text-[10px] font-semibold uppercase tracking-wide text-cocoa-muted"
@@ -93,7 +93,7 @@ export function ReadinessFactors({ r }: { r: Readiness }) {
       </ul>
       <InfoTip
         className="border-t border-sand-dark/40 px-4 py-2.5 text-[11px] text-cocoa-muted"
-        info={`Die Tagesform startet bei ${BASE} Punkten. Jeder Wert schiebt sie nach oben (grün) oder unten (gold) – je länger der Balken, desto stärker. Was deine Uhr nicht misst, zählt neutral.`}
+        info={`Die Tagesform startet bei ${BASE} Punkten. Jeder Wert schiebt sie nach oben (rechts) oder unten (links, gold) – je länger der Balken, desto stärker. Was deine Uhr nicht misst, zählt neutral.`}
       >
         So wird gerechnet
       </InfoTip>
@@ -112,7 +112,7 @@ function FactorRow({ f, scale }: { f: ReadinessFactor; scale: number }) {
         aria-expanded={open}
         aria-label={`${f.label}: ${f.value}, ${pts(f.effect)} Punkte`}
       >
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa-light">
+        <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-sand text-cocoa-light">
           <Icon size={17} />
         </span>
         <span className="min-w-0">
@@ -123,11 +123,7 @@ function FactorRow({ f, scale }: { f: ReadinessFactor; scale: number }) {
           </span>
         </span>
         <ImpactBar effect={f.effect} scale={scale} />
-        <span
-          className={`tabular text-right text-xs font-bold ${
-            f.effect > 0 ? 'text-good' : f.effect < 0 ? 'text-cocoa' : 'text-cocoa-muted'
-          }`}
-        >
+        <span className={`tabular text-right text-xs font-bold ${f.effect === 0 ? 'text-cocoa-muted' : 'text-cocoa'}`}>
           {pts(f.effect)}
         </span>
         <ChevronDown size={14} className={`text-cocoa-muted transition ${open ? 'rotate-180' : ''}`} />
@@ -162,14 +158,14 @@ export function FactorChips({ r, n = 3 }: { r: Readiness; n?: number }) {
   const top = r.factors.filter((f) => f.effect !== 0).slice(0, n)
   if (!top.length) return null
   return (
-    <span className="mt-1.5 flex flex-wrap gap-1">
+    <span className="mt-2 flex flex-wrap gap-1">
       {top.map((f) => (
         <span
           key={f.key}
-          className="tabular inline-flex items-center gap-0.5 rounded-full bg-bg/10 px-1.5 py-0.5 text-[11px] font-semibold dark:bg-white/5"
+          className="tabular inline-flex items-center gap-0.5 rounded-full bg-bg/10 px-2 py-0.5 text-[11px] font-semibold dark:bg-white/5"
         >
           {f.effect > 0 ? (
-            <ArrowUp size={11} strokeWidth={3} className="text-good" />
+            <ArrowUp size={11} strokeWidth={3} className="text-brand" />
           ) : (
             <ArrowDown size={11} strokeWidth={3} className="text-gold" />
           )}

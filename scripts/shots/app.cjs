@@ -271,22 +271,314 @@ const tables = {
   ],
 }
 
+// MODULES=watch,cycle,hybrid,journal,body: Bereiche einschalten und passende Beispieldaten anlegen.
+// Ohne MODULES bleibt alles wie oben (Standard).
+const MODS = new Set(
+  (process.env.MODULES || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+)
+// gleichbleibende „Zufallswerte“ (Screenshots sollen stabil sein)
+const wob = (i, a = 1) => Math.sin(i * 12.9898 + a * 78.233) * 0.5 + Math.sin(i * 0.7 + a) * 0.5
+if (MODS.size) {
+  const prefs = tables.profiles[0].prefs
+  prefs.modules = {
+    nutrition: true,
+    social: true,
+    watch: MODS.has('watch'),
+    cycle: MODS.has('cycle'),
+    hybrid: MODS.has('hybrid'),
+  }
+}
+if (MODS.has('watch')) {
+  // 30 Nächte mit Phasen, Puls, HRV & Co. (date = Aufwach-Tag, neueste zuerst)
+  tables.health_sleep = Array.from({ length: 30 }, (_, k) => {
+    const date = day(-k)
+    const bed = 22 * 60 + 50 + Math.round(wob(k) * 35)
+    const asleep = Math.round(440 + wob(k, 2) * 50 - (k === 3 ? 70 : 0))
+    const stages = []
+    let t = 0
+    let deep = 0
+    let rem = 0
+    let light = 0
+    let awake = 0
+    for (let c = 0; t < asleep; c++) {
+      const d = Math.max(8, Math.round(28 - c * 5 + wob(k + c, 3) * 6))
+      const r = Math.round(14 + c * 4 + wob(k + c, 4) * 4)
+      for (const [ph, len] of [
+        [2, 34],
+        [3, d],
+        [2, 12],
+        [4, r],
+        [1, c % 2 ? 4 : 0],
+      ]) {
+        if (!len || t >= asleep) continue
+        const l = Math.min(len, asleep - t)
+        stages.push([t, l, ph])
+        t += l
+        if (ph === 3) deep += l
+        else if (ph === 4) rem += l
+        else if (ph === 2) light += l
+        else awake += l
+      }
+    }
+    const start = new Date(`${day(-k - 1)}T00:00:00`)
+    start.setMinutes(bed)
+    const end = new Date(start.getTime() + (asleep + awake + 12) * 60e3)
+    return {
+      user_id: U,
+      date,
+      start_at: start.toISOString(),
+      end_at: end.toISOString(),
+      asleep_min: asleep - awake,
+      deep_min: deep,
+      rem_min: rem,
+      light_min: light,
+      awake_min: awake,
+      source: 'Uhr',
+      in_bed_min: asleep + 12,
+      latency_min: 9,
+      awakenings: 2,
+      stages,
+      hr_avg: 54 + Math.round(wob(k, 5) * 3),
+      hr_min: 47 + Math.round(wob(k, 6) * 2),
+      hr_series: Array.from({ length: Math.floor(asleep / 15) }, (_, i) => [
+        i * 15,
+        Math.round(56 - Math.sin((i / (asleep / 15)) * Math.PI) * 7 + wob(i + k, 7) * 2),
+      ]),
+      hrv_avg: Math.round(52 + wob(k, 8) * 9),
+      spo2_avg: 96.4,
+      spo2_min: 92,
+      resp_rate: 14.2,
+      skin_temp_delta: -0.2,
+    }
+  })
+  // 60 Tage Tageswerte (neueste zuerst); heute mit Puls je Stunde bis jetzt
+  const hourNow = new Date().getHours()
+  tables.health_daily = Array.from({ length: 60 }, (_, k) => ({
+    user_id: U,
+    date: day(-k),
+    steps: Math.round(8200 + wob(k, 9) * 3200 - (k === 0 ? 3500 : 0)),
+    active_kcal: Math.round(520 + wob(k, 10) * 160),
+    resting_hr: Math.round(54 + k * 0.04 + wob(k, 11) * 2.5),
+    hrv_ms: Math.round(54 - k * 0.05 + wob(k, 12) * 8),
+    vo2max: Math.round((48.6 - k * 0.025) * 10) / 10,
+    distance_m: Math.round(6200 + wob(k, 13) * 2400),
+    floors: Math.round(9 + wob(k, 14) * 5),
+    total_kcal: 2650,
+    hr_min: 48,
+    hr_max: k === 0 ? 148 : 162,
+    hr_avg: k === 0 ? 68 : 71,
+    hr_hourly:
+      k === 0
+        ? Array.from({ length: 24 }, (_, h) =>
+            h > hourNow ? null : Math.round(h < 7 ? 54 + h : 66 + Math.sin(h / 2) * 8 + (h === 18 ? 30 : 0)),
+          )
+        : null,
+    spo2: 97,
+    resp_rate: 14.5,
+    weight_kg: null,
+    body_fat_pct: null,
+  }))
+  // Ausdauer: 8 Wochen Läufe, Radtouren und Spaziergänge (neueste zuerst)
+  const acts = []
+  const kinds = [
+    ['run', 'Lauf am Abend', 6800, 330],
+    ['ride', 'Radtour', 32000, 125],
+    ['run', 'Langer Lauf', 12400, 345],
+    ['walk', 'Spaziergang', 4200, 700],
+  ]
+  for (let w = 0; w < 8; w++)
+    for (let j = 0; j < 3; j++) {
+      const o = -(w * 7 + j * 2 + 1)
+      const [type, title, base, paceS] = kinds[(w + j) % kinds.length]
+      const dist = Math.round(base * (1 + wob(w * 3 + j, 15) * 0.18))
+      const dur = Math.round((dist / 1000) * paceS)
+      const n = 60
+      const route = Array.from({ length: n }, (_, i) => {
+        const a = (i / (n - 1)) * Math.PI * 2
+        return [
+          52.52 + Math.sin(a) * 0.012 + Math.sin(a * 3 + j) * 0.002,
+          13.405 + Math.cos(a) * 0.02 + Math.cos(a * 2 + w) * 0.003,
+          40 + Math.round(Math.sin(a * 2) * 12 + Math.sin(a * 5) * 4),
+          Math.round((i / (n - 1)) * dur),
+        ]
+      })
+      const maxHr = type === 'walk' ? 118 : 176
+      acts.push({
+        id: `act${w}_${j}`,
+        user_id: U,
+        source_id: `src${w}_${j}`,
+        source: 'Uhr',
+        type,
+        title,
+        started_at: `${day(o)}T17:${String(10 + j * 7).padStart(2, '0')}:00Z`,
+        duration_s: dur,
+        distance_m: dist,
+        kcal: Math.round(dist * (type === 'ride' ? 0.025 : 0.07)),
+        avg_hr: type === 'walk' ? 104 : 148 + Math.round(wob(w + j, 16) * 6),
+        max_hr: maxHr,
+        elevation_m: 60 + Math.round(wob(w, 17) * 30),
+        route,
+        active_kcal: null,
+        min_hr: 92,
+        steps: type === 'ride' ? null : Math.round(dist * 1.3),
+        avg_power: type === 'ride' ? 182 : null,
+        max_power: type === 'ride' ? 410 : null,
+        max_speed: type === 'ride' ? 12.4 : 4.6,
+        avg_cadence: type === 'ride' ? 84 : type === 'run' ? 168 : null,
+        hr_series: Array.from({ length: Math.floor(dur / 30) }, (_, i) => [
+          i * 30,
+          Math.round(
+            Math.min(
+              maxHr,
+              (type === 'walk' ? 96 : 120) + Math.min(30, i * 1.5) + Math.sin(i / 6) * 7 + (i > dur / 30 - 8 ? 14 : 0),
+            ),
+          ),
+        ]),
+        speed_series: Array.from({ length: Math.floor(dur / 30) }, (_, i) => [
+          i * 30,
+          (1000 / paceS) * (1 + Math.sin(i / 5) * 0.06),
+        ]),
+        power_series:
+          type === 'ride'
+            ? Array.from({ length: Math.floor(dur / 30) }, (_, i) => [i * 30, 182 + Math.round(Math.sin(i / 4) * 40)])
+            : null,
+        laps: null,
+      })
+    }
+  tables.health_activities = acts
+}
+if (MODS.has('cycle')) {
+  // vier Zyklen à ~28 Tage, die letzte Periode begann vor 9 Tagen (neueste zuerst)
+  tables.cycle_periods = [9, 37, 64, 93].map((o, i) => ({
+    id: 'cp' + i,
+    user_id: U,
+    start_date: day(-o),
+    end_date: day(-o + 4 + (i % 2)),
+    source: i === 2 ? 'health' : 'manual',
+  }))
+  tables.cycle_logs = [{ user_id: U, date: day(0), symptoms: ['Müde'] }]
+}
+if (MODS.has('hybrid')) {
+  const prefs = tables.profiles[0].prefs
+  prefs.hybridRuns = [
+    {
+      template: 'engine',
+      date: day(-20),
+      total: 1512,
+      splits: Array.from({ length: 15 }, (_, i) => 92 + (i % 3) * 12),
+    },
+    {
+      template: 'gym-hybrid',
+      date: day(-9),
+      total: 2490,
+      splits: Array.from({ length: 12 }, (_, i) => 190 + (i % 2) * 30),
+    },
+    { template: 'engine', date: day(-3), total: 1448, splits: Array.from({ length: 15 }, (_, i) => 88 + (i % 3) * 12) },
+  ]
+}
+if (MODS.has('journal')) {
+  // 24 Tage Journal: Gewohnheiten und Gefühl (aufsteigend)
+  const tags = ['alcohol', 'caffeine_late', 'late_meal', 'screen_bed', 'stress', 'outside']
+  tables.journal_entries = Array.from({ length: 24 }, (_, i) => {
+    const k = 24 - i
+    const t = tags.filter((_, j) => (k + j * 3) % 4 === 0)
+    return {
+      user_id: U,
+      date: day(-k),
+      tags: t,
+      feel: Math.max(
+        1,
+        Math.min(
+          5,
+          4 - (t.includes('alcohol') ? 2 : 0) - (t.includes('stress') ? 1 : 0) + (t.includes('outside') ? 1 : 0),
+        ),
+      ),
+    }
+  })
+}
+if (MODS.has('body')) {
+  tables.body_scans = [
+    {
+      id: 'bs0',
+      user_id: U,
+      date: day(-70),
+      photo_path: null,
+      bf_low: 18,
+      bf_high: 21,
+      weight_kg: 84.1,
+      confidence: 'medium',
+      source: 'ai',
+      created_at: now,
+    },
+    {
+      id: 'bs1',
+      user_id: U,
+      date: day(-35),
+      photo_path: null,
+      bf_low: 17,
+      bf_high: 20,
+      weight_kg: 83.2,
+      confidence: 'medium',
+      source: 'ai',
+      created_at: now,
+    },
+    {
+      id: 'bs2',
+      user_id: U,
+      date: day(-6),
+      photo_path: null,
+      bf_low: 16,
+      bf_high: 18,
+      weight_kg: 82.5,
+      confidence: 'high',
+      source: 'manual',
+      created_at: now,
+    },
+  ]
+  tables.body_measurements = [70, 35, 6].map((o, i) => ({
+    id: 'bm' + i,
+    user_id: U,
+    date: day(-o),
+    waist: 86 - i * 1.5,
+    chest: 104 + i * 0.5,
+    arm: 37 + i * 0.4,
+    hip: 98 - i * 0.6,
+    thigh: 59 + i * 0.3,
+  }))
+  tables.profiles[0].prefs.targetWeight = 79
+  // Gewichte aufsteigend wie aus der Datenbank (der Standard-Mock liefert sie absteigend)
+  tables.body_weights = [...tables.body_weights].sort((a, b) => a.date.localeCompare(b.date))
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: Number(val('scale', 1)),
   })
-  await ctx.addInitScript((dark) => {
-    localStorage.setItem('theme', dark ? 'dark' : 'light')
-    // Wochenrückblick schon gesehen (ISO-Woche wie in lib/weeklyReview)
-    const d = new Date()
-    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
-    t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7))
-    const w = Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)
-    localStorage.setItem('weekly_review_seen', `${t.getUTCFullYear()}-W${String(w).padStart(2, '0')}`)
-    localStorage.setItem('whatsnew_v', '3.0')
-  }, !!flag('dark'))
+  await ctx.addInitScript(
+    ([dark, mods]) => {
+      localStorage.setItem('theme', dark ? 'dark' : 'light')
+      // MODULES: Gerät kennt die Bereiche schon (sonst gleicht die App erst ab)
+      if (mods.length) {
+        localStorage.setItem('pref_has_watch', String(mods.includes('watch')))
+        localStorage.setItem('pref_has_cycle', String(mods.includes('cycle')))
+        localStorage.setItem('pref_has_hybrid', String(mods.includes('hybrid')))
+        localStorage.setItem('pref_modules_synced', '1')
+      }
+      // Wochenrückblick schon gesehen (ISO-Woche wie in lib/weeklyReview)
+      const d = new Date()
+      const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+      t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7))
+      const w = Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)
+      localStorage.setItem('weekly_review_seen', `${t.getUTCFullYear()}-W${String(w).padStart(2, '0')}`)
+      localStorage.setItem('whatsnew_v', '3.0')
+    },
+    [!!flag('dark'), [...MODS]],
+  )
   await ctx.route('http://localhost:54321/**', async (r) => {
     const u = new URL(r.request().url())
     const m = u.pathname.match(/\/rest\/v1\/([a-z_]+)/)
