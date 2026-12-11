@@ -41,11 +41,14 @@ export function KcalChartCard({
   const gap = n > 20 ? 2 : n > 10 ? 4 : 8
   const showLabel = (i: number) => {
     if (n <= 7 || i === sel) return true
-    // Nachbarn der Auswahl frei lassen, sonst kleben die Zahlen aneinander
+    // Nachbarn der Auswahl bzw. von heute frei lassen, sonst kleben die Zahlen aneinander
     if (sel !== null && Math.abs(i - sel) <= 1) return false
-    return data[i].today || (weeks ? i % 8 === 0 : i % 7 === 0)
+    if (data[i].today) return sel === null || Math.abs(i - sel) > 1
+    if (todayIdx >= 0 && Math.abs(i - todayIdx) <= 2) return false
+    return weeks ? i % 8 === 0 : i % 7 === 0
   }
   const picked = sel !== null ? data[sel] : null
+  const todayIdx = data.findIndex((d) => d.today)
 
   return (
     <section className="card space-y-3" style={style}>
@@ -94,10 +97,10 @@ export function KcalChartCard({
                 type="button"
                 onClick={() => setSel(sel === i ? null : i)}
                 aria-label={`${weeks ? `Woche ab ${d.label}` : dayName(d)}: ${fmtInt(d.kcal)} kcal`}
-                className="flex h-full min-w-0 flex-1 items-end"
+                className="flex h-full min-w-0 flex-1 items-end justify-center"
               >
                 <span
-                  className={`anim-grow-y block w-full rounded-full transition-opacity ${color} ${
+                  className={`anim-grow-y block w-full max-w-[30px] rounded-full transition-opacity ${color} ${
                     sel !== null && sel !== i ? 'opacity-40' : ''
                   }`}
                   style={{ height: h, animationDelay: `${Math.min(i, 30) * 25}ms` }}
@@ -112,9 +115,9 @@ export function KcalChartCard({
         {data.map((d, i) => (
           <span
             key={d.date}
-            className={`min-w-0 flex-1 overflow-visible whitespace-nowrap text-center text-[11px] ${
-              d.today || sel === i ? 'font-semibold text-cocoa' : 'text-cocoa-muted'
-            }`}
+            className={`min-w-0 flex-1 overflow-visible whitespace-nowrap text-[11px] ${
+              n > 7 && i === n - 1 ? 'text-right' : n > 7 && i === 0 ? 'text-left' : 'text-center'
+            } ${d.today || sel === i ? 'font-semibold text-cocoa' : 'text-cocoa-muted'}`}
           >
             {showLabel(i)
               ? n <= 7

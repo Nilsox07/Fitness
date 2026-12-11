@@ -314,12 +314,13 @@ function KcalBadge({ kcal }: { kcal: number }) {
 function ManualField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <label className="block min-w-0">
-      <span className="label text-xs">{label}</span>
+      <span className="mb-1 block px-1 text-xs font-medium text-cocoa-light">{label}</span>
       <input
         type="number"
         inputMode="decimal"
         className="input tabular rounded-2xl py-3 text-base"
-        value={value}
+        placeholder="0"
+        value={value || ''}
         onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => onChange(Number(e.target.value))}
       />
@@ -1799,23 +1800,21 @@ export default function Nutrition() {
             </PrimaryButton>
           }
         >
-          <div>
-            <label className="label" htmlFor="manual-name">
-              Name
-            </label>
-            <input
-              id="manual-name"
-              className={BIG_INPUT}
-              autoFocus
-              placeholder="z. B. Proteinriegel"
-              value={manual.name}
-              onChange={(e) => setManual({ ...manual, name: e.target.value })}
-            />
-          </div>
+          <input
+            id="manual-name"
+            aria-label="Name"
+            className="input h-12 rounded-full bg-cream px-4 text-base ring-0 focus:ring-2"
+            autoFocus
+            placeholder="Was war's? z. B. Proteinriegel"
+            value={manual.name}
+            onChange={(e) => setManual({ ...manual, name: e.target.value })}
+          />
           <>
-            <div>
-              <GroupLabel>Hauptwerte</GroupLabel>
-              <p className="-mt-1 mb-2 px-1 text-xs text-cocoa-muted">Für die gegessene Menge, nicht pro 100 g.</p>
+            <section className="card space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <Label>Nährwerte</Label>
+                <span className="text-xs text-cocoa-muted">für die gegessene Menge</span>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {MANUAL_FIELDS.slice(0, MANUAL_MAIN).map(([key, lbl]) => (
                   <ManualField
@@ -1826,10 +1825,13 @@ export default function Nutrition() {
                   />
                 ))}
               </div>
-            </div>
-            <div>
-              <GroupLabel>Optional</GroupLabel>
-              <div className="grid grid-cols-2 gap-2">
+            </section>
+            <details className="card group">
+              <summary className="flex min-h-[28px] cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                <Label>Zucker, ges. Fett, Salz</Label>
+                <ChevronDown size={16} className="text-cocoa-muted transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 {MANUAL_FIELDS.slice(MANUAL_MAIN).map(([key, lbl]) => (
                   <ManualField
                     key={key}
@@ -1839,7 +1841,7 @@ export default function Nutrition() {
                   />
                 ))}
               </div>
-            </div>
+            </details>
             <ErrorNote error={error} />
           </>
         </FlowSheet>
