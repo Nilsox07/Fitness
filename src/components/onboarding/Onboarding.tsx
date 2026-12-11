@@ -349,16 +349,18 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
       <Screen>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <MyBuddy size={140} mood="cheer" />
-          <h1 className="text-3xl font-extrabold">{planOnly ? 'Neuer Plan steht!' : 'Alles bereit!'}</h1>
+          <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">
+            {planOnly ? 'Neuer Plan steht!' : 'Alles bereit!'}
+          </h1>
           <p className="max-w-[18rem] text-[15px] text-cocoa-light">
             {planOnly
               ? 'Pläne und Trainingstage sind aktualisiert.'
-              : 'Dein Plan steht. Ich bin immer oben rechts, wenn du Fragen hast.'}
+              : 'Dein Plan steht. Fragen? Tipp unten rechts auf mich.'}
           </p>
           {a.limits && <LimitsHint note={limitsNote} />}
         </div>
         <button
-          className="btn-primary w-full py-4 text-base"
+          className="btn-primary h-[54px] w-full text-base"
           onClick={() => {
             onClose()
             navigate(planOnly ? '/plans' : '/today')
@@ -368,7 +370,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
         </button>
         {!planOnly && isNative() && notifyAsk !== 'done' && (
           <button
-            className="btn-ghost w-full py-3 text-sm"
+            className="h-11 w-full text-[15px] font-semibold text-cocoa-light active:opacity-60"
             onClick={async () => {
               await requestNotifyPermission()
               setNotifyAsk('done')
@@ -388,18 +390,18 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
           aria-label="Zurück"
           onClick={back}
           disabled={idx === 0 || !!busy}
-          className="grid h-9 w-9 place-items-center rounded-full bg-sand text-cocoa disabled:opacity-0"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-0"
         >
           <ChevronLeft size={20} />
         </button>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand-dark/60">
           <div
             className="h-full rounded-full bg-brand transition-all duration-500"
             style={{ width: `${((idx + 1) / order.length) * 100}%` }}
           />
         </div>
         <button
-          className="text-sm font-semibold text-cocoa-muted"
+          className="py-2 text-sm font-semibold text-cocoa-light"
           onClick={planOnly ? onClose : skip}
           disabled={!!busy}
         >
@@ -411,7 +413,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
         {step === 'hello' && (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <MyBuddy size={150} mood="happy" />
-            <h1 className="text-3xl font-extrabold">Hi, ich bin Buddy!</h1>
+            <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">Hi, ich bin Buddy!</h1>
             <p className="max-w-[18rem] text-[15px] text-cocoa-light">
               Ein paar kurze Fragen – dann bekommst du deinen persönlichen Plan.
             </p>
@@ -473,7 +475,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                         aria-pressed={on}
                         onClick={() => set('equipment', toggleEquip(a.equipment, e.id))}
                         className={`rounded-full px-4 py-2.5 text-[15px] font-semibold transition ${
-                          on ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
+                          on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                         }`}
                       >
                         {e.label}
@@ -497,7 +499,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                   key={n}
                   onClick={() => set('gymDays', suggestDays(n))}
                   className={`flex-1 rounded-2xl py-3 text-[15px] font-bold transition ${
-                    a.gymDays.length === n ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
+                    a.gymDays.length === n ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                   }`}
                 >
                   {n}×
@@ -520,7 +522,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                     aria-checked={a.minutes === m}
                     onClick={() => set('minutes', m)}
                     className={`flex-1 rounded-2xl py-3 text-[15px] font-bold transition ${
-                      a.minutes === m ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
+                      a.minutes === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                     }`}
                   >
                     {m} Min
@@ -554,7 +556,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                       key={n}
                       onClick={() => set('cardioPerWeek', n)}
                       className={`flex-1 rounded-2xl py-3 text-[15px] font-bold transition ${
-                        a.cardioPerWeek === n ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
+                        a.cardioPerWeek === n ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                       }`}
                     >
                       {n}×
@@ -578,8 +580,8 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                     role="radio"
                     aria-checked={on}
                     onClick={() => set('focus', f.id as Focus)}
-                    className={`min-w-0 rounded-2xl px-3 py-3.5 text-center transition active:scale-[0.99] ${
-                      on ? 'bg-brand/10 ring-2 ring-brand' : 'bg-cream'
+                    className={`min-w-0 rounded-2xl px-3 py-3.5 text-center transition active:scale-[0.97] ${
+                      on ? 'bg-cream ring-2 ring-cocoa' : 'bg-cream'
                     }`}
                   >
                     <span className="block truncate text-[15px] font-semibold">{f.label}</span>
@@ -681,7 +683,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                   key={id}
                   onClick={() => setBody((b) => ({ ...b, sex: id }))}
                   className={`flex-1 rounded-2xl py-3 text-[15px] font-bold transition ${
-                    body.sex === id ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
+                    body.sex === id ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                   }`}
                 >
                   {l}
@@ -735,7 +737,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
 
       {step === 'plan' ? (
         <button
-          className="btn-primary w-full py-4 text-base"
+          className="btn-primary h-[54px] w-full text-base"
           onClick={finish}
           disabled={!!busy || !list || !mine || !plans || a.gymDays.length === 0}
         >
@@ -743,7 +745,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
         </button>
       ) : (
         <button
-          className="btn-primary w-full py-4 text-base"
+          className="btn-primary h-[54px] w-full text-base"
           onClick={next}
           disabled={step === 'days' && a.gymDays.length === 0}
         >
@@ -771,7 +773,7 @@ function Screen({ children }: { children: ReactNode }) {
 /** Hinweis bei Beschwerden – kein medizinischer Plan. */
 function LimitsHint({ note }: { note?: string }) {
   return (
-    <div className="flex gap-3 rounded-2xl bg-gold/15 p-4 text-left">
+    <div className="flex gap-3 rounded-[24px] bg-cream p-4 text-left">
       <Info size={18} className="mt-0.5 shrink-0 text-gold" />
       <div className="space-y-1 text-sm text-cocoa">
         <p className="font-semibold">{LIMITS_HINT}</p>
@@ -789,10 +791,10 @@ function CheckCard({ icon, label, on, onClick }: { icon: ReactNode; label: strin
       aria-checked={on}
       onClick={onClick}
       className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition active:scale-[0.99] ${
-        on ? 'bg-brand/10 ring-2 ring-brand' : 'bg-cream'
+        on ? 'bg-cream ring-2 ring-cocoa' : 'bg-cream'
       }`}
     >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">{icon}</span>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">{icon}</span>
       <span className="min-w-0 flex-1 text-[16px] font-semibold">{label}</span>
       <span
         className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg ${
@@ -837,10 +839,10 @@ function Options<T extends string>({
             aria-checked={on}
             onClick={() => onChange(it.id)}
             className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition active:scale-[0.99] ${
-              on ? 'bg-brand/10 ring-2 ring-brand' : 'bg-cream'
+              on ? 'bg-cream ring-2 ring-cocoa' : 'bg-cream'
             }`}
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
               {it.icon}
             </span>
             <span className="min-w-0 flex-1">
@@ -880,7 +882,7 @@ function DayPicker({
             aria-pressed={on}
             onClick={() => onChange(on ? value.filter((x) => x !== d) : [...value, d].sort((x, y) => x - y))}
             className={`flex aspect-[3/4] flex-col items-center justify-center rounded-2xl text-sm font-bold transition ${
-              on ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
+              on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
             }`}
           >
             {w}
@@ -911,10 +913,10 @@ function ToggleCard({
       aria-checked={on}
       onClick={() => onChange(!on)}
       className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition ${
-        on ? 'bg-brand/10 ring-2 ring-brand' : 'bg-cream'
+        on ? 'bg-cream ring-2 ring-cocoa' : 'bg-cream'
       }`}
     >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">{icon}</span>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-[16px] font-semibold">{label}</span>
         <span className="block text-sm text-cocoa-light">{sub}</span>

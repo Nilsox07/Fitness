@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { PencilLine } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
+import { Label } from '../ui/f2'
 import { BIG_INPUT, ErrorNote } from '../ui/GroupList'
 import { useUpdateDisplayName } from '../../hooks/useSocial'
 import { errText } from '../../lib/errorText'
@@ -25,17 +25,12 @@ export function NameSheet({ current, onClose }: { current: string; onClose: () =
     <PremiumSheet
       title="Dein Name"
       subtitle="Begrüßung & Community"
-      leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
-          <PencilLine size={18} />
-        </span>
-      }
       onClose={onClose}
       busy={update.isPending}
       bodyClassName="space-y-3"
       footer={
         <button
-          className="btn-primary w-full py-3"
+          className="btn-primary h-[52px] w-full text-base"
           onClick={() => void save()}
           disabled={update.isPending || !name.trim() || name.trim() === current.trim()}
         >
@@ -43,18 +38,20 @@ export function NameSheet({ current, onClose }: { current: string; onClose: () =
         </button>
       }
     >
-      <p className="text-sm text-cocoa-light">
-        So begrüßt dich die App, und so sehen dich deine Freunde in der Community.
-      </p>
-      <input
-        className={`${BIG_INPUT} text-lg`}
-        value={name}
-        maxLength={40}
-        autoFocus
-        placeholder="z. B. Jens"
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && void save()}
-      />
+      <div className="card space-y-2.5">
+        <Label>Anzeigename</Label>
+        <input
+          className={`${BIG_INPUT} text-lg font-semibold`}
+          value={name}
+          maxLength={40}
+          autoFocus
+          placeholder="z. B. Jens"
+          aria-label="Anzeigename"
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && void save()}
+        />
+      </div>
+      <p className="px-1 text-xs text-cocoa-muted">So sehen dich auch deine Freunde.</p>
       <ErrorNote error={error} />
     </PremiumSheet>
   )

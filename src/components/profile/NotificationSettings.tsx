@@ -39,7 +39,7 @@ function useDeviceSubscribed(): [boolean | null, () => void] {
 /** Profil → Benachrichtigungen: Gerät aktivieren, dann jede Erinnerung einzeln an/aus + Uhrzeit. */
 export function NotificationSettings() {
   const { user } = useAuth()
-  const { prefs, save } = useUserPrefs()
+  const { prefs, save, ready } = useUserPrefs()
   const [subscribed, recheck] = useDeviceSubscribed()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
@@ -50,12 +50,14 @@ export function NotificationSettings() {
   // Gruppen ausgeblendeter Module nicht anbieten
   const groups = NOTIFY_GROUPS.filter((g) => (g !== 'Ernährung' || showNutrition) && (g !== 'Community' || showSocial))
 
-  // Zeitzone mitschicken, damit der Server die Uhrzeiten richtig umrechnet
+  // Zeitzone mitschicken, damit der Server die Uhrzeiten richtig umrechnet – erst nach dem Laden,
+  // sonst würde ein Speichern auf Basis der Standardwerte die echten Einstellungen überschreiben
   useEffect(() => {
+    if (!ready) return
     const tz = deviceTimeZone()
     if (prefs.tz !== tz) void save({ tz })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefs.tz])
+  }, [ready, prefs.tz])
 
   function update(kind: NotifyKind, patch: Partial<NotifySetting>) {
     void save({ notify: { ...prefs.notify, [kind]: { ...prefs.notify[kind], ...patch } } })
@@ -111,48 +113,44 @@ export function NotificationSettings() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden hero rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-        <div className="relative flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-on-brand">
-            {subscribed ? <BellRing size={21} /> : <Bell size={21} />}
+      <section className="hero anim-rise bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+        <div className="flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-bg/10 dark:bg-white/10">
+            {subscribed ? <BellRing size={20} /> : <Bell size={20} />}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="font-semibold">{subscribed ? 'Auf diesem Gerät aktiv' : 'Auf diesem Gerät noch aus'}</div>
-            <div className="text-xs text-bg/65 dark:text-cocoa-light">
-              {subscribed
-                ? 'Buddy meldet sich nur, wenn wirklich etwas fehlt.'
-                : 'Einmal erlauben – danach wählst du unten, was kommt.'}
+            <div className="text-[17px] font-semibold leading-snug">
+              {subscribed ? 'Auf diesem Gerät an' : 'Auf diesem Gerät aus'}
+            </div>
+            <div className="truncate text-[13px] text-bg/60 dark:text-cocoa-light">
+              {subscribed ? 'Buddy meldet sich nur, wenn etwas fehlt' : 'Einmal erlauben, dann unten auswählen'}
             </div>
           </div>
+          {subscribed && <Check size={20} strokeWidth={3} className="shrink-0 text-brand" aria-label="Aktiv" />}
         </div>
-        <div className="relative mt-3 flex gap-2">
+        <div className="mt-4 flex gap-2">
           {!subscribed && (
             <button
-              className="btn-primary flex-1 gap-1.5"
+              className="btn-primary h-12 flex-1 gap-1.5"
               onClick={activate}
               disabled={busy || !(pushSupported || isNative())}
             >
               <Bell size={16} /> Aktivieren
             </button>
           )}
-          {subscribed && (
-            <span className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-success/20 py-2.5 text-sm font-semibold text-success">
-              <Check size={16} /> Aktiv
-            </span>
-          )}
           <button
-            className="btn flex-1 gap-1.5 bg-bg/10 text-bg dark:bg-white/5 dark:text-cocoa"
+            className="btn h-12 flex-1 gap-1.5 bg-bg/10 text-bg dark:bg-white/5 dark:text-cocoa"
             onClick={test}
             disabled={busy}
           >
             <Send size={15} /> Testen
           </button>
         </div>
-        {msg && <p className="relative mt-2 text-xs text-bg/75 dark:text-cocoa-light">{msg}</p>}
+        {msg && <p className="anim-fade mt-2.5 text-[13px] text-bg/70 dark:text-cocoa-light">{msg}</p>}
         {!pushSupported && !isNative() && (
-          <p className="relative mt-2 text-xs text-bg/75 dark:text-cocoa-light">
+          <p className="mt-2.5 text-[13px] text-bg/70 dark:text-cocoa-light">
             {isIos && !standalone
-              ? 'Auf dem iPhone gehen Benachrichtigungen nur, wenn die App zum Home-Bildschirm hinzugefügt ist (Teilen → „Zum Home-Bildschirm“).'
+              ? 'Auf dem iPhone nur mit der App auf dem Home-Bildschirm (Teilen → „Zum Home-Bildschirm“).'
               : 'Dieser Browser unterstützt keine Push-Benachrichtigungen.'}
           </p>
         )}
@@ -162,7 +160,7 @@ export function NotificationSettings() {
         <Group
           key={g}
           title={g}
-          footer={g === 'Community' ? 'Eigene Cheat-Meals teilst du nur, wenn der zweite Schalter an ist.' : undefined}
+          footer={g === 'Community' ? 'Deine Cheat-Meals teilst du nur mit dem zweiten Schalter.' : undefined}
         >
           {NOTIFY_ITEMS.filter(
             (i) => i.group === g && (i.kind !== 'fasting' || fasting) && (i.kind !== 'bedtime' || hasWatch),
@@ -173,14 +171,14 @@ export function NotificationSettings() {
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-semibold">{item.label}</div>
-                    <div className="text-xs leading-snug text-cocoa-light">{item.hint}</div>
+                    <div className="line-clamp-2 text-xs leading-snug text-cocoa-light">{item.hint}</div>
                   </div>
                   {s.on && s.time && (
                     <input
                       type="time"
                       step={300}
                       aria-label={`Uhrzeit ${item.label}`}
-                      className="tabular w-[4.75rem] rounded-xl bg-sand px-2 py-1.5 text-center text-sm font-semibold outline-none focus:ring-2 focus:ring-ruby [&::-webkit-calendar-picker-indicator]:hidden"
+                      className="tabular h-10 w-[5.25rem] shrink-0 rounded-full bg-sand px-2 text-center text-sm font-semibold outline-none focus:ring-2 focus:ring-ruby [&::-webkit-calendar-picker-indicator]:hidden"
                       value={s.time}
                       onChange={(e) => e.target.value && update(item.kind, { time: e.target.value })}
                     />
@@ -200,8 +198,8 @@ export function NotificationSettings() {
                             const days = on ? s.days!.filter((x) => x !== i) : [...s.days!, i]
                             if (days.length) update(item.kind, { days: days.sort() })
                           }}
-                          className={`h-8 flex-1 rounded-full text-xs font-semibold transition ${
-                            on ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'
+                          className={`h-9 flex-1 rounded-full text-xs font-semibold transition-colors duration-200 active:scale-95 ${
+                            on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
                           }`}
                         >
                           {d}
@@ -226,8 +224,7 @@ export function NotificationSettings() {
       ))}
 
       <p className="px-1 text-xs leading-relaxed text-cocoa-muted">
-        Jede Erinnerung kommt höchstens einmal am Tag – und nur, wenn noch etwas fehlt. Die Uhrzeiten gelten in deiner
-        Zeitzone ({prefs.tz ?? deviceTimeZone()}).
+        Höchstens einmal am Tag und nur, wenn noch etwas fehlt · Zeitzone {prefs.tz ?? deviceTimeZone()}
       </p>
     </div>
   )

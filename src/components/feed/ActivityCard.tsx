@@ -28,6 +28,7 @@ import {
   type ActivityLike,
 } from '../../hooks/useFeed'
 import { Avatar } from '../social/Avatar'
+import { BigNum, Label } from '../ui/f2'
 import { timeAgo, type BuddyLook } from '../social/format'
 import { activityWorld, detailStats, parsePr } from '../community/communityUtils'
 
@@ -39,24 +40,20 @@ export interface AuthorInfo {
 
 interface KindStyle {
   Icon: LucideIcon
-  /** getönter Kreis + Icon-Farbe */
-  tint: string
   label: string
 }
 
+// F2: Symbole neutral – die Art steht als Wort daneben, keine Farbkreise
 function kindStyle(kind: string): KindStyle {
   const k = kind.toLowerCase()
-  if (k === 'pr' || k.includes('record') || k.includes('rekord'))
-    return { Icon: Trophy, tint: 'bg-gold/15 text-gold', label: 'Rekord' }
-  if (k.includes('level')) return { Icon: Star, tint: 'bg-gold/15 text-gold', label: 'Level' }
-  if (k.includes('streak')) return { Icon: Flame, tint: 'bg-sand text-cocoa', label: 'Serie' }
-  if (k === 'cheat') return { Icon: Pizza, tint: 'bg-sand text-cocoa', label: 'Cheat-Meal' }
-  if (k.includes('recipe') || k.includes('rezept'))
-    return { Icon: ChefHat, tint: 'bg-success/10 text-success', label: 'Rezept' }
-  if (activityWorld(k) === 'food') return { Icon: Utensils, tint: 'bg-success/10 text-success', label: 'Ernährung' }
-  if (k.includes('workout') || k.includes('training'))
-    return { Icon: Dumbbell, tint: 'bg-sand text-cocoa', label: 'Training' }
-  return { Icon: ActivityIcon, tint: 'bg-sand text-cocoa-light', label: 'Aktivität' }
+  if (k === 'pr' || k.includes('record') || k.includes('rekord')) return { Icon: Trophy, label: 'Rekord' }
+  if (k.includes('level')) return { Icon: Star, label: 'Level' }
+  if (k.includes('streak')) return { Icon: Flame, label: 'Serie' }
+  if (k === 'cheat') return { Icon: Pizza, label: 'Cheat-Meal' }
+  if (k.includes('recipe') || k.includes('rezept')) return { Icon: ChefHat, label: 'Rezept' }
+  if (activityWorld(k) === 'food') return { Icon: Utensils, label: 'Ernährung' }
+  if (k.includes('workout') || k.includes('training')) return { Icon: Dumbbell, label: 'Training' }
+  return { Icon: ActivityIcon, label: 'Aktivität' }
 }
 
 /** Eine Aktivität im Strava-Stil: Autor, Art, Inhalt, Applaus & Kommentare. */
@@ -90,7 +87,7 @@ export function ActivityCard({
   const myReaction = mine ? reactionOf(mine) : null
   const counts = new Map<string, number>()
   for (const l of likes) counts.set(reactionOf(l), (counts.get(reactionOf(l)) ?? 0) + 1)
-  const { Icon, tint, label } = kindStyle(a.kind)
+  const { Icon, label } = kindStyle(a.kind)
   const pr = a.kind === 'pr' ? parsePr(a.title, a.detail) : null
   const stats = a.kind === 'workout' ? detailStats(a.detail) : []
 
@@ -106,7 +103,7 @@ export function ActivityCard({
   }
 
   return (
-    <li className="card space-y-3" style={style}>
+    <li className="card anim-rise space-y-3" style={style}>
       <div className="flex items-center gap-3">
         <Avatar buddy={author.buddy} name={author.label} size={40} />
         <div className="min-w-0 flex-1">
@@ -115,23 +112,18 @@ export function ActivityCard({
             {label} · {timeAgo(a.created_at)}
           </div>
         </div>
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${tint}`} aria-hidden>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa" aria-hidden>
           <Icon size={17} />
         </span>
       </div>
 
       {pr ? (
-        <div className="flex items-center gap-3 rounded-xl bg-gold/10 px-3 py-2.5 ring-1 ring-gold/25">
+        <div className="flex items-end gap-3 rounded-2xl bg-sand px-3.5 py-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-gold">Neuer Rekord</div>
-            <div className="truncate font-semibold leading-snug">{pr.exercise}</div>
+            <Label>Neuer Rekord</Label>
+            <div className="mt-0.5 truncate text-[17px] font-semibold leading-snug">{pr.exercise}</div>
           </div>
-          {pr.value && (
-            <div className="shrink-0 text-right leading-none">
-              <span className="tabular text-xl font-bold text-gold">{pr.value}</span>
-              {pr.unit && <div className="mt-0.5 text-[10px] font-medium text-cocoa-light">{pr.unit}</div>}
-            </div>
-          )}
+          {pr.value && <BigNum value={pr.value} unit={pr.unit || undefined} size="md" className="shrink-0" />}
         </div>
       ) : (
         <div>
@@ -148,7 +140,7 @@ export function ActivityCard({
             a.detail && <div className="tabular mt-0.5 text-sm text-cocoa-light">{a.detail}</div>
           )}
           {shared.length > 0 && (
-            <div className="mt-3 space-y-2 rounded-xl bg-sand/60 p-3">
+            <div className="mt-3 space-y-2.5 rounded-2xl bg-sand p-3.5">
               <ul className="space-y-1 text-sm">
                 {shared.slice(0, 6).map((x) => (
                   <li key={x.name} className="flex items-baseline justify-between gap-2">
@@ -162,7 +154,7 @@ export function ActivityCard({
                 {shared.length > 6 && <li className="text-xs text-cocoa-muted">+ {shared.length - 6} weitere</li>}
               </ul>
               <button
-                className="btn-primary w-full gap-1.5 py-2 text-sm"
+                className="btn h-11 w-full gap-1.5 bg-cocoa text-sm text-bg"
                 disabled={copy.isPending}
                 onClick={() =>
                   copy.mutate(
@@ -186,10 +178,8 @@ export function ActivityCard({
             const xpr = x.kind === 'pr' ? parsePr(x.title, x.detail) : null
             const xs = kindStyle(x.kind)
             return (
-              <li key={x.id} className="flex items-center gap-2.5 rounded-xl bg-sand/70 px-3 py-2 text-sm">
-                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${xs.tint}`} aria-hidden>
-                  <xs.Icon size={14} />
-                </span>
+              <li key={x.id} className="flex min-h-[44px] items-center gap-2.5 rounded-2xl bg-sand px-3 py-2 text-sm">
+                <xs.Icon size={15} className="shrink-0 text-cocoa-light" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">
                   {xpr ? (
                     <>
@@ -200,7 +190,7 @@ export function ActivityCard({
                   )}
                 </span>
                 {xpr?.value && (
-                  <span className="tabular shrink-0 font-semibold text-gold">
+                  <span className="tabular shrink-0 font-semibold">
                     {xpr.value}
                     {xpr.unit ? ` ${xpr.unit}` : ''}
                   </span>
@@ -218,8 +208,8 @@ export function ActivityCard({
           return (
             <button
               key={emo}
-              className={`flex h-8 items-center gap-1 rounded-full px-2.5 transition active:scale-90 ${
-                on ? 'bg-brand/15 font-semibold text-brand ring-1 ring-brand/30' : 'bg-sand text-cocoa-light'
+              className={`flex h-10 min-w-[44px] items-center justify-center gap-1 rounded-full px-3 transition active:scale-90 ${
+                on ? 'bg-cocoa font-semibold text-bg' : 'bg-sand text-cocoa-light'
               }`}
               onClick={() => react.mutate({ activity_id: a.id, emoji: on ? null : emo })}
               aria-label={on ? `${emo} zurücknehmen` : `Mit ${emo} reagieren`}
@@ -232,7 +222,7 @@ export function ActivityCard({
         })}
         <span className="flex-1" />
         <button
-          className={`flex h-8 items-center gap-1.5 rounded-full px-2 ${open ? 'text-cocoa' : 'text-cocoa-light'}`}
+          className={`flex h-10 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2 ${open ? 'text-cocoa' : 'text-cocoa-light'}`}
           onClick={() => setOpen((o) => !o)}
           aria-label="Kommentare"
           aria-expanded={open}
@@ -245,7 +235,7 @@ export function ActivityCard({
       {open && (
         <div className="anim-fade space-y-2">
           {comments.map((c) => (
-            <div key={c.id} className="rounded-xl bg-sand px-3 py-2 text-sm">
+            <div key={c.id} className="rounded-2xl bg-sand px-3.5 py-2 text-sm">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-semibold">{c.user_id === user?.id ? 'Du' : (c.author_name ?? 'Freund')}</span>
                 <span className="shrink-0 text-[11px] text-cocoa-muted">{timeAgo(c.created_at)}</span>
@@ -255,7 +245,7 @@ export function ActivityCard({
           ))}
           <div className="flex gap-2">
             <input
-              className="input py-2 text-sm"
+              className="input py-2.5 text-sm"
               placeholder="Kommentar…"
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -263,7 +253,7 @@ export function ActivityCard({
               aria-label="Kommentar"
             />
             <button
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand disabled:opacity-40"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cocoa text-bg transition active:scale-90 disabled:opacity-40"
               onClick={submit}
               disabled={!text.trim() || addComment.isPending}
               aria-label="Senden"
@@ -300,7 +290,7 @@ export function DigestList({
       {digests.map((d, i) => (
         <ActivityCard
           key={d.primary.id}
-          style={{ animation: 'fade-in .3s ease-out backwards', animationDelay: `${Math.min(i, 8) * 45}ms` }}
+          style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}
           activity={d.primary}
           extras={d.extras}
           author={authorOf(d.primary)}

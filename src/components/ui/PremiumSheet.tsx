@@ -4,9 +4,9 @@ import { ChevronLeft, X } from 'lucide-react'
 import { useBackClose } from '../../lib/backStack'
 
 /**
- * Premium-Bottom-Sheet der neuen App (wie die Mahlzeit-Analyse): Griff, Titelzeile
- * mit rundem Schließen-Knopf, scrollbarer Inhalt und optional eine feste
- * Fußzeile mit Safe-Area-Abstand. Per Portal in <body>, Escape/Tipp außerhalb schließt.
+ * Bottom-Sheet (F2): grauer Grund, Griff, Titelzeile mit rundem Schließen-Knopf, Inhalte in
+ * weißen Karten (`bg-cream`) und unten genau eine Kapsel als Hauptaktion (`footer`).
+ * Per Portal in <body>, Escape/Tipp außerhalb/Android-Zurück schließt.
  */
 export function PremiumSheet({
   title,
@@ -67,21 +67,21 @@ export function PremiumSheet({
         aria-modal="true"
         aria-labelledby={hero ? undefined : titleId}
         aria-label={hero ? title : undefined}
-        className={`anim-sheet flex w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-bg shadow-2xl ${
+        className={`anim-sheet flex w-full max-w-md flex-col overflow-hidden rounded-t-[30px] bg-bg shadow-2xl ${
           full ? 'h-[94vh] max-h-[94vh]' : 'max-h-[92vh]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Kopfzeile */}
-        <div className={`relative shrink-0 px-5 pt-2.5 ${hero ? 'pb-0' : 'pb-3'}`}>
-          <div className="mx-auto h-1 w-10 rounded-full bg-sand-dark" />
+        <div className={`relative shrink-0 px-5 pt-2 ${hero ? 'pb-0' : 'pb-3'}`}>
+          <div className="mx-auto h-1 w-9 rounded-full bg-sand-dark" />
           {hero ? (
             <CloseButton onClick={onClose} disabled={busy} className="absolute right-4 top-3 z-10" />
           ) : (
-            <div className="mt-2.5 flex items-center gap-3">
+            <div className="mt-2 flex items-center gap-3">
               {onBack && (
                 <button
-                  className="-ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-cocoa-light transition hover:bg-sand active:scale-90 disabled:opacity-40"
+                  className="-ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40"
                   onClick={onBack}
                   disabled={busy}
                   aria-label="Zurück"
@@ -91,10 +91,10 @@ export function PremiumSheet({
               )}
               {leading && <div className="shrink-0">{leading}</div>}
               <div className="min-w-0 flex-1">
-                <h2 id={titleId} className="truncate text-lg font-bold leading-tight tracking-tight text-cocoa">
+                <h2 id={titleId} className="truncate text-[20px] font-bold leading-tight tracking-[-0.02em] text-cocoa">
                   {title}
                 </h2>
-                {subtitle && <p className="tabular truncate text-xs text-cocoa-light">{subtitle}</p>}
+                {subtitle && <p className="tabular truncate text-[13px] text-cocoa-light">{subtitle}</p>}
               </div>
               <CloseButton onClick={onClose} disabled={busy} />
             </div>
@@ -128,34 +128,30 @@ function CloseButton({
 }) {
   return (
     <button
-      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40 ${className}`}
+      className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40 ${className}`}
       onClick={onClick}
       disabled={disabled}
       aria-label="Schließen"
     >
-      <X size={16} strokeWidth={2.5} />
+      <X size={18} strokeWidth={2.5} />
     </button>
   )
 }
 
-/** Feste Fußzeile mit Safe-Area-Abstand. */
+/** Feste Fußzeile mit Safe-Area-Abstand: die Hauptaktion als Kapsel, Nebenaktionen als Text darunter. */
 export function SheetFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="shrink-0 space-y-2 border-t border-sand-dark/50 bg-bg/95 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-      {children}
-    </div>
+    <div className="shrink-0 space-y-2 bg-bg px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">{children}</div>
   )
 }
 
-/** Hero-Kopf mit Buddy (o. ä.) und sanftem Brand-Schimmer. */
+/** Großer Kopf (Buddy o. ä.) statt Titelzeile: Typografie direkt auf dem grauen Grund. */
 export function SheetHero({ art, title, subtitle }: { art: ReactNode; title: ReactNode; subtitle?: ReactNode }) {
   return (
-    <div className="relative -mx-5 overflow-hidden px-5 pb-1 pt-2 text-center">
-      <div className="relative flex flex-col items-center">
-        {art}
-        <h2 className="mt-2 text-2xl font-bold tracking-tight text-cocoa">{title}</h2>
-        {subtitle && <p className="tabular mt-0.5 text-sm text-cocoa-light">{subtitle}</p>}
-      </div>
+    <div className="relative flex flex-col items-center px-1 pb-1 pt-2 text-center">
+      {art}
+      <h2 className="mt-2 text-[26px] font-bold leading-tight tracking-[-0.03em] text-cocoa">{title}</h2>
+      {subtitle && <p className="tabular mt-1 text-sm text-cocoa-light">{subtitle}</p>}
     </div>
   )
 }

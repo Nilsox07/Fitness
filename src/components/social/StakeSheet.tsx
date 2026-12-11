@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Handshake, Loader2, Minus, Plus } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
+import { BigNum, Label } from '../ui/f2'
+import { InfoTip } from '../ui/InfoTip'
 import { useCreateChallenge } from '../../hooks/useChallenges'
 import { CHALLENGE_KINDS, STAKE_PRESETS, type ChallengeKind } from '../../lib/stakes'
 
@@ -33,64 +35,68 @@ export function StakeSheet({
   return (
     <PremiumSheet
       title="Wette starten"
-      subtitle={`Du gegen ${friendName} – diese Woche`}
-      leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
-          <Handshake size={18} />
-        </span>
-      }
+      subtitle={`Du gegen ${friendName} · bis Sonntag`}
       onClose={onClose}
       busy={create.isPending}
+      bodyClassName="space-y-3"
       footer={
-        <button className="btn-primary w-full gap-2 py-3" onClick={send} disabled={create.isPending}>
+        <button className="btn-primary h-[52px] w-full gap-2 text-base" onClick={send} disabled={create.isPending}>
           {create.isPending ? <Loader2 size={18} className="animate-spin" /> : <Handshake size={18} />}
           {friendName} herausfordern
         </button>
       }
     >
-      <section className="space-y-2">
-        <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Worum geht’s?</h3>
-        <div className="flex gap-2">
+      <section className="card anim-rise space-y-3">
+        <Label>Worum geht’s?</Label>
+        <div
+          className="grid gap-1 rounded-full bg-sand p-1"
+          style={{ gridTemplateColumns: `repeat(${kinds.length}, 1fr)` }}
+          role="radiogroup"
+        >
           {kinds.map((k) => (
             <button
               key={k.kind}
+              role="radio"
+              aria-checked={kind === k.kind}
               onClick={() => {
                 setKind(k.kind)
                 setTarget(k.kind === 'sessions' ? 4 : 5)
               }}
-              aria-pressed={kind === k.kind}
-              className={`flex-1 rounded-2xl px-2 py-2.5 text-sm font-semibold ${kind === k.kind ? 'bg-brand text-on-brand' : 'bg-cream'}`}
+              className={`h-10 truncate rounded-full px-1 text-[13px] font-semibold transition-colors duration-200 ${
+                kind === k.kind ? 'bg-cocoa text-bg' : 'text-cocoa-light'
+              }`}
             >
               {k.label}
             </button>
           ))}
         </div>
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <span className="min-w-0">
+            <span className="block text-[15px] font-semibold">Ziel je Person</span>
+            <span className="block text-xs text-cocoa-light">{unit} bis Sonntag</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5">
+            <button
+              aria-label="Weniger"
+              className="grid h-11 w-11 place-items-center rounded-full bg-sand active:scale-90"
+              onClick={() => setTarget((t) => Math.max(1, t - 1))}
+            >
+              <Minus size={16} />
+            </button>
+            <BigNum value={target} size="md" className="w-9 text-center" />
+            <button
+              aria-label="Mehr"
+              className="grid h-11 w-11 place-items-center rounded-full bg-sand active:scale-90"
+              onClick={() => setTarget((t) => Math.min(7, t + 1))}
+            >
+              <Plus size={16} />
+            </button>
+          </span>
+        </div>
       </section>
 
-      <section className="flex items-center justify-between gap-3 rounded-2xl bg-cream p-3.5">
-        <span className="text-sm font-semibold">Jeder schafft mindestens</span>
-        <span className="flex items-center gap-2">
-          <button
-            aria-label="Weniger"
-            className="grid h-9 w-9 place-items-center rounded-full bg-sand active:scale-90"
-            onClick={() => setTarget((t) => Math.max(1, t - 1))}
-          >
-            <Minus size={16} />
-          </button>
-          <span className="tabular w-8 text-center text-xl font-bold">{target}</span>
-          <button
-            aria-label="Mehr"
-            className="grid h-9 w-9 place-items-center rounded-full bg-sand active:scale-90"
-            onClick={() => setTarget((t) => Math.min(7, t + 1))}
-          >
-            <Plus size={16} />
-          </button>
-        </span>
-      </section>
-      <p className="-mt-3 px-1 text-xs text-cocoa-light">{unit} bis Sonntag</p>
-
-      <section className="space-y-2">
-        <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Einsatz</h3>
+      <section className="card anim-rise space-y-3" style={{ animationDelay: '60ms' }}>
+        <Label>Einsatz</Label>
         <div className="flex flex-wrap gap-2">
           {STAKE_PRESETS.map((p) => (
             <button
@@ -100,8 +106,8 @@ export function StakeSheet({
                 setCustom('')
               }}
               aria-pressed={!custom && stake === p}
-              className={`rounded-full px-3 py-1.5 text-sm font-semibold ${
-                !custom && stake === p ? 'bg-cocoa text-bg' : 'bg-cream'
+              className={`h-10 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                !custom && stake === p ? 'bg-cocoa text-bg' : 'bg-sand'
               }`}
             >
               {p}
@@ -109,18 +115,20 @@ export function StakeSheet({
           ))}
         </div>
         <input
-          className="input rounded-2xl"
+          className="input"
           maxLength={60}
-          placeholder="Oder eigener Einsatz, z. B. Frühstück ausgeben"
+          placeholder="Oder eigener Einsatz"
           value={custom}
           onChange={(e) => setCustom(e.target.value)}
         />
       </section>
 
-      <p className="rounded-2xl bg-sand/60 p-3 text-xs leading-snug text-cocoa-light">
-        Wer bis Sonntag keine {target} {unit} schafft, schuldet dem anderen: <b className="text-cocoa">{finalStake}</b>.
-        Schaffen es beide, entfällt der Einsatz. {friendName} muss die Wette erst annehmen.
-      </p>
+      <InfoTip
+        className="px-1 text-xs text-cocoa-light"
+        info={`Schaffen es beide, entfällt der Einsatz. ${friendName} muss die Wette erst annehmen.`}
+      >
+        Wer keine {target} {unit} schafft, schuldet: <b className="text-cocoa">{finalStake}</b>
+      </InfoTip>
       {create.error && <p className="text-sm text-red-500">{(create.error as Error).message}</p>}
     </PremiumSheet>
   )

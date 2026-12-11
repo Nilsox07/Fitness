@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, CalendarClock, ChevronRight, HeartPulse, Share2, UserPlus, Users } from 'lucide-react'
-import { Sheet } from '../components/workout/Sheet'
+import { Bell, HeartPulse } from 'lucide-react'
+import { PremiumSheet } from '../components/ui/PremiumSheet'
 import { DigestList } from '../components/feed/ActivityCard'
 import { useAuthorLookup } from '../components/feed/useAuthorLookup'
 import { FriendsRow } from '../components/social/FriendsRow'
 import { DuelHero } from '../components/social/DuelHero'
 import { ProteinDuelHero } from '../components/social/ProteinDuelHero'
 import { TeamGoalCard } from '../components/social/TeamGoalCard'
+import { CommunityHero } from '../components/social/CommunityHero'
+import { AddFriendSheet } from '../components/social/AddFriendSheet'
 import { GymMeetCard } from '../components/social/GymMeetCard'
 import { WeekCarousel } from '../components/social/WeekCarousel'
 import { InboxSheet } from '../components/social/InboxSheet'
@@ -18,7 +20,8 @@ import { LeaderboardHero } from '../components/social/LeaderboardHero'
 import { useChallenges } from '../hooks/useChallenges'
 import { weekStartOf } from '../lib/stakes'
 import { InviteCard } from '../components/social/InviteCard'
-import { SectionTitle } from '../components/community/ui'
+import { SectionHead } from '../components/ui/f2'
+import { BuddyBubble } from '../components/buddy/BuddyBubble'
 import { TabHeader } from '../components/ui/TabHeader'
 import {
   buildDigest,
@@ -37,25 +40,14 @@ import { useAuth } from '../lib/auth'
 import { useAllSets } from '../hooks/useWorkouts'
 import { useAllFoodEntries, useNutritionSettings } from '../hooks/useNutrition'
 import { usePrefs } from '../lib/prefs'
-import {
-  useAddFriend,
-  useGiveKudos,
-  useKudos,
-  useLeaderboard,
-  useMyProfile,
-  useSyncMyStats,
-  shareMyLook,
-} from '../hooks/useSocial'
+import { useGiveKudos, useKudos, useLeaderboard, useMyProfile, useSyncMyStats, shareMyLook } from '../hooks/useSocial'
 import { getLook } from '../lib/cosmetics'
 import { frequencyStats, isoWeekKey, monthlyPrCount, totalVolume, weeklyVolume } from '../lib/analytics'
 import { rankForSessions } from '../lib/gamification'
 import { buddyLevelInfo } from '../lib/buddyLevel'
 import { seasonId, seasonXp } from '../lib/season'
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
-import { Hero, HeroPill } from '../components/health/ui'
-import { Toggle } from '../components/profile/ui'
 import { useUserPrefs } from '../hooks/usePrefsSync'
-import { errText } from '../lib/errorText'
 
 export default function Social() {
   const navigate = useNavigate()
@@ -65,11 +57,10 @@ export default function Social() {
   const { data: food } = useAllFoodEntries()
   const { data: nutritionSettings } = useNutritionSettings()
   const { showNutrition } = usePrefs()
-  const { prefs: userPrefs, save: savePrefs } = useUserPrefs()
+  const { prefs: userPrefs } = useUserPrefs()
   const shareFood = showNutrition && userPrefs.shareNutrition
   const { data: board } = useLeaderboard()
   const { data: kudos } = useKudos()
-  const addFriend = useAddFriend()
   const giveKudos = useGiveKudos()
   const syncStats = useSyncMyStats()
   // Eigenes Outfit (Rahmen, Titel, Accessoire) für Freunde teilen
@@ -77,9 +68,6 @@ export default function Social() {
     if (user) void shareMyLook(user.id, getLook())
   }, [user])
   const [addOpen, setAddOpen] = useState(false)
-
-  const [code, setCode] = useState('')
-  const [msg, setMsg] = useState<string | null>(null)
 
   const myRow = board?.find((u) => u.user_id === user?.id)
   const friends = useMemo(() => (board ?? []).filter((u) => u.user_id !== user?.id), [board, user?.id])
@@ -144,94 +132,13 @@ export default function Social() {
     myStats.protein_week,
   ])
 
-  async function submitCode() {
-    setMsg(null)
-    try {
-      await addFriend.mutateAsync(code)
-      setCode('')
-      setMsg('Freund hinzugefügt!')
-    } catch (e) {
-      setMsg(errText(e, 'Fehler'))
-    }
-  }
-
-  async function shareCode() {
-    const text = `Füg mich im Fitness-Tracker hinzu! Mein Code: ${profile?.friend_code}`
-    const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> }
-    if (nav.share) await nav.share({ text })
-    else {
-      await navigator.clipboard?.writeText(profile?.friend_code ?? '')
-      setMsg('Code kopiert.')
-    }
-  }
-
-  const codeContent = (
-    <>
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="label">Dein Freundescode</div>
-          <div className="tabular text-xl font-bold tracking-widest">{profile?.friend_code ?? '…'}</div>
-        </div>
-        <button className="btn-ghost flex items-center gap-1.5 text-sm" onClick={shareCode}>
-          <Share2 size={16} className="text-cocoa-light" />
-          Teilen
-        </button>
-      </div>
-      <div className="flex gap-2">
-        <input
-          className="input uppercase"
-          placeholder="Code eingeben"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submitCode()}
-        />
-        <button
-          className="btn-primary flex shrink-0 items-center gap-1.5"
-          onClick={submitCode}
-          disabled={addFriend.isPending}
-        >
-          <UserPlus size={16} />
-          Freund
-        </button>
-      </div>
-      {msg && <p className="text-sm text-brand">{msg}</p>}
-      <p className="text-xs text-cocoa-muted">
-        Freunde sehen: Trainings, Volumen, Serie und Level
-        {userPrefs.shareRecords ? ', neue Rekorde (Übung + geschätztes Maximum)' : ''}
-        {shareFood ? ', Eiweiß heute' : ''}. Nie einzelne Sätze oder Lebensmittel.
-      </p>
-      <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-sand/60 dark:bg-sand">
-        <label className="flex items-center gap-3 px-4 py-3">
-          <span className="min-w-0 flex-1 text-sm font-semibold">Rekorde im Feed teilen</span>
-          <Toggle
-            checked={userPrefs.shareRecords}
-            onChange={(v) => void savePrefs({ shareRecords: v })}
-            label="Rekorde im Feed teilen"
-          />
-        </label>
-        {showNutrition && (
-          <label className="flex items-center gap-3 px-4 py-3">
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">Eiweiß mit Freunden teilen</span>
-              <span className="block text-xs text-cocoa-muted">Für Eiweiß-Duell und Rangliste</span>
-            </span>
-            <Toggle
-              checked={userPrefs.shareNutrition}
-              onChange={(v) => void savePrefs({ shareNutrition: v })}
-              label="Eiweiß mit Freunden teilen"
-            />
-          </label>
-        )}
-      </div>
-    </>
-  )
   const today = localDate()
   const [openId, setOpenId] = useState<string | null>(null)
   const { data: activities } = useActivities()
   const authorOf = useAuthorLookup()
   // Ruhiger Feed: Freunde pro Tag gebündelt, von dir nur Höhepunkte
   const digest = useMemo(() => buildDigest(activities ?? [], user?.id), [activities, user?.id])
-  const latest = useMemo(() => digest.slice(0, 5), [digest])
+  const latest = useMemo(() => digest.slice(0, 3), [digest])
   const [inboxOpen, setInboxOpen] = useState(false)
   const [gymOpen, setGymOpen] = useState(false)
   const { unread } = useInbox()
@@ -273,7 +180,8 @@ export default function Social() {
     [mePerson.user_id, myStats.protein_week, myStats.protein_today, friends, today],
   )
   const weekLeft = daysLeftInWeek(today)
-  const heroBuddy = useHeroBuddy('social')
+  // Buddy nur mit echtem Seiten-Tipp – die allgemeinen Sprüche wiederholen nur die Karte
+  const heroBuddy = useHeroBuddy('social', ['social-invite', 'social-tip'])
   const ranked = [...standings.scores].sort((a, b) => b.total - a.total)
   const myRank = ranked.findIndex((x) => x.user_id === mePerson.user_id) + 1
   const activeToday = people.filter((u) => u.last_workout?.slice(0, 10) === today).length
@@ -290,13 +198,7 @@ export default function Social() {
     return mine ? `Du: ${mine}` : 'Wann gehst du heute?'
   })()
   const hasFriends = friends.length > 0
-  const allLink =
-    digest.length > 0 ? (
-      <button className="flex items-center text-sm font-semibold text-brand" onClick={() => navigate('/feed')}>
-        Alle
-        <ChevronRight size={16} />
-      </button>
-    ) : undefined
+  let i = 1
 
   return (
     <div className="space-y-5">
@@ -321,54 +223,38 @@ export default function Social() {
       />
 
       {hasFriends ? (
-        <Hero
-          buddy={heroBuddy}
-          overline="Diese Woche"
-          value={team.done}
-          unit={team.done === 1 ? 'Training im Team' : 'Trainings im Team'}
-          index={1}
-        >
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <HeroPill value={friends.length} label={friends.length === 1 ? 'Freund' : 'Freunde'} />
-            <HeroPill value={myRank > 0 ? `#${myRank}` : '–'} label="dein Platz" />
-            <HeroPill value={activeToday} label="heute aktiv" />
-          </div>
-        </Hero>
+        <CommunityHero
+          done={team.done}
+          target={team.target}
+          daysLeftText={daysLeftLabel(weekLeft)}
+          rank={myRank}
+          activeToday={activeToday}
+          gymSummary={gymSummary}
+          onGym={() => setGymOpen(true)}
+          style={enter(i++)}
+        />
       ) : (
-        <InviteCard world="fitness" onAdd={() => setAddOpen(true)} buddy={heroBuddy} style={enter(1)} />
+        <InviteCard world="fitness" onAdd={() => setAddOpen(true)} style={enter(i++)} />
+      )}
+
+      {heroBuddy.fromTip && <BuddyBubble buddy={heroBuddy} style={enter(i++)} />}
+
+      {hasFriends && (
+        <div style={enter(i++)}>
+          <FriendsRow
+            me={mePerson}
+            friends={friends}
+            today={today}
+            combined
+            onOpen={(u) => setOpenId(u.user_id)}
+            onInvite={() => setAddOpen(true)}
+          />
+        </div>
       )}
 
       {hasFriends && (
-        <button
-          className="flex w-full items-center gap-3 rounded-2xl bg-cream px-4 py-3 text-left transition active:scale-[0.99]"
-          onClick={() => setGymOpen(true)}
-          style={enter(1)}
-        >
-          <CalendarClock size={18} className="shrink-0 text-brand" />
-          <span className="min-w-0 flex-1 truncate text-sm">
-            <span className="font-semibold text-cocoa">Gym-Treff</span>
-            <span className="text-cocoa-light"> · {gymSummary}</span>
-          </span>
-          <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
-        </button>
-      )}
-
-      <div style={enter(1)}>
-        <FriendsRow
-          me={mePerson}
-          friends={friends}
-          today={today}
-          combined
-          onOpen={(u) => setOpenId(u.user_id)}
-          onInvite={() => setAddOpen(true)}
-        />
-      </div>
-
-      {!hasFriends ? null : (
-        <section className="space-y-3" style={enter(2)}>
-          <SectionTitle right={<span className="text-xs text-cocoa-muted">{daysLeftLabel(weekLeft)}</span>}>
-            Diese Woche
-          </SectionTitle>
+        <section className="space-y-2.5" style={enter(i++)}>
+          <SectionHead title="Challenges" />
           <WeekCarousel>
             {stakes.map((c) => {
               const friend = people.find((p) => p.user_id === (c.creator === mePerson.user_id ? c.opponent : c.creator))
@@ -388,7 +274,14 @@ export default function Social() {
               standings={standings}
               includeProtein={includeProtein}
               today={today}
-              daysLeft={weekLeft}
+            />
+            <LeaderboardHero
+              people={people}
+              meId={mePerson.user_id}
+              today={today}
+              withFood={showNutrition}
+              kudosGiven={kudosGiven}
+              onKudos={(id) => giveKudos.mutate(id)}
             />
             {showNutrition && (
               <ProteinDuelHero
@@ -396,20 +289,10 @@ export default function Social() {
                 meId={mePerson.user_id}
                 rows={protein.rows}
                 leaderId={protein.leaderId}
-                maxToday={protein.maxToday}
                 today={today}
                 daysLeft={weekLeft}
               />
             )}
-            <TeamGoalCard
-              title="Zusammen trainieren"
-              icon={<Users size={17} />}
-              done={team.done}
-              target={team.target}
-              unit="Trainings"
-              people={people}
-              meId={mePerson.user_id}
-            />
             {showNutrition && (
               <TeamGoalCard
                 title="Gemeinsam gesund"
@@ -419,23 +302,39 @@ export default function Social() {
                 unit="Eiweiß-Tage"
                 people={people}
                 meId={mePerson.user_id}
-                tone="success"
               />
             )}
-            <LeaderboardHero
-              people={people}
-              meId={mePerson.user_id}
-              today={today}
-              withFood={showNutrition}
-              kudosGiven={kudosGiven}
-              onKudos={(id) => giveKudos.mutate(id)}
-            />
           </WeekCarousel>
         </section>
       )}
 
+      <section className="space-y-2.5" style={enter(i++)}>
+        <SectionHead
+          title="Aktivitäten"
+          action={digest.length > 0 ? 'Alle' : undefined}
+          onAction={() => navigate('/feed')}
+        />
+        {latest.length > 0 ? (
+          <>
+            <DigestList digests={latest} authorOf={authorOf} />
+            {digest.length > latest.length && (
+              <button
+                className="press flex h-12 w-full items-center justify-center rounded-full bg-cream text-[15px] font-semibold"
+                onClick={() => navigate('/feed')}
+              >
+                Alle Aktivitäten
+              </button>
+            )}
+          </>
+        ) : (
+          <p className="card text-center text-sm text-cocoa-light">
+            {hasFriends ? 'Noch nichts los – Trainings und Rekorde erscheinen hier.' : 'Deine Rekorde erscheinen hier.'}
+          </p>
+        )}
+      </section>
+
       {gymOpen && (
-        <Sheet title="Gym-Treff" onClose={() => setGymOpen(false)}>
+        <PremiumSheet title="Gym-Treff" subtitle="Sag, wann du gehst" onClose={() => setGymOpen(false)}>
           <GymMeetCard
             me={mePerson}
             friends={friends}
@@ -445,32 +344,8 @@ export default function Social() {
               setOpenId(u.user_id)
             }}
           />
-        </Sheet>
+        </PremiumSheet>
       )}
-
-      <section style={enter(4)}>
-        <SectionTitle right={allLink}>Aktivitäten</SectionTitle>
-        {latest.length > 0 ? (
-          <>
-            <DigestList digests={latest} authorOf={authorOf} />
-            {digest.length > latest.length && (
-              <button
-                className="card mt-3 flex w-full items-center justify-between py-3.5 text-sm font-semibold"
-                onClick={() => navigate('/feed')}
-              >
-                Alle Aktivitäten
-                <ChevronRight size={18} className="text-cocoa-muted" />
-              </button>
-            )}
-          </>
-        ) : (
-          <div className="rounded-2xl bg-cream p-5 text-center text-sm text-cocoa-light">
-            {hasFriends
-              ? 'Noch nichts los. Trainings deiner Freunde und deine Rekorde erscheinen hier.'
-              : 'Sobald du Freunde hast, siehst du hier ihre Trainings – und sie deine Rekorde.'}
-          </div>
-        )}
-      </section>
 
       {inboxOpen && <InboxSheet people={people} today={today} onClose={() => setInboxOpen(false)} />}
 
@@ -485,11 +360,7 @@ export default function Social() {
         />
       )}
 
-      {addOpen && (
-        <Sheet title="Freund hinzufügen" onClose={() => setAddOpen(false)}>
-          {codeContent}
-        </Sheet>
-      )}
+      {addOpen && <AddFriendSheet onClose={() => setAddOpen(false)} />}
     </div>
   )
 }

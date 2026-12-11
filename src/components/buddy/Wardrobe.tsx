@@ -87,8 +87,8 @@ export function WardrobePart({
         onClick={onPick}
         aria-pressed={active}
         aria-label={locked ? `${def.label} – gesperrt (${lockText(def)})` : def.label}
-        className={`relative flex flex-col items-center gap-1 rounded-2xl px-1 pb-2 pt-1.5 text-center transition ${
-          active ? 'bg-brand/10 ring-2 ring-brand' : 'bg-sand'
+        className={`relative flex flex-col items-center gap-1 rounded-2xl px-1 pb-2 pt-1.5 text-center transition active:scale-95 ${
+          active ? 'bg-sand ring-2 ring-cocoa' : 'bg-sand'
         }`}
       >
         {content}
@@ -174,7 +174,7 @@ export function WardrobePart({
       )}
 
       {part === 'accent' && (
-        <div className="card flex flex-wrap gap-3">
+        <div className="card grid grid-cols-5 gap-y-3">
           {ACCENTS.map((a) => {
             const def: UnlockDef = { kind: 'accent', id: a.id, label: a.label, level: a.minLevel }
             const locked = !isUnlocked(def, ctx)
@@ -192,21 +192,19 @@ export function WardrobePart({
                   applyAccent(a.id)
                   onChange?.()
                 }}
-                className="flex w-11 flex-col items-center gap-1"
+                className="flex min-h-[60px] flex-col items-center gap-1.5 transition active:scale-90"
               >
                 <span
-                  className={`relative grid h-9 w-9 place-items-center rounded-full ring-2 ring-offset-2 ring-offset-cream ${
+                  className={`relative grid h-10 w-10 place-items-center rounded-full ring-2 ring-offset-2 ring-offset-cream transition ${
                     active ? 'ring-cocoa' : 'ring-transparent'
                   } ${locked ? 'opacity-40' : ''}`}
-                  style={{ background: a.swatch }}
+                  style={{ background: a.swatch, color: a.onAccent ? `rgb(${a.onAccent})` : '#fff' }}
                 >
-                  {locked ? (
-                    <Lock size={14} className="text-white" />
-                  ) : (
-                    active && <Check size={16} strokeWidth={3} className="text-white" />
-                  )}
+                  {locked ? <Lock size={14} /> : active && <Check size={17} strokeWidth={3} className="anim-check" />}
                 </span>
-                <span className="tabular text-[10px] leading-tight text-cocoa-light">
+                <span
+                  className={`tabular text-[11px] leading-tight ${active ? 'font-semibold text-cocoa' : 'text-cocoa-light'}`}
+                >
                   {locked ? `Lv ${a.minLevel}` : a.label}
                 </span>
               </button>
@@ -231,7 +229,7 @@ export function WardrobePart({
                   setDark(id)
                   setDarkStyle(id as 'default' | 'midnight')
                 }}
-                className={`relative flex items-center gap-2.5 rounded-2xl p-2.5 text-left ${active ? 'bg-brand/10 ring-2 ring-brand' : 'bg-sand'}`}
+                className={`relative flex items-center gap-2.5 rounded-2xl p-2.5 text-left ${active ? 'bg-sand ring-2 ring-cocoa' : 'bg-sand'}`}
               >
                 <span
                   className={`h-9 w-9 shrink-0 rounded-xl ring-1 ring-black/10 ${locked ? 'opacity-40' : ''}`}
@@ -300,7 +298,7 @@ export function WardrobePart({
               look.title === d.id,
               () => update({ title: d.id }),
               <span
-                className={`mt-1 rounded-full px-3 py-1 text-sm font-bold ${d.id === 'none' ? 'text-cocoa-muted' : 'bg-gold/15 text-gold'}`}
+                className={`mt-1 rounded-full px-3 py-1 text-sm font-bold ${d.id === 'none' ? 'text-cocoa-muted' : 'bg-cream text-cocoa'}`}
               >
                 {d.id === 'none' ? '—' : d.label}
               </span>,

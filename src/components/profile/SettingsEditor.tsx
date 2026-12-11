@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, Minus, Plus } from 'lucide-react'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { useNutritionSettings } from '../../hooks/useNutrition'
@@ -24,7 +24,7 @@ function fmtRest(sec: number): string {
 /** „Meine Einstellungen": Wochenziel, Kalorien-Bonus, Mahlzeiten, Pause, Tageswechsel. */
 export function SettingsEditor({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () => void; onOpenGoal?: () => void }) {
   const { ready } = useUserPrefs()
-  if (!ready) return <div className="h-64 animate-pulse rounded-2xl bg-sand" aria-hidden />
+  if (!ready) return <div className="h-64 animate-pulse rounded-[24px] bg-sand" aria-hidden />
   return <SettingsEditorInner onOpenRhythm={onOpenRhythm} onOpenGoal={onOpenGoal} />
 }
 
@@ -48,6 +48,13 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
   const [scheme, setScheme] = useState<SetScheme>(prefs.setScheme)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+
+  // „Gespeichert“ kurz zeigen, dann verschwindet die schwebende Leiste wieder
+  useEffect(() => {
+    if (!saved) return
+    const t = window.setTimeout(() => setSaved(false), 1600)
+    return () => window.clearTimeout(t)
+  }, [saved])
 
   const sum = mealSplitSum(split)
   const splitOk = sum === 100
@@ -135,7 +142,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
         )}
         <Line
           label="Standard-Pause"
-          hint="Zwischen Arbeitssätzen · pro Übung im Timer änderbar · nur auf diesem Gerät"
+          hint="Zwischen Arbeitssätzen"
           trailing={
             <Counter
               value={rest}
@@ -149,8 +156,8 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
           }
         />
         <Line
-          label="Zwischen Aufwärmsätzen"
-          hint="Aufwärmsatz → nächster Aufwärmsatz"
+          label="Aufwärm-Pause"
+          hint="Zwischen Aufwärmsätzen"
           trailing={
             <Counter
               value={rules.warmupToWarmup}
@@ -165,7 +172,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
         />
         <Line
           label="Nach dem Aufwärmen"
-          hint="Letzter Aufwärmsatz → erster Arbeitssatz"
+          hint="Vor dem ersten Arbeitssatz"
           trailing={
             <Counter
               value={rules.warmupToWorking}
@@ -180,7 +187,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
         />
         <Line
           label="Vor einem Dropsatz"
-          hint="0:00 = sofort weiter (empfohlen)"
+          hint="0:00 = sofort weiter"
           trailing={
             <Counter
               value={rules.beforeDrop}
@@ -195,7 +202,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
         />
         <Line
           label="Tageswechsel"
-          hint="Bis dahin zählt ein spätes Training noch zum Vortag."
+          hint="Bis dahin gilt der Vortag"
           trailing={
             <Counter
               value={cutoff}
@@ -212,7 +219,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
       <Section title="Sätze">
         <Line
           label="Arbeitssätze"
-          hint="Für neue Übungen – bekannte wie üblich"
+          hint="Für neue Übungen"
           trailing={
             <Counter
               value={scheme.working}
@@ -226,7 +233,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
         />
         <Line
           label="Aufwärmsätze"
-          hint="Auto: bei kaltem Muskel, wie gewohnt"
+          hint="Auto: bei kaltem Muskel"
           trailing={
             <ModePick
               value={scheme.warmup}
@@ -236,7 +243,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
         />
         <Line
           label="Dropsätze"
-          hint="Auto: wo du sie sonst machst"
+          hint="Auto: wie gewohnt"
           trailing={
             <ModePick value={scheme.drop} onChange={(drop: DropMode) => change(setScheme)({ ...scheme, drop })} />
           }
@@ -249,7 +256,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
         <Section title="Ernährung">
           <Line
             label="Kalorienziel nach Aktivität"
-            hint="Täglich neu aus Schritten und Training statt fest"
+            hint="Täglich aus Schritten & Training"
             trailing={
               <Toggle
                 checked={targetMode === 'activity'}
@@ -261,14 +268,12 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
           {targetMode === 'fixed' && (
             <div className="space-y-2 px-4 py-3">
               <div>
-                <div className="font-medium">Bonus an Trainingstagen</div>
+                <div className="text-[15px] font-semibold">Bonus an Trainingstagen</div>
                 <div className="text-xs text-cocoa-light">
-                  {bonusMode === 'auto'
-                    ? 'Die Hälfte der geschätzten Trainings-kcal – nie alles zurückessen.'
-                    : 'Feste kcal, wenn du trainiert hast.'}
+                  {bonusMode === 'auto' ? 'Hälfte der Trainings-kcal' : 'Feste kcal, wenn du trainiert hast'}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-sand p-1 text-sm font-semibold">
+              <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1 text-sm font-semibold">
                 {(
                   [
                     ['auto', 'Nach Training'],
@@ -279,7 +284,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
                     key={m}
                     onClick={() => change(setBonusMode)(m)}
                     aria-pressed={bonusMode === m}
-                    className={`rounded-lg py-1.5 ${bonusMode === m ? 'bg-cream text-cocoa shadow-sm' : 'text-cocoa-muted'}`}
+                    className={`min-h-[40px] rounded-full py-1.5 transition-colors duration-200 ${bonusMode === m ? 'bg-cocoa text-bg' : 'text-cocoa-light'}`}
                   >
                     {l}
                   </button>
@@ -313,15 +318,16 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
           <div className="space-y-2 px-4 py-3">
             <div className="flex items-baseline justify-between gap-2">
               <div>
-                <div className="font-medium">Mahlzeiten-Aufteilung</div>
-                <div className="text-xs text-cocoa-light">Empfehlung je Mahlzeit, in % vom Tagesziel.</div>
+                <div className="text-[15px] font-semibold">Mahlzeiten-Aufteilung</div>
+                <div className="text-xs text-cocoa-light">In % vom Tagesziel</div>
               </div>
               <span
-                className={`tabular shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                  splitOk ? 'bg-success/15 text-success' : 'bg-sand text-cocoa'
+                className={`tabular flex shrink-0 items-center gap-1 text-xs font-semibold ${
+                  splitOk ? 'text-cocoa-light' : 'text-gold'
                 }`}
                 aria-live="polite"
               >
+                {splitOk && <Check size={13} strokeWidth={3} />}
                 Summe {sum} %
               </span>
             </div>
@@ -342,9 +348,8 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
               ))}
             </div>
             {!splitOk && (
-              <p className="text-xs text-brand">
-                Die Anteile müssen zusammen 100 % ergeben (
-                {sum > 100 ? `${sum - 100} % zu viel` : `${100 - sum} % fehlen`}).
+              <p className="text-xs text-gold">
+                Zusammen 100 % ({sum > 100 ? `${sum - 100} % zu viel` : `${100 - sum} % fehlen`}).
               </p>
             )}
             {MEALS.some((m) => split[m] !== DEFAULT_MEAL_SPLIT[m]) && (
@@ -360,12 +365,12 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
 
           <Line
             label="Zucker anzeigen"
-            hint="Immer sichtbar, z. B. bei Diabetes"
+            hint="Z. B. bei Diabetes"
             trailing={<Toggle checked={showSugar} onChange={change(setShowSugar)} label="Zucker anzeigen" />}
           />
           <Line
             label="Salz anzeigen"
-            hint="Immer sichtbar, z. B. bei Bluthochdruck"
+            hint="Z. B. bei Bluthochdruck"
             trailing={<Toggle checked={showSalt} onChange={change(setShowSalt)} label="Salz anzeigen" />}
           />
 
@@ -386,41 +391,49 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
         </Section>
       )}
 
-      <div className="space-y-2">
-        <button
-          className="btn-primary w-full gap-2 py-3"
-          onClick={submit}
-          disabled={busy || !splitOk || !dirty || saved}
-        >
-          {saved ? (
-            <>
-              <Check size={18} strokeWidth={2.5} />
-              Gespeichert
-            </>
-          ) : busy ? (
-            '…'
-          ) : (
-            'Speichern'
-          )}
-        </button>
+      <div className="space-y-1 pb-20">
         {source === 'local' && (
           <p className="text-center text-xs text-cocoa-muted">Wird vorerst nur auf diesem Gerät gespeichert.</p>
         )}
-        <p className="text-center text-[11px] text-cocoa-muted">
+        <p className="text-center text-xs text-cocoa-muted">
           Standard: Bonus nach Training · 25/35/30/10 % · {fmtRest(REST_DEFAULT)} Pause ·{' '}
           {String(DAY_CUTOFF_H).padStart(2, '0')}
           :00 Uhr
         </p>
       </div>
+
+      {/* Speichern schwebt über der Menüleiste, sobald etwas geändert ist */}
+      {(dirty || saved) && (
+        <div className="anim-rise fixed inset-x-0 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30 mx-auto w-full max-w-md px-4">
+          <button
+            className="btn-primary h-[52px] w-full gap-2 text-base shadow-[0_10px_30px_-12px_rgb(0_0_0/0.45)]"
+            onClick={submit}
+            disabled={busy || !splitOk || !dirty || saved}
+          >
+            {saved ? (
+              <>
+                <Check size={18} strokeWidth={2.5} className="anim-check" />
+                Gespeichert
+              </>
+            ) : busy ? (
+              'Speichere…'
+            ) : !splitOk ? (
+              'Aufteilung ergibt nicht 100 %'
+            ) : (
+              'Speichern'
+            )}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-1.5">
-      <h2 className="px-4 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{title}</h2>
-      <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">{children}</div>
+    <section className="space-y-2">
+      <h2 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">{title}</h2>
+      <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">{children}</div>
     </section>
   )
 }
@@ -429,8 +442,8 @@ function Line({ label, hint, trailing }: { label: string; hint?: string; trailin
   return (
     <div className="flex min-h-[56px] items-center gap-3 px-4 py-2.5">
       <div className="min-w-0 flex-1">
-        <div className="font-medium">{label}</div>
-        {hint && <div className="text-xs text-cocoa-light">{hint}</div>}
+        <div className="text-[15px] font-semibold leading-snug">{label}</div>
+        {hint && <div className="truncate text-xs text-cocoa-light">{hint}</div>}
       </div>
       {trailing}
     </div>
@@ -455,7 +468,7 @@ function Counter({
   onChange: (v: number) => void
 }) {
   const btn =
-    'grid h-8 w-8 place-items-center rounded-full text-cocoa transition active:bg-sand-dark disabled:opacity-30'
+    'grid h-9 w-9 place-items-center rounded-full text-cocoa transition active:bg-sand-dark disabled:opacity-30'
   return (
     <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-sand p-0.5">
       <button
@@ -498,8 +511,8 @@ function ModePick<T extends 'auto' | 'always' | 'never'>({ value, onChange }: { 
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
-          className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-            value === id ? 'bg-cream text-cocoa shadow-sm' : 'text-cocoa-light'
+          className={`min-h-[32px] rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 ${
+            value === id ? 'bg-cocoa text-bg' : 'text-cocoa-light'
           }`}
         >
           {label}

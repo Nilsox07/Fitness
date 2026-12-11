@@ -36,21 +36,25 @@ function Tile({
   style?: CSSProperties
 }) {
   return (
-    <div className="rounded-2xl bg-cream p-3" style={style}>
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-cocoa-muted">
+    <div className="h-full rounded-[24px] bg-cream p-4" style={style}>
+      <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
         {icon}
         {label}
       </div>
-      <div className={`tabular mt-1 text-2xl font-bold tracking-tight ${TONE[tone]}`}>{value}</div>
+      <div className="tabular mt-1.5 text-[26px] font-bold leading-none tracking-[-0.035em]">{value}</div>
       {progress != null && (
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sand" aria-hidden>
+        <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-sand" aria-hidden>
           <div
-            className={`h-full rounded-full ${progress >= 1 ? 'bg-success' : 'bg-brand/70'}`}
+            className="anim-grow-x h-full rounded-full bg-brand"
             style={{ width: `${Math.min(100, Math.max(3, progress * 100))}%` }}
           />
         </div>
       )}
-      {sub && <div className="tabular mt-1 text-xs text-cocoa-light">{sub}</div>}
+      {sub && (
+        <div className={`tabular mt-1.5 text-xs font-medium ${tone === 'neutral' ? 'text-cocoa-light' : TONE[tone]}`}>
+          {sub}
+        </div>
+      )}
     </div>
   )
 }
@@ -148,11 +152,9 @@ function TextCard({
   style?: CSSProperties
 }) {
   return (
-    <section className="rounded-2xl bg-cream p-4" style={style}>
-      <h3 className="mb-1.5 flex items-center gap-2 text-sm font-bold text-cocoa">
-        <span className="grid h-7 w-7 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
-          {icon}
-        </span>
+    <section className="rounded-[24px] bg-cream p-4" style={style}>
+      <h3 className="mb-2 flex items-center gap-2 text-[15px] font-bold text-cocoa">
+        <span className="grid h-8 w-8 place-items-center rounded-[12px] bg-sand text-cocoa">{icon}</span>
         {title}
       </h3>
       <p className="text-[15px] leading-relaxed text-cocoa">{text}</p>
@@ -177,7 +179,7 @@ export function WeeklyReviewView({ review }: { review: StoredReview }) {
         {paragraphs.map((p, i) => (
           <p
             key={i}
-            className="whitespace-pre-wrap rounded-2xl bg-cream p-4 text-[15px] leading-relaxed text-cocoa"
+            className="whitespace-pre-wrap rounded-[24px] bg-cream p-4 text-[15px] leading-relaxed text-cocoa"
             style={rise(i + 2)}
           >
             {p}
@@ -191,7 +193,7 @@ export function WeeklyReviewView({ review }: { review: StoredReview }) {
   return (
     <div className="space-y-4">
       <div className="text-center" style={rise(i++)}>
-        <h2 className="text-2xl font-bold leading-tight tracking-tight text-cocoa">{d.headline}</h2>
+        <h2 className="text-[26px] font-bold leading-tight tracking-[-0.03em] text-cocoa">{d.headline}</h2>
         {d.summary && (
           <p className="mx-auto mt-1.5 max-w-xs text-[15px] leading-relaxed text-cocoa-light">{d.summary}</p>
         )}
@@ -207,9 +209,12 @@ export function WeeklyReviewView({ review }: { review: StoredReview }) {
       )}
 
       {d.wins.length > 0 && (
-        <section className="rounded-2xl bg-good/10 p-4" style={rise(i++ + 2)}>
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-good">
-            <Trophy size={15} /> Das lief gut
+        <section className="rounded-[24px] bg-cream p-4" style={rise(i++ + 2)}>
+          <h3 className="mb-2 flex items-center gap-2 text-[15px] font-bold text-cocoa">
+            <span className="grid h-8 w-8 place-items-center rounded-[12px] bg-sand">
+              <Trophy size={15} />
+            </span>
+            Das lief gut
           </h3>
           <ul className="space-y-1.5">
             {d.wins.map((w) => (
@@ -223,14 +228,21 @@ export function WeeklyReviewView({ review }: { review: StoredReview }) {
       )}
 
       {d.focus.length > 0 && (
-        <section className="rounded-2xl bg-brand/10 p-4" style={rise(i++ + 2)}>
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-brand">
-            <Target size={15} /> Fokus nächste Woche
+        <section className="rounded-[24px] bg-cream p-4" style={rise(i++ + 2)}>
+          <h3 className="mb-2 flex items-center gap-2 text-[15px] font-bold text-cocoa">
+            <span className="grid h-8 w-8 place-items-center rounded-[12px] bg-sand">
+              <Target size={15} />
+            </span>
+            Fokus nächste Woche
           </h3>
           <ol className="space-y-2">
             {d.focus.map((f, n) => (
               <li key={f} className="flex items-start gap-2.5 text-sm text-cocoa">
-                <span className="tabular grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] font-bold text-on-brand">
+                <span
+                  className={`tabular grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
+                    n === 0 ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
+                  }`}
+                >
                   {n + 1}
                 </span>
                 {f}

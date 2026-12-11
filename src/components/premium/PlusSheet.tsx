@@ -15,11 +15,11 @@ import { OPEN_PLUS_EVENT } from '../../lib/premium'
 import { usePremium } from '../../hooks/usePremium'
 
 const BENEFITS: { icon: LucideIcon; title: string; sub: string }[] = [
-  { icon: Camera, title: 'Foto-Analyse', sub: 'Essen fotografieren, Buddy schätzt die Nährwerte' },
+  { icon: Camera, title: 'Foto-Analyse', sub: 'Foto machen – Nährwerte geschätzt' },
   { icon: MessageSquare, title: 'Essen beschreiben', sub: '„2 Eier und ein Brot“ – fertig geloggt' },
   { icon: ChefHat, title: 'Mahlzeit-Ideen & Pläne', sub: 'Tagespläne, Rezepte, Restaurant-Karte lesen' },
   { icon: MessageCircle, title: 'Persönlicher Chat & Briefing', sub: 'Buddy kennt deine Daten und antwortet dir' },
-  { icon: CalendarCheck, title: 'KI-Wochenfazit', sub: 'Ehrliche Auswertung mit Zielen für nächste Woche' },
+  { icon: CalendarCheck, title: 'KI-Wochenfazit', sub: 'Ehrliche Auswertung mit neuen Zielen' },
   { icon: ScanFace, title: 'Körperfett per Foto', sub: 'Schätzung aus deinem Körperfoto' },
 ]
 
@@ -61,24 +61,31 @@ export function PlusSheet({ onClose }: { onClose: () => void }) {
               Kommt mit dem Play-Store-Start.
             </p>
           )}
-          <button className="btn-primary w-full py-3.5 text-base" onClick={() => setSoon(true)} disabled={soon}>
+          <button className="btn-primary h-[52px] w-full text-base" onClick={() => setSoon(true)} disabled={soon}>
             {soon ? 'Bald verfügbar' : 'Plus freischalten'}
           </button>
-          <button className="btn-ghost w-full py-3 text-sm" onClick={onClose}>
+          <button
+            className="h-11 w-full text-[15px] font-semibold text-cocoa-light active:opacity-60"
+            onClick={onClose}
+          >
             Später
           </button>
         </>
       }
     >
-      <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
-        {BENEFITS.map(({ icon: Icon, title, sub }) => (
-          <li key={title} className="flex items-center gap-3 px-4 py-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">
+      <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
+        {BENEFITS.map(({ icon: Icon, title, sub }, i) => (
+          <li
+            key={title}
+            className="anim-rise flex min-h-[60px] items-center gap-3 px-4 py-3"
+            style={{ animationDelay: `${100 + i * 50}ms` }}
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sand text-cocoa">
               <Icon size={18} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold leading-snug text-cocoa">{title}</span>
-              <span className="block text-xs leading-snug text-cocoa-light">{sub}</span>
+              <span className="block truncate text-xs leading-snug text-cocoa-light">{sub}</span>
             </span>
           </li>
         ))}
@@ -87,7 +94,7 @@ export function PlusSheet({ onClose }: { onClose: () => void }) {
         Training, Ernährung, Rezepte, Uhr & Community bleiben kostenlos.
       </p>
       {testFree && !premium && (
-        <button className="mx-auto block text-xs font-semibold text-brand" onClick={() => setTestFree(false)}>
+        <button className="mx-auto block py-2 text-xs font-semibold text-brand" onClick={() => setTestFree(false)}>
           Test beenden – wieder alles freischalten
         </button>
       )}

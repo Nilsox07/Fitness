@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
-import { Hero } from '../components/health/ui'
-import { SectionLabel } from '../components/progress/ProgressHeader'
+import { Label } from '../components/ui/f2'
 
 // Datenschutzerklärung (/datenschutz) – auch ohne Anmeldung erreichbar (Play Store,
 // Health Connect verlinkt hierher: PrivacyActivity.kt).
@@ -107,21 +106,21 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
 ]
 
 function Todo({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl bg-gold/10 px-3 py-2 text-xs text-cocoa">TODO: {children}</p>
+  return <p className="rounded-xl bg-sand px-3 py-2 text-xs text-gold">TODO: {children}</p>
 }
 
 /** Inhalt der Datenschutzerklärung (auch in der Einwilligungs-Abfrage). */
 export function PrivacyContent() {
   return (
     <div className="space-y-5">
-      <Hero overline="Datenschutz">
-        <p className="mt-1 text-2xl font-bold leading-tight tracking-tight">Deine Daten gehören dir</p>
-        <p className="mt-1 text-sm text-bg/70 dark:text-cocoa-light">Stand: {STAND}</p>
-      </Hero>
-      {SECTIONS.map((s) => (
-        <section key={s.title}>
-          <SectionLabel>{s.title}</SectionLabel>
-          <div className="space-y-2 rounded-2xl bg-cream p-4 text-sm leading-relaxed text-cocoa">{s.body}</div>
+      <header>
+        <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">Datenschutz</h1>
+        <p className="mt-1 text-sm text-cocoa-light">Deine Daten gehören dir · Stand {STAND}</p>
+      </header>
+      {SECTIONS.map((s, i) => (
+        <section key={s.title} className="anim-rise space-y-2" style={{ animationDelay: `${Math.min(i, 6) * 50}ms` }}>
+          <Label className="px-1">{s.title}</Label>
+          <div className="space-y-2 rounded-[24px] bg-cream p-4 text-[15px] leading-relaxed text-cocoa">{s.body}</div>
         </section>
       ))}
     </div>
@@ -138,9 +137,12 @@ export default function Privacy({ standalone = false }: { standalone?: boolean }
         <button
           type="button"
           onClick={() => navigate('/', { replace: true })}
-          className="flex items-center gap-1 text-sm font-semibold text-brand"
+          className="flex items-center gap-3 text-[15px] font-semibold text-cocoa"
         >
-          <ChevronLeft size={18} /> Zurück
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-cream transition active:scale-90">
+            <ChevronLeft size={20} />
+          </span>
+          Zurück
         </button>
         <PrivacyContent />
       </div>

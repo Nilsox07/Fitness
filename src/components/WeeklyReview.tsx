@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Trophy } from 'lucide-react'
 import { PremiumSheet, SheetHero } from './ui/PremiumSheet'
 import { useAiGate } from '../hooks/usePremium'
 import { weeklyReviewText } from '../lib/freeTexts'
@@ -212,19 +211,11 @@ export function WeeklyReview() {
         />
       }
       footer={
-        <button className="btn-primary w-full py-3.5 text-base" onClick={close}>
+        <button className="btn-primary h-[52px] w-full text-base" onClick={close}>
           Los geht's
         </button>
       }
     >
-      {goalReached && (
-        <div className="flex justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
-            <Trophy size={13} />
-            Wochenziel geschafft
-          </span>
-        </div>
-      )}
       <WeeklyReviewView review={review} />
     </PremiumSheet>
   )

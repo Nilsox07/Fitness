@@ -42,10 +42,10 @@ export function FriendsRow({
         return (
           <button
             key={u.user_id}
-            className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center transition active:scale-95"
+            className="anim-rise press flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
             onClick={() => onOpen(u)}
             aria-label={isMe ? 'Du' : shortName(u.display_name)}
-            style={{ animation: 'fade-in .3s ease-out backwards', animationDelay: `${i * 40}ms` }}
+            style={{ animationDelay: `${i * 50}ms` }}
           >
             <span className="relative">
               <RingAvatar
@@ -55,13 +55,13 @@ export function FriendsRow({
                 buddy={buddyLook(u, isMe, mySkin, today)}
               />
               {trained && (
-                <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-success text-white ring-2 ring-bg">
+                <span className="anim-check absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-success text-on-brand ring-2 ring-bg">
                   <Check size={12} strokeWidth={3} />
                 </span>
               )}
               {combined && !isMe && jointStreak(me, u) >= 2 && (
                 <span
-                  className="tabular absolute -left-1 -top-1 flex items-center rounded-full bg-bg px-1 text-[11px] font-bold shadow ring-1 ring-sand-dark/50"
+                  className="tabular absolute -left-1 -top-1 flex items-center rounded-full bg-cream px-1 text-[11px] font-bold ring-1 ring-sand-dark/50"
                   title="Gemeinsame Serie (Wochen)"
                 >
                   🔥{jointStreak(me, u)}
@@ -69,9 +69,7 @@ export function FriendsRow({
               )}
             </span>
             <span className="w-full min-w-0">
-              <span className={`block truncate text-sm font-semibold ${isMe ? 'text-brand' : ''}`}>
-                {isMe ? 'Du' : shortName(u.display_name)}
-              </span>
+              <span className="block truncate text-sm font-semibold">{isMe ? 'Du' : shortName(u.display_name)}</span>
               <span className="block truncate text-[11px] leading-tight text-cocoa-muted">
                 {combined && st.kind !== 'trained' && grams > 0 ? (
                   <span className="tabular text-cocoa-light">{grams} g Eiweiß</span>
@@ -90,10 +88,11 @@ export function FriendsRow({
         )
       })}
       <button
-        className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center transition active:scale-95"
+        className="anim-rise press flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
+        style={{ animationDelay: `${people.length * 50}ms` }}
         onClick={onInvite}
       >
-        <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-dashed border-sand-dark text-cocoa-light">
+        <span className="grid h-16 w-16 place-items-center rounded-full bg-cream text-cocoa">
           <Plus size={22} />
         </span>
         <span className="block text-sm font-semibold text-cocoa-light">Einladen</span>

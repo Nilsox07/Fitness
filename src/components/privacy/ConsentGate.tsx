@@ -8,7 +8,6 @@ import { hashUserId, initTracking, shouldLogAppOpen, stopTracking, track } from 
 import { supabase } from '../../lib/supabase'
 import { isNative } from '../../lib/native'
 import { APP_VERSION } from '../../lib/whatsnew'
-import { Hero } from '../health/ui'
 import { ErrorNote } from '../ui/GroupList'
 import { PrivacyContent } from '../../pages/Privacy'
 import { DeleteAccountSheet } from './DeleteAccountSheet'
@@ -115,31 +114,46 @@ export function ConsentGate() {
             <button
               type="button"
               onClick={() => setShowPolicy(false)}
-              className="flex items-center gap-1 text-sm font-semibold text-brand"
+              className="flex items-center gap-3 text-[15px] font-semibold text-cocoa"
             >
-              <ChevronLeft size={18} /> Zurück
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-cream transition active:scale-90">
+                <ChevronLeft size={20} />
+              </span>
+              Zurück
             </button>
             <PrivacyContent />
           </>
         ) : (
           <>
-            <Hero overline="Kurz bestätigen" right={<ShieldCheck size={18} className="opacity-70" />}>
-              <p className="mt-1 text-2xl font-bold leading-tight tracking-tight">Deine Daten, deine Wahl</p>
-              <p className="mt-1 text-sm text-bg/70 dark:text-cocoa-light">Einmalig, dann geht’s weiter.</p>
-            </Hero>
-            <div className="space-y-3 rounded-2xl bg-cream p-4">
+            <section className="hero anim-rise bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-bg/10 dark:bg-white/10">
+                <ShieldCheck size={20} />
+              </span>
+              <h1 className="mt-4 text-[28px] font-bold leading-[1.1] tracking-[-0.035em]">Deine Daten, deine Wahl</h1>
+              <p className="mt-1 text-sm text-bg/60 dark:text-cocoa-light">Einmal bestätigen, dann geht’s weiter.</p>
+            </section>
+            <div className="card anim-rise space-y-3" style={{ animationDelay: '80ms' }}>
               <p className="text-[15px] leading-relaxed text-cocoa">{CONSENT_TEXT}</p>
-              <button type="button" onClick={() => setShowPolicy(true)} className="text-sm font-semibold text-brand">
+              <button
+                type="button"
+                onClick={() => setShowPolicy(true)}
+                className="-my-1 py-1 text-sm font-semibold text-brand"
+              >
                 Datenschutzerklärung lesen
               </button>
             </div>
             <ErrorNote error={error} />
-            <button type="button" className="btn-primary w-full py-3.5" onClick={() => void agree()} disabled={busy}>
+            <button
+              type="button"
+              className="btn-primary h-[52px] w-full text-base"
+              onClick={() => void agree()}
+              disabled={busy}
+            >
               {busy ? 'Speichere…' : 'Zustimmen'}
             </button>
             <button
               type="button"
-              className="w-full py-2 text-sm font-semibold text-red-500 dark:text-red-400"
+              className="h-11 w-full text-sm font-semibold text-red-500 dark:text-red-400"
               onClick={() => setDeleteOpen(true)}
               disabled={busy}
             >

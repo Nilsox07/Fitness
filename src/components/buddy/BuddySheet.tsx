@@ -276,14 +276,14 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
 
           {/* Fragen an die KI passend zur Seite */}
           <section aria-label="Frag Buddy" className="space-y-2">
-            <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Frag Buddy</h3>
+            <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Frag Buddy</h3>
             <ul className="overflow-hidden rounded-[24px] bg-cream">
               {chat.suggestions.map((q) => (
-                <li key={q} className="border-b border-sand last:border-0">
+                <li key={q} className="border-b border-sand-dark/40 last:border-0">
                   <button
                     type="button"
                     onClick={() => (aiOn ? void chat.send(q) : openPlusSheet())}
-                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] font-medium text-cocoa transition active:bg-sand"
+                    className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-medium text-cocoa transition active:bg-sand/60"
                   >
                     <MessageCircle size={17} className="shrink-0 text-cocoa-muted" />
                     <span className="min-w-0 flex-1">{q}</span>
@@ -310,7 +310,7 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
 
           {tips.length > 0 && (
             <section aria-label="Buddys Tipps" className="space-y-2">
-              <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Tipps</h3>
+              <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Tipps</h3>
               <ul className="overflow-hidden rounded-[24px] bg-cream">
                 {tips.map((t) => {
                   const Icon = t.icon
@@ -322,12 +322,12 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
                     </>
                   )
                   return (
-                    <li key={t.text} className="border-b border-sand last:border-0">
+                    <li key={t.text} className="border-b border-sand-dark/40 last:border-0">
                       {t.to ? (
                         <button
                           type="button"
                           onClick={() => go(t.to!)}
-                          className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-sand"
+                          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-left transition active:bg-sand/60"
                         >
                           {inner}
                         </button>
@@ -342,11 +342,19 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
           )}
 
           <div className="flex gap-2">
-            <button type="button" className="btn-ghost flex-1 gap-2 bg-cream text-sm" onClick={() => go('/badges')}>
+            <button
+              type="button"
+              className="btn h-12 flex-1 gap-2 bg-cream text-sm text-cocoa active:bg-sand"
+              onClick={() => go('/badges')}
+            >
               <Trophy size={16} />
               Erfolge
             </button>
-            <button type="button" className="btn-ghost flex-1 gap-2 bg-cream text-sm" onClick={() => go('/profile')}>
+            <button
+              type="button"
+              className="btn h-12 flex-1 gap-2 bg-cream text-sm text-cocoa active:bg-sand"
+              onClick={() => go('/profile')}
+            >
               <User size={16} />
               Profil
             </button>

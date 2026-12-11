@@ -34,11 +34,6 @@ export function DeleteAccountSheet({ onClose, revoke = false }: { onClose: () =>
     <PremiumSheet
       title={revoke ? 'Einwilligung widerrufen' : 'Konto & Daten löschen'}
       subtitle="Endgültig, ohne Wiederherstellung"
-      leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-red-500/10 text-red-500 dark:text-red-400">
-          <Trash2 size={18} />
-        </span>
-      }
       onClose={onClose}
       busy={busy}
       z="z-[70]"
@@ -46,41 +41,47 @@ export function DeleteAccountSheet({ onClose, revoke = false }: { onClose: () =>
       footer={
         <button
           type="button"
-          className="btn w-full bg-red-500 py-3 font-semibold text-white disabled:opacity-40"
+          className="btn h-[52px] w-full gap-2 bg-red-500 text-base font-semibold text-white disabled:opacity-40"
           onClick={() => void run()}
           disabled={!ok || busy}
         >
+          <Trash2 size={18} />
           {busy ? 'Lösche…' : 'Endgültig löschen'}
         </button>
       }
     >
-      {revoke && (
+      <div className="card space-y-3">
+        {revoke && (
+          <InfoTip
+            className="text-sm text-cocoa"
+            info="Ohne deine Einwilligung dürfen wir keine Gesundheitsdaten wie Gewicht, Training, Ernährung oder Uhr-Daten verarbeiten. Die App funktioniert ohne sie nicht – deshalb löscht der Widerruf dein Konto mit allen Daten."
+          >
+            Widerruf = Konto und alle Daten löschen.
+          </InfoTip>
+        )}
         <InfoTip
-          className="text-sm text-cocoa"
-          info="Ohne deine Einwilligung dürfen wir keine Gesundheitsdaten wie Gewicht, Training, Ernährung oder Uhr-Daten verarbeiten. Die App funktioniert ohne sie nicht – deshalb löscht der Widerruf dein Konto mit allen Daten."
+          className="text-sm text-cocoa-light"
+          info="Gelöscht werden Trainings, Pläne, Ernährung, Gewicht, Körperfotos, Uhr-Daten, Zyklus, Rezepte, Community-Einträge, Feedback und die anonyme Nutzungs-Statistik. Ein Abo im Play Store kündigst du dort separat."
         >
-          Widerruf = Konto und alle Daten löschen.
+          Alles wird gelöscht, auch Körperfotos.
         </InfoTip>
-      )}
-      <InfoTip
-        className="text-sm text-cocoa-light"
-        info="Gelöscht werden Trainings, Pläne, Ernährung, Gewicht, Körperfotos, Uhr-Daten, Zyklus, Rezepte, Community-Einträge, Feedback und die anonyme Nutzungs-Statistik. Ein Abo im Play Store kündigst du dort separat."
-      >
-        Alles wird gelöscht, auch Körperfotos.
-      </InfoTip>
-      <label className="label" htmlFor="delete-confirm">
-        Tippe {DELETE_WORD} zum Bestätigen
-      </label>
-      <input
-        id="delete-confirm"
-        className={BIG_INPUT}
-        value={input}
-        autoComplete="off"
-        autoCapitalize="characters"
-        placeholder={DELETE_WORD}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && void run()}
-      />
+        <label
+          className="block pt-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted"
+          htmlFor="delete-confirm"
+        >
+          Tippe {DELETE_WORD} zum Bestätigen
+        </label>
+        <input
+          id="delete-confirm"
+          className={BIG_INPUT}
+          value={input}
+          autoComplete="off"
+          autoCapitalize="characters"
+          placeholder={DELETE_WORD}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && void run()}
+        />
+      </div>
       <ErrorNote error={error} />
     </PremiumSheet>
   )

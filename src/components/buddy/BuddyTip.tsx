@@ -71,7 +71,7 @@ export function BuddyTip({ page, style }: { page: TipPage; style?: CSSProperties
           <div className="relative mt-2 flex flex-wrap gap-1.5">
             {tip.action && (
               <button
-                className="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand active:scale-95"
+                className="rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa active:scale-95"
                 onClick={() => navigate(tip.action!.to)}
               >
                 {tip.action.label}

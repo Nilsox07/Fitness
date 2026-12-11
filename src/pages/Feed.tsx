@@ -46,11 +46,7 @@ function FeedNew() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Aktivitäten"
-        subtitle={isLoading ? 'Lädt…' : 'Trainings deiner Freunde & deine Höhepunkte'}
-        style={enter(0)}
-      />
+      <PageHeader title="Aktivitäten" subtitle={isLoading ? 'Lädt…' : 'Freunde & deine Höhepunkte'} style={enter(0)} />
 
       <div style={enter(1)}>
         <FilterChips value={active} options={options} onChange={setFilter} label="Aktivitäten filtern" />
@@ -64,7 +60,7 @@ function FeedNew() {
       ))}
 
       {!isLoading && count === 0 && (
-        <div className="anim-fade flex flex-col items-center gap-3 rounded-2xl bg-cream px-5 py-8 text-center">
+        <div className="card anim-rise flex flex-col items-center gap-3 px-5 py-8 text-center">
           <MyBuddy size={72} mood="sleepy" />
           <div>
             <p className="font-semibold">Noch nichts los</p>
