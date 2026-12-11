@@ -1,7 +1,8 @@
 // Texte aller Erinnerungen – gemeinsam für Web-Push (api/_notify.js) und die Android-App
 // (src/lib/localReminders.ts), damit beide gleich klingen.
-// Leitlinien: konkret mit echten Zahlen, ein kleiner nächster Schritt, kein schlechtes Gewissen,
-// keine bestimmten Lebensmittel vorschreiben, Abwechslung (je Tag ein anderer Text).
+// Ton: wie eine kurze Nachricht von einem Kumpel – locker, ehrlich, ohne Motivations-Sprüche.
+// Echte Zahlen, ein kleiner nächster Schritt, kein schlechtes Gewissen, keine Lebensmittel vorschreiben,
+// Abwechslung (je Tag ein anderer Text).
 
 const pick = (arr, seed) => arr[Math.abs(Math.floor(seed)) % arr.length]
 const de = (n, d = 0) => (typeof n === 'string' ? n : Number(n).toLocaleString('de-DE', { maximumFractionDigits: d }))
@@ -15,152 +16,133 @@ export function reminderCopy(kind, ctx = {}, seed = 0) {
     case 'breakfast':
       return pick(
         [
-          { title: 'Guten Morgen! Was gab’s?', body: 'Ein Foto reicht – den Rest rechnet Buddy.' },
-          {
-            title: 'Frühstück schon eingetragen?',
-            body: 'Mit „Nochmal“ geht’s in zwei Sekunden, wenn du das Gleiche hattest.',
-          },
-          { title: 'Kurz das Frühstück festhalten', body: 'Wer morgens einträgt, hat abends den Überblick.' },
+          { title: 'Morgen!', body: 'Schon was gegessen? Schick mir ein Foto, ich trag’s ein.' },
+          { title: 'Frühstück?', body: 'Wenn’s das Gleiche wie gestern war: einmal auf „Nochmal“ tippen.' },
+          { title: 'Kurze Frage', body: 'Was gab’s zum Frühstück?' },
         ],
         seed,
       )
     case 'lunch':
       return pick(
         [
-          { title: 'Mittag eingetragen?', body: 'Jetzt weißt du noch genau, was es war – kurz festhalten.' },
-          { title: 'Wie war das Mittagessen?', body: 'Foto oder ein Satz genügt, Buddy schätzt die Nährwerte.' },
+          { title: 'Mittagspause?', body: 'Was gab’s? Ein Foto reicht.' },
+          { title: 'Na, was gegessen?', body: 'Trag’s schnell ein, solange du’s noch weißt.' },
+          { title: 'Mittag', body: 'Kurz eintragen – dauert keine zehn Sekunden.' },
         ],
         seed,
       )
     case 'dinner':
       return ctx.kcalLeft > 0
         ? {
-            title: `Noch ${de(ctx.kcalLeft)} kcal für heute`,
+            title: `${de(ctx.kcalLeft)} kcal sind heute noch drin`,
             body: pick(
               [
-                'Trag dein Abendessen ein – dann siehst du, wie dein Tag war.',
-                'Passt genau für ein ordentliches Abendessen.',
+                'Fürs Abendessen ist also noch gut Platz.',
+                'Was gibt’s heute Abend?',
+                'Trag dein Abendessen ein, dann ist der Tag rund.',
               ],
               seed,
             ),
           }
-        : { title: 'Abendessen eintragen?', body: 'Dann ist dein Tag komplett – auch an Tagen über dem Ziel.' }
+        : { title: 'Abendessen?', body: 'Trag’s noch ein, dann ist der Tag komplett. Auch wenn’s mehr war – passiert.' }
     case 'water':
       return {
-        title: `${de(ctx.drankL, 2)} von ${de(ctx.targetL, 2)} l getrunken`,
-        body: pick(
-          [
-            'Ein großes Glas jetzt und du bist ein gutes Stück weiter.',
-            'Kurze Trinkpause? Konzentration und Training danken es dir.',
-          ],
-          seed,
-        ),
+        title: `${de(ctx.drankL, 2)} von ${de(ctx.targetL, 2)} l`,
+        body: pick(['Trink mal ein Glas.', 'Kleiner Schluck zwischendurch?', 'Flasche in Reichweite? Dann los.'], seed),
       }
     case 'protein':
       return {
-        title: `Noch ${de(ctx.missing)} g Eiweiß bis zum Ziel`,
+        title: `Noch ${de(ctx.missing)} g Eiweiß offen`,
         body: pick(
           [
-            'Plan die nächste Mahlzeit eiweißreich – dann passt es heute noch.',
-            'Dein Ziel ist in Reichweite. Ein eiweißreicher Snack reicht oft schon.',
-            'Eiweiß hilft deinen Muskeln beim Erholen – die nächste Mahlzeit zählt.',
+            'Mach die nächste Mahlzeit eiweißreich, dann passt’s heute noch.',
+            'Ein eiweißreicher Snack und du bist fast da.',
+            'Geht noch was? Dann schaffst du das heute.',
           ],
           seed,
         ),
       }
     case 'fasting_open':
       return {
-        title: 'Dein Essensfenster ist offen',
-        body: ctx.end ? `Bis ${ctx.end} Uhr. Guten Appetit!` : 'Guten Appetit!',
+        title: 'Du darfst wieder essen',
+        body: ctx.end ? `Dein Fenster ist offen bis ${ctx.end} Uhr. Guten Appetit!` : 'Guten Appetit!',
       }
     case 'fasting_close':
-      return { title: 'Noch 30 Minuten Essensfenster', body: 'Zeit für deine letzte Mahlzeit heute.' }
+      return { title: 'Noch 30 Minuten', body: 'Dann schließt dein Essensfenster. Noch was essen?' }
     case 'workout':
       return ctx.plan
         ? {
-            title: `Heute: ${ctx.plan}`,
+            title: `Heute ist ${ctx.plan} dran`,
             body: pick(
               [
-                'Das Schwerste ist der Weg ins Gym – der Rest läuft.',
-                'Dein Plan ist bereit. Ich zähl die Sätze mit.',
-                'Kleine Steigerung heute? Ich zeig dir dein Ziel-Gewicht.',
+                'Bock? Ich hab alles vorbereitet.',
+                'Die Gewichte vom letzten Mal stehen schon drin.',
+                'Der Plan steht. Du musst nur hin.',
               ],
               seed,
             ),
           }
-        : {
-            title: 'Heute ist Trainingstag',
-            body: 'Dein Rhythmus sagt: heute. Schon 30 Minuten machen den Unterschied.',
-          }
+        : { title: 'Heute ist Trainingstag', body: 'Auch 30 Minuten zählen. Gehst du?' }
     case 'streak':
       return ctx.danger
         ? {
-            title: ctx.weeks > 1 ? `${ctx.weeks} Wochen Serie – noch 1 Training` : 'Noch 1 Training diese Woche',
-            body: pick(
-              ['Auch eine kurze Einheit zählt. Heute?', 'Keine Zeit fürs Gym? 15 Minuten Home-Workout zählen auch.'],
-              seed,
-            ),
+            title:
+              ctx.weeks > 1
+                ? `${ctx.weeks} Wochen am Stück – fehlt nur noch 1 Training`
+                : 'Noch 1 Training diese Woche',
+            body: pick(['Kurze Einheit reicht. Heute?', 'Kein Gym in Sicht? 15 Minuten zuhause zählen auch.'], seed),
           }
         : {
-            title: `${ctx.days} Tage Pause – Lust auf Bewegung?`,
+            title: `${ctx.days} Tage Pause`,
             body: pick(
               [
-                'Kein Druck. Eine kurze Einheit bringt dich zurück in den Rhythmus.',
-                '15 Minuten reichen, um wieder reinzukommen.',
+                'Alles gut? Eine kurze Runde bringt dich wieder rein.',
+                'Kein Stress. 15 Minuten reichen zum Reinkommen.',
               ],
               seed,
             ),
           }
     case 'supplement':
       return {
-        title: `Zeit für ${ctx.name}`,
-        body: ctx.dose ? `${ctx.dose} – kurz abhaken, dann ist’s erledigt.` : 'Kurz abhaken, dann ist’s erledigt.',
+        title: `${ctx.name} nicht vergessen`,
+        body: ctx.dose ? `${ctx.dose} – schon genommen?` : 'Schon genommen?',
       }
     case 'weigh':
       return pick(
         [
           {
-            title: 'Kurz auf die Waage',
-            body: 'Nüchtern nach dem Aufstehen. Der Trend zählt, nicht der einzelne Tag.',
+            title: 'Kurz auf die Waage?',
+            body: 'Morgens nüchtern ist am genauesten. Ein Tag sagt nix, der Trend schon.',
           },
-          { title: 'Wiegen dauert 10 Sekunden', body: 'Regelmäßig gewogen wird deine Trendkurve genau.' },
+          { title: 'Wiegen', body: 'Zehn Sekunden, dann ist deine Kurve wieder aktuell.' },
         ],
         seed,
       )
     case 'review':
-      return {
-        title: 'Deine Woche in Zahlen',
-        body: 'Was lief gut, was nimmst du dir vor? Buddy hat’s zusammengefasst.',
-      }
+      return { title: 'Deine Woche ist durch', body: 'Schau mal, wie sie lief – dauert eine Minute.' }
     case 'journal':
       return pick(
         [
-          {
-            title: 'Wie war dein Tag?',
-            body: 'Zwei Sekunden: kurz antippen, was heute war – Buddy findet die Muster.',
-          },
-          {
-            title: 'Kurz ins Journal',
-            body: 'Alkohol, Stress, Handy im Bett? Ein Tipp – und du siehst, was deinen Schlaf beeinflusst.',
-          },
+          { title: 'Wie war dein Tag?', body: 'Tipp kurz an, was los war. Mit der Zeit siehst du, was dir guttut.' },
+          { title: 'Kurz ins Journal?', body: 'Stress, Alkohol, spät am Handy? Ein Tipp reicht.' },
         ],
         seed,
       )
     case 'bedtime':
       return {
-        title: `In 30 Minuten ins Bett`,
+        title: 'In 30 Minuten ins Bett',
         body: pick(
           [
-            `Um ${ctx.bedAt} – dann passen ${ctx.need} Schlaf bis morgen früh.`,
-            `${ctx.need} Schlaf brauchst du heute. Handy weg, Licht runter.`,
+            `Um ${ctx.bedAt}, dann kommst du auf ${ctx.need} Schlaf.`,
+            `Handy weg, Licht aus – dann reicht’s für ${ctx.need}.`,
           ],
           seed,
         ),
       }
     case 'body':
       return {
-        title: 'Zeit für ein Vergleichsfoto',
-        body: 'Seit dem letzten sind 8 Wochen vergangen – jetzt sieht man Veränderungen.',
+        title: 'Zeit für ein neues Foto',
+        body: 'Acht Wochen seit dem letzten – mal schauen, was sich getan hat.',
       }
     default:
       return null

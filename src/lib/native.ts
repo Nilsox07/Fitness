@@ -343,8 +343,8 @@ export async function scheduleRestDone(at: number) {
       notifications: [
         {
           id: REST_DONE_ID,
-          title: 'Pause vorbei 💪',
-          body: 'Nächster Satz – du schaffst das!',
+          title: 'Pause vorbei',
+          body: 'Nächster Satz wartet.',
           schedule: { at: new Date(at), allowWhileIdle: true },
           channelId: 'workout',
           smallIcon: 'ic_stat_buddy',
@@ -405,7 +405,7 @@ export async function scheduleCookTimer(at: number, step: string) {
       notifications: [
         {
           id: COOK_TIMER_ID,
-          title: 'Timer abgelaufen ⏰',
+          title: 'Timer ist um',
           body: step.length > 80 ? step.slice(0, 79) + '…' : step,
           schedule: { at: new Date(at), allowWhileIdle: true },
           channelId: 'workout',
@@ -507,8 +507,8 @@ export async function sendTestReminder(): Promise<boolean> {
       notifications: [
         {
           id: 8499,
-          title: 'Hallo von Buddy 👋',
-          body: 'So sehen deine Erinnerungen aus.',
+          title: 'Hey, ich bin’s',
+          body: 'So kommen meine Nachrichten bei dir an.',
           schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
           channelId: 'reminders',
           smallIcon: 'ic_stat_buddy',

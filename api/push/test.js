@@ -34,8 +34,8 @@ export default async function handler(req, res) {
   }
 
   const payload = {
-    title: 'Buddy hier 👋',
-    body: 'Benachrichtigungen funktionieren. Ich melde mich, wenn es Zeit fürs Gym ist.',
+    title: 'Hey, ich bin’s',
+    body: 'Klappt. Ich meld mich, wenn’s Zeit fürs Gym ist.',
     tag: 'fitness-test',
     url: '/',
   }
