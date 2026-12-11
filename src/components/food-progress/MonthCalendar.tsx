@@ -6,10 +6,10 @@ import { kcalStatus, monthGrid, monthLabel, shiftMonth } from '../../lib/foodPro
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
 const BAR: Record<string, string> = {
-  ok: 'stroke-success',
+  ok: 'stroke-brand',
   over: 'stroke-gold',
-  under: 'stroke-brand',
-  logged: 'stroke-brand/60',
+  under: 'stroke-cocoa-muted',
+  logged: 'stroke-cocoa-muted',
 }
 
 /**
@@ -92,19 +92,19 @@ export function MonthCalendar({
               aria-label={`${dayNum}. ${logged ? `${Math.round(kcal)} kcal` : 'nichts erfasst'}${isToday ? ' (heute)' : ''}`}
               aria-current={isToday ? 'date' : undefined}
               className={`mx-auto grid place-items-center rounded-full p-[3px] transition active:scale-90 disabled:opacity-30 ${
-                isToday ? 'bg-brand/10 ring-1 ring-brand/40' : ''
+                isToday ? 'ring-2 ring-cocoa/30' : ''
               }`}
             >
               <Ring
                 size={30}
                 stroke={3}
                 progress={Math.min(1, progress)}
-                trackClass={status === 'empty' ? 'stroke-sand-dark/35' : 'stroke-sand-dark/60'}
+                trackClass="stroke-sand"
                 barClass={BAR[status] ?? 'stroke-brand'}
               >
                 <span
                   className={`tabular text-[11px] font-semibold ${
-                    isToday ? 'text-brand' : status === 'empty' ? 'text-cocoa-muted' : 'text-cocoa'
+                    isToday ? 'font-bold text-cocoa' : status === 'empty' ? 'text-cocoa-muted' : 'text-cocoa'
                   }`}
                 >
                   {dayNum}
@@ -116,9 +116,9 @@ export function MonthCalendar({
       </div>
 
       <div className="mt-2.5 flex items-center justify-center gap-3 text-[10px] text-cocoa-muted">
-        <Legend cls="bg-success" label="Im Ziel" />
+        <Legend cls="bg-brand" label="Im Ziel" />
         <Legend cls="bg-gold" label="Drüber" />
-        <Legend cls="bg-brand" label="Drunter" />
+        <Legend cls="bg-cocoa-muted" label="Drunter" />
       </div>
     </section>
   )

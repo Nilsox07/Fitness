@@ -79,47 +79,44 @@ function TargetHero({
   dietLabel: string
 }) {
   return (
-    <div className="relative overflow-hidden hero rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-      <div className="relative">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-            Dein Tagesziel
-          </span>
-          <span className="truncate rounded-full bg-bg/10 px-2 py-0.5 text-[11px] font-semibold dark:bg-white/5">
-            {dietLabel}
-            {showDelta && <span className="font-normal text-bg/60 dark:text-cocoa-light"> · vs. Ausgewogen</span>}
-          </span>
-        </div>
-        <div className="mt-1 flex items-baseline gap-1.5">
-          <span className="tabular text-4xl font-bold tracking-tight">{t.kcal.toLocaleString('de-DE')}</span>
-          <span className="text-sm text-bg/70 dark:text-cocoa-light">kcal</span>
-          <Delta show={showDelta} value={t.kcal - base.kcal} />
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {(
-            [
-              ['protein', 'Eiweiß', 'bg-brand'],
-              ['carbs', 'Kohlenhydrate', 'bg-gold'],
-              ['fat', 'Fett', 'bg-bg/50 dark:bg-cocoa-light'],
-            ] as const
-          ).map(([k, label, dot]) => (
-            <div key={k} className="rounded-2xl bg-bg/10 px-2.5 py-2 dark:bg-white/5">
-              <div className="flex items-center gap-1.5 text-[11px] text-bg/70 dark:text-cocoa-light">
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
-                <span className="truncate">{label}</span>
-              </div>
-              <div className="mt-0.5 flex items-baseline gap-1">
-                <span className="tabular text-lg font-bold">{t[k]}</span>
-                <span className="text-xs text-bg/60 dark:text-cocoa-light">g</span>
-                <Delta show={showDelta} value={t[k] - base[k]} />
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-2.5 text-[11px] text-bg/50 dark:text-cocoa-muted">
-          Rechnet live mit, während du unten etwas änderst.
-        </p>
+    <div className="hero relative overflow-hidden bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
+          Dein Tagesziel
+        </span>
+        <span className="truncate text-xs font-semibold text-bg/70 dark:text-cocoa-light">
+          {dietLabel}
+          {showDelta && <span className="font-normal"> · vs. Ausgewogen</span>}
+        </span>
       </div>
+      <div className="mt-2 flex items-baseline gap-1.5">
+        <span className="tabular text-[44px] font-bold leading-none tracking-[-0.045em]">
+          {t.kcal.toLocaleString('de-DE')}
+        </span>
+        <span className="text-sm text-bg/60 dark:text-cocoa-light">kcal</span>
+        <Delta show={showDelta} value={t.kcal - base.kcal} />
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-3 border-t border-bg/10 pt-3.5 dark:border-sand-dark/40">
+        {(
+          [
+            ['protein', 'Eiweiß'],
+            ['carbs', 'Kohlenhydrate'],
+            ['fat', 'Fett'],
+          ] as const
+        ).map(([k, label]) => (
+          <div key={k} className="min-w-0">
+            <div className="flex items-baseline gap-1">
+              <span className="tabular text-[20px] font-bold leading-tight tracking-[-0.03em]">{t[k]}</span>
+              <span className="text-xs text-bg/60 dark:text-cocoa-light">g</span>
+              <Delta show={showDelta} value={t[k] - base[k]} />
+            </div>
+            <div className="truncate text-xs text-bg/60 dark:text-cocoa-light">{label}</div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-[11px] text-bg/50 dark:text-cocoa-muted">
+        Rechnet live mit, während du unten etwas änderst.
+      </p>
     </div>
   )
 }
@@ -249,7 +246,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
         type="number"
         inputMode={mode}
         aria-invalid={!!fieldError[key]}
-        className={`tabular w-20 rounded-xl bg-sand px-2.5 py-1.5 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
+        className={`tabular h-10 w-20 rounded-full bg-sand px-3 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
           fieldError[key] ? 'ring-2 ring-red-400' : ''
         }`}
         value={form[key]}
@@ -287,8 +284,8 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
                 role="radio"
                 aria-checked={form.sex === k}
                 onClick={() => setForm({ ...form, sex: k as Sex })}
-                className={`h-9 rounded-full text-sm font-semibold transition-all duration-200 ${
-                  form.sex === k ? 'bg-cocoa text-bg shadow-sm' : 'text-cocoa-light'
+                className={`h-10 rounded-full text-sm font-semibold transition-colors duration-200 ${
+                  form.sex === k ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                 }`}
               >
                 {label}
@@ -344,7 +341,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
             inputMode="decimal"
             placeholder="–"
             aria-invalid={!!fieldError.targetWeight}
-            className={`tabular w-20 rounded-xl bg-sand px-2.5 py-1.5 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
+            className={`tabular h-10 w-20 rounded-full bg-sand px-3 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
               fieldError.targetWeight ? 'ring-2 ring-red-400' : ''
             }`}
             value={targetWeight}
@@ -410,7 +407,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
           <button
             type="button"
             aria-label="250 ml weniger"
-            className="grid h-9 w-9 place-items-center rounded-full bg-sand text-cocoa active:scale-90"
+            className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa active:scale-90"
             onClick={() => setForm({ ...form, water_target_ml: Math.max(0, form.water_target_ml - 250) })}
           >
             <Minus size={16} />
@@ -425,7 +422,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
           <button
             type="button"
             aria-label="250 ml mehr"
-            className="grid h-9 w-9 place-items-center rounded-full bg-sand text-cocoa active:scale-90"
+            className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa active:scale-90"
             onClick={() => setForm({ ...form, water_target_ml: Math.min(10000, form.water_target_ml + 250) })}
           >
             <Plus size={16} />
@@ -438,7 +435,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
 
       <div className="flex gap-2">
         {onCancel && (
-          <button className="btn-ghost flex-1 py-3" onClick={onCancel} disabled={upsert.isPending}>
+          <button className="btn flex-1 bg-cream py-3 text-cocoa" onClick={onCancel} disabled={upsert.isPending}>
             Abbrechen
           </button>
         )}

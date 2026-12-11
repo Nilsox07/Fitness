@@ -21,6 +21,27 @@ import { useKcalTarget } from '../../hooks/useKcalTarget'
 
 const ddmm = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}`
 
+/** Zeitraum-Umschalter (Kapsel, aktiv schwarz). */
+function PeriodSwitch({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+  return (
+    <div className="flex shrink-0 gap-0.5 rounded-full bg-cream p-1" role="tablist" aria-label="Zeitraum">
+      {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => (
+        <button
+          key={p}
+          role="tab"
+          aria-selected={p === value}
+          onClick={() => onChange(p)}
+          className={`h-9 rounded-full px-3 text-[13px] font-semibold transition-colors duration-200 ${
+            p === value ? 'bg-cocoa text-bg' : 'text-cocoa-light'
+          }`}
+        >
+          {PERIOD_LABELS[p]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** Ernährungs-Statistik (neue App). */
 /** `embedded`: im Ernährungs-Tab (Woche) – ohne eigenen Seitenkopf, nur Zeitraum-Umschalter. */
 export function FoodStats({ embedded = false }: { embedded?: boolean } = {}) {
@@ -105,18 +126,13 @@ export function FoodStats({ embedded = false }: { embedded?: boolean } = {}) {
 
   let i = 1
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {embedded ? (
-        <div className="flex items-center justify-between gap-2 px-1">
-          <p className="min-w-0 truncate text-sm text-cocoa-light">
-            {`${periodName} · ${stats.logged} ${stats.logged === 1 ? 'Tag' : 'Tage'} erfasst`}
+        <div className="flex items-center justify-between gap-2 pl-1">
+          <p className="tabular min-w-0 truncate text-sm text-cocoa-light">
+            {`${periodName} · ${stats.logged} ${stats.logged === 1 ? 'Tag' : 'Tage'}`}
           </p>
-          <Segmented
-            label="Zeitraum"
-            value={period}
-            onChange={setPeriod}
-            options={(Object.keys(PERIOD_LABELS) as Period[]).map((p) => ({ value: p, label: PERIOD_LABELS[p] }))}
-          />
+          <PeriodSwitch value={period} onChange={setPeriod} />
         </div>
       ) : (
         <ProgressHeader
@@ -133,7 +149,9 @@ export function FoodStats({ embedded = false }: { embedded?: boolean } = {}) {
         />
       )}
 
-      {!stats.hasAny && <p className="text-cocoa-light">Noch keine Ernährungsdaten — logge dein erstes Essen.</p>}
+      {!stats.hasAny && (
+        <p className="card text-sm text-cocoa-light">Noch keine Einträge – trag dein erstes Essen ein.</p>
+      )}
 
       {stats.hasAny && (
         <>
@@ -164,6 +182,7 @@ export function FoodStats({ embedded = false }: { embedded?: boolean } = {}) {
           <KcalChartCard
             data={stats.data}
             showTarget={hasKcalTarget}
+            weeks={period === 'year'}
             title={period === 'year' ? 'Ø Kalorien pro Woche' : 'Kalorien pro Tag'}
             right={period === 'year' ? `${stats.data.length} Wochen` : periodName}
             style={stagger(i++)}

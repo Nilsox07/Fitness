@@ -463,15 +463,15 @@ export function MealPlanPage() {
   const edit = editing && plan ? plan.days[editing.d]?.meals[editing.j] : undefined
 
   const segBase =
-    'flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-sm font-semibold transition-colors duration-200'
-  const segOn = 'bg-sand-light text-cocoa shadow-sm dark:bg-sand-dark'
+    'relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold transition-colors duration-300'
+  const segOn = 'text-bg'
 
   return (
     <div className="space-y-4">
       <header className="flex items-start justify-between gap-3" style={stagger(0)}>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">Ernährungsplan</h1>
-          <p className="tabular truncate text-sm text-cocoa-light">
+          <h1 className="text-[34px] font-bold leading-[1.1] tracking-[-0.035em]">Ernährungsplan</h1>
+          <p className="tabular mt-0.5 truncate text-sm text-cocoa-light">
             {plan && avg
               ? `${plan.days.length} Tage · Ø ${fmtInt(avg.kcal)} kcal · ${fmtInt(avg.protein)} g E`
               : 'Planen, kochen, einkaufen'}
@@ -479,7 +479,7 @@ export function MealPlanPage() {
         </div>
         {plan ? (
           <button
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
             onClick={() => setMenuOpen(true)}
             aria-label="Plan-Menü"
           >
@@ -488,7 +488,7 @@ export function MealPlanPage() {
         ) : (
           savedCount > 0 && (
             <button
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
               onClick={() => setSavedOpen(true)}
               aria-label="Gespeicherte Pläne"
             >
@@ -498,14 +498,19 @@ export function MealPlanPage() {
         )}
       </header>
 
-      <div className="flex gap-1 rounded-full bg-sand p-1" role="tablist" style={stagger(1)}>
+      <div className="relative flex rounded-full bg-cream p-1" role="tablist" style={stagger(1)}>
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+          style={{ transform: tab === 'shopping' ? 'translateX(100%)' : undefined }}
+        />
         <button
           role="tab"
           aria-selected={tab === 'plan'}
           className={`${segBase} ${tab === 'plan' ? segOn : 'text-cocoa-light'}`}
           onClick={() => setTab('plan')}
         >
-          <CalendarDays size={16} className={tab === 'plan' ? 'text-brand' : ''} />
+          <CalendarDays size={16} />
           Plan
         </button>
         <button
@@ -514,7 +519,7 @@ export function MealPlanPage() {
           className={`${segBase} ${tab === 'shopping' ? segOn : 'text-cocoa-light'}`}
           onClick={() => setTab('shopping')}
         >
-          <ShoppingBasket size={16} className={tab === 'shopping' ? 'text-brand' : ''} />
+          <ShoppingBasket size={16} />
           Einkaufsliste
           {openItems > 0 && (
             <span className="tabular rounded-full bg-brand px-1.5 text-[10px] font-bold leading-4 text-on-brand">
@@ -525,11 +530,15 @@ export function MealPlanPage() {
       </div>
 
       {plan && dirty && !showCreate && (
-        <div className="anim-fade flex items-center justify-between gap-2 rounded-full bg-sand px-3 py-1.5 text-xs text-cocoa-light">
+        <div className="anim-fade flex items-center justify-between gap-2 rounded-full bg-cream py-1 pl-4 pr-1.5 text-xs text-cocoa-light">
           <span className="truncate">
             {currentPlanId ? 'Ungespeicherte Änderungen' : 'Plan noch nicht gespeichert'}
           </span>
-          <button className="shrink-0 font-semibold text-brand disabled:opacity-50" onClick={save} disabled={saving}>
+          <button
+            className="h-9 shrink-0 rounded-full bg-cocoa px-3.5 font-semibold text-bg disabled:opacity-50"
+            onClick={save}
+            disabled={saving}
+          >
             {saving ? 'Speichert…' : 'Speichern'}
           </button>
         </div>
@@ -570,7 +579,11 @@ export function MealPlanPage() {
               style={stagger(3)}
             />
             {!plan && savedCount > 0 && (
-              <button className="btn-ghost w-full gap-2 text-sm" onClick={() => setSavedOpen(true)} style={stagger(4)}>
+              <button
+                className="btn w-full gap-2 bg-cream text-sm text-cocoa"
+                onClick={() => setSavedOpen(true)}
+                style={stagger(4)}
+              >
                 <FolderOpen size={16} />
                 Gespeicherten Plan laden
                 <span className="tabular text-cocoa-muted">({savedCount})</span>
@@ -580,11 +593,8 @@ export function MealPlanPage() {
         ) : (
           <div key="plan" className="space-y-3">
             {plan.note && (
-              <p
-                className="flex gap-2 rounded-2xl bg-sand-light px-3 py-2.5 text-sm text-cocoa-light ring-1 ring-sand-dark/60"
-                style={stagger(2)}
-              >
-                <Sparkles size={15} className="mt-0.5 shrink-0 text-brand" />
+              <p className="card flex gap-2 px-4 py-3 text-sm text-cocoa-light" style={stagger(2)}>
+                <Sparkles size={15} className="mt-0.5 shrink-0 text-cocoa-muted" />
                 <span>{plan.note}</span>
               </p>
             )}
@@ -599,9 +609,7 @@ export function MealPlanPage() {
             {day && (
               <div key={selDay} className="space-y-3">
                 <div className="flex items-baseline justify-between gap-2 px-1">
-                  <h2 className="truncate text-xs font-semibold uppercase tracking-wide text-cocoa-muted">
-                    {day.label}
-                  </h2>
+                  <h2 className="truncate text-[20px] font-bold tracking-[-0.02em]">{day.label}</h2>
                   <span className="tabular shrink-0 text-xs text-cocoa-light">
                     <span className={`font-semibold ${dayKcal > targets.kcal * 1.1 ? 'text-gold' : 'text-cocoa'}`}>
                       {fmtInt(dayKcal)}
@@ -639,7 +647,7 @@ export function MealPlanPage() {
 
                 {day.meals.length > 0 && (
                   <button
-                    className="btn-ghost w-full gap-2 text-sm"
+                    className="btn w-full gap-2 bg-cream text-sm text-cocoa"
                     onClick={() => logDay(selDay)}
                     disabled={addEntries.isPending}
                     style={stagger(day.meals.length + 3, 50)}
@@ -678,7 +686,7 @@ export function MealPlanPage() {
             className="card flex flex-col items-center gap-3 py-8 text-center"
             style={stagger(2)}
           >
-            <div className="grid h-14 w-14 place-items-center rounded-full bg-sand text-brand">
+            <div className="grid h-14 w-14 place-items-center rounded-full bg-sand text-cocoa">
               <ShoppingBasket size={26} />
             </div>
             <div>

@@ -6,8 +6,8 @@ export function PageHeader({ title, subtitle, style }: { title: string; subtitle
   return (
     <header style={style} className="space-y-3">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="tabular text-sm text-cocoa-light">{subtitle}</p>}
+        <h1 className="text-[34px] font-bold leading-[1.1] tracking-[-0.035em]">{title}</h1>
+        {subtitle && <p className="tabular mt-0.5 text-sm text-cocoa-light">{subtitle}</p>}
       </div>
       {/* Wie bei Fitness: Titel oben, darunter der Umschalter Tage | Statistik */}
       <ProgressSwitch />

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Check, ChefHat, X } from 'lucide-react'
+import { Label } from '../ui/f2'
 import { useShoppingExtras } from '../../hooks/useShoppingExtras'
 import { clearDoneExtras, loadExtras, removeExtraItem, saveExtras, toggleExtraItem } from '../../lib/shoppingExtras'
 
@@ -12,13 +13,11 @@ export function ExtraShoppingCard({ style }: { style?: CSSProperties }) {
   return (
     <section className="card p-0" style={style}>
       <div className="flex items-center gap-3 px-4 pb-2 pt-3">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">
-          <ChefHat size={16} />
-        </span>
-        <h2 className="min-w-0 flex-1 truncate font-semibold">Fehlt mir</h2>
+        <ChefHat size={16} className="shrink-0 text-cocoa-muted" />
+        <Label className="min-w-0 flex-1 truncate">Fehlt mir</Label>
         {done > 0 && (
           <button
-            className="shrink-0 text-xs font-semibold text-brand"
+            className="-my-2 h-11 shrink-0 text-xs font-semibold text-brand"
             onClick={() => saveExtras(clearDoneExtras(loadExtras()))}
           >
             Erledigte entfernen
@@ -35,7 +34,7 @@ export function ExtraShoppingCard({ style }: { style?: CSSProperties }) {
             >
               <span
                 className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${
-                  it.done ? 'bg-success text-white' : 'ring-2 ring-inset ring-sand-dark'
+                  it.done ? 'bg-success text-on-brand' : 'ring-2 ring-inset ring-sand-dark'
                 }`}
               >
                 {it.done && <Check size={15} strokeWidth={3} className="anim-check" />}

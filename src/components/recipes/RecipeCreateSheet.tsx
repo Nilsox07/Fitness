@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from 'react'
-import { ChevronRight, Link2, PenLine, Sparkles } from 'lucide-react'
-import { Sheet } from '../workout/Sheet'
+import { useState } from 'react'
+import { Link2, PenLine, Sparkles } from 'lucide-react'
+import { PremiumSheet } from '../ui/PremiumSheet'
+import { GroupList, GroupRow } from '../ui/GroupList'
+import { Toggle } from '../profile/ui'
 import { useAuth } from '../../lib/auth'
 import { useAddRecipe } from '../../hooks/useRecipes'
 import { recipeFromText, type ImportedRecipe, type Recipe } from '../../lib/ai'
@@ -44,34 +46,39 @@ export function RecipeCreateSheet({
           : 'Neues Rezept'
 
   return (
-    <Sheet title={title} onClose={onClose}>
+    <PremiumSheet
+      title={title}
+      onClose={onClose}
+      onBack={mode !== 'menu' && initial === 'menu' ? () => setMode('menu') : undefined}
+      bodyClassName="space-y-3"
+    >
       {mode === 'menu' && (
-        <div className="space-y-2">
+        <GroupList>
           {aiEnabled && (
-            <OptionButton
-              icon={<Link2 size={20} />}
+            <GroupRow
+              icon={<Link2 size={18} />}
               title="Von TikTok, Insta & Co."
-              sub="Link oder Screenshot – Rezept wird übernommen"
-              badge={lock}
+              subtitle="Link oder Screenshot – wird übernommen"
+              right={lock}
               onClick={() => gate.requirePlus() && setMode('link')}
             />
           )}
           {aiEnabled && (
-            <OptionButton
-              icon={<Sparkles size={20} />}
+            <GroupRow
+              icon={<Sparkles size={18} />}
               title="Mit KI erstellen"
-              sub="Beschreib, worauf du Lust hast"
-              badge={lock}
+              subtitle="Beschreib, worauf du Lust hast"
+              right={lock}
               onClick={() => gate.requirePlus() && setMode('ai')}
             />
           )}
-          <OptionButton
-            icon={<PenLine size={20} />}
+          <GroupRow
+            icon={<PenLine size={18} />}
             title="Selbst eintragen"
-            sub="Titel, Nährwerte, Zutaten, Zubereitung"
+            subtitle="Titel, Nährwerte, Zutaten, Zubereitung"
             onClick={() => setMode('manual')}
           />
-        </div>
+        </GroupList>
       )}
       {mode === 'ai' && <AiRecipeForm onDone={onClose} />}
       {mode === 'manual' && <ManualRecipeForm onDone={onClose} />}
@@ -83,36 +90,7 @@ export function RecipeCreateSheet({
           onRecognized={onImported}
         />
       )}
-    </Sheet>
-  )
-}
-
-function OptionButton({
-  icon,
-  title,
-  sub,
-  badge,
-  onClick,
-}: {
-  icon: ReactNode
-  title: string
-  sub: string
-  badge?: ReactNode
-  onClick: () => void
-}) {
-  return (
-    <button
-      className="flex w-full items-center gap-3 rounded-xl bg-sand-light p-3 text-left transition-colors duration-200 hover:bg-sand"
-      onClick={onClick}
-    >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{title}</span>
-        <span className="block text-xs text-cocoa-light">{sub}</span>
-      </span>
-      {badge}
-      <ChevronRight size={18} className="shrink-0 text-cocoa-muted" />
-    </button>
+    </PremiumSheet>
   )
 }
 
@@ -179,7 +157,7 @@ function AiRecipeForm({ onDone }: { onDone: () => void }) {
     <div className="space-y-3">
       <div className="flex gap-2">
         <input
-          className="input"
+          className="input rounded-2xl text-base"
           placeholder="z. B. schnelles Proteinfrühstück"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
@@ -187,7 +165,7 @@ function AiRecipeForm({ onDone }: { onDone: () => void }) {
           autoFocus
         />
         <button
-          className="btn-primary flex shrink-0 items-center gap-1.5"
+          className={`flex shrink-0 items-center gap-1.5 ${recipe ? 'btn bg-cream text-cocoa' : 'btn-primary'}`}
           onClick={generate}
           disabled={busy || !prompt.trim()}
         >
@@ -198,8 +176,8 @@ function AiRecipeForm({ onDone }: { onDone: () => void }) {
       <ErrorLine msg={error} />
 
       {recipe && (
-        <div className="anim-fade space-y-2 rounded-xl bg-sand-light p-3">
-          <div className="font-semibold">{recipe.title}</div>
+        <div className="card anim-fade space-y-2">
+          <div className="text-[17px] font-bold">{recipe.title}</div>
           <div className="tabular text-xs text-cocoa-light">
             {recipe.nutrition.kcal} kcal · E {recipe.nutrition.protein} / K {recipe.nutrition.carbs} / F{' '}
             {recipe.nutrition.fat} g pro Portion · {recipe.servings} Portion(en)
@@ -230,7 +208,7 @@ function AiRecipeForm({ onDone }: { onDone: () => void }) {
       {recipe && (
         <>
           <SharedToggle shared={shared} onChange={setShared} />
-          <button className="btn-primary w-full" onClick={save} disabled={addRecipe.isPending}>
+          <button className="btn-primary w-full py-3.5" onClick={save} disabled={addRecipe.isPending}>
             {addRecipe.isPending ? 'Speichert…' : 'Rezept speichern'}
           </button>
         </>
@@ -241,10 +219,10 @@ function AiRecipeForm({ onDone }: { onDone: () => void }) {
 
 function SharedToggle({ shared, onChange }: { shared: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-cocoa-light">
-      <input type="checkbox" checked={shared} onChange={(e) => onChange(e.target.checked)} />
-      Mit Freunden teilen
-    </label>
+    <div className="card flex items-center gap-3 py-3">
+      <span className="min-w-0 flex-1 text-[15px] font-semibold">Mit Freunden teilen</span>
+      <Toggle checked={shared} onChange={onChange} label="Mit Freunden teilen" />
+    </div>
   )
 }
 
@@ -306,7 +284,7 @@ function ManualRecipeForm({ onDone }: { onDone: () => void }) {
     <label className="block">
       <span className="label">{label}</span>
       <input
-        className="input tabular"
+        className="input tabular rounded-2xl"
         inputMode="decimal"
         value={value}
         onChange={(e) => set(e.target.value)}
@@ -319,7 +297,12 @@ function ManualRecipeForm({ onDone }: { onDone: () => void }) {
     <div className="space-y-3">
       <label className="block">
         <span className="label">Titel</span>
-        <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+        <input
+          className="input rounded-2xl text-base"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          autoFocus
+        />
       </label>
       <div className="grid grid-cols-2 gap-2">
         {numField('Portionen', servings, setServings)}
@@ -340,7 +323,7 @@ function ManualRecipeForm({ onDone }: { onDone: () => void }) {
       </label>
       <SharedToggle shared={shared} onChange={setShared} />
       <ErrorLine msg={error} />
-      <button className="btn-primary w-full" onClick={save} disabled={addRecipe.isPending}>
+      <button className="btn-primary w-full py-3.5" onClick={save} disabled={addRecipe.isPending}>
         {addRecipe.isPending ? 'Speichert…' : 'Rezept speichern'}
       </button>
     </div>

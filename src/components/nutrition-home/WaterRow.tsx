@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties } from 'react'
-import { GlassWater, Minus, Plus } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
+import { BigNum, Label, Segments } from '../ui/f2'
 import { useWater, useSetWater } from '../../hooks/useWater'
 import { useFoodEntries, useNutritionSettings } from '../../hooks/useNutrition'
 import { fluidTotal } from '../../lib/fluid'
@@ -7,10 +8,10 @@ import { filledGlasses, fmtLiters } from '../../lib/nutritionHome'
 
 const DEFAULT_GOAL_ML = 2500
 const STEP = 250
-const GLASSES = 8
+const GLASSES = 10
 
 /**
- * Kompakte Trink-Karte: 8 Gläser füllen sich bis zum Tagesziel, ± in 250-ml-Schritten.
+ * Kompakte Trink-Karte: 10 Segmente füllen sich bis zum Tagesziel, ± in 250-ml-Schritten.
  * Getränke aus dem Ernährungstagebuch (Shake, Kaffee, Cola …) zählen automatisch mit.
  */
 export function WaterRow({ date, style }: { date: string; style?: CSSProperties }) {
@@ -42,49 +43,40 @@ export function WaterRow({ date, style }: { date: string; style?: CSSProperties 
 
   return (
     <section className="card space-y-3" style={style}>
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-semibold">Trinken</h2>
-          {fromDrinks > 0 && (
-            <p className="tabular text-xs text-cocoa-muted">
-              {fmtLiters(ml)} l Wasser + {fmtLiters(fromDrinks)} l aus Getränken
-            </p>
-          )}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <Label>Trinken</Label>
+          <BigNum
+            className={`mt-1.5 ${done ? 'text-brand' : ''}`}
+            value={fmtLiters(total)}
+            unit={`/ ${fmtLiters(goalMl)} l`}
+            size="md"
+          />
         </div>
-        <span className="tabular text-sm text-cocoa-light">
-          <span className={`font-semibold ${done ? 'text-success' : 'text-cocoa'}`}>{fmtLiters(total)}</span> /{' '}
-          {fmtLiters(goalMl)} l
-        </span>
-      </div>
-      <div className="flex items-center gap-2">
-        <button
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90 disabled:opacity-40"
-          onClick={() => change(-STEP)}
-          disabled={ml <= 0}
-          aria-label="250 ml weniger"
-        >
-          <Minus size={16} />
-        </button>
-        <div className="flex flex-1 items-center justify-between" aria-hidden>
-          {Array.from({ length: GLASSES }, (_, i) => (
-            <GlassWater
-              key={i}
-              size={22}
-              strokeWidth={1.75}
-              className={`transition-colors duration-300 ${i < filled ? 'text-brand' : 'text-sand-dark'}`}
-              fill={i < filled ? 'currentColor' : 'none'}
-              fillOpacity={0.18}
-            />
-          ))}
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            className="press grid h-11 w-11 place-items-center rounded-full bg-sand text-cocoa disabled:opacity-40"
+            onClick={() => change(-STEP)}
+            disabled={ml <= 0}
+            aria-label="250 ml weniger"
+          >
+            <Minus size={17} />
+          </button>
+          <button
+            className="press flex h-11 items-center gap-1 rounded-full bg-cocoa pl-3 pr-4 text-[13px] font-semibold text-bg"
+            onClick={() => change(STEP)}
+            aria-label="250 ml mehr"
+          >
+            <Plus size={15} strokeWidth={2.8} /> 250 ml
+          </button>
         </div>
-        <button
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-rest ring-1 ring-inset ring-rest/40 transition active:scale-90"
-          onClick={() => change(STEP)}
-          aria-label="250 ml mehr"
-        >
-          <Plus size={16} strokeWidth={2.5} />
-        </button>
       </div>
+      <Segments value={filled} total={GLASSES} className="[&>span]:h-2" />
+      {fromDrinks > 0 && (
+        <p className="tabular truncate text-xs text-cocoa-muted">
+          {fmtLiters(ml)} l Wasser + {fmtLiters(fromDrinks)} l aus Getränken
+        </p>
+      )}
     </section>
   )
 }

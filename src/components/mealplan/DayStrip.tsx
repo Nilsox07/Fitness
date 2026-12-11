@@ -48,10 +48,10 @@ export function DayStrip({
               onClick={() => onSelect(i)}
               className={`flex flex-col items-center gap-1 rounded-2xl py-1.5 transition-colors duration-200 ${
                 fits ? 'min-w-0 flex-1' : 'w-12 shrink-0'
-              } ${sel ? 'bg-cocoa text-cream' : 'text-cocoa'}`}
+              } ${sel ? 'bg-cocoa text-bg' : 'text-cocoa'}`}
             >
               <span
-                className={`text-[10px] font-semibold uppercase tracking-wide ${sel ? 'text-cream/70' : 'text-cocoa-muted'}`}
+                className={`text-[10px] font-semibold uppercase tracking-wide ${sel ? 'text-bg/70' : 'text-cocoa-muted'}`}
               >
                 {dayShort(d.label)}
               </span>
@@ -59,7 +59,7 @@ export function DayStrip({
                 size={32}
                 stroke={3}
                 progress={kcalTarget > 0 ? kcal / kcalTarget : 0}
-                trackClass={sel ? 'stroke-cream/25' : 'stroke-sand-dark/60'}
+                trackClass={sel ? 'stroke-bg/25' : 'stroke-sand'}
                 overClass="stroke-gold"
               >
                 <span className="tabular text-xs font-semibold">{i + 1}</span>

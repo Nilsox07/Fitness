@@ -11,7 +11,10 @@ import {
   type SavedMeal,
 } from '../../lib/savedMeals'
 import { useAddSavedMeal, useDeleteSavedMeal, useSavedMeals } from '../../hooks/useSavedMeals'
-import type { FoodEntry, Meal } from '../../types'
+import type { FoodEntry, Meal, SavedRecipe } from '../../types'
+import { useRecipes } from '../../hooks/useRecipes'
+import { useFavoriteRecipes } from '../../hooks/useFavoriteRecipes'
+import { favoriteRecipes } from '../../lib/favorites'
 
 /** Fragt nur nach dem Namen und speichert die Einträge einer Mahlzeit als Vorlage. */
 export function SaveMealSheet({
@@ -72,53 +75,65 @@ export function SaveMealSheet({
   )
 }
 
-/** Chips „Mein Frühstück · 520 kcal“ – Tipp trägt alles ein; „Bearbeiten“ zeigt ein × zum Löschen. */
+/**
+ * Favoriten als Chips: gespeicherte Mahlzeiten (Tipp trägt alles ein) und – mit `onRecipe` – Lieblingsrezepte
+ * (1 Portion). „Bearbeiten“ zeigt ein × zum Löschen gespeicherter Mahlzeiten.
+ */
 export function SavedMealChips({
   meal,
   busy,
   onPick,
+  onRecipe,
 }: {
   /** Mahlzeit, zu der gerade hinzugefügt wird (passende zuerst) */
   meal: Meal | null
   busy?: boolean
   onPick: (m: SavedMeal) => void
+  /** Lieblingsrezepte mit anzeigen (1 Portion eintragen) */
+  onRecipe?: (r: SavedRecipe) => void
 }) {
   const { data: saved = [] } = useSavedMeals()
+  const { data: recipes = [] } = useRecipes()
+  const { ids } = useFavoriteRecipes()
   const del = useDeleteSavedMeal()
   const [edit, setEdit] = useState(false)
-  if (saved.length === 0) return null
+  const favs = onRecipe ? favoriteRecipes(recipes, ids) : []
+  if (saved.length === 0 && favs.length === 0) return null
   const list = sortSavedMeals(saved, meal)
+  const chip =
+    'press flex h-10 max-w-full items-center gap-1.5 rounded-full bg-cream pl-1.5 pr-3.5 text-sm disabled:opacity-100'
+  const plus = (
+    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sand text-cocoa">
+      <Plus size={14} strokeWidth={2.5} />
+    </span>
+  )
 
   return (
     <div>
       <GroupLabel
         right={
-          <button className="text-xs font-semibold text-brand" onClick={() => setEdit((v) => !v)}>
-            {edit ? 'Fertig' : 'Bearbeiten'}
-          </button>
+          saved.length > 0 && (
+            <button className="-my-2 h-8 text-xs font-semibold text-brand" onClick={() => setEdit((v) => !v)}>
+              {edit ? 'Fertig' : 'Bearbeiten'}
+            </button>
+          )
         }
       >
-        Meine Mahlzeiten
+        Favoriten
       </GroupLabel>
       <div className="flex flex-wrap gap-2">
-        {list.map((m) => {
+        {list.map((m, i) => {
           const t = savedMealTotals(m.items)
           return (
-            <span key={m.id} className="relative">
-              <button
-                disabled={busy || edit}
-                onClick={() => onPick(m)}
-                className="flex max-w-full items-center gap-1.5 rounded-full bg-cream py-1.5 pl-1.5 pr-3 text-sm transition active:scale-95 disabled:opacity-100"
-              >
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-brand">
-                  <Plus size={14} strokeWidth={2.5} />
-                </span>
+            <span key={m.id} className="anim-rise relative" style={{ animationDelay: `${i * 40}ms` }}>
+              <button disabled={busy || edit} onClick={() => onPick(m)} className={chip}>
+                {plus}
                 <span className="max-w-[11rem] truncate font-medium">{m.name}</span>
-                <span className="tabular shrink-0 text-xs text-cocoa-muted">· {fmtInt(t.kcal)} kcal</span>
+                <span className="tabular shrink-0 text-xs text-cocoa-muted">{fmtInt(t.kcal)}</span>
               </button>
               {edit && (
                 <button
-                  className="anim-fade absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-cocoa text-bg shadow"
+                  className="anim-fade absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-cocoa text-bg"
                   aria-label={`„${m.name}“ löschen`}
                   onClick={() => del.mutate(m.id)}
                 >
@@ -128,6 +143,21 @@ export function SavedMealChips({
             </span>
           )
         })}
+        {!edit &&
+          favs.map((r, i) => (
+            <button
+              key={r.id}
+              disabled={busy}
+              onClick={() => onRecipe?.(r)}
+              className={`${chip} anim-rise`}
+              style={{ animationDelay: `${(list.length + i) * 40}ms` }}
+              aria-label={`${r.title} eintragen (1 Portion)`}
+            >
+              {plus}
+              <span className="max-w-[11rem] truncate font-medium">{r.title}</span>
+              <span className="tabular shrink-0 text-xs text-cocoa-muted">{fmtInt(r.kcal)}</span>
+            </button>
+          ))}
       </div>
     </div>
   )

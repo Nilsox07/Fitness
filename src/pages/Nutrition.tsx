@@ -28,6 +28,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react'
 import { Sheet } from '../components/workout/Sheet'
+import { InfoTip } from '../components/ui/InfoTip'
 import { PremiumSheet } from '../components/ui/PremiumSheet'
 import { BIG_INPUT, ErrorNote, GroupLabel, GroupList, GroupRow } from '../components/ui/GroupList'
 import { useAuth } from '../lib/auth'
@@ -38,6 +39,10 @@ import { BodyWeightCard } from '../components/BodyWeightCard'
 import { MicButton } from '../components/MicButton'
 import { useAllSets } from '../hooks/useWorkouts'
 import { MealAnalysisSheet, type AnalysisStatus } from '../components/food/MealAnalysisSheet'
+import { MacroTrio } from '../components/food/MacroTrio'
+import { BigNum, Label } from '../components/ui/f2'
+import { defaultPortion, lastAmount, portionPresets } from '../components/food/portion'
+import { haptic } from '../lib/native'
 import { MEALS, MEAL_LABEL, type Meal } from '../types'
 
 /** Standard-Mahlzeit nach Uhrzeit. */
@@ -117,6 +122,7 @@ import { ToolTiles } from '../components/home/ToolTiles'
 import { TabHeader } from '../components/ui/TabHeader'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
 import { FoodStats } from '../components/stats/FoodStats'
+import { useProgressPeriod } from '../lib/progressPeriod'
 
 /** Ernährungs-Tab: Tag (Tagebuch) und Woche (Auswertung). */
 const NUTRITION_VIEWS = [
@@ -141,6 +147,12 @@ import {
 } from '../lib/fastfood'
 import { PREP_DAYS, PrepSheet } from '../components/nutrition-home/PrepSheet'
 import { errText } from '../lib/errorText'
+
+/** Überzeile der Auswertung passend zum gewählten Zeitraum (Woche/Monat/Jahr). */
+function PeriodOverline() {
+  const [period] = useProgressPeriod()
+  return <>{period === 'week' ? 'Diese Woche' : period === 'year' ? 'Dieses Jahr' : 'Dieser Monat'}</>
+}
 
 /** Datei zu (verkleinerter) Data-URL — spart Tokens/Upload. */
 function fileToDataUrl(file: File, maxDim = 1024): Promise<string> {
@@ -296,21 +308,6 @@ function KcalBadge({ kcal }: { kcal: number }) {
       {Math.round(kcal)}
       <span className="ml-0.5 text-xs font-normal text-cocoa-light">kcal</span>
     </span>
-  )
-}
-
-function MacroCell({ label, value, dot }: { label: string; value: number; dot: string }) {
-  return (
-    <div className="rounded-xl bg-sand-light px-2 py-2">
-      <div className="tabular text-base font-bold text-cocoa">
-        {fmtNum(value)}
-        <span className="ml-0.5 text-xs font-normal text-cocoa-light">g</span>
-      </div>
-      <div className="flex items-center justify-center gap-1 text-[11px] text-cocoa-light">
-        <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
-        {label}
-      </div>
-    </div>
   )
 }
 
@@ -534,13 +531,16 @@ export default function Nutrition() {
     })
   }
 
-  /** Lieblingsrezept mit einem Tipp: 1 Portion zur aktuellen Mahlzeit */
-  function logFavRecipe(r: SavedRecipe) {
+  /** Lieblingsrezept mit einem Tipp: 1 Portion zur aktuellen (bzw. gewählten) Mahlzeit */
+  function logFavRecipe(r: SavedRecipe, forMeal?: Meal) {
     if (addEntries.isPending) return
-    const meal = currentMeal()
+    const meal = forMeal ?? currentMeal()
     setError(null)
     addEntries.mutate([recipeLogEntry(r, 1, meal, today)], {
-      onSuccess: () => flashNote(`„${r.title}“ zu ${MEAL_LABEL[meal]} eingetragen`),
+      onSuccess: () => {
+        go(null)
+        flashNote(`„${r.title}“ zu ${MEAL_LABEL[meal]} eingetragen`)
+      },
       onError: (err) => setError(saveError(err)),
     })
   }
@@ -583,6 +583,8 @@ export default function Nutrition() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<FoodProduct[]>([])
   const [searching, setSearching] = useState(false)
+  // Begriff der letzten fertigen Suche (für „Nichts gefunden“)
+  const [searchedFor, setSearchedFor] = useState('')
 
   // manuelle Eingabe
   const [manual, setManual] = useState({
@@ -1056,7 +1058,7 @@ export default function Nutrition() {
         return
       }
       setPending(product)
-      setAmount(100)
+      setAmount(defaultPortion(product, allEntries ?? []))
     } catch (e) {
       setError(errText(e, 'Fehler beim Abruf'))
     }
@@ -1066,8 +1068,10 @@ export default function Nutrition() {
     if (!query.trim()) return
     setSearching(true)
     setError(null)
+    setQuickAdded({})
     try {
       setResults(await searchProducts(query.trim()))
+      setSearchedFor(query.trim())
     } catch (e) {
       setError(errText(e, 'Fehler bei der Suche'))
     } finally {
@@ -1075,25 +1079,42 @@ export default function Nutrition() {
     }
   }
 
+  /** Eintrag aus einem Produkt (Suche/Barcode) mit Menge in g bzw. ml. */
+  function productEntry(p: FoodProduct, grams: number) {
+    const m = scalePer100(p.per100, grams)
+    return {
+      date: today,
+      name: p.name,
+      amount_g: grams,
+      kcal: m.kcal,
+      protein: m.protein,
+      carbs: m.carbs,
+      fat: m.fat,
+      ...micro(m),
+      barcode: p.barcode,
+      meal: addMeal(),
+      ...(p.isDrink && grams > 0 ? { fluid_ml: Math.round(grams) } : {}),
+      ...(p.per100.micros ? { micros: scaleMicros(p.per100.micros, grams / 100) } : {}),
+    }
+  }
+
+  /** Suchtreffer mit einem Tipp eintragen (Standardmenge); Sheet bleibt offen für weitere. */
+  const [quickAdded, setQuickAdded] = useState<Record<string, number>>({})
+  function quickAddProduct(p: FoodProduct, key: string) {
+    if (saving) return
+    setError(null)
+    void haptic('success')
+    addEntry.mutate(productEntry(p, defaultPortion(p, allEntries ?? [])), {
+      onSuccess: () => setQuickAdded((q) => ({ ...q, [key]: (q[key] ?? 0) + 1 })),
+      onError: (err) => setError(saveError(err)),
+    })
+  }
+
   async function confirmPending() {
     if (!pending || saving) return
-    const m = scalePer100(pending.per100, amount)
     setError(null)
     try {
-      await addEntry.mutateAsync({
-        date: today,
-        name: pending.name,
-        amount_g: amount,
-        kcal: m.kcal,
-        protein: m.protein,
-        carbs: m.carbs,
-        fat: m.fat,
-        ...micro(m),
-        barcode: pending.barcode,
-        meal: addMeal(),
-        ...(pending.isDrink && amount > 0 ? { fluid_ml: Math.round(amount) } : {}),
-        ...(pending.per100.micros ? { micros: scaleMicros(pending.per100.micros, amount / 100) } : {}),
-      })
+      await addEntry.mutateAsync(productEntry(pending, amount))
       setPending(null)
       setAddMode(null)
       setQuery('')
@@ -1166,7 +1187,7 @@ export default function Nutrition() {
   if (params.get('view') === 'woche') {
     return (
       <div className="space-y-4">
-        <TabHeader style={stagger(0)} overline="Deine Woche" title="Ernährung" />
+        <TabHeader style={stagger(0)} overline={<PeriodOverline />} title="Ernährung" />
         <ViewSwitch options={NUTRITION_VIEWS} />
         <FoodStats embedded />
       </div>
@@ -1435,21 +1456,47 @@ export default function Nutrition() {
 
       {/* ----- Hinzufügen: Menü ----- */}
       {addMode === 'menu' && !pending && !scanning && (
-        <FlowSheet
-          title="Hinzufügen"
-          subtitle={mealOverride ? `zu ${MEAL_LABEL[mealOverride]}` : undefined}
-          onClose={() => go(null)}
-        >
+        <FlowSheet title="Hinzufügen" subtitle={`zu ${MEAL_LABEL[addMeal()]}`} onClose={() => go(null)}>
           <>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="press flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-cream px-4 text-left text-[15px] text-cocoa-muted"
+                onClick={() => go('search')}
+              >
+                <Search size={18} className="shrink-0 text-cocoa" />
+                <span className="truncate">Lebensmittel suchen</span>
+              </button>
+              <button
+                type="button"
+                className="press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-cream text-cocoa"
+                onClick={() => {
+                  setError(null)
+                  setScanning(true)
+                }}
+                aria-label="Barcode scannen"
+              >
+                <ScanBarcode size={20} />
+              </button>
+            </div>
             <ErrorNote error={error} />
-            <SavedMealChips meal={mealOverride} busy={saving} onPick={logSavedMeal} />
-            <RecentFoods items={recentFor(addMeal())} onQuick={(e) => quickRepeat(e, addMeal())} onOpen={pickRecent} />
+            <SavedMealChips
+              meal={addMeal()}
+              busy={saving}
+              onPick={logSavedMeal}
+              onRecipe={(r) => logFavRecipe(r, addMeal())}
+            />
+            <RecentFoods
+              label="Zuletzt & oft"
+              items={recentFor(addMeal())}
+              onQuick={(e) => quickRepeat(e, addMeal())}
+              onOpen={pickRecent}
+            />
             {aiOn && (
               <div>
                 <GroupLabel>Mit Buddy (KI)</GroupLabel>
                 <GroupList>
                   <GroupRow
-                    accent
                     icon={<Camera size={18} />}
                     title="Foto"
                     subtitle="Kamera oder Galerie, Buddy schätzt"
@@ -1459,7 +1506,7 @@ export default function Nutrition() {
                   <GroupRow
                     icon={<MessageSquare size={18} />}
                     title="Beschreiben"
-                    subtitle="z. B. „2 Eier und ein Brot"
+                    subtitle="z. B. „2 Eier und ein Brot“"
                     right={lock}
                     onClick={() => go('aitext')}
                   />
@@ -1487,24 +1534,8 @@ export default function Nutrition() {
               </div>
             )}
             <div>
-              <GroupLabel>Erfassen</GroupLabel>
+              <GroupLabel>Selbst</GroupLabel>
               <GroupList>
-                <GroupRow
-                  accent={!aiOn}
-                  icon={<ScanBarcode size={18} />}
-                  title="Barcode scannen"
-                  subtitle="Produkt per Kamera"
-                  onClick={() => {
-                    setError(null)
-                    setScanning(true)
-                  }}
-                />
-                <GroupRow
-                  icon={<Search size={18} />}
-                  title="Suchen"
-                  subtitle="In der Lebensmittel-Datenbank"
-                  onClick={() => go('search')}
-                />
                 <GroupRow
                   icon={<PenLine size={18} />}
                   title="Manuell eingeben"
@@ -1519,7 +1550,12 @@ export default function Nutrition() {
 
       {/* ----- Suche ----- */}
       {addMode === 'search' && !pending && !scanning && (
-        <FlowSheet title="Suchen" icon={Search} onClose={() => go(null)} onBack={() => go('menu')}>
+        <FlowSheet
+          title="Suchen"
+          subtitle={`zu ${MEAL_LABEL[addMeal()]}`}
+          onClose={() => go(null)}
+          onBack={() => go('menu')}
+        >
           <>
             <form
               className="flex gap-2"
@@ -1531,10 +1567,10 @@ export default function Nutrition() {
               <div className="relative min-w-0 flex-1">
                 <Search
                   size={18}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-cocoa-muted"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-cocoa-muted"
                 />
                 <input
-                  className={`${BIG_INPUT} pl-10`}
+                  className="input h-12 rounded-full bg-cream pl-11 pr-12 text-base ring-0 focus:ring-2"
                   type="search"
                   enterKeyHint="search"
                   autoFocus
@@ -1543,19 +1579,19 @@ export default function Nutrition() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
+                <button
+                  type="button"
+                  className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-cocoa transition active:scale-90"
+                  onClick={() => {
+                    setError(null)
+                    setScanning(true)
+                  }}
+                  aria-label="Barcode scannen"
+                >
+                  <ScanBarcode size={19} />
+                </button>
               </div>
-              <button
-                type="button"
-                className="grid w-12 shrink-0 place-items-center rounded-2xl bg-sand text-cocoa-light transition active:scale-95"
-                onClick={() => {
-                  setError(null)
-                  setScanning(true)
-                }}
-                aria-label="Barcode scannen"
-              >
-                <ScanBarcode size={20} />
-              </button>
-              <button type="submit" className="btn-primary shrink-0 px-5" disabled={searching || !query.trim()}>
+              <button type="submit" className="btn-primary h-12 shrink-0 px-5" disabled={searching || !query.trim()}>
                 {searching ? <Loader2 size={18} className="animate-spin" /> : 'Los'}
               </button>
             </form>
@@ -1569,7 +1605,7 @@ export default function Nutrition() {
                       <div className="h-3 w-2/3 animate-pulse rounded-full bg-sand" />
                       <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-sand" />
                     </div>
-                    <div className="h-3 w-10 animate-pulse rounded-full bg-sand" />
+                    <div className="h-10 w-10 animate-pulse rounded-full bg-sand" />
                   </div>
                 ))}
               </GroupList>
@@ -1577,31 +1613,93 @@ export default function Nutrition() {
 
             {results.length > 0 && (
               <div>
-                <GroupLabel right="pro 100 g">Ergebnisse</GroupLabel>
+                <GroupLabel right="+ trägt direkt ein">Treffer</GroupLabel>
                 <GroupList>
-                  {results.map((p, i) => (
-                    <GroupRow
-                      key={i}
-                      title={p.name}
-                      subtitle={`${p.brand ? `${p.brand} · ` : ''}${fmtNum(p.per100.protein)} g Eiweiß`}
-                      right={<KcalBadge kcal={p.per100.kcal} />}
-                      onClick={() => {
-                        setPending(p)
-                        setAmount(100)
-                      }}
-                    />
-                  ))}
+                  {results.map((p, i) => {
+                    const def = defaultPortion(p, allEntries ?? [])
+                    const key = `${i}:${p.name}`
+                    const n = quickAdded[key] ?? 0
+                    const unit = p.isDrink ? 'ml' : 'g'
+                    return (
+                      <div
+                        key={key}
+                        className="anim-rise flex items-center gap-2 pr-2"
+                        style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
+                      >
+                        <button
+                          type="button"
+                          className="flex min-h-[3.5rem] min-w-0 flex-1 flex-col justify-center px-4 py-2 text-left transition-colors active:bg-sand-light"
+                          onClick={() => {
+                            setPending(p)
+                            setAmount(def)
+                          }}
+                        >
+                          <span className="truncate text-[15px] font-medium text-cocoa">{p.name}</span>
+                          <span className="tabular truncate text-xs text-cocoa-muted">
+                            {p.brand ? `${p.brand} · ` : ''}
+                            {def} {unit} · {Math.round((p.per100.kcal * def) / 100)} kcal ·{' '}
+                            {fmtNum(Math.round((p.per100.protein * def) / 10) / 10)} g Eiweiß
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`${p.name} eintragen (${def} ${unit})`}
+                          disabled={saving}
+                          onClick={() => quickAddProduct(p, key)}
+                          className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-50 ${
+                            n > 0 ? 'bg-success text-on-brand' : 'bg-sand text-cocoa'
+                          }`}
+                        >
+                          {n > 0 ? (
+                            <Check key={n} size={19} strokeWidth={3} className="anim-check" />
+                          ) : (
+                            <Plus size={20} strokeWidth={2.5} />
+                          )}
+                          {n > 1 && (
+                            <span className="tabular absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-cocoa px-1 text-[10px] font-bold text-bg">
+                              {n}×
+                            </span>
+                          )}
+                        </button>
+                      </div>
+                    )
+                  })}
                 </GroupList>
               </div>
             )}
 
+            {results.length === 0 && !searching && searchedFor && searchedFor === query.trim() && (
+              <div className="anim-fade flex items-center gap-3 rounded-2xl bg-cream p-3.5">
+                <span className="min-w-0 flex-1 text-sm text-cocoa-light">Nichts gefunden – anders schreiben?</span>
+                <button
+                  type="button"
+                  className="h-9 shrink-0 rounded-full bg-sand px-3.5 text-sm font-semibold"
+                  onClick={() => {
+                    setManual((m) => ({ ...m, name: query.trim() }))
+                    go('manual')
+                  }}
+                >
+                  Selbst eingeben
+                </button>
+              </div>
+            )}
+
             {results.length === 0 && !searching && (
-              <RecentFoods
-                items={recentFor(addMeal())}
-                disabled={saving}
-                onQuick={(e) => quickRepeat(e, addMeal())}
-                onOpen={pickRecent}
-              />
+              <>
+                <SavedMealChips
+                  meal={addMeal()}
+                  busy={saving}
+                  onPick={logSavedMeal}
+                  onRecipe={(r) => logFavRecipe(r, addMeal())}
+                />
+                <RecentFoods
+                  label="Zuletzt & oft"
+                  items={recentFor(addMeal())}
+                  disabled={saving}
+                  onQuick={(e) => quickRepeat(e, addMeal())}
+                  onOpen={pickRecent}
+                />
+              </>
             )}
           </>
         </FlowSheet>
@@ -1611,7 +1709,7 @@ export default function Nutrition() {
       {pending && (
         <PremiumSheet
           title={pending.name}
-          subtitle={pending.brand ?? 'pro 100 g'}
+          subtitle={pending.brand ?? `zu ${MEAL_LABEL[addMeal()]}`}
           leading={<IconTile icon={UtensilsCrossed} />}
           onBack={() => {
             setError(null)
@@ -1622,60 +1720,63 @@ export default function Nutrition() {
             go(null)
           }}
           busy={saving}
+          bodyClassName="space-y-3"
           footer={
-            <PrimaryButton onClick={confirmPending} disabled={saving} busy={addEntry.isPending}>
+            <PrimaryButton onClick={confirmPending} disabled={saving || amount <= 0} busy={addEntry.isPending}>
               {mealOverride ? `Zu ${MEAL_LABEL[mealOverride]} hinzufügen` : 'Hinzufügen'}
             </PrimaryButton>
           }
         >
           {(() => {
             const m = scalePer100(pending.per100, amount)
+            const unit = pending.isDrink ? 'ml' : 'g'
+            const last = lastAmount(pending.name, allEntries ?? [])
             return (
               <>
-                <div className="relative overflow-hidden rounded-3xl bg-cream p-4 text-center">
-                  <div className="relative">
-                    <div className="flex items-baseline justify-center gap-1.5">
-                      <span className="tabular text-4xl font-bold tracking-tight text-cocoa">{m.kcal}</span>
-                      <span className="text-sm text-cocoa-light">kcal</span>
-                    </div>
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      <MacroCell label="Eiweiß" value={m.protein} dot="bg-brand" />
-                      <MacroCell label="Kohlenh." value={m.carbs} dot="bg-gold" />
-                      <MacroCell label="Fett" value={m.fat} dot="bg-cocoa-light" />
-                    </div>
-                    <div className="mt-2.5 flex justify-center">
-                      <NutrientExtras values={m} />
-                    </div>
+                <section className="card space-y-4">
+                  <div className="text-center">
+                    <BigNum value={m.kcal} unit="kcal" size="xl" />
+                    <p className="tabular mt-1.5 text-xs text-cocoa-muted">
+                      {amount} {unit} · pro 100 {unit}: {pending.per100.kcal} kcal
+                    </p>
                   </div>
-                </div>
-                <div>
-                  <Stepper
-                    label={pending.isDrink ? 'Menge (ml)' : 'Menge (g)'}
-                    value={amount}
-                    onChange={setAmount}
-                    step={10}
-                    min={0}
-                    suffix={pending.isDrink ? 'ml' : 'g'}
-                  />
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {[50, 100, 150, 200, 250].map((g) => (
+                  <MacroTrio protein={m.protein} carbs={m.carbs} fat={m.fat} />
+                  <NutrientExtras values={m} />
+                </section>
+                <section className="card space-y-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <Label>Menge</Label>
+                    {last != null && (
+                      <span className="tabular text-xs text-cocoa-muted">
+                        Zuletzt {last} {unit}
+                      </span>
+                    )}
+                  </div>
+                  <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {portionPresets(defaultPortion(pending, allEntries ?? []), pending.isDrink).map((g) => (
                       <button
                         key={g}
                         type="button"
                         onClick={() => setAmount(g)}
-                        className={`tabular rounded-full px-3 py-1.5 text-sm font-semibold transition active:scale-95 ${
-                          amount === g ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'
+                        aria-pressed={amount === g}
+                        className={`tabular h-10 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors active:scale-95 ${
+                          amount === g ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
                         }`}
                       >
-                        {g} g
+                        {g} {unit}
                       </button>
                     ))}
                   </div>
-                </div>
-                <p className="tabular px-1 text-xs text-cocoa-muted">
-                  pro 100 g: {pending.per100.kcal} kcal · E {pending.per100.protein} / K {pending.per100.carbs} / F{' '}
-                  {pending.per100.fat}
-                </p>
+                  <Stepper
+                    label={pending.isDrink ? 'Menge (ml)' : 'Menge (g)'}
+                    hideLabel
+                    value={amount}
+                    onChange={setAmount}
+                    step={10}
+                    min={0}
+                    suffix={unit}
+                  />
+                </section>
                 <ErrorNote error={error} />
               </>
             )
@@ -1797,7 +1898,7 @@ export default function Nutrition() {
                       className="flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-sand/60"
                       onClick={() => pickPlace(CHAIN_BADGE[id].name, id)}
                     >
-                      <Store size={17} className="shrink-0 text-brand" />
+                      <Store size={17} className="shrink-0 text-cocoa-light" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">{CHAIN_BADGE[id].name}</span>
                         <span className="block text-xs text-cocoa-light">Exakte Nährwerte von der Karte</span>
@@ -1808,7 +1909,7 @@ export default function Nutrition() {
                     className="flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-sand/60"
                     onClick={() => pickPlace(placeQuery.trim())}
                   >
-                    <Sparkles size={17} className="shrink-0 text-brand" />
+                    <Sparkles size={17} className="shrink-0 text-cocoa-light" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">„{placeQuery.trim()}“</span>
                       <span className="block text-xs text-cocoa-light">KI kennt die typischen Gerichte</span>
@@ -1821,7 +1922,7 @@ export default function Nutrition() {
                     <button
                       key={id}
                       onClick={() => pickPlace(CHAIN_BADGE[id].name, id)}
-                      className="rounded-full bg-cream px-3.5 py-2 text-sm font-semibold transition active:scale-95"
+                      className="press h-10 rounded-full bg-cream px-3.5 text-sm font-semibold"
                     >
                       {CHAIN_BADGE[id].name}
                     </button>
@@ -1947,7 +2048,7 @@ export default function Nutrition() {
                         setAddMode(null)
                       }}
                     >
-                      <span className="tabular grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-on-brand">
+                      <span className="tabular grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cocoa text-sm font-bold text-bg">
                         {i + 1}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -1992,9 +2093,8 @@ export default function Nutrition() {
               if (!best) return null
               return (
                 <div className="space-y-2">
-                  <section className="anim-fade relative overflow-hidden hero rounded-3xl bg-cocoa p-4 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-                    <span className="relative flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-                      <Sparkles size={13} className="text-brand" />
+                  <section className="anim-fade hero relative overflow-hidden bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+                    <span className="relative flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
                       {best.fits ? 'Beste Wahl für dein Budget' : 'Kleinste sinnvolle Option'}
                     </span>
                     <ul className="relative mt-2 space-y-0.5">
@@ -2007,11 +2107,15 @@ export default function Nutrition() {
                     <div className="relative mt-3 flex items-end justify-between gap-3">
                       <div className="flex gap-4">
                         <span>
-                          <span className="tabular block text-2xl font-black leading-none">{best.kcal}</span>
+                          <span className="tabular block text-2xl font-bold leading-none tracking-[-0.03em]">
+                            {best.kcal}
+                          </span>
                           <span className="text-[11px] text-bg/60 dark:text-cocoa-light">kcal</span>
                         </span>
                         <span>
-                          <span className="tabular block text-2xl font-black leading-none">{best.protein} g</span>
+                          <span className="tabular block text-2xl font-bold leading-none tracking-[-0.03em]">
+                            {best.protein} g
+                          </span>
                           <span className="text-[11px] text-bg/60 dark:text-cocoa-light">Eiweiß</span>
                         </span>
                       </div>
@@ -2029,7 +2133,7 @@ export default function Nutrition() {
                   </section>
                   {alts.length > 0 && (
                     <button
-                      className="flex w-full items-center justify-between rounded-2xl px-1 py-1.5 text-sm font-semibold text-brand"
+                      className="flex h-11 w-full items-center justify-between rounded-2xl px-1 text-sm font-semibold text-brand"
                       onClick={() => setShowAlts((v) => !v)}
                       aria-expanded={showAlts}
                     >
@@ -2046,7 +2150,7 @@ export default function Nutrition() {
                       >
                         <span className="min-w-0 flex-1">
                           {c.tag && (
-                            <span className="mb-0.5 inline-block text-[11px] font-semibold uppercase tracking-wide text-brand">
+                            <span className="mb-0.5 inline-block text-[11px] font-semibold uppercase tracking-wide text-cocoa-muted">
                               {c.tag}
                             </span>
                           )}
@@ -2062,7 +2166,7 @@ export default function Nutrition() {
                     ))}
                   {!showChainMenu && (
                     <button
-                      className="flex w-full items-center justify-between rounded-2xl px-1 py-1.5 text-sm font-semibold text-cocoa-light"
+                      className="flex h-11 w-full items-center justify-between rounded-2xl px-1 text-sm font-semibold text-cocoa-light"
                       onClick={() => setShowChainMenu(true)}
                     >
                       Selbst von der Karte wählen
@@ -2108,7 +2212,7 @@ export default function Nutrition() {
                   }}
                 />
               </label>
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-sand py-3.5 text-base font-semibold text-cocoa">
+              <label className="btn flex cursor-pointer items-center justify-center gap-2 bg-cream py-3.5 text-base text-cocoa">
                 <ImageIcon size={18} />
                 Galerie
                 <input
@@ -2125,13 +2229,12 @@ export default function Nutrition() {
           }
         >
           <p className="text-sm text-cocoa-light">
-            Neues Foto machen oder eins aus der Galerie nehmen. Optional dazu schreiben, was drin ist oder wie viel –
-            macht die Schätzung genauer.
+            Foto machen oder aus der Galerie wählen – Buddy schätzt die Nährwerte.
           </p>
           <div className="flex gap-2">
             <input
               className={BIG_INPUT}
-              placeholder="z. B. mit extra Käse, ca. 300 g, dazu Reis"
+              placeholder="Optional: z. B. ca. 300 g, mit Reis"
               value={photoHint}
               onChange={(e) => setPhotoHint(e.target.value)}
             />
@@ -2155,9 +2258,7 @@ export default function Nutrition() {
             </PrimaryButton>
           }
         >
-          <p className="text-sm text-cocoa-light">
-            Schreib einfach, was du gegessen hast — die KI schätzt die Nährwerte.
-          </p>
+          <p className="text-sm text-cocoa-light">Schreib, was du gegessen hast – Buddy schätzt die Nährwerte.</p>
           <div className="flex gap-2">
             <input
               className={BIG_INPUT}
@@ -2189,9 +2290,12 @@ export default function Nutrition() {
             </PrimaryButton>
           }
         >
-          <p className="text-xs text-cocoa-light">
-            Schätzwerte — vor dem Übernehmen kurz prüfen. Zum Feinjustieren einzeln übernehmen und danach bearbeiten.
-          </p>
+          <InfoTip
+            className="text-xs text-cocoa-light"
+            info="Zum Feinjustieren einzeln übernehmen (+) und danach in der Mahlzeit antippen und bearbeiten."
+          >
+            Schätzwerte – kurz prüfen
+          </InfoTip>
           <GroupList>
             {aiResults.map((it, i) => (
               <GroupRow
@@ -2199,8 +2303,8 @@ export default function Nutrition() {
                 title={it.name}
                 subtitle={`${it.amount_g ? `${it.amount_g} g · ` : ''}${it.kcal} kcal · E ${it.protein} / K ${it.carbs} / F ${it.fat}`}
                 right={
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-on-brand">
-                    <Plus size={16} strokeWidth={2.5} />
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa">
+                    <Plus size={18} strokeWidth={2.5} />
                   </span>
                 }
                 disabled={saving}
@@ -2239,9 +2343,7 @@ export default function Nutrition() {
       {/* ----- KI: Kühlschrank-Rezept ----- */}
       {addMode === 'recipe' && (
         <FlowSheet title="Rezept" icon={ChefHat} onClose={() => go(null)} onBack={() => go('menu')} busy={aiBusy}>
-          <p className="text-sm text-cocoa-light">
-            Worauf hast du Lust? Dann den Kühlschrank/die Zutaten fotografieren — die KI macht dir ein passendes Rezept.
-          </p>
+          <p className="text-sm text-cocoa-light">Worauf hast du Lust? Buddy macht dir ein passendes Rezept.</p>
           <>
             <div className="space-y-2">
               <GroupLabel>Aus dem Kühlschrank</GroupLabel>
@@ -2269,8 +2371,8 @@ export default function Nutrition() {
             </div>
             <ErrorNote error={error} />
             <div className="flex items-center gap-3 text-xs font-medium text-cocoa-muted">
-              <span className="h-px flex-1 bg-sand-dark/60" /> oder ohne Foto
-              <span className="h-px flex-1 bg-sand-dark/60" />
+              <span className="h-px flex-1 bg-sand-dark" /> oder ohne Foto
+              <span className="h-px flex-1 bg-sand-dark" />
             </div>
             <div className="space-y-2">
               <GroupLabel>Nach Wunsch</GroupLabel>
@@ -2285,11 +2387,11 @@ export default function Nutrition() {
                 <MicButton onResult={(t) => setRecipeText((v) => (v ? v + ' ' + t : t))} />
               </div>
               <button
-                className="btn-ghost w-full gap-1.5 py-3"
+                className="btn w-full gap-1.5 bg-cream py-3 text-cocoa disabled:opacity-50"
                 onClick={genRecipeText}
                 disabled={aiBusy || !recipeText.trim()}
               >
-                <Sparkles size={16} className="text-brand" />
+                <Sparkles size={16} />
                 Rezept erstellen
               </button>
             </div>
@@ -2319,7 +2421,7 @@ export default function Nutrition() {
               </PrimaryButton>
               <div className="grid grid-cols-2 gap-2">
                 <button
-                  className="btn-ghost gap-1.5"
+                  className="btn gap-1.5 bg-cream text-cocoa"
                   onClick={() => saveRecipe(recipe, false)}
                   disabled={addRecipe.isPending || saving}
                 >
@@ -2327,7 +2429,7 @@ export default function Nutrition() {
                   Speichern
                 </button>
                 <button
-                  className="btn-ghost gap-1.5"
+                  className="btn gap-1.5 bg-cream text-cocoa"
                   onClick={() => saveRecipe(recipe, true)}
                   disabled={addRecipe.isPending || saving}
                 >
@@ -2339,20 +2441,11 @@ export default function Nutrition() {
           }
         >
           <>
-            <div className="rounded-2xl bg-cream p-4">
-              <div className="flex items-baseline gap-1.5">
-                <span className="tabular text-3xl font-bold tracking-tight text-cocoa">{recipe.nutrition.kcal}</span>
-                <span className="text-sm text-cocoa-light">kcal pro Portion</span>
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                <MacroCell label="Eiweiß" value={recipe.nutrition.protein} dot="bg-brand" />
-                <MacroCell label="Kohlenh." value={recipe.nutrition.carbs} dot="bg-gold" />
-                <MacroCell label="Fett" value={recipe.nutrition.fat} dot="bg-cocoa-light" />
-              </div>
-              <div className="mt-2.5">
-                <NutrientExtras values={recipe.nutrition} />
-              </div>
-            </div>
+            <section className="card space-y-4">
+              <BigNum value={recipe.nutrition.kcal} unit="kcal pro Portion" size="lg" />
+              <MacroTrio protein={recipe.nutrition.protein} carbs={recipe.nutrition.carbs} fat={recipe.nutrition.fat} />
+              <NutrientExtras values={recipe.nutrition} />
+            </section>
             <div>
               <GroupLabel right={recipe.ingredients.length}>Zutaten</GroupLabel>
               <GroupList>
@@ -2368,7 +2461,7 @@ export default function Nutrition() {
               <ol className="space-y-3">
                 {recipe.steps.map((st, i) => (
                   <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-cocoa">
-                    <span className="tabular mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-bold text-brand">
+                    <span className="tabular mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-cocoa text-xs font-bold text-bg">
                       {i + 1}
                     </span>
                     <span className="min-w-0">{st}</span>
@@ -2496,14 +2589,33 @@ function EditEntrySheet({
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
-        <label className="label">{hasGrams ? 'Menge (g)' : 'Portionen (×)'}</label>
+        <label className="label">{hasGrams ? `Menge (${fluidOf(entry) > 0 ? 'ml' : 'g'})` : 'Portionen (×)'}</label>
         <input
           className="input tabular"
           inputMode="decimal"
           value={amount}
+          onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => setAmount(e.target.value)}
         />
-        <p className="tabular mt-1 text-xs text-cocoa-light">
+        <div className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {(hasGrams ? portionPresets(entry.amount_g!, fluidOf(entry) > 0) : [0.5, 1, 1.5, 2]).map((v) => {
+            const on = num === v
+            return (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setAmount(String(v))}
+                aria-pressed={on}
+                className={`tabular h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors ${
+                  on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
+                }`}
+              >
+                {hasGrams ? `${v} ${fluidOf(entry) > 0 ? 'ml' : 'g'}` : `${String(v).replace('.', ',')}×`}
+              </button>
+            )
+          })}
+        </div>
+        <p className="tabular mt-2 text-xs text-cocoa-light">
           {kcal} kcal · E {r1(entry.protein * factor)} / K {r1(entry.carbs * factor)} / F {r1(entry.fat * factor)}
         </p>
         <div className="mt-2">
@@ -2524,8 +2636,8 @@ function EditEntrySheet({
             <button
               key={m}
               onClick={() => setMeal(m as Meal)}
-              className={`rounded-full px-3 py-1.5 text-sm transition-colors duration-200 ${
-                meal === m ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'
+              className={`h-9 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                meal === m ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
               }`}
             >
               {MEAL_LABEL[m as Meal]}

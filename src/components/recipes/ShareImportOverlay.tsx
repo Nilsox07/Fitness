@@ -55,8 +55,7 @@ export function ShareImportOverlay({
   return createPortal(
     <div className="anim-fade fixed inset-0 z-50 flex flex-col items-center justify-center bg-bg px-8 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <div className="relative mb-6 grid h-40 w-40 place-items-center">
-        <span className="absolute inset-0 animate-ping rounded-full bg-brand/10 [animation-duration:2s]" />
-        <span className="absolute inset-4 rounded-full bg-brand/10 blur-xl" />
+        <span className="absolute inset-2 animate-ping rounded-full border-2 border-sand-dark [animation-duration:2s]" />
         <MyBuddy size={128} mood="hungry" className="relative" />
       </div>
       <h1 className="text-center text-2xl font-bold tracking-tight text-cocoa">Rezept wird übernommen</h1>
@@ -68,7 +67,7 @@ export function ShareImportOverlay({
             <span
               className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors duration-300 ${
                 s.state === 'done'
-                  ? 'bg-success text-white'
+                  ? 'bg-success text-on-brand'
                   : s.state === 'active'
                     ? 'bg-sand text-cocoa'
                     : 'bg-sand text-cocoa-muted'
@@ -94,7 +93,7 @@ export function ShareImportOverlay({
       </ol>
 
       <button
-        className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] text-sm font-semibold text-cocoa-light"
+        className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] h-11 rounded-full bg-cream px-5 text-sm font-semibold text-cocoa"
         onClick={() => {
           cancelled.current = true
           onCancel()

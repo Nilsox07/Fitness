@@ -62,7 +62,7 @@ export function RecentFoods({
                   setAdded((a) => ({ ...a, [e.id]: (a[e.id] ?? 0) + 1 }))
                 }}
                 className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-50 ${
-                  n > 0 ? 'bg-success text-white' : 'bg-sand text-cocoa'
+                  n > 0 ? 'bg-success text-on-brand' : 'bg-sand text-cocoa'
                 }`}
               >
                 {n > 0 ? (

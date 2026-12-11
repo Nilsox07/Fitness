@@ -48,7 +48,7 @@ export function RecipeCover({
 export function ScoreBadge({ score, className = '' }: { score: MealScore; className?: string }) {
   return (
     <span
-      className={`tabular inline-flex items-center gap-1 rounded-full bg-bg/90 px-2 py-0.5 text-[11px] font-semibold text-cocoa shadow-sm backdrop-blur ${className}`}
+      className={`tabular inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-cocoa ${className}`}
       title={`Score ${score.score} · ${score.label}`}
       aria-label={`Score ${score.score} von 100, ${score.label}`}
     >
@@ -62,7 +62,7 @@ export function ScoreBadge({ score, className = '' }: { score: MealScore; classN
 export function FriendChip({ name, className = '' }: { name: string; className?: string }) {
   return (
     <span className={`inline-flex min-w-0 items-center gap-1.5 text-[11px] text-cocoa-light ${className}`}>
-      <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand/15 text-[9px] font-bold uppercase text-brand">
+      <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-sand text-[9px] font-bold uppercase text-cocoa">
         {name.charAt(0)}
       </span>
       <span className="truncate">{name}</span>
@@ -109,7 +109,7 @@ export function RecipeGridCard({
   return (
     <li className="relative" style={style}>
       <button
-        className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-cream text-left transition active:scale-[0.98]"
+        className="press flex h-full w-full flex-col overflow-hidden rounded-[24px] bg-cream text-left"
         onClick={onOpen}
       >
         <RecipeCover recipe={recipe} className="aspect-[4/3] w-full">
@@ -126,8 +126,8 @@ export function RecipeGridCard({
         </div>
       </button>
       <button
-        className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full shadow-sm backdrop-blur transition active:scale-90 ${
-          state === 'done' ? 'bg-success text-white' : 'bg-bg/90 text-brand'
+        className={`absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full transition active:scale-90 ${
+          state === 'done' ? 'bg-success text-on-brand' : 'bg-cocoa text-bg'
         }`}
         onClick={quickLog}
         disabled={state === 'busy'}
@@ -141,7 +141,7 @@ export function RecipeGridCard({
       </button>
       {onFav && (
         <button
-          className={`absolute right-11 top-2 grid h-8 w-8 place-items-center rounded-full bg-bg/90 shadow-sm transition active:scale-90 ${
+          className={`absolute right-12 top-2 grid h-9 w-9 place-items-center rounded-full bg-cream transition active:scale-90 ${
             fav ? 'text-brand' : 'text-cocoa-muted'
           }`}
           onClick={onFav}
@@ -167,7 +167,7 @@ export function ForYouCard({
 }) {
   return (
     <button
-      className="flex w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-cream text-left transition active:scale-[0.98]"
+      className="press flex w-60 shrink-0 snap-start flex-col overflow-hidden rounded-[24px] bg-cream text-left"
       onClick={onOpen}
       style={style}
     >
@@ -178,7 +178,7 @@ export function ForYouCard({
           <span className="tabular truncate text-xs text-cocoa-light">
             {Math.round(recipe.kcal)} kcal · {Math.round(recipe.protein)} g E
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa">
             <Check size={11} strokeWidth={3} />
             passt zu heute
           </span>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BookmarkPlus, Check, Clock, Sparkles } from 'lucide-react'
+import { BookmarkPlus, Check, Clock } from 'lucide-react'
 import { RECIPE_CATALOG, type CatalogRecipe } from '../../lib/recipeCatalog'
 import {
   catalogAsSaved,
@@ -91,10 +91,8 @@ export function RecipeDiscover({
 
       {!q && forYou.length > 0 && (
         <section className="space-y-2.5" style={stagger(1)}>
-          <div className="flex items-baseline justify-between">
-            <h2 className="flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wide text-cocoa-muted">
-              <Sparkles size={13} className="text-brand" /> Für dich jetzt
-            </h2>
+          <div className="flex items-baseline justify-between gap-2 px-1">
+            <h2 className="text-[20px] font-bold tracking-[-0.02em]">Für dich jetzt</h2>
             {ctx.remainingKcal != null && (
               <span className="tabular text-xs text-cocoa-muted">noch {ctx.remainingKcal} kcal heute</span>
             )}
@@ -103,12 +101,12 @@ export function RecipeDiscover({
             {forYou.map((r, i) => (
               <button
                 key={r.id}
-                className="flex w-60 shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-cream text-left transition active:scale-[0.98]"
+                className="press flex w-60 shrink-0 snap-start flex-col overflow-hidden rounded-[24px] bg-cream text-left"
                 onClick={() => setOpenId(r.id)}
                 style={stagger(i + 1, 50)}
               >
                 <RecipeCover recipe={r} iconSize={44} className="h-28 w-full">
-                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-bg/90 px-2 py-0.5 text-[11px] font-semibold text-cocoa shadow-sm backdrop-blur">
+                  <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-cocoa">
                     <Clock size={11} /> {r.minutes} Min
                   </span>
                 </RecipeCover>
@@ -119,8 +117,8 @@ export function RecipeDiscover({
                       {Math.round(r.kcal)} kcal · {Math.round(r.protein)} g E
                     </span>
                   </div>
-                  <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">
-                    <Check size={11} strokeWidth={3} className="shrink-0" />
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa">
+                    <Check size={11} strokeWidth={3} className="shrink-0 text-brand" />
                     <span className="truncate">{recommendReason(r, ctx)}</span>
                   </span>
                 </div>
@@ -136,8 +134,8 @@ export function RecipeDiscover({
             key={c.id}
             onClick={() => setFilter(c.id)}
             aria-pressed={filter === c.id}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 ${
-              filter === c.id ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'
+            className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+              filter === c.id ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
             }`}
           >
             {c.label}
@@ -163,14 +161,14 @@ export function RecipeDiscover({
           })}
         </ul>
       ) : (
-        <p className="rounded-2xl bg-cream px-5 py-8 text-center text-sm text-cocoa-light">
+        <p className="card px-5 py-8 text-center text-sm text-cocoa-light">
           Keine passenden Rezepte für diesen Filter.
         </p>
       )}
 
       {hiddenCount > 0 && (
         <button
-          className="w-full text-center text-xs font-semibold text-cocoa-light"
+          className="min-h-[44px] w-full text-center text-xs font-semibold text-cocoa-light"
           onClick={() => setShowAll((s) => !s)}
         >
           {showAll
@@ -202,7 +200,7 @@ export function RecipeDiscover({
             (b, i, a) => a.indexOf(b) === i && !(b === 'Pescetarisch' && a.includes('Vegetarisch')),
           )}
           extra={
-            <div className="flex items-center gap-3 rounded-2xl bg-sand-light p-3">
+            <div className="card flex items-center gap-3">
               <div className="min-w-0 flex-1 text-sm">
                 <div className="font-semibold text-cocoa">{recommendReason(open, ctx)}</div>
                 <div className="text-xs text-cocoa-light">
@@ -212,12 +210,12 @@ export function RecipeDiscover({
                 </div>
               </div>
               {savedTitles.has(open.title) ? (
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-success/10 px-3 py-1.5 text-xs font-semibold text-success">
-                  <Check size={14} strokeWidth={3} /> Gespeichert
+                <span className="flex shrink-0 items-center gap-1 px-1 text-xs font-semibold text-cocoa-light">
+                  <Check size={14} strokeWidth={3} className="text-brand" /> Gespeichert
                 </span>
               ) : (
                 <button
-                  className="flex shrink-0 items-center gap-1 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-on-brand disabled:opacity-60"
+                  className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-cocoa px-3.5 text-xs font-semibold text-bg disabled:opacity-60"
                   disabled={addRecipe.isPending}
                   onClick={() => {
                     const { id: _id, user_id: _u, created_at: _c, ...input } = catalogAsSaved(open)

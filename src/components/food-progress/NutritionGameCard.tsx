@@ -13,6 +13,7 @@ import { MyBuddy } from '../buddy/MyBuddy'
 import { BuddyLevelUp } from '../buddy/BuddyLevelUp'
 import { useBuddyLevel } from '../buddy/useBuddy'
 import { nf } from '../stats/shared'
+import { Label } from '../ui/f2'
 import { useKcalTarget } from '../../hooks/useKcalTarget'
 
 /**
@@ -57,7 +58,7 @@ export function NutritionGameCard({ style }: { style?: CSSProperties }) {
     <section className="space-y-5" style={style}>
       <BuddyLevelUp />
       <button
-        className="card flex w-full items-center gap-3 text-left transition active:scale-[0.99]"
+        className="card press flex w-full items-center gap-3 text-left"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >
@@ -67,7 +68,7 @@ export function NutritionGameCard({ style }: { style?: CSSProperties }) {
           </span>
         </Ring>
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-cocoa-muted">Buddy-Level</span>
+          <Label>Buddy-Level</Label>
           <span className="tabular flex items-baseline gap-1.5">
             <span className="text-xl font-bold text-cocoa">Level {level.level}</span>
             <span className="text-xs text-cocoa-light">
@@ -81,7 +82,7 @@ export function NutritionGameCard({ style }: { style?: CSSProperties }) {
             </span>
             <span
               className={`flex items-center gap-0.5 rounded-full px-2 py-0.5 ${
-                g.open === 0 ? 'bg-success/15 text-success' : 'bg-sand'
+                g.open === 0 ? 'bg-sand font-semibold text-cocoa' : 'bg-sand'
               }`}
             >
               <Target size={11} />

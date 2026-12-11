@@ -12,12 +12,9 @@ function StackBar({ eaten, meal, target, label }: { eaten: number; meal: number;
       role="img"
       aria-label={`${label}: ${Math.round(eaten)} gegessen, ${Math.round(meal)} durch diese Mahlzeit, Ziel ${Math.round(target)}`}
     >
+      <div className="h-full bg-cocoa/70 transition-[width] duration-500 ease-out" style={{ width: `${eatenPct}%` }} />
       <div
-        className={`h-full ${over ? 'bg-gold' : 'bg-brand'} transition-[width] duration-500 ease-out`}
-        style={{ width: `${eatenPct}%` }}
-      />
-      <div
-        className={`h-full ${over ? 'bg-gold/45' : 'bg-brand/40'} transition-[width] duration-500 ease-out`}
+        className={`anim-grow-x h-full ${over ? 'bg-gold' : 'bg-brand'} transition-[width] duration-500 ease-out`}
         style={{ width: `${mealPct}%` }}
       />
     </div>
@@ -91,8 +88,8 @@ export function DayFit({
         )}
       </div>
       <p className="flex items-center gap-1.5 text-[11px] text-cocoa-muted">
-        <span className="h-1.5 w-3 rounded-full bg-brand" /> heute gegessen
-        <span className="ml-2 h-1.5 w-3 rounded-full bg-brand/40" /> diese Mahlzeit
+        <span className="h-1.5 w-3 rounded-full bg-cocoa/70" /> heute gegessen
+        <span className="ml-2 h-1.5 w-3 rounded-full bg-brand" /> diese Mahlzeit
       </p>
     </div>
   )

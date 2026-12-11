@@ -79,25 +79,25 @@ export function FoodDays() {
 
       <section style={stagger(2)}>
         <SectionTitle>Letzte 7 Tage</SectionTitle>
-        <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+        <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
           {d.recent.map((r) => {
             const status = kcalStatus(r.kcal, r.kcalTarget, r.count > 0)
             const proteinOk = proteinTarget > 0 && r.protein >= proteinTarget
             return (
               <li key={r.date}>
                 <button
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-200 active:bg-sand"
+                  className="flex min-h-[3.5rem] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-200 active:bg-sand-light"
                   onClick={() => open(r.date)}
                 >
                   <span
                     className={`h-2 w-2 shrink-0 rounded-full ${
                       status === 'ok'
-                        ? 'bg-success'
+                        ? 'bg-brand'
                         : status === 'over'
                           ? 'bg-gold'
                           : status === 'empty'
-                            ? 'bg-sand-dark/60'
-                            : 'bg-brand'
+                            ? 'bg-sand-dark'
+                            : 'bg-cocoa-muted'
                     }`}
                     aria-hidden
                   />
@@ -108,7 +108,7 @@ export function FoodDays() {
                         <span className="tabular shrink-0 text-sm">
                           <span
                             className={`font-semibold ${
-                              status === 'ok' ? 'text-success' : status === 'over' ? 'text-gold' : 'text-cocoa'
+                              status === 'ok' ? 'text-brand' : status === 'over' ? 'text-gold' : 'text-cocoa'
                             }`}
                           >
                             {fmtInt(r.kcal)}
@@ -123,15 +123,15 @@ export function FoodDays() {
                       <div className="tabular mt-1 flex flex-wrap items-center gap-1.5 text-xs text-cocoa-light">
                         <span
                           className={`flex items-center gap-0.5 rounded-full px-2 py-0.5 font-medium ${
-                            proteinOk ? 'bg-success/15 text-success' : 'bg-sand text-cocoa-light'
+                            proteinOk ? 'bg-sand text-cocoa' : 'bg-sand text-cocoa-light'
                           }`}
                         >
                           {r.protein} g Eiweiß
-                          {proteinOk && <Check size={12} strokeWidth={2.75} />}
+                          {proteinOk && <Check size={12} strokeWidth={2.75} className="text-brand" />}
                         </span>
                         {r.water > 0 && (
                           <span className="flex items-center gap-0.5 rounded-full bg-sand px-2 py-0.5 font-medium">
-                            <Droplet size={11} className="text-brand" />
+                            <Droplet size={11} className="text-cocoa-muted" />
                             {fmtLiters(r.water)} l
                           </span>
                         )}

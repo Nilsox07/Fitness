@@ -24,6 +24,7 @@ import {
   type StockUnit,
 } from '../../lib/supplementStock'
 import { Sheet } from '../workout/Sheet'
+import { Label } from '../ui/f2'
 
 /** Supplemente von heute zum Abhaken; „Verwalten“ öffnet Plan & Erinnerungen. */
 export function SupplementCard({ date, style }: { date: string; style?: CSSProperties }) {
@@ -41,72 +42,74 @@ export function SupplementCard({ date, style }: { date: string; style?: CSSPrope
   return (
     <section className="card space-y-3" style={style}>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-xl bg-sand text-cocoa-light">
-            <Pill size={16} />
-          </span>
-          <h2 className="font-semibold">Supplemente</h2>
+        <div className="flex min-w-0 items-baseline gap-2">
+          <Label>Supplemente</Label>
           {doses.length > 0 && (
-            <span className="tabular text-sm text-cocoa-light">
+            <span
+              className={`tabular text-xs font-semibold ${done === doses.length ? 'text-brand' : 'text-cocoa-muted'}`}
+            >
               {done}/{doses.length}
             </span>
           )}
         </div>
-        <button className="text-sm font-semibold text-brand" onClick={() => setManage(true)}>
+        <button className="-my-2 h-11 px-1 text-sm font-semibold text-brand" onClick={() => setManage(true)}>
           {list.length ? 'Verwalten' : 'Hinzufügen'}
         </button>
       </div>
 
       {list.length === 0 ? (
         <button
-          className="flex w-full items-center gap-3 rounded-2xl bg-sand/60 p-3 text-left"
+          className="press flex w-full items-center gap-3 rounded-2xl bg-sand p-3 text-left"
           onClick={() => setManage(true)}
         >
-          <Plus size={18} className="text-brand" />
-          <span className="text-sm text-cocoa-light">Kreatin, Vitamin D & Co. eintragen – mit Erinnerung</span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-cocoa">
+            <Pill size={17} />
+          </span>
+          <span className="text-sm text-cocoa-light">Kreatin, Vitamin D & Co. – mit Erinnerung</span>
         </button>
       ) : doses.length === 0 ? (
         <p className="text-sm text-cocoa-light">Heute steht nichts an.</p>
       ) : (
-        <div className="space-y-1.5">
-          {doses.map((d) => (
-            <button
-              key={d.supplement.id + d.slot}
-              onClick={() => toggle.mutate({ supplementId: d.supplement.id, date, slot: d.slot, taken: !d.taken })}
-              aria-pressed={d.taken}
-              className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition active:scale-[0.99] ${
-                d.taken ? 'bg-success/10' : 'bg-sand/60'
-              }`}
-            >
-              <span className="tabular w-11 shrink-0 text-xs font-semibold text-cocoa-light">{d.slot}</span>
-              <span className="min-w-0 flex-1">
-                <span
-                  className={`block truncate text-sm font-semibold ${d.taken ? 'text-cocoa-light line-through' : ''}`}
-                >
-                  {d.supplement.name}
-                </span>
-                {d.supplement.dose && <span className="block text-xs text-cocoa-muted">{d.supplement.dose}</span>}
-              </span>
-              <span
-                className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${
-                  d.taken ? 'bg-success text-white' : 'ring-2 ring-inset ring-sand-dark'
-                }`}
+        <ul className="-mx-4 -mb-2">
+          {doses.map((d, i) => (
+            <li key={d.supplement.id + d.slot} className={i ? 'border-t border-sand-dark/30' : ''}>
+              <button
+                onClick={() => toggle.mutate({ supplementId: d.supplement.id, date, slot: d.slot, taken: !d.taken })}
+                aria-pressed={d.taken}
+                className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:bg-sand-light"
               >
-                {d.taken && <Check size={15} strokeWidth={3} className="anim-check" />}
-              </span>
-            </button>
+                <span className="tabular w-11 shrink-0 text-xs font-semibold text-cocoa-muted">{d.slot}</span>
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block truncate text-[15px] font-medium transition-colors ${
+                      d.taken ? 'text-cocoa-muted line-through' : ''
+                    }`}
+                  >
+                    {d.supplement.name}
+                  </span>
+                  {d.supplement.dose && <span className="block text-xs text-cocoa-muted">{d.supplement.dose}</span>}
+                </span>
+                <span
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors ${
+                    d.taken ? 'bg-success text-on-brand' : 'ring-2 ring-inset ring-sand-dark'
+                  }`}
+                >
+                  {d.taken && <Check size={15} strokeWidth={3} className="anim-check" />}
+                </span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {low.map(({ s, st }) => (
-        <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-gold/10 px-3 py-2.5">
+        <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-sand px-3 py-1.5">
           <TriangleAlert size={16} className="shrink-0 text-gold" />
-          <span className="min-w-0 flex-1 text-sm">
+          <span className="min-w-0 flex-1 truncate text-sm">
             <span className="font-semibold">{s.name}</span>
             <span className="text-cocoa-light"> · {stockLabel(st!)}</span>
           </span>
-          <button className="shrink-0 text-sm font-semibold text-brand" onClick={() => setRefillFor(s)}>
+          <button className="h-9 shrink-0 px-1 text-sm font-semibold text-brand" onClick={() => setRefillFor(s)}>
             Nachfüllen
           </button>
         </div>
@@ -208,7 +211,7 @@ function ManageSheet({
       title={draft ? (draft.id ? 'Supplement bearbeiten' : 'Neues Supplement') : 'Supplemente'}
       subtitle={draft ? undefined : 'Was, wie viel und wann'}
       leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa-light">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-cream text-cocoa">
           <Pill size={18} />
         </span>
       }
@@ -325,7 +328,7 @@ function ManageSheet({
             <span className="label">Uhrzeit</span>
             <div className="flex flex-wrap items-center gap-2">
               {draft.times.map((t, i) => (
-                <span key={i} className="flex items-center gap-1 rounded-xl bg-cream py-1 pl-2 pr-1">
+                <span key={i} className="flex h-10 items-center gap-1 rounded-full bg-cream pl-3 pr-1">
                   <input
                     type="time"
                     step={300}
@@ -350,7 +353,7 @@ function ManageSheet({
               ))}
               {draft.times.length < 4 && (
                 <button
-                  className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-brand"
+                  className="flex h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand"
                   onClick={() => setDraft({ ...draft, times: [...draft.times, '20:00'] })}
                 >
                   <Plus size={15} /> Uhrzeit
@@ -371,7 +374,7 @@ function ManageSheet({
                     onClick={() =>
                       setDraft({ ...draft, days: on ? draft.days.filter((x) => x !== i) : [...draft.days, i] })
                     }
-                    className={`h-9 flex-1 rounded-full text-xs font-semibold ${on ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa-light'}`}
+                    className={`h-10 flex-1 rounded-full text-xs font-semibold transition-colors ${on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'}`}
                   >
                     {d}
                   </button>
@@ -405,7 +408,7 @@ function ManageSheet({
                   />
                 </label>
               </div>
-              <div className="flex gap-1 rounded-full bg-sand p-1" role="radiogroup" aria-label="Einheit">
+              <div className="flex gap-1 rounded-full bg-cream p-1" role="radiogroup" aria-label="Einheit">
                 {STOCK_UNITS.map((u) => (
                   <button
                     key={u}
@@ -413,7 +416,7 @@ function ManageSheet({
                     aria-checked={draft.unit === u}
                     onClick={() => setDraft({ ...draft, unit: u })}
                     className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition-colors duration-200 ${
-                      draft.unit === u ? 'bg-sand-light text-cocoa shadow-sm dark:bg-sand-dark' : 'text-cocoa-light'
+                      draft.unit === u ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                     }`}
                   >
                     {u}

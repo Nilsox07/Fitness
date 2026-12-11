@@ -4,6 +4,7 @@ import type { ShoppingCat } from '../../types'
 import { CATEGORY_ICON } from './mealIcons'
 import { categoryKind, checkKeys } from './planUtils'
 import { stagger } from '../nutrition-home/motion'
+import { Label } from '../ui/f2'
 
 const EXTRA_CATEGORY = 'Sonstiges'
 
@@ -51,17 +52,17 @@ export function ShoppingListView({
       <section className="card space-y-3" style={stagger(0)}>
         <div className="flex items-end justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Einkauf</p>
-            <p className="tabular mt-0.5 text-2xl font-bold tracking-tight">
+            <Label>Einkauf</Label>
+            <p className="tabular mt-1.5 text-[34px] font-bold leading-none tracking-[-0.035em]">
               <span className={complete ? 'text-success' : ''}>{done}</span>
-              <span className="text-cocoa-muted"> / {total}</span>
-              <span className="ml-1.5 text-sm font-medium text-cocoa-light">erledigt</span>
+              <span className="text-cocoa-muted">/{total}</span>
+              <span className="ml-1.5 text-[13px] font-medium tracking-normal text-cocoa-light">erledigt</span>
             </p>
           </div>
           <div className="flex gap-2">
             <button
-              className={`grid h-10 w-10 place-items-center rounded-full transition active:scale-90 ${
-                hideDone ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa'
+              className={`grid h-11 w-11 place-items-center rounded-full transition active:scale-90 ${
+                hideDone ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'
               }`}
               onClick={() => onHideDone(!hideDone)}
               aria-pressed={hideDone}
@@ -71,7 +72,7 @@ export function ShoppingListView({
               {hideDone ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
             <button
-              className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90 disabled:opacity-40"
+              className="grid h-11 w-11 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90 disabled:opacity-40"
               onClick={onShare}
               disabled={total === 0}
               aria-label="Liste teilen"
@@ -81,9 +82,9 @@ export function ShoppingListView({
             </button>
           </div>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-sand-dark/45">
+        <div className="h-2 overflow-hidden rounded-full bg-sand">
           <div
-            className={`h-full rounded-full transition-[width] duration-500 ease-out ${complete ? 'bg-success' : 'bg-brand'}`}
+            className={`anim-grow-x h-full rounded-full transition-[width] duration-500 ease-out ${complete ? 'bg-success' : 'bg-brand'}`}
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -116,8 +117,8 @@ export function ShoppingListView({
               aria-expanded={!isCollapsed}
             >
               <span
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors duration-200 ${
-                  allDone ? 'bg-success/15 text-success' : 'bg-sand text-cocoa-light'
+                className={`grid h-10 w-10 shrink-0 place-items-center rounded-[14px] transition-colors duration-200 ${
+                  allDone ? 'bg-success text-on-brand' : 'bg-sand text-cocoa'
                 }`}
               >
                 {allDone ? <Check size={20} strokeWidth={2.5} /> : <Icon size={20} />}
@@ -146,7 +147,9 @@ export function ShoppingListView({
                     >
                       <span
                         className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors duration-200 ${
-                          r.done ? 'anim-check bg-success text-white' : 'text-transparent ring-2 ring-inset ring-sand-dark'
+                          r.done
+                            ? 'anim-check bg-success text-on-brand'
+                            : 'text-transparent ring-2 ring-inset ring-sand-dark'
                         }`}
                       >
                         <Check size={15} strokeWidth={3} />
@@ -180,10 +183,7 @@ export function ShoppingListView({
       {/* freie Artikel ohne passende Kategorie */}
       {!hasExtra && (
         <section className="card p-0" style={stagger(shopping.length + 1, 40)}>
-          <AddRow
-            placeholder="Weiterer Artikel…"
-            onAdd={(t) => onAdd(-1, EXTRA_CATEGORY, t)}
-          />
+          <AddRow placeholder="Weiterer Artikel…" onAdd={(t) => onAdd(-1, EXTRA_CATEGORY, t)} />
         </section>
       )}
     </div>
@@ -220,7 +220,7 @@ function AddRow({
       />
       {text.trim() && (
         <button
-          className="anim-fade shrink-0 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-on-brand transition active:scale-95"
+          className="anim-fade h-9 shrink-0 rounded-full bg-cocoa px-3.5 text-xs font-semibold text-bg transition active:scale-95"
           onClick={submit}
         >
           Hinzufügen

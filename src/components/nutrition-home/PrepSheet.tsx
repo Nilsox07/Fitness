@@ -71,8 +71,8 @@ export function PrepSheet({
               key={d}
               onClick={() => toggle(d)}
               aria-pressed={on}
-              className={`flex flex-col items-center rounded-xl py-1.5 text-xs font-semibold transition ${
-                on ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'
+              className={`flex flex-col items-center rounded-2xl py-2 text-xs font-semibold transition-colors ${
+                on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
               }`}
             >
               <span className="text-[10px] opacity-80">{WEEKDAY_SHORT[weekdayIndex(d)]}</span>

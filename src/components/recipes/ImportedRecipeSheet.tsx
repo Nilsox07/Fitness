@@ -95,7 +95,7 @@ export function ImportedRecipeSheet({
       extra={
         <div className="space-y-2">
           {recipe.guessed && (
-            <p className="flex gap-2 rounded-2xl bg-gold/10 p-3 text-sm text-cocoa">
+            <p className="card flex gap-2 p-3.5 text-sm text-cocoa">
               <TriangleAlert size={16} className="mt-0.5 shrink-0 text-gold" />
               Im Beitrag standen keine vollständigen Mengen – Buddy hat ein typisches Rezept ergänzt. Kurz prüfen.
             </p>
@@ -105,7 +105,7 @@ export function ImportedRecipeSheet({
               href={recipe.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand"
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-brand"
             >
               <ExternalLink size={14} /> Original auf {recipe.source} ansehen
             </a>
@@ -115,8 +115,8 @@ export function ImportedRecipeSheet({
       }
       footerAction={
         <button
-          className={`flex shrink-0 items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-semibold transition active:scale-95 ${
-            saved ? 'bg-success/10 text-success' : 'bg-sand text-cocoa'
+          className={`flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-cream px-4 py-3 text-sm font-semibold transition active:scale-95 ${
+            saved ? 'text-cocoa-light' : 'text-cocoa'
           }`}
           onClick={save}
           disabled={saved || addRecipe.isPending}
