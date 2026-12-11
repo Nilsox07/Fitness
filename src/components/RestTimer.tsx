@@ -19,7 +19,8 @@ function getNum(key: string, fallback: number): number {
 
 function beep() {
   try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const Ctx =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     const ctx = new Ctx()
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
@@ -119,9 +120,7 @@ export const RestTimer = forwardRef<RestTimerHandle>(function RestTimer(_props, 
   }
 
   const mmss =
-    left == null
-      ? ''
-      : `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}`
+    left == null ? '' : `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}`
 
   return (
     <>
@@ -130,13 +129,22 @@ export const RestTimer = forwardRef<RestTimerHandle>(function RestTimer(_props, 
           <div className="flex flex-1 items-center gap-2 rounded-2xl bg-cocoa px-3 py-2 text-cream shadow-lg dark:bg-sand-light dark:text-cocoa">
             <span className="text-lg">⏱️</span>
             <span className="w-14 text-xl font-bold tabular-nums">{left <= 0 ? 'Los!' : mmss}</span>
-            <button className="rounded-full bg-white/15 px-2 py-1 text-sm" onClick={() => setLeft((l) => (l ?? 0) + 15)}>
+            <button
+              className="rounded-full bg-white/15 px-2 py-1 text-sm"
+              onClick={() => setLeft((l) => (l ?? 0) + 15)}
+            >
               +15
             </button>
-            <button className="rounded-full bg-white/15 px-2 py-1 text-sm" onClick={() => setLeft((l) => Math.max(0, (l ?? 0) - 15))}>
+            <button
+              className="rounded-full bg-white/15 px-2 py-1 text-sm"
+              onClick={() => setLeft((l) => Math.max(0, (l ?? 0) - 15))}
+            >
               −15
             </button>
-            <button className="ml-auto rounded-full bg-white/25 px-3 py-1 text-sm font-semibold" onClick={() => setLeft(null)}>
+            <button
+              className="ml-auto rounded-full bg-white/25 px-3 py-1 text-sm font-semibold"
+              onClick={() => setLeft(null)}
+            >
               Überspringen
             </button>
           </div>
@@ -154,7 +162,7 @@ export const RestTimer = forwardRef<RestTimerHandle>(function RestTimer(_props, 
                     key={p}
                     onClick={() => setDuration(p)}
                     className={`rounded-full px-2 py-1 text-xs ${
-                      total === p ? 'bg-brand text-on-brand' : 'bg-sand-light text-cocoa'
+                      total === p ? 'bg-cocoa text-bg' : 'bg-sand-light text-cocoa'
                     }`}
                   >
                     {p}s
@@ -163,7 +171,9 @@ export const RestTimer = forwardRef<RestTimerHandle>(function RestTimer(_props, 
               </div>
               <button onClick={toggleAuto} className="flex w-full items-center justify-between gap-2">
                 <span>Auto-Start nach Satz</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs ${auto ? 'bg-brand text-on-brand' : 'bg-sand-dark text-cocoa-light'}`}>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs ${auto ? 'bg-cocoa text-bg' : 'bg-sand-dark text-cocoa-light'}`}
+                >
                   {auto ? 'an' : 'aus'}
                 </span>
               </button>

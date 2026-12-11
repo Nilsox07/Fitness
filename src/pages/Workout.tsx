@@ -60,7 +60,8 @@ import { useMarkWorkoutView } from '../lib/workoutView'
 import { TabHeader } from '../components/ui/TabHeader'
 import Progress from './Progress'
 import { enter } from '../components/home/motion'
-import { MuscleChip } from '../components/exercises/MuscleBits'
+import { BigNum, Label, SectionHead } from '../components/ui/f2'
+import { estimateMinutes } from '../lib/home'
 import { MyBuddy } from '../components/buddy/MyBuddy'
 import { showBuddyMoment } from '../components/buddy/BuddyMoment'
 import { LibrarySheet } from '../components/library/LibrarySheet'
@@ -78,11 +79,8 @@ import {
   BookOpen,
   Check,
   ChevronRight,
-  Dumbbell,
   Flame,
-  Lightbulb,
   Link2,
-  ListChecks,
   MoreHorizontal,
   Play,
   PlayCircle,
@@ -91,7 +89,6 @@ import {
   Search,
   Share2,
   Sparkles,
-  Timer,
   Trash2,
   Trophy,
   Unlink,
@@ -119,9 +116,45 @@ const roundHalf = (v: number) => Math.round(v * 2) / 2
 
 const tipStyles: Record<string, string> = {
   increase: 'text-brand',
-  hold: 'text-cocoa',
+  hold: 'text-cocoa-light',
   deload: 'text-gold',
   start: 'text-cocoa-light',
+}
+
+/** Kurzwort zum Vorschlag (rechts in der Ziel-Zeile). */
+const ACTION_LABEL: Record<string, string> = {
+  increase: 'steigern',
+  hold: 'halten',
+  deload: 'leichter',
+  start: 'erstes Mal',
+}
+
+/** Fortschritt der Sätze in der Hauptkarte: ein Segment je Satz (viele Sätze → durchgehender Balken). */
+function SessionBar({ done, total }: { done: number; total: number }) {
+  if (total <= 0) return null
+  if (total > 24) {
+    return (
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-bg/15 dark:bg-white/10" aria-hidden>
+        <div
+          className="h-full rounded-full bg-brand transition-[width] duration-500 ease-out"
+          style={{ width: `${Math.round((done / total) * 100)}%` }}
+        />
+      </div>
+    )
+  }
+  return (
+    <div className="mt-4 flex gap-[3px]" aria-hidden>
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${
+            i < done ? 'bg-brand' : 'bg-bg/15 dark:bg-white/10'
+          }`}
+          style={{ transitionDelay: `${i * 30}ms` }}
+        />
+      ))}
+    </div>
+  )
 }
 
 // Welche Sätze angelegt werden, entscheidet planSetTypes (src/lib/setScheme.ts):
@@ -227,7 +260,7 @@ function writeWarmupPlan(workoutId: string, plan: Record<string, number>) {
 function MenuIcon({ children, danger = false }: { children: ReactNode; danger?: boolean }) {
   return (
     <span
-      className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
+      className={`grid h-9 w-9 shrink-0 place-items-center rounded-[12px] ${
         danger ? 'bg-red-500/10 text-red-500 dark:text-red-400' : 'bg-sand text-cocoa'
       }`}
     >
@@ -238,7 +271,7 @@ function MenuIcon({ children, danger = false }: { children: ReactNode; danger?: 
 
 /** Kleine Abschnittsüberschrift in den Sheets. */
 function SheetLabel({ children }: { children: ReactNode }) {
-  return <h3 className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{children}</h3>
+  return <Label className="mb-2 px-1">{children}</Label>
 }
 
 export default function Workout() {
@@ -1240,11 +1273,17 @@ export default function Workout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startParam, plans, workouts])
 
-  const dateLabel = new Date(today + 'T00:00:00').toLocaleDateString('de-DE', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
+  const dateLabel = new Date(today + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'long' })
+
+  // Übungsleiste: aktive Übung (z. B. nach „Nächste“) waagerecht ins Bild holen
+  const stripRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const strip = stripRef.current
+    const chip = strip?.querySelector<HTMLElement>(`[data-ex="${exerciseId}"]`)
+    if (!strip || !chip) return
+    const left = chip.offsetLeft - (strip.clientWidth - chip.clientWidth) / 2
+    strip.scrollTo({ left: Math.max(0, left), behavior: 'smooth' })
+  }, [exerciseId])
 
   // ---- Heute noch kein Training (oder ein leeres, noch nicht begonnenes): Start-Screen ----
   const emptyToday =
@@ -1309,81 +1348,83 @@ export default function Workout() {
   const startMs = hasSets ? Math.min(...workoutSets!.map((s) => Date.parse(s.created_at))) : Date.now()
   const minutes = Math.round((Date.now() - startMs) / 60000)
 
+  const volume = Math.round(totalVolume(workoutSets ?? []))
+  const secondary = (active?.secondary_muscles ?? []).slice(0, 2)
+  const canSwap = !!active && !activeSets.some((x) => isPerformed(x))
+  const repRange = active
+    ? active.target_rep_min === active.target_rep_max
+      ? `${active.target_rep_min}`
+      : `${active.target_rep_min}–${active.target_rep_max}`
+    : ''
+
   return (
     <div className="space-y-3 pb-20 pt-[env(safe-area-inset-top)]">
       <Confetti show={confetti} onDone={() => setConfetti(false)} />
       {/* Rekord als schwebender Hinweis oben — verschiebt den Inhalt nicht */}
       {prName && confetti && (
         <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+10px)] z-30 mx-auto max-w-md px-4">
-          <div className="flex animate-[pop_0.35s_ease-out] items-center justify-center gap-2 rounded-full bg-gold py-2 pl-2.5 pr-4 text-sm font-bold text-white shadow-lg dark:text-bg">
+          <div className="flex animate-[pop_0.35s_ease-out] items-center justify-center gap-2 rounded-full bg-cocoa py-2 pl-2.5 pr-4 text-sm font-bold text-bg shadow-lg dark:bg-sand-light dark:text-cocoa">
             <MyBuddy size={26} mood="proud" animate={false} className="-my-1.5" />
+            <Trophy size={15} className="text-brand" />
             Neuer Rekord: {prName}
           </div>
         </div>
       )}
 
+      {/* Hauptkarte: Dauer groß, Sätze & Volumen daneben, Fortschritt als Segmente */}
       <header
-        className="relative overflow-hidden hero rounded-3xl bg-cocoa p-4 text-cream shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+        className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
         style={enter(0)}
       >
-        <div className="relative flex items-center gap-2.5">
-          <MyBuddy size={48} mood={prName && confetti ? 'cheer' : 'focus'} className="-my-1.5 -ml-1 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <h1 className="shrink-0 text-xl font-bold tracking-tight">Heute</h1>
-              {queuePlan && (
-                <span className="truncate rounded-full bg-cream/10 px-2.5 py-0.5 text-[11px] font-semibold text-cream/85 dark:bg-white/5 dark:text-cocoa">
-                  {queuePlan.name}
-                </span>
-              )}
-            </div>
-            <p className="truncate text-xs text-cream/60 dark:text-cocoa-light">{dateLabel}</p>
-          </div>
+        <div className="flex min-h-10 items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
+            {queuePlan ? queuePlan.name : 'Freies Training'} · {dateLabel}
+          </p>
           {hasSets && (
-            <button className="btn-primary shrink-0 px-4 py-2 text-sm" onClick={() => setSheet('finish')}>
+            <button
+              className="btn h-10 shrink-0 bg-bg/10 px-4 text-sm text-bg dark:bg-white/10 dark:text-cocoa"
+              onClick={() => setSheet('finish')}
+            >
               Beenden
             </button>
           )}
         </div>
-        {hasSets && (
+        {hasSets ? (
           <>
-            <div className="relative mt-4 grid grid-cols-3 gap-2">
-              {(
-                [
-                  [<SessionClock key="t" startMs={startMs} />, 'Dauer', Timer],
-                  [
-                    <span key="s" className="tabular">
-                      {doneCount}
-                      <span className="text-sm font-semibold opacity-50">/{workoutSets!.length}</span>
-                    </span>,
-                    'Sätze',
-                    Check,
-                  ],
-                  [
-                    <span key="v" className="tabular">
-                      {Math.round(totalVolume(workoutSets!)).toLocaleString('de-DE')}
-                    </span>,
-                    'kg Volumen',
-                    Dumbbell,
-                  ],
-                ] as const
-              ).map(([value, label, Icon]) => (
-                <div key={label} className="min-w-0 rounded-2xl bg-cream/10 px-2.5 py-2 dark:bg-white/5">
-                  <div className="truncate text-lg font-bold leading-tight">{value}</div>
-                  <div className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-cream/55 dark:text-cocoa-light">
-                    <Icon size={11} strokeWidth={2.5} className="shrink-0" />
-                    <span className="truncate">{label}</span>
-                  </div>
+            <div className="mt-1 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <BigNum value={<SessionClock startMs={startMs} />} size="xl" />
+                <p className="mt-1.5 text-xs text-bg/60 dark:text-cocoa-light">Dauer</p>
+              </div>
+              <div className="flex shrink-0 gap-5 text-right">
+                <div>
+                  <BigNum
+                    value={
+                      <>
+                        {doneCount}
+                        <span className="text-[16px] opacity-50">/{workoutSets!.length}</span>
+                      </>
+                    }
+                  />
+                  <p className="mt-1.5 text-xs text-bg/60 dark:text-cocoa-light">Sätze</p>
                 </div>
-              ))}
+                <div>
+                  <BigNum
+                    value={
+                      volume >= 1000
+                        ? (volume / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })
+                        : volume.toLocaleString('de-DE')
+                    }
+                    unit={volume >= 1000 ? 't' : 'kg'}
+                  />
+                  <p className="mt-1.5 text-xs text-bg/60 dark:text-cocoa-light">Volumen</p>
+                </div>
+              </div>
             </div>
-            <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-cream/15 dark:bg-sand-dark/60">
-              <div
-                className="h-full rounded-full bg-success transition-[width] duration-500 ease-out"
-                style={{ width: `${Math.round((doneCount / workoutSets!.length) * 100)}%` }}
-              />
-            </div>
+            <SessionBar done={doneCount} total={workoutSets!.length} />
           </>
+        ) : (
+          <h1 className="mt-1 text-[32px] font-bold leading-none tracking-[-0.035em]">Los geht’s</h1>
         )}
       </header>
 
@@ -1394,19 +1435,19 @@ export default function Workout() {
         </div>
       )}
 
-      {/* Übungsleiste */}
+      {/* Übungsleiste: heute dabei + (gestrichelt) was laut Plan noch kommt */}
       {hasSets && (
         <div
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          ref={stripRef}
+          className="-mx-4 flex gap-2 overflow-x-auto scroll-smooth px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={enter(1)}
         >
           <button
             onClick={() => setSheet('picker')}
-            className="flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-dashed border-sand-dark px-3.5 text-cocoa-light transition active:scale-95"
+            className="grid h-[60px] w-12 shrink-0 place-items-center rounded-2xl bg-cream text-cocoa transition active:scale-95"
             aria-label="Übung hinzufügen"
           >
-            <Plus size={16} strokeWidth={2.5} />
-            <span className="text-[10px] font-semibold">Übung</span>
+            <Plus size={20} strokeWidth={2.4} />
           </button>
           {todayExIds.map((id) => {
             const ex = exById.get(id)
@@ -1421,91 +1462,107 @@ export default function Workout() {
                   <Link2 size={14} className="-mx-1 shrink-0 self-center text-cocoa-muted" aria-label="Supersatz" />
                 )}
                 <button
+                  data-ex={id}
                   onClick={() => setExerciseId(id)}
                   aria-current={isActive ? 'true' : undefined}
-                  className={`flex min-w-[6.5rem] shrink-0 flex-col items-start rounded-2xl px-3 py-2 text-left transition duration-200 active:scale-95 ${
-                    isActive
-                      ? 'bg-cocoa text-cream shadow-md shadow-black/10 dark:shadow-none'
-                      : complete
-                        ? 'bg-success/10 text-cocoa'
-                        : 'bg-cream text-cocoa'
+                  className={`flex h-[60px] min-w-[6.5rem] max-w-[10rem] shrink-0 flex-col justify-center rounded-2xl px-3 text-left transition duration-200 active:scale-95 ${
+                    isActive ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                   }`}
                 >
-                  <span className="flex max-w-[9rem] items-center gap-1 truncate text-sm font-semibold">
-                    {complete && <Check size={13} strokeWidth={3} className={isActive ? '' : 'text-success'} />}
+                  <span className="flex w-full min-w-0 items-center gap-1 text-sm font-semibold">
+                    {complete && (
+                      <Check size={13} strokeWidth={3} className={`shrink-0 ${isActive ? '' : 'text-brand'}`} />
+                    )}
                     <span className="truncate">{ex?.name ?? 'Übung'}</span>
                   </span>
-                  <span className={`tabular text-[10px] ${isActive ? 'opacity-70' : 'text-cocoa-muted'}`}>
-                    {d}/{list.length} Sätze
-                  </span>
-                  <span
-                    className={`mt-1 h-0.5 w-full overflow-hidden rounded-full ${isActive ? 'bg-cream/20' : 'bg-sand-dark/50'}`}
-                    aria-hidden
-                  >
+                  <span className="mt-1.5 flex w-full items-center gap-2">
                     <span
-                      className="block h-full rounded-full bg-success transition-[width] duration-500"
-                      style={{ width: `${list.length ? Math.round((d / list.length) * 100) : 0}%` }}
-                    />
+                      className={`h-1 flex-1 overflow-hidden rounded-full ${isActive ? 'bg-bg/20' : 'bg-sand'}`}
+                      aria-hidden
+                    >
+                      <span
+                        className="block h-full rounded-full bg-brand transition-[width] duration-500"
+                        style={{ width: `${list.length ? Math.round((d / list.length) * 100) : 0}%` }}
+                      />
+                    </span>
+                    <span
+                      className={`tabular shrink-0 text-[11px] font-semibold ${isActive ? 'opacity-70' : 'text-cocoa-muted'}`}
+                    >
+                      {d}/{list.length}
+                    </span>
                   </span>
                 </button>
               </Fragment>
             )
           })}
+          {remainingPlanIds.map((id) => (
+            <button
+              key={id}
+              onClick={() => addExerciseToday(id)}
+              className="flex h-[60px] min-w-[6.5rem] max-w-[10rem] shrink-0 flex-col justify-center rounded-2xl border-[1.5px] border-dashed border-sand-dark px-3 text-left transition active:scale-95"
+              aria-label={`${exById.get(id)?.name ?? 'Übung'} als Nächstes`}
+            >
+              <span className="w-full truncate text-sm font-semibold text-cocoa-light">{exById.get(id)?.name}</span>
+              <span className="mt-1 text-[11px] text-cocoa-muted">geplant</span>
+            </button>
+          ))}
         </div>
       )}
 
-      {/* Plan als Vorlage: was noch kommt, ohne die Leiste zu füllen */}
-      {hasSets && queuePlan && remainingPlanIds.length > 0 && (
-        <button
-          onClick={() => setSheet('picker')}
-          className="flex w-full items-center gap-1.5 truncate rounded-full bg-sand/60 px-3 py-1.5 text-left text-xs text-cocoa-light"
-        >
-          <Play size={11} className="shrink-0 fill-brand text-brand" />
-          <span className="truncate">
-            <span className="font-semibold text-cocoa">{queuePlan.name}</span> · noch{' '}
-            {remainingPlanIds.map((id) => exById.get(id)?.name).join(', ')}
-          </span>
-        </button>
-      )}
-
-      {/* Leeres Training: Einstieg */}
+      {/* Leeres Training: Plan als Vorlage oder erste Übung wählen */}
       {!hasSets && !active && (
-        <>
-          <div className="card space-y-3" style={enter(1)}>
-            <h2 className="text-lg font-bold tracking-tight">Womit startest du?</h2>
-            {plans && plans.length > 0 && (
-              <div className="grid grid-cols-2 gap-2">
-                {plans.map((p) => (
-                  <button
-                    key={p.id}
-                    className="btn justify-start gap-2 bg-sand py-3 text-left text-cocoa"
-                    onClick={() => guarded(() => loadPlanOrdered(p))}
-                    disabled={busy}
-                  >
-                    <Play size={14} className="shrink-0 fill-brand text-brand" />
-                    <span className="truncate">{p.name}</span>
-                  </button>
-                ))}
+        <section className="space-y-3" style={enter(1)}>
+          {plans && plans.length > 0 && (
+            <>
+              <SectionHead title="Plan als Vorlage" />
+              <div className="grid grid-cols-2 gap-2.5 [&>*:last-child:nth-child(odd)]:col-span-2">
+                {plans.map((p, i) => {
+                  const n = p.exercise_ids.filter((id) => exById.has(id)).length
+                  const m = estimateMinutes(n)
+                  return (
+                    <button
+                      key={p.id}
+                      className="card press anim-rise flex h-[132px] flex-col justify-between text-left disabled:opacity-50"
+                      style={{ animationDelay: `${i * 50}ms` }}
+                      onClick={() => guarded(() => loadPlanOrdered(p))}
+                      disabled={busy || n === 0}
+                      aria-label={`${p.name} starten`}
+                    >
+                      <span className="flex w-full items-start justify-between gap-2">
+                        <BigNum value={m || n} unit={m ? 'min' : n === 1 ? 'Übung' : 'Übungen'} size="lg" />
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cocoa text-bg">
+                          <Play size={14} className="ml-0.5 fill-current" />
+                        </span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[15px] font-semibold">{p.name}</span>
+                        <span className="block truncate text-xs text-cocoa-light">
+                          {n} {n === 1 ? 'Übung' : 'Übungen'}
+                        </span>
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
-            )}
-            <button className="btn-primary w-full py-3.5" onClick={() => setSheet('picker')}>
-              Übung aus Bibliothek wählen
-            </button>
-          </div>
-        </>
+            </>
+          )}
+          <button className="btn-primary h-[54px] w-full gap-2 text-base" onClick={() => setSheet('picker')}>
+            <Plus size={18} strokeWidth={2.5} /> Übung wählen
+          </button>
+        </section>
       )}
 
       {/* Aktive Übung */}
       {active && (
-        <div className="space-y-3 rounded-3xl bg-cream p-4" style={enter(2)}>
+        <section className="card space-y-3 px-3 pb-3 pt-4" style={enter(2)}>
           {pair && (
             <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
               {pair.map((id, i) => (
                 <button
                   key={id}
                   onClick={() => setExerciseId(id)}
-                  className={`truncate rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 ${
-                    id === exerciseId ? 'bg-sand-light text-cocoa shadow-sm dark:bg-sand-dark' : 'text-cocoa-light'
+                  className={`h-9 truncate rounded-full px-2.5 text-xs font-semibold transition-colors duration-200 ${
+                    id === exerciseId ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                   }`}
                 >
                   A{i + 1} · {exById.get(id)?.name}
@@ -1513,68 +1570,74 @@ export default function Workout() {
               ))}
             </div>
           )}
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start justify-between gap-2 px-1">
             <div className="min-w-0">
               {curIdx >= 0 && todayExIds.length > 1 && (
-                <p className="tabular text-[11px] font-semibold uppercase tracking-wider text-cocoa-muted">
+                <Label className="tabular">
                   Übung {curIdx + 1} von {todayExIds.length}
-                </p>
+                </Label>
               )}
-              <h2 className="truncate text-xl font-bold leading-tight tracking-tight">{active.name}</h2>
-              <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
-                <MuscleChip muscle={active.muscle_group} size="xs" />
-                {(active.secondary_muscles ?? []).slice(0, 2).map((m) => (
-                  <span key={m} className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium text-cocoa-light">
-                    + {m}
-                  </span>
-                ))}
-                {pair && (
-                  <span className="flex items-center gap-1 rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-medium text-cocoa-light">
-                    <Link2 size={11} /> Supersatz
-                  </span>
-                )}
-                {!activeSets.some((x) => isPerformed(x)) && (
-                  <button
-                    className="flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-cocoa-light active:scale-95"
-                    onClick={() => setSheet('alts')}
-                    aria-label="Übung tauschen (Gerät besetzt)"
-                  >
-                    <RefreshCw size={11} /> Tauschen
-                  </button>
-                )}
-                {activeHowTo && (
-                  <button
-                    className="flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-cocoa px-3 py-1 text-xs font-semibold text-cream active:scale-95"
-                    onClick={() => setHowToOpen(true)}
-                    aria-label="Ausführung anzeigen"
-                  >
-                    <PlayCircle size={12} /> Ausführung
-                  </button>
-                )}
-              </div>
+              <h2 className="mt-0.5 truncate text-[26px] font-bold leading-tight tracking-[-0.03em]">{active.name}</h2>
+              <p className="truncate text-[13px] text-cocoa-light">
+                {[active.muscle_group, ...secondary].join(' · ')}
+                {pair && ' · Supersatz'}
+              </p>
             </div>
             <button
-              className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sand text-cocoa-light transition active:scale-90"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
               onClick={() => setSheet('menu')}
               aria-label="Übungs-Optionen"
             >
               <MoreHorizontal size={18} />
             </button>
           </div>
+          {(activeHowTo || canSwap) && (
+            <div className="flex gap-2 px-1">
+              {activeHowTo && (
+                <button
+                  className="flex h-10 items-center gap-1.5 rounded-full bg-sand px-3.5 text-[13px] font-semibold text-cocoa transition active:scale-95"
+                  onClick={() => setHowToOpen(true)}
+                >
+                  <PlayCircle size={15} /> Ausführung
+                </button>
+              )}
+              {canSwap && (
+                <button
+                  className="flex h-10 items-center gap-1.5 rounded-full bg-sand px-3.5 text-[13px] font-semibold text-cocoa transition active:scale-95"
+                  onClick={() => setSheet('alts')}
+                  aria-label="Übung tauschen (Gerät besetzt)"
+                >
+                  <RefreshCw size={14} /> Tauschen
+                </button>
+              )}
+            </div>
+          )}
           {suggestion && (
             <button
               type="button"
               onClick={() => setTipOpen((o) => !o)}
-              className="flex w-full items-start gap-2 rounded-2xl bg-sand/70 px-3 py-2 text-left text-xs"
+              aria-expanded={tipOpen}
+              className="block w-full rounded-2xl bg-sand px-3.5 py-2.5 text-left"
             >
-              <Lightbulb size={14} className="mt-px shrink-0 text-gold" />
-              <span className={`${tipStyles[suggestion.action]} ${tipOpen ? 'block' : 'line-clamp-2'}`}>
+              <span className="flex items-baseline gap-2">
+                <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Ziel</span>
+                {suggestion.suggestedWeight > 0 && (
+                  <span className="tabular text-[17px] font-bold tracking-[-0.02em]">
+                    {suggestion.suggestedWeight.toLocaleString('de-DE', { maximumFractionDigits: 2 })} kg
+                  </span>
+                )}
+                <span className="tabular text-[13px] text-cocoa-light">{repRange} Wdh.</span>
+                <span className={`ml-auto shrink-0 text-xs font-semibold ${tipStyles[suggestion.action]}`}>
+                  {ACTION_LABEL[suggestion.action]}
+                </span>
+              </span>
+              <span className={`mt-0.5 text-xs text-cocoa-light ${tipOpen ? 'block' : 'line-clamp-1'}`}>
                 {suggestion.reason}
               </span>
             </button>
           )}
           {activeSets.length > 0 ? (
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <SetTableHeader />
               {sorting && (
                 <p className="px-1 pb-1 text-xs text-cocoa-muted">
@@ -1588,9 +1651,11 @@ export default function Workout() {
                   onMove={(from, to) => moveSet(activeSets, from, to)}
                   render={(s, _i, handle, dragging) => (
                     <div
-                      className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${dragging ? 'bg-cream' : 'bg-sand/70 dark:bg-sand'}`}
+                      className={`mb-1 flex items-center gap-3 rounded-2xl px-3 py-2 transition-shadow ${
+                        dragging ? 'bg-cream shadow-lg ring-1 ring-sand-dark' : 'bg-sand'
+                      }`}
                     >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cream text-sm font-bold text-cocoa-light dark:bg-sand-light">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center text-[15px] font-bold text-cocoa-light">
                         {s.set_type === 'warmup' ? (
                           <Flame size={15} />
                         ) : s.set_type === 'drop' ? (
@@ -1599,11 +1664,11 @@ export default function Workout() {
                           badgeFor(s, activeSets)
                         )}
                       </span>
-                      <span className="tabular min-w-0 flex-1 truncate text-sm font-semibold">
+                      <span className="tabular min-w-0 flex-1 truncate text-[17px] font-bold tracking-[-0.02em]">
                         {s.weight.toLocaleString('de-DE', { maximumFractionDigits: 2 })} kg
                         {s.reps > 0 ? ` × ${s.reps}` : ''}
                         {s.set_type !== 'working' && (
-                          <span className="font-normal text-cocoa-muted">
+                          <span className="text-sm font-normal tracking-normal text-cocoa-muted">
                             {' '}
                             · {s.set_type === 'warmup' ? 'Aufwärmen' : 'Drop'}
                           </span>
@@ -1613,7 +1678,7 @@ export default function Workout() {
                         {...handle}
                         role="button"
                         aria-label="Zum Verschieben ziehen"
-                        className="grid h-10 w-10 shrink-0 cursor-grab place-items-center rounded-xl bg-cream text-cocoa-light active:cursor-grabbing dark:bg-sand-light"
+                        className="grid h-11 w-11 shrink-0 cursor-grab place-items-center rounded-full bg-cream text-cocoa-light active:cursor-grabbing dark:bg-sand-light"
                       >
                         <GripVertical size={18} />
                       </span>
@@ -1641,8 +1706,8 @@ export default function Workout() {
                 <button
                   type="button"
                   onClick={() => setSorting((v) => !v)}
-                  className={`mx-auto mt-1 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                    sorting ? 'bg-brand text-on-brand' : 'text-cocoa-light'
+                  className={`mx-auto mt-1 flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition active:scale-95 ${
+                    sorting ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                   }`}
                 >
                   {sorting ? (
@@ -1658,29 +1723,29 @@ export default function Workout() {
               )}
             </div>
           ) : (
-            <button className="btn-primary w-full" onClick={addTemplate} disabled={busy}>
+            <button className="btn h-12 w-full bg-cocoa text-bg" onClick={addTemplate} disabled={busy}>
               Standard-Sätze anlegen
             </button>
           )}
-        </div>
+        </section>
       )}
 
-      {/* Feste Aktionsleiste über der Tab-Leiste */}
+      {/* Feste Aktionsleiste über der Tab-Leiste: Pause · Satz · ein Hauptknopf */}
       {active && (
         <div
-          className="fixed inset-x-0 z-10 mx-auto max-w-md px-3"
+          className="fixed inset-x-0 z-10 mx-auto max-w-md px-4"
           style={{
             bottom: 'calc(88px + env(safe-area-inset-bottom))',
           }}
         >
           {toast && (
-            <div className="anim-fade mb-2 flex items-center gap-2 rounded-2xl bg-cocoa px-3 py-2 text-sm text-bg shadow-lg dark:bg-sand-light dark:text-cocoa">
+            <div className="anim-fade mb-2 flex items-center gap-2 rounded-full bg-cocoa py-1.5 pl-4 pr-1.5 text-sm text-bg shadow-lg dark:bg-sand-light dark:text-cocoa">
               <span className="min-w-0 flex-1 truncate font-semibold">{toast.text}</span>
               {toast.actions.map((a) => (
                 <button
                   key={a.label}
                   type="button"
-                  className="flex shrink-0 items-center gap-1 rounded-full bg-bg/15 px-2.5 py-1 text-xs font-semibold dark:bg-cocoa/10"
+                  className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-bg/15 px-3 text-xs font-semibold dark:bg-cocoa/10"
                   onClick={() => {
                     setToast(null)
                     a.run()
@@ -1691,27 +1756,27 @@ export default function Workout() {
               ))}
             </div>
           )}
-          <div className="flex items-center gap-2 rounded-3xl bg-cream/95 p-2 shadow-[0_4px_24px_rgb(0_0_0/0.12)] ring-1 ring-sand-dark/40 backdrop-blur">
+          <div className="flex items-center gap-1.5 rounded-full bg-cream p-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.04] dark:shadow-none dark:ring-white/[0.06]">
             <RestControl timer={rest} exercise={active ? { id: active.id, name: active.name } : undefined} />
             {rest.left == null && (
               <>
                 <button
-                  className="btn flex-1 gap-1 bg-sand px-2 py-2 text-sm text-cocoa"
+                  className="btn h-12 flex-1 gap-1 bg-sand px-3 text-[15px] text-cocoa"
                   onClick={addOne}
                   disabled={busy}
                 >
-                  <Plus size={16} /> Satz
+                  <Plus size={17} strokeWidth={2.4} /> Satz
                 </button>
                 {nextExId || remainingPlanIds[0] ? (
                   <button
-                    className="btn-primary min-w-0 flex-1 gap-0.5 px-2 py-2 text-sm"
+                    className="btn-primary h-12 min-w-0 flex-1 gap-0.5 px-3 text-[15px]"
                     onClick={() => (nextExId ? setExerciseId(nextExId) : addExerciseToday(remainingPlanIds[0]))}
                   >
-                    Nächste <ChevronRight size={16} />
+                    Nächste <ChevronRight size={17} strokeWidth={2.4} />
                   </button>
                 ) : (
-                  <button className="btn-primary flex-1 gap-1 px-2 py-2 text-sm" onClick={() => setSheet('finish')}>
-                    <Check size={16} strokeWidth={3} /> Fertig
+                  <button className="btn-primary h-12 flex-1 gap-1 px-3 text-[15px]" onClick={() => setSheet('finish')}>
+                    <Check size={17} strokeWidth={3} /> Fertig
                   </button>
                 )}
               </>
@@ -1729,9 +1794,9 @@ export default function Workout() {
           bodyClassName="space-y-3"
         >
           {active.notes && (
-            <p className="rounded-2xl bg-sand px-3.5 py-2.5 text-sm leading-snug text-cocoa">{active.notes}</p>
+            <p className="rounded-[20px] bg-cream px-4 py-3 text-sm leading-snug text-cocoa">{active.notes}</p>
           )}
-          <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream [&>button]:flex [&>button]:min-h-[3.25rem] [&>button]:w-full [&>button]:items-center [&>button]:gap-3 [&>button]:px-4 [&>button]:py-2.5 [&>button]:text-left [&>button]:text-[15px] [&>button]:font-semibold [&>button]:transition-colors [&>button:active]:bg-sand-light">
+          <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-cream [&>button]:flex [&>button]:min-h-[3.25rem] [&>button]:w-full [&>button]:items-center [&>button]:gap-3 [&>button]:px-4 [&>button]:py-2.5 [&>button]:text-left [&>button]:text-[15px] [&>button]:font-semibold [&>button]:transition-colors [&>button:active]:bg-sand-light">
             {pair ? (
               <button
                 onClick={() => {
@@ -1772,15 +1837,19 @@ export default function Workout() {
               Satz hinzufügen
             </button>
             {!activeSets.some((x) => x.set_type === 'warmup' && isSetDone(x, active.unilateral)) && (
-              <div className="flex min-h-[3.25rem] items-center gap-3 px-4 py-2.5">
-                <MenuIcon>
-                  <Flame size={17} />
-                </MenuIcon>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold">Aufwärmsätze</span>
-                  <span className="block text-xs text-cocoa-muted">Steigend bis ~75 % vom Arbeitsgewicht</span>
-                </span>
-                <span className="flex shrink-0 gap-1 rounded-full bg-sand p-1">
+              <div className="px-4 py-2.5">
+                <div className="flex items-center gap-3">
+                  <MenuIcon>
+                    <Flame size={17} />
+                  </MenuIcon>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold">Aufwärmsätze</span>
+                    <span className="block truncate text-xs text-cocoa-muted">
+                      Steigend bis ~75 % vom Arbeitsgewicht
+                    </span>
+                  </span>
+                </div>
+                <span className="ml-12 mt-2 grid grid-cols-4 gap-1 rounded-full bg-sand p-1">
                   {[0, 1, 2, 3].map((n) => {
                     const cur = activeSets.filter((x) => x.set_type === 'warmup').length
                     return (
@@ -1793,8 +1862,8 @@ export default function Workout() {
                           warmupRamp(n)
                           setSheet(null)
                         }}
-                        className={`tabular h-10 w-10 rounded-full text-sm font-semibold transition ${
-                          cur === n ? 'bg-cream text-cocoa shadow-sm' : 'text-cocoa-light'
+                        className={`tabular h-10 rounded-full text-sm font-semibold transition ${
+                          cur === n ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                         }`}
                       >
                         {n}
@@ -1851,7 +1920,7 @@ export default function Workout() {
                 {remainingPlanIds.map((id) => (
                   <button
                     key={id}
-                    className="flex items-center gap-1.5 rounded-full bg-cocoa px-3 py-1.5 text-sm font-semibold text-cream transition active:scale-95"
+                    className="flex h-10 items-center gap-1.5 rounded-full bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
                     onClick={() => addExerciseToday(id)}
                   >
                     <Plus size={13} strokeWidth={2.5} /> {exById.get(id)?.name}
@@ -1869,10 +1938,10 @@ export default function Workout() {
                   .map((p) => (
                     <button
                       key={p.id}
-                      className="flex items-center gap-1.5 rounded-full bg-sand px-3 py-1.5 text-sm font-semibold text-cocoa transition active:scale-95"
+                      className="flex h-10 items-center gap-1.5 rounded-full bg-cream px-4 text-sm font-semibold text-cocoa transition active:scale-95"
                       onClick={() => loadPlanOrdered(p)}
                     >
-                      <Play size={12} className="fill-brand text-brand" /> {p.name}
+                      <Play size={12} className="fill-current" /> {p.name}
                     </button>
                   ))}
               </div>
@@ -1880,14 +1949,14 @@ export default function Workout() {
           )}
           {sheet === 'picker' && (
             <button
-              className="flex w-full items-center gap-3 rounded-2xl bg-cream px-4 py-3 text-left transition-colors active:bg-sand-light"
+              className="flex w-full items-center gap-3 rounded-[20px] bg-cream px-4 py-3 text-left transition-colors active:bg-sand-light"
               onClick={() => {
                 setSheet(null)
                 setPickerQuery('')
                 setLibOpen(true)
               }}
             >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-on-brand">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
                 <BookOpen size={17} />
               </span>
               <span className="min-w-0 flex-1">
@@ -1899,7 +1968,7 @@ export default function Workout() {
           )}
           <div>
             {!q && sheet === 'picker' && <SheetLabel>Alle Übungen</SheetLabel>}
-            <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+            <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-cream">
               {pickerList.map((e) => {
                 const inToday = todayExIds.includes(e.id)
                 return (
@@ -1920,8 +1989,8 @@ export default function Workout() {
                         <span className="block text-xs text-cocoa-light">{e.muscle_group}</span>
                       </span>
                       {inToday ? (
-                        <span className="flex shrink-0 items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
-                          <Check size={12} strokeWidth={3} /> heute
+                        <span className="flex shrink-0 items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-semibold text-cocoa-light">
+                          <Check size={12} strokeWidth={3} className="text-brand" /> heute
                         </span>
                       ) : (
                         <Plus size={16} className="shrink-0 text-cocoa-muted" />
@@ -1999,10 +2068,10 @@ export default function Workout() {
                 heute oder auch künftig im Plan „{queuePlan?.name}“?
               </p>
               <div className="grid grid-cols-2 gap-2">
-                <button className="btn bg-sand py-3 text-cocoa" onClick={() => swapExercise(active.id, swapTo, false)}>
+                <button className="btn h-12 bg-cream text-cocoa" onClick={() => swapExercise(active.id, swapTo, false)}>
                   Nur heute
                 </button>
-                <button className="btn-primary py-3" onClick={() => swapExercise(active.id, swapTo, true)}>
+                <button className="btn-primary h-12" onClick={() => swapExercise(active.id, swapTo, true)}>
                   Auch im Plan
                 </button>
               </div>
@@ -2014,7 +2083,7 @@ export default function Workout() {
               </button>
             </div>
           ) : alternatives.length > 0 ? (
-            <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+            <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-cream">
               {alternatives.map((a) => {
                 const perf = lastPerformance((allSets ?? []).filter((x) => x.exercise_id === a.id))
                 return (
@@ -2031,7 +2100,7 @@ export default function Workout() {
                         <span className="block truncate font-semibold">{a.name}</span>
                         <span className="block truncate text-xs text-cocoa-muted">{perf ?? 'Noch nicht gemacht'}</span>
                       </span>
-                      <span className="flex shrink-0 items-center gap-1 rounded-full bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand">
+                      <span className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-cocoa px-3.5 text-xs font-semibold text-bg">
                         <RefreshCw size={13} /> Tauschen
                       </span>
                     </button>
@@ -2056,7 +2125,7 @@ export default function Workout() {
             </button>
           )}
           {gate.enabled && (
-            <button className="btn w-full gap-2 bg-sand py-3 text-cocoa" onClick={findAltAi} disabled={altBusy}>
+            <button className="btn h-12 w-full gap-2 bg-cream text-cocoa" onClick={findAltAi} disabled={altBusy}>
               <Sparkles size={16} className="text-brand" />
               {altBusy ? 'Suche …' : 'Beste Alternative finden'}
               {gate.locked && <PlusBadge />}
@@ -2065,7 +2134,7 @@ export default function Workout() {
           {altAi &&
             (altAi.name ? (
               <button
-                className="anim-fade w-full rounded-2xl bg-brand/10 p-3.5 text-left text-sm"
+                className="anim-fade w-full rounded-[20px] bg-cream p-4 text-left text-sm ring-1 ring-inset ring-brand/40"
                 onClick={() => {
                   const ex = exercises?.find((e) => e.name === altAi.name)
                   if (ex)
@@ -2108,7 +2177,7 @@ export default function Workout() {
           }
           footer={
             <>
-              <button className="btn-primary w-full gap-2 py-3.5 text-base" onClick={finishNew}>
+              <button className="btn-primary h-[54px] w-full gap-2 text-base" onClick={finishNew}>
                 <Check size={18} strokeWidth={3} />
                 Speichern & zum Verlauf
               </button>
@@ -2121,12 +2190,25 @@ export default function Workout() {
             </>
           }
         >
-          <div className="grid grid-cols-2 gap-2">
+          {/* Zahlen groß, ohne Symbole: Volumen als breite Kachel, darunter drei kleine */}
+          <div className="card">
+            <Label>Volumen</Label>
+            <BigNum
+              className="mt-2"
+              size="xl"
+              value={
+                volume >= 1000
+                  ? (volume / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })
+                  : volume.toLocaleString('de-DE')
+              }
+              unit={volume >= 1000 ? 't' : 'kg'}
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
             {(
               [
-                [minutes > 0 && minutes < 300 ? String(minutes) : '–', 'Minuten', Timer],
-                [String(doneCount), doneCount === 1 ? 'Satz' : 'Sätze', Check],
-                [Math.round(totalVolume(workoutSets ?? [])).toLocaleString('de-DE'), 'kg Volumen', Dumbbell],
+                [minutes > 0 && minutes < 300 ? String(minutes) : '–', 'Minuten'],
+                [String(doneCount), doneCount === 1 ? 'Satz' : 'Sätze'],
                 [
                   String(
                     new Set(
@@ -2134,34 +2216,30 @@ export default function Workout() {
                     ).size,
                   ),
                   'Übungen',
-                  ListChecks,
                 ],
               ] as const
-            ).map(([value, label, Icon]) => (
-              <div key={label} className="rounded-2xl bg-cream px-4 py-3">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-cocoa-muted">
-                  <Icon size={13} strokeWidth={2.5} className="text-brand" />
-                  {label}
-                </div>
-                <div className="tabular mt-0.5 text-3xl font-bold tracking-tight text-cocoa">{value}</div>
+            ).map(([value, label], i) => (
+              <div key={label} className="card anim-rise px-3.5" style={{ animationDelay: `${80 + i * 50}ms` }}>
+                <Label>{label}</Label>
+                <BigNum className="mt-2" value={value} />
               </div>
             ))}
           </div>
 
           {(todayPrs.length > 0 || prName) && (
-            <div className="overflow-hidden rounded-2xl bg-gold/10 ring-1 ring-gold/30">
-              <div className="flex items-center gap-2 px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-gold">
-                <Trophy size={14} strokeWidth={2.5} />
-                {todayPrs.length > 1 ? `${todayPrs.length} neue Rekorde` : 'Neuer Rekord'}
-              </div>
-              <ul className="divide-y divide-gold/15">
+            <div className="card">
+              <span className="flex items-center gap-1.5">
+                <Trophy size={14} strokeWidth={2.5} className="text-brand" />
+                <Label>{todayPrs.length > 1 ? `${todayPrs.length} neue Rekorde` : 'Neuer Rekord'}</Label>
+              </span>
+              <ul className="mt-1 divide-y divide-sand-dark/40">
                 {(todayPrs.length ? todayPrs : [{ id: 'pr', name: prName ?? '', e1: 0, gain: 0 }]).map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
                     <span className="min-w-0 truncate font-semibold text-cocoa">{p.name}</span>
                     {p.e1 > 0 && (
-                      <span className="tabular shrink-0 text-sm font-bold text-gold">
+                      <span className="tabular shrink-0 text-[17px] font-bold tracking-[-0.02em]">
                         ~{Math.round(p.e1)} kg
-                        <span className="ml-1 text-xs font-semibold opacity-70">
+                        <span className="ml-1.5 text-xs font-semibold text-brand">
                           +{Math.max(1, Math.round(p.gain))}
                         </span>
                       </span>
@@ -2169,13 +2247,13 @@ export default function Workout() {
                   </li>
                 ))}
               </ul>
-              <p className="px-4 pb-3 text-[11px] text-cocoa-light">Geschätztes Maximum (1RM)</p>
+              <p className="text-[11px] text-cocoa-muted">Geschätztes Maximum (1RM)</p>
             </div>
           )}
 
           {openSets.length > 0 && (
             <button
-              className="flex w-full items-center gap-3 rounded-2xl bg-cream px-4 py-3 text-left text-sm font-medium"
+              className="flex min-h-[3.25rem] w-full items-center gap-3 rounded-[20px] bg-cream px-4 py-3 text-left text-sm font-medium"
               onClick={() => setDropOpenSets((v) => !v)}
               role="checkbox"
               aria-checked={dropOpenSets}
@@ -2191,15 +2269,15 @@ export default function Workout() {
             </button>
           )}
           {hype && (
-            <p className="anim-fade rounded-2xl bg-brand/10 px-4 py-3 text-center text-sm font-semibold text-cocoa">
+            <p className="anim-fade rounded-[20px] bg-cream px-4 py-3 text-center text-[15px] font-semibold text-cocoa">
               {hype}
             </p>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn gap-1.5 bg-sand py-3 text-sm text-cocoa" onClick={makeHype} disabled={hypeBusy}>
-              <Flame size={16} className="text-brand" /> {hypeBusy ? '…' : 'Spruch'}
+            <button className="btn h-12 gap-1.5 bg-cream text-sm text-cocoa" onClick={makeHype} disabled={hypeBusy}>
+              <Flame size={16} /> {hypeBusy ? '…' : 'Spruch'}
             </button>
-            <button className="btn gap-1.5 bg-sand py-3 text-sm text-cocoa" onClick={shareToday}>
+            <button className="btn h-12 gap-1.5 bg-cream text-sm text-cocoa" onClick={shareToday}>
               <Share2 size={16} /> Teilen
             </button>
           </div>

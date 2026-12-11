@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Settings2, Timer, X } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
+import { InfoTip } from '../ui/InfoTip'
 import {
   getExerciseRest,
   getRestMode,
@@ -160,33 +161,44 @@ export function RestControl({
 
   if (timer.left != null) {
     const pct = Math.max(0, Math.min(100, (timer.left / Math.max(1, timer.running)) * 100))
+    const over = timer.left <= 0
     return (
-      <div className="anim-fade relative flex flex-1 items-center gap-1.5 overflow-hidden rounded-2xl bg-sand px-2.5 py-1.5 text-cocoa">
-        {/* Restzeit als dezent schrumpfender Balken */}
-        <div
-          className="absolute inset-y-0 left-0 bg-brand/15 transition-[width] duration-300 ease-linear"
-          style={{ width: `${pct}%` }}
-        />
-        <Timer size={16} className="relative text-brand" />
-        <span className="tabular relative w-12 text-lg font-bold">{timer.left <= 0 ? 'Los!' : mmss(timer.left)}</span>
+      <div className="anim-fade flex h-12 min-w-0 flex-1 items-center gap-1.5 pl-3">
+        <span
+          className={`tabular w-[3.6rem] shrink-0 text-[26px] font-bold leading-none tracking-[-0.035em] ${
+            over ? 'text-brand' : 'text-cocoa'
+          }`}
+          aria-live="polite"
+        >
+          {over ? 'Los!' : mmss(timer.left)}
+        </span>
+        {/* Restzeit als schmaler Balken, der abläuft */}
+        <span className="mx-1 h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-sand" aria-hidden>
+          <span
+            className="block h-full rounded-full bg-brand transition-[width] duration-300 ease-linear"
+            style={{ width: `${pct}%` }}
+          />
+        </span>
         <button
-          className="tabular relative rounded-full bg-sand-light px-2 py-0.5 text-xs font-semibold"
+          className="tabular h-12 shrink-0 rounded-full bg-sand px-3 text-[13px] font-semibold text-cocoa transition active:scale-95"
           onClick={() => timer.add(-15)}
+          aria-label="15 Sekunden weniger"
         >
           −15
         </button>
         <button
-          className="tabular relative rounded-full bg-sand-light px-2 py-0.5 text-xs font-semibold"
+          className="tabular h-12 shrink-0 rounded-full bg-sand px-3 text-[13px] font-semibold text-cocoa transition active:scale-95"
           onClick={() => timer.add(15)}
+          aria-label="15 Sekunden mehr"
         >
           +15
         </button>
         <button
-          className="relative ml-auto grid h-7 w-7 place-items-center rounded-full bg-sand-light"
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-cocoa text-bg transition active:scale-95"
           onClick={timer.stop}
           aria-label="Pause beenden"
         >
-          <X size={14} strokeWidth={2.5} />
+          <X size={18} strokeWidth={2.5} />
         </button>
       </div>
     )
@@ -194,17 +206,17 @@ export function RestControl({
 
   return (
     <>
-      <div className="flex shrink-0 items-stretch overflow-hidden rounded-2xl bg-sand">
+      <div className="flex h-12 shrink-0 items-stretch overflow-hidden rounded-full bg-sand">
         <button
-          className="tabular flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-cocoa"
+          className="tabular flex items-center gap-1.5 pl-3.5 pr-2.5 text-[15px] font-semibold text-cocoa transition active:bg-sand-dark"
           onClick={() => timer.start(base)}
           aria-label="Pause starten"
         >
-          <Timer size={16} className="text-cocoa-light" />
+          <Timer size={17} className="text-cocoa-light" />
           {mmss(base)}
         </button>
         <button
-          className="grid place-items-center border-l border-sand-dark/60 px-2 text-cocoa-light"
+          className="grid w-10 place-items-center pr-1 text-cocoa-muted transition active:bg-sand-dark"
           onClick={() => setSettings(true)}
           aria-label="Timer-Einstellungen"
         >
@@ -217,26 +229,28 @@ export function RestControl({
           title="Pausentimer"
           subtitle="Pause zwischen den Sätzen"
           leading={
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
+            <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-cream text-cocoa">
               <Timer size={18} />
             </span>
           }
           onClose={() => setSettings(false)}
         >
           <div>
-            <div className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Dauer</div>
-            <div className="mb-2 flex items-center justify-between rounded-2xl bg-cream p-1">
+            <div className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
+              Dauer
+            </div>
+            <div className="mb-2 flex items-center justify-between rounded-full bg-cream p-1">
               <button
-                className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-full bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
                 aria-label="Standard-Pause verringern"
                 disabled={timer.total <= 15}
                 onClick={() => timer.setTotal(Math.max(15, timer.total - 15))}
               >
                 −
               </button>
-              <span className="tabular text-base font-bold">{mmss(timer.total)}</span>
+              <span className="tabular text-[22px] font-bold tracking-[-0.03em]">{mmss(timer.total)}</span>
               <button
-                className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-full bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
                 aria-label="Standard-Pause erhöhen"
                 disabled={timer.total >= 600}
                 onClick={() => timer.setTotal(Math.min(600, timer.total + 15))}
@@ -249,9 +263,7 @@ export function RestControl({
                 <button
                   key={p}
                   onClick={() => timer.setTotal(p)}
-                  className={`btn py-2.5 text-sm ${
-                    timer.total === p ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
-                  }`}
+                  className={`btn py-2.5 text-sm ${timer.total === p ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'}`}
                 >
                   {mmss(p)}
                 </button>
@@ -260,9 +272,12 @@ export function RestControl({
           </div>
           {exercise && (
             <div>
-              <div className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">
-                Nur für {exercise.name}
-              </div>
+              <InfoTip
+                className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted [&_p]:normal-case [&_p]:tracking-normal"
+                info="Schwere Grundübungen (Kniebeuge, Bankdrücken, Kreuzheben) brauchen 2–3 Min, Isolationsübungen (Curls, Seitheben) meist 60–90 s."
+              >
+                <span className="uppercase">Nur für {exercise.name}</span>
+              </InfoTip>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
@@ -270,14 +285,14 @@ export function RestControl({
                     setExRestState(null)
                   }}
                   className={`btn shrink-0 px-3 py-2.5 text-sm ${
-                    exRest == null ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
+                    exRest == null ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                   }`}
                 >
                   Standard
                 </button>
-                <div className="flex flex-1 items-center justify-between rounded-2xl bg-cream p-1">
+                <div className="flex flex-1 items-center justify-between rounded-full bg-cream p-1">
                   <button
-                    className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa disabled:opacity-30"
+                    className="grid h-10 w-10 place-items-center rounded-full bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
                     aria-label="Übungs-Pause verringern"
                     disabled={(exRest ?? timer.total) <= 15}
                     onClick={() => {
@@ -288,11 +303,13 @@ export function RestControl({
                   >
                     −
                   </button>
-                  <span className={`tabular text-base font-bold ${exRest == null ? 'text-cocoa-light' : 'text-cocoa'}`}>
+                  <span
+                    className={`tabular text-[22px] font-bold tracking-[-0.03em] ${exRest == null ? 'text-cocoa-light' : 'text-cocoa'}`}
+                  >
                     {mmss(exRest ?? timer.total)}
                   </span>
                   <button
-                    className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa disabled:opacity-30"
+                    className="grid h-10 w-10 place-items-center rounded-full bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
                     aria-label="Übungs-Pause erhöhen"
                     disabled={(exRest ?? timer.total) >= 600}
                     onClick={() => {
@@ -305,34 +322,31 @@ export function RestControl({
                   </button>
                 </div>
               </div>
-              <p className="mt-2 px-1 text-xs leading-relaxed text-cocoa-light">
-                Schwere Grundübungen (Kniebeuge, Bankdrücken, Kreuzheben) brauchen 2–3 Min, Isolationsübungen (Curls,
-                Seitheben) meist 60–90 s.
-              </p>
             </div>
           )}
           <div>
-            <div className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">
-              Automatisch starten
-            </div>
+            <InfoTip
+              className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted [&_p]:normal-case [&_p]:tracking-normal"
+              info={
+                <>
+                  „Nach Satz“ startet beim Abhaken ✓. Bei Supersätzen erst, wenn die Runde aus beiden Übungen erledigt
+                  ist. Pausen vor Dropsätzen und nach dem Aufwärmen stellst du unter Profil → Meine Einstellungen ein.
+                </>
+              }
+            >
+              <span className="uppercase">Automatisch starten</span>
+            </InfoTip>
             <div className="grid grid-cols-2 gap-2">
               {(['auto', 'off'] as const).map((m) => (
                 <button
                   key={m}
                   onClick={() => timer.setMode(m)}
-                  className={`btn py-2.5 text-sm ${
-                    timer.mode === m ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
-                  }`}
+                  className={`btn py-2.5 text-sm ${timer.mode === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'}`}
                 >
                   {m === 'auto' ? 'Nach Satz' : 'Nur manuell'}
                 </button>
               ))}
             </div>
-            <p className="mt-2 px-1 text-xs leading-relaxed text-cocoa-light">
-              „Nach Satz" startet beim Abhaken ✓. Bei <strong>Supersätzen</strong> erst, wenn die Runde aus beiden
-              Übungen erledigt ist. Zur Partner-Übung wechselst du selbst. Pausen vor <strong>Dropsätzen</strong> und
-              nach dem <strong>Aufwärmen</strong> stellst du unter Profil → Meine Einstellungen ein.
-            </p>
             {exact === false && (
               <div className="mt-3 space-y-2 rounded-2xl bg-gold/15 p-3">
                 <p className="text-xs leading-relaxed">

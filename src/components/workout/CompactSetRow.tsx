@@ -63,34 +63,40 @@ function MiniStepper({
     onChange(next, 'step')
   }
 
+  // Große Zahl; lange Werte („102,5") etwas kleiner, damit sie in die Zeile passen
+  const size = text.length >= 5 ? 'text-[17px]' : text.length === 4 ? 'text-[20px]' : 'text-[23px]'
   return (
-    <div className="flex h-12 min-w-0 items-stretch overflow-hidden rounded-xl bg-sand">
+    <div className="flex h-14 min-w-0 items-stretch overflow-hidden rounded-2xl bg-sand">
       <button
         type="button"
-        className="grid w-10 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
+        className="grid w-9 shrink-0 place-items-center text-cocoa-muted transition active:bg-sand-dark"
         onClick={() => adjust(-step)}
         aria-label={`${label} verringern`}
       >
         <Minus size={16} strokeWidth={2.5} />
       </button>
-      <label className="flex min-w-0 flex-1 flex-col items-center justify-center focus-within:bg-sand-light focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand">
+      <label className="flex min-w-0 flex-1 flex-col items-center justify-center rounded-xl focus-within:bg-cream focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand">
         <input
           type="text"
           inputMode={Number.isInteger(step) ? 'numeric' : 'decimal'}
-          className={`tabular w-full min-w-0 bg-transparent p-0 text-center font-bold leading-none outline-none ${
-            text.length >= 5 ? 'text-base tracking-tight' : 'text-lg'
-          } ${dim ? 'text-cocoa-muted' : 'text-cocoa'}`}
+          className={`tabular w-full min-w-0 bg-transparent p-0 text-center font-bold leading-none tracking-[-0.035em] outline-none transition-colors ${size} ${
+            dim ? 'text-cocoa-muted' : 'text-cocoa'
+          }`}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onFocus={(e) => e.currentTarget.select()}
           onBlur={(e) => commit(e.target.value)}
           aria-label={label}
         />
-        {unit && <span className="mt-0.5 text-[10px] font-medium leading-none text-cocoa-muted">{unit}</span>}
+        {unit && (
+          <span className="mt-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-cocoa-muted">
+            {unit}
+          </span>
+        )}
       </label>
       <button
         type="button"
-        className="grid w-10 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
+        className="grid w-9 shrink-0 place-items-center text-cocoa-muted transition active:bg-sand-dark"
         onClick={() => adjust(step)}
         aria-label={`${label} erhöhen`}
       >
@@ -104,7 +110,7 @@ function MiniStepper({
 export const STEP_SETTLE_MS = 2000
 
 // Satz · Gewicht · Wiederholungen · Haken – Einheiten stehen in den Feldern, „letztes Mal“ darunter.
-const GRID = 'grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-center gap-1.5'
+const GRID = 'grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_3rem] items-center gap-1.5'
 
 /** Früher Spaltenköpfe – die Felder sind jetzt selbst beschriftet. */
 export function SetTableHeader() {
@@ -260,7 +266,7 @@ export function CompactSetRow({
       ref={rowRef}
       className={`relative overflow-hidden rounded-2xl transition-[max-height,opacity,box-shadow,background-color] duration-300 ${
         removing ? 'max-h-0 opacity-0' : 'max-h-96'
-      } ${glow ? 'bg-brand/10 ring-2 ring-brand' : ''}`}
+      } ${glow ? 'ring-2 ring-inset ring-brand' : ''}`}
     >
       {dx < 0 && (
         <div
@@ -273,7 +279,7 @@ export function CompactSetRow({
         </div>
       )}
       <div
-        className={`relative rounded-2xl p-1 transition-colors duration-200 ${done && !dx ? 'bg-cream' : ''} ${
+        className={`relative rounded-2xl py-1 transition-colors duration-200 ${done && !dx ? 'bg-cream' : ''} ${
           dx < 0 ? 'bg-cream' : ''
         }`}
         style={{
@@ -291,9 +297,9 @@ export function CompactSetRow({
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
-            className={`grid h-12 select-none place-items-center rounded-xl text-sm font-bold tabular transition ${
-              s.set_type === 'working' ? 'text-cocoa' : 'text-cocoa-light'
-            } ${open ? 'bg-sand-dark' : 'bg-sand'}`}
+            className={`grid h-14 select-none place-items-center rounded-xl text-[15px] font-bold tabular transition active:bg-sand ${
+              s.set_type === 'working' ? 'text-cocoa-light' : 'text-cocoa-muted'
+            } ${open ? 'bg-sand' : ''}`}
             aria-label={`${SET_TYPE_LABEL[s.set_type]} – Optionen`}
           >
             {s.set_type === 'warmup' ? <Flame size={16} /> : s.set_type === 'drop' ? <ArrowDown size={16} /> : badge}
@@ -318,8 +324,8 @@ export function CompactSetRow({
             type="button"
             onClick={complete}
             aria-label={done ? 'Satz erledigt' : 'Satz abhaken'}
-            className={`grid h-12 w-11 place-items-center rounded-xl transition active:scale-90 ${
-              done ? 'anim-check bg-success text-white' : 'bg-sand text-cocoa-muted'
+            className={`grid h-12 w-12 place-items-center justify-self-end rounded-full transition active:scale-90 ${
+              done ? 'anim-check bg-brand text-on-brand' : 'bg-sand text-cocoa-muted'
             }`}
           >
             <Check size={20} strokeWidth={3} />
@@ -328,7 +334,7 @@ export function CompactSetRow({
 
         {/* Satz-Art + letztes Mal (antippen = übernehmen) */}
         {(s.set_type !== 'working' || prev) && (
-          <div className="mt-1 flex items-center gap-2 pl-[2.6rem] text-xs text-cocoa-muted">
+          <div className="mt-0.5 flex items-center gap-2 pl-[2.1rem] text-[11px] text-cocoa-muted">
             {s.set_type !== 'working' && (
               <span className="font-semibold text-cocoa-light">
                 {s.set_type === 'warmup' ? 'Aufwärmsatz' : 'Dropsatz'}
@@ -338,7 +344,7 @@ export function CompactSetRow({
             {prev && (
               <button
                 type="button"
-                className="tabular truncate rounded-md py-0.5 text-left active:bg-sand"
+                className="tabular truncate rounded-full px-1 py-0.5 text-left active:bg-sand"
                 aria-label={`Wie letztes Mal übernehmen: ${fmt(prev.weight)} kg × ${prev.reps}`}
                 onClick={() => {
                   update.mutate({

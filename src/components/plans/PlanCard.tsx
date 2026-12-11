@@ -1,107 +1,131 @@
 import type { CSSProperties } from 'react'
-import { Play, Sparkles } from 'lucide-react'
+import { PenLine, Play, Sparkles } from 'lucide-react'
 import { estimateMinutes } from '../../lib/home'
 import type { Exercise, PlanWithExercises } from '../../types'
-import { CoverageBar, MuscleChip } from '../exercises/MuscleBits'
-import { agoShort, categoryShares, muscleWeights } from '../exercises/muscle'
+import { BigNum } from '../ui/f2'
+import { agoShort, muscleWeights } from '../exercises/muscle'
 
-const MAX_CHIPS = 3
-
-/** Plan-Karte im Routine-Stil: Name, Muskel-Chips, Meta, Abdeckung, runder Play-Knopf. */
-export function PlanCard({
-  plan,
-  exById,
-  lastDone,
-  today,
-  suggested,
-  onOpen,
-  onStart,
-  style,
-}: {
+type CardProps = {
   plan: PlanWithExercises
   exById: Map<string, Exercise>
   lastDone: string | null | undefined
   today: string
-  suggested: boolean
   onOpen: () => void
   onStart: () => void
   style?: CSSProperties
-}) {
+}
+
+function planFacts(
+  plan: PlanWithExercises,
+  exById: Map<string, Exercise>,
+  lastDone: string | null | undefined,
+  today: string,
+) {
   const exs = plan.exercise_ids.map((id) => exById.get(id)).filter((e): e is Exercise => Boolean(e))
   const count = plan.exercise_ids.length
-  const weights = muscleWeights(exs)
-  const shares = categoryShares(weights)
-  const chips = weights.slice(0, MAX_CHIPS).map((w) => w.muscle)
-  const more = weights.length - chips.length
-  const ago = agoShort(lastDone, today)
-  const dark = suggested
+  return {
+    count,
+    minutes: count > 0 ? estimateMinutes(count) : 0,
+    muscles: muscleWeights(exs)
+      .slice(0, 3)
+      .map((w) => w.muscle),
+    ago: agoShort(lastDone, today),
+  }
+}
 
-  const meta = [
-    count === 0 ? 'Noch keine Übungen' : `${count} ${count === 1 ? 'Übung' : 'Übungen'}`,
-    count > 0 ? `~${estimateMinutes(count)} Min` : null,
-    ago ? `zuletzt ${ago}` : count > 0 ? 'noch nie' : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
+/** Hauptkarte: der vorgeschlagene Plan – Name groß, Übungen & Dauer als große Zahlen, ein Start-Knopf. */
+export function PlanHero({ plan, exById, lastDone, today, onOpen, onStart, style }: CardProps) {
+  const { count, minutes, muscles, ago } = planFacts(plan, exById, lastDone, today)
   return (
     <li
-      className={`relative overflow-hidden rounded-3xl ${
-        dark
-          ? 'bg-cocoa text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none'
-          : 'bg-cream'
-      }`}
+      className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       style={style}
     >
-      {dark && <></>}
-      <div className="relative flex items-center gap-3 p-4">
+      <div className="flex items-start justify-between gap-3">
         <button className="min-w-0 flex-1 text-left" onClick={onOpen} aria-label={`${plan.name} bearbeiten`}>
-          {dark && (
-            <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-brand/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand">
-              <Sparkles size={11} />
-              Vorschlag
-            </span>
-          )}
-          <span className={`block truncate font-bold tracking-tight ${dark ? 'text-2xl' : 'text-xl'}`}>
+          <span className="flex items-center gap-1.5 text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
+            <Sparkles size={13} />
+            Vorschlag{ago ? ` · zuletzt ${ago}` : ''}
+          </span>
+          <span className="mt-1 block truncate text-[32px] font-bold leading-none tracking-[-0.035em]">
             {plan.name}
           </span>
-          <span
-            className={`tabular mt-0.5 block truncate text-xs ${dark ? 'text-bg/65 dark:text-cocoa-light' : 'text-cocoa-light'}`}
-          >
-            {meta}
-          </span>
-
-          {chips.length > 0 && (
-            <span className="mt-2.5 flex flex-wrap gap-1.5">
-              {chips.map((m) => (
-                <MuscleChip key={m} muscle={m} onDark={dark} size="xs" />
-              ))}
-              {more > 0 && (
-                <span
-                  className={`tabular rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                    dark ? 'bg-bg/10 text-bg/70 dark:bg-white/5 dark:text-cocoa-light' : 'bg-sand text-cocoa-light'
-                  }`}
-                >
-                  +{more}
-                </span>
-              )}
-            </span>
-          )}
-
-          {shares.length > 0 && <CoverageBar shares={shares} onDark={dark} className="mt-3 max-w-[85%]" />}
         </button>
-
         <button
-          className={`grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition active:scale-90 disabled:opacity-40 ${
-            dark ? 'shadow-lg' : 'shadow-md'
-          }`}
-          onClick={onStart}
-          disabled={count === 0}
-          aria-label={`${plan.name} starten`}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bg/10 transition active:scale-90 dark:bg-white/10"
+          onClick={onOpen}
+          aria-label={`${plan.name} bearbeiten`}
         >
-          <Play size={22} className="ml-0.5 fill-current" />
+          <PenLine size={16} />
         </button>
       </div>
+
+      <div className="mt-4 flex items-end gap-7">
+        <div>
+          <BigNum value={count} size="lg" />
+          <p className="mt-1 text-xs text-bg/60 dark:text-cocoa-light">{count === 1 ? 'Übung' : 'Übungen'}</p>
+        </div>
+        {minutes > 0 && (
+          <div>
+            <BigNum value={minutes} unit="min" size="lg" />
+            <p className="mt-1 text-xs text-bg/60 dark:text-cocoa-light">Dauer ca.</p>
+          </div>
+        )}
+        {muscles.length > 0 && (
+          <p className="min-w-0 flex-1 truncate pb-[18px] text-right text-[13px] text-bg/60 dark:text-cocoa-light">
+            {muscles.join(' · ')}
+          </p>
+        )}
+      </div>
+
+      <button
+        className="btn-primary mt-5 h-[54px] w-full gap-2 text-base disabled:opacity-40"
+        onClick={onStart}
+        disabled={count === 0}
+      >
+        <Play size={17} className="fill-current" />
+        Training starten
+      </button>
+    </li>
+  )
+}
+
+/** Plan-Kachel: Dauer groß, Name & Meta darunter, runder schwarzer Start-Knopf. Antippen = bearbeiten. */
+export function PlanTile({ plan, exById, lastDone, today, onOpen, onStart, style }: CardProps) {
+  const { count, minutes, muscles, ago } = planFacts(plan, exById, lastDone, today)
+  const meta =
+    count === 0
+      ? 'Noch keine Übungen'
+      : [`${count} ${count === 1 ? 'Übung' : 'Übungen'}`, ago ?? 'noch nie'].join(' · ')
+  return (
+    <li className="anim-rise relative" style={style}>
+      <button
+        className="card press flex h-[156px] w-full flex-col justify-between text-left"
+        onClick={onOpen}
+        aria-label={`${plan.name} bearbeiten`}
+      >
+        <span className="pr-12">
+          {count > 0 ? (
+            <BigNum value={minutes} unit="min" size="lg" />
+          ) : (
+            <span className="block text-[15px] font-semibold text-cocoa-muted">Leer</span>
+          )}
+        </span>
+        <span className="block w-full min-w-0">
+          <span className="block truncate text-[17px] font-semibold tracking-[-0.01em]">{plan.name}</span>
+          <span className="block truncate text-xs text-cocoa-light">{meta}</span>
+          {muscles.length > 0 && <span className="block truncate text-xs text-cocoa-muted">{muscles.join(' · ')}</span>}
+        </span>
+      </button>
+      {count > 0 && (
+        <button
+          className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-cocoa text-bg transition active:scale-90"
+          onClick={onStart}
+          aria-label={`${plan.name} starten`}
+        >
+          <Play size={16} className="ml-0.5 fill-current" />
+        </button>
+      )}
     </li>
   )
 }

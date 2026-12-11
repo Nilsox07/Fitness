@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ChevronLeft, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useLibrary } from '../components/library/useLibrary'
 import { QuickSetup, type QuickSettings } from '../components/quick/QuickSetup'
 import { QuickPreview } from '../components/quick/QuickPreview'
@@ -129,27 +129,15 @@ export default function QuickWorkout() {
 
   return (
     <div className="space-y-4">
-      <header className="flex items-start gap-2" style={enter(0)}>
-        {phase === 'preview' && (
-          <button
-            type="button"
-            onClick={() => setPhase('setup')}
-            className="-ml-1 mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95"
-            aria-label="Zurück zur Auswahl"
-          >
-            <ChevronLeft size={18} />
-          </button>
-        )}
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">Home-Workout</h1>
-          <p className="text-sm text-cocoa-light">
-            {phase === 'preview' ? 'Dein Zirkel ist bereit.' : 'Keine Zeit? Kein Problem.'}
-          </p>
-        </div>
+      <header style={enter(0)}>
+        <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em]">Home-Workout</h1>
+        <p className="text-sm text-cocoa-light">
+          {phase === 'preview' ? 'Dein Zirkel ist bereit.' : 'Keine Zeit? Kein Problem.'}
+        </p>
       </header>
 
       {error && (
-        <div className="space-y-2 rounded-2xl bg-cream p-3 text-sm">
+        <div className="card space-y-2 text-sm">
           <p className="flex items-center gap-1.5 text-red-500 dark:text-red-400">
             <TriangleAlert size={16} className="shrink-0" /> {error}
           </p>

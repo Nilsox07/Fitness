@@ -98,7 +98,7 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
             <button
               key={p}
               onClick={() => setWish(p)}
-              className="rounded-full bg-sand px-2.5 py-1 text-xs text-cocoa-light"
+              className="h-9 rounded-full bg-sand px-3.5 text-[13px] font-medium text-cocoa transition active:scale-95"
             >
               {p}
             </button>
@@ -110,10 +110,10 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
           </p>
         )}
         <div className="flex gap-2 pt-1">
-          <button className="btn-ghost flex-1" onClick={onClose}>
+          <button className="btn-ghost h-12 flex-1" onClick={onClose}>
             Abbrechen
           </button>
-          <button className="btn-primary flex-1" onClick={runGenerate} disabled={genBusy}>
+          <button className="btn-primary h-12 flex-1" onClick={runGenerate} disabled={genBusy}>
             {genBusy ? 'Erstelle…' : 'Vorschlagen'}
           </button>
         </div>
@@ -122,12 +122,15 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <p className="text-xs text-cocoa-light">Vorschlag — beim Übernehmen werden die Pläne angelegt.</p>
+      <p className="text-xs text-cocoa-light">Vorschlag – beim Übernehmen werden die Pläne angelegt.</p>
       <ul className="space-y-2">
         {suggestions.map((s, i) => (
-          <li key={i} className="rounded-lg bg-sand-light p-2">
-            <div className="font-semibold">{s.name}</div>
-            <div className="text-xs text-cocoa-light">{s.exercises.join(' · ')}</div>
+          <li key={i} className="anim-rise rounded-2xl bg-sand p-3.5" style={{ animationDelay: `${i * 60}ms` }}>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="truncate text-[17px] font-semibold tracking-[-0.01em]">{s.name}</span>
+              <span className="tabular shrink-0 text-xs text-cocoa-muted">{s.exercises.length} Übungen</span>
+            </div>
+            <div className="mt-0.5 text-xs text-cocoa-light">{s.exercises.join(' · ')}</div>
           </li>
         ))}
       </ul>
@@ -137,10 +140,14 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
         </p>
       )}
       <div className="flex gap-2 pt-1">
-        <button className="btn-ghost flex-1" onClick={() => setSuggestions(null)} disabled={applier.busy}>
+        <button className="btn-ghost h-12 flex-1" onClick={() => setSuggestions(null)} disabled={applier.busy}>
           Zurück
         </button>
-        <button className="btn-primary flex-1" onClick={() => applySuggestions(suggestions)} disabled={applier.busy}>
+        <button
+          className="btn-primary h-12 flex-1"
+          onClick={() => applySuggestions(suggestions)}
+          disabled={applier.busy}
+        >
           {applier.busy ? 'Lege an…' : 'Übernehmen'}
         </button>
       </div>

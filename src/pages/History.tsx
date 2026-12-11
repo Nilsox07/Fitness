@@ -11,7 +11,6 @@ import {
   Plus,
   Trash2,
   Trophy,
-  Weight,
   X,
 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
@@ -31,7 +30,10 @@ import { FoodDays } from '../components/FoodDays'
 import { dayLabel, trainingDay } from '../lib/day'
 import { EditableSetRow } from '../components/EditableSetRow'
 import { frequencyStats, isPerformed, sessionDates, setVolume } from '../lib/analytics'
-import { ProgressHeader, SectionLabel } from '../components/progress/ProgressHeader'
+import { SectionLabel } from '../components/progress/ProgressHeader'
+import { TabHeader } from '../components/ui/TabHeader'
+import { BigNum } from '../components/ui/f2'
+import { lastWeeks, weeklySum } from '../lib/progressSeries'
 import { MonthHeatmap } from '../components/progress/MonthHeatmap'
 import {
   formatVolume,
@@ -131,8 +133,8 @@ export default function History() {
           const ex = exercises?.find((e) => e.id === exId)
           const sorted = [...exSets].sort((a, b) => a.set_number - b.set_number)
           return (
-            <div key={exId} className="space-y-2">
-              <div className="font-medium">{exName(exId)}</div>
+            <div key={exId} className="space-y-1.5">
+              <div className="text-[15px] font-semibold">{exName(exId)}</div>
               {editing && ex ? (
                 <>
                   {sorted.map((s, i) => (
@@ -167,7 +169,7 @@ export default function History() {
                     />
                   ))}
                   <button
-                    className="btn-ghost flex w-full items-center justify-center gap-1.5 text-sm"
+                    className="btn-ghost flex h-10 w-full items-center justify-center gap-1.5 text-sm"
                     onClick={() => addSetToGroup(w.id, ex, exSets)}
                   >
                     <Plus size={16} /> Satz
@@ -343,34 +345,41 @@ function NewHistory({
 
   const n = freq.totalSessions
   const perWeek = freq.sessionsPerWeek.toLocaleString('de-DE', { maximumFractionDigits: 1 })
+  const perWeekSeries = useMemo(
+    () =>
+      weeklySum(
+        sessionDates(allSets).map((date) => ({ date, value: 1 })),
+        lastWeeks(today, 8),
+      ),
+    [allSets, today],
+  )
   let idx = 2
 
   return (
-    <div className="space-y-5">
-      <ProgressHeader
+    <div className="space-y-4">
+      <TabHeader
+        style={enter(0)}
+        overline="Alle Trainings"
         title="Verlauf"
-        subtitle={n > 0 ? `${n} ${n === 1 ? 'Training' : 'Trainings'} · Ø ${perWeek}/Woche` : 'Noch keine Trainings'}
-        action={
+        icon={
           <button
-            className={`grid h-10 w-10 place-items-center rounded-full shadow-sm transition active:scale-95 ${
-              backfill ? 'bg-sand text-cocoa' : 'bg-brand text-on-brand'
+            type="button"
+            className={`grid h-11 w-11 place-items-center rounded-full transition active:scale-90 ${
+              backfill ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
             }`}
             onClick={() => setBackfill(!backfill)}
             aria-label={backfill ? 'Nachtragen abbrechen' : 'Training nachtragen'}
             aria-expanded={backfill}
             title="Training nachtragen"
           >
-            {backfill ? <X size={18} /> : <Plus size={20} strokeWidth={2.5} />}
+            {backfill ? <X size={19} /> : <CalendarPlus size={19} />}
           </button>
         }
       />
 
       {backfill && (
-        <div className="card anim-fade space-y-2">
-          <label className="label flex items-center gap-1.5">
-            <CalendarPlus size={14} className="text-brand" />
-            Training nachtragen am
-          </label>
+        <div className="card anim-fade space-y-2.5">
+          <p className="text-[15px] font-semibold">Training nachtragen am</p>
           <div className="flex items-center gap-2">
             <input
               type="date"
@@ -379,11 +388,43 @@ function NewHistory({
               max={trainingDay()}
               onChange={(e) => setBackfillDate(e.target.value)}
             />
-            <button className="btn-primary" onClick={startBackfill} disabled={!backfillDate}>
+            <button className="btn-primary h-12 shrink-0" onClick={startBackfill} disabled={!backfillDate}>
               Los
             </button>
           </div>
         </div>
+      )}
+
+      {/* Hauptkarte: Trainings gesamt, Schnitt, Serie + Säulen der letzten 8 Wochen */}
+      {n > 0 && (
+        <section
+          className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+          style={enter(1)}
+        >
+          <div className="flex items-end justify-between gap-4">
+            <div className="flex items-end gap-6">
+              <div>
+                <BigNum value={n} size="xl" />
+                <p className="mt-1.5 text-xs text-bg/60 dark:text-cocoa-light">{n === 1 ? 'Training' : 'Trainings'}</p>
+              </div>
+              <div>
+                <BigNum value={perWeek} unit="/Wo" />
+                <p className="mt-1.5 text-xs text-bg/60 dark:text-cocoa-light">Schnitt</p>
+              </div>
+              {freq.weekStreak > 0 && (
+                <div>
+                  <BigNum value={freq.weekStreak} unit="Wo" />
+                  <p className="mt-1.5 text-xs text-bg/60 dark:text-cocoa-light">Serie</p>
+                </div>
+              )}
+            </div>
+          </div>
+          <WeekColumns values={perWeekSeries} />
+          <p className="mt-1.5 flex justify-between text-[11px] text-bg/50 dark:text-cocoa-muted">
+            <span>vor 8 Wochen</span>
+            <span>diese Woche</span>
+          </p>
+        </section>
       )}
 
       {volumeByDate.size > 0 && <MonthHeatmap today={today} volumeByDate={volumeByDate} onPick={pickDay} index={1} />}
@@ -455,7 +496,7 @@ function NewHistory({
 
       {workouts?.length === 0 && (
         <div className="card flex flex-col items-center gap-2 py-6 text-center">
-          <div className="grid h-12 w-12 place-items-center rounded-full bg-sand text-brand">
+          <div className="grid h-12 w-12 place-items-center rounded-full bg-sand text-cocoa">
             <CalendarPlus size={22} />
           </div>
           <p className="text-sm text-cocoa-light">Noch keine Trainings erfasst.</p>
@@ -470,6 +511,24 @@ function NewHistory({
           onClose={() => setShare(null)}
         />
       )}
+    </div>
+  )
+}
+
+/** Trainings je Woche als Säulen auf der dunklen Hauptkarte; die aktuelle Woche im Akzent. */
+function WeekColumns({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values)
+  return (
+    <div className="mt-4 flex h-14 items-end gap-1.5" aria-hidden>
+      {values.map((v, i) => (
+        <span
+          key={i}
+          className={`anim-grow-y flex-1 rounded-full ${
+            i === values.length - 1 ? 'bg-brand' : 'bg-bg/15 dark:bg-white/10'
+          }`}
+          style={{ height: `${Math.max(10, (v / max) * 100)}%`, animationDelay: `${120 + i * 45}ms` }}
+        />
+      ))}
     </div>
   )
 }
@@ -515,11 +574,11 @@ function WorkoutCard({
   const long = new Date(w.date + 'T00:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
 
   return (
-    <li id={`workout-${w.id}`} className={`card scroll-mt-20 transition-shadow ${open ? 'ring-1 ring-brand/30' : ''}`}>
+    <li id={`workout-${w.id}`} className="card scroll-mt-20">
       <button className="flex w-full items-start gap-3 text-left" onClick={onToggle} aria-expanded={open}>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
-            <span className="truncate font-semibold">{label}</span>
+            <span className="truncate text-[17px] font-semibold tracking-[-0.01em]">{label}</span>
             {(label === 'Heute' || label === 'Gestern') && (
               <span className="shrink-0 text-xs text-cocoa-muted">{long}</span>
             )}
@@ -536,12 +595,9 @@ function WorkoutCard({
                 <Stat icon={<Layers size={12} className="text-cocoa-muted" />}>
                   {sets} {sets === 1 ? 'Satz' : 'Sätze'}
                 </Stat>
-                {(meta?.volume ?? 0) > 0 && (
-                  <Stat icon={<Weight size={12} className="text-cocoa-muted" />}>{formatVolume(meta!.volume)}</Stat>
-                )}
                 {kcal && <Stat icon={<Flame size={12} className="text-cocoa-muted" />}>{kcalText(kcal)}</Stat>}
                 {(meta?.prs ?? 0) > 0 && (
-                  <Stat icon={<Trophy size={12} strokeWidth={2.5} />} className="font-semibold text-gold">
+                  <Stat icon={<Trophy size={12} strokeWidth={2.5} />} className="font-semibold text-brand">
                     {meta!.prs} {meta!.prs === 1 ? 'Rekord' : 'Rekorde'}
                   </Stat>
                 )}
@@ -549,9 +605,17 @@ function WorkoutCard({
             )}
           </span>
         </span>
+        {(meta?.volume ?? 0) > 0 && (
+          <BigNum
+            className="shrink-0 pt-0.5"
+            size="sm"
+            value={formatVolume(meta!.volume).replace(/ (t|kg)$/, '')}
+            unit={formatVolume(meta!.volume).endsWith(' t') ? 't' : 'kg'}
+          />
+        )}
         <ChevronDown
           size={18}
-          className={`mt-0.5 shrink-0 text-cocoa-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`mt-1 shrink-0 text-cocoa-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -575,7 +639,7 @@ function WorkoutCard({
         <div className="anim-fade mt-3 space-y-3 border-t border-sand-dark/40 pt-3">
           <div className="flex items-center justify-between gap-2">
             <button
-              className="flex items-center gap-1.5 rounded-full px-2 py-1.5 text-sm text-cocoa-muted hover:text-red-500 dark:hover:text-red-400"
+              className="flex h-10 items-center gap-1.5 rounded-full px-2 text-sm text-cocoa-muted hover:text-red-500 dark:hover:text-red-400"
               onClick={onDelete}
               aria-label="Training löschen"
             >
@@ -584,12 +648,15 @@ function WorkoutCard({
             </button>
             <div className="flex items-center gap-1.5">
               {sets > 0 && !editing && (
-                <button className="btn-ghost flex items-center gap-1.5 text-sm" onClick={onShare}>
+                <button className="btn-ghost flex h-10 items-center gap-1.5 px-4 text-sm" onClick={onShare}>
                   <Share2 size={16} />
                   Teilen
                 </button>
               )}
-              <button className="btn-ghost flex items-center gap-1.5 text-sm" onClick={onEdit}>
+              <button
+                className={`btn flex h-10 items-center gap-1.5 px-4 text-sm ${editing ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'}`}
+                onClick={onEdit}
+              >
                 {editing ? <Check size={16} /> : <Pencil size={16} />}
                 {editing ? 'Fertig' : 'Bearbeiten'}
               </button>

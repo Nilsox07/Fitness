@@ -24,7 +24,7 @@ const EQUIP_ICON: Record<QuickEquipment, ReactNode> = {
   kettlebell: <Weight size={16} />,
 }
 
-/** Auswahl-Kachel: aktiv = Brand-Fläche, sonst ruhiges Sand. */
+/** Auswahl-Kachel: aktiv = schwarz (F2-Umschalter), sonst weiß auf grauem Grund. */
 function Tile({
   on,
   onClick,
@@ -44,8 +44,8 @@ function Tile({
       aria-pressed={on}
       aria-label={label}
       onClick={onClick}
-      className={`rounded-2xl px-2 py-2.5 text-sm font-semibold transition active:scale-[0.97] ${
-        on ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
+      className={`min-h-11 rounded-2xl px-2 py-2.5 text-sm font-semibold transition duration-200 active:scale-[0.97] ${
+        on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
       } ${className}`}
     >
       {children}
@@ -90,25 +90,24 @@ export function QuickSetup({
                 type="button"
                 disabled={disabled}
                 onClick={() => onPreset(p)}
-                className={`relative overflow-hidden rounded-3xl p-3.5 text-left transition active:scale-[0.98] disabled:opacity-60 ${
-                  hero
-                    ? 'bg-cocoa text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none'
-                    : 'bg-cream text-cocoa'
+                className={`press anim-rise relative flex min-h-[124px] flex-col overflow-hidden rounded-[24px] p-4 text-left disabled:opacity-60 ${
+                  hero ? 'bg-cocoa text-bg dark:bg-sand-light dark:text-cocoa' : 'bg-cream text-cocoa'
                 }`}
+                style={{ animationDelay: `${i * 50}ms` }}
               >
                 <span
-                  className={`relative grid h-8 w-8 place-items-center rounded-full ${
-                    hero ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
+                  className={`relative grid h-9 w-9 place-items-center rounded-full ${
+                    hero ? 'bg-bg/10 dark:bg-white/10' : 'bg-sand text-cocoa'
                   }`}
                 >
                   {hero ? <Zap size={16} strokeWidth={2.5} /> : <Flame size={16} />}
                 </span>
-                <span className="relative mt-2 block text-[15px] font-bold leading-tight tracking-tight">
+                <span className="relative mt-auto block pt-3 text-[16px] font-bold leading-tight tracking-[-0.01em]">
                   {p.title}
                 </span>
                 <span
                   className={`tabular relative mt-0.5 block truncate text-xs ${
-                    hero ? 'text-bg/70 dark:text-cocoa-light' : 'text-cocoa-light'
+                    hero ? 'text-bg/60 dark:text-cocoa-light' : 'text-cocoa-light'
                   }`}
                 >
                   {p.subtitle}
@@ -124,8 +123,8 @@ export function QuickSetup({
         <div className="grid grid-cols-5 gap-2">
           {QUICK_MINUTES.map((m) => (
             <Tile key={m} on={value.minutes === m} onClick={() => set({ minutes: m })} label={`${m} Minuten`}>
-              <span className="tabular block text-xl font-bold leading-none">{m}</span>
-              <span className="mt-0.5 block text-[11px] font-medium opacity-80">Min</span>
+              <span className="tabular block text-[22px] font-bold leading-none tracking-[-0.03em]">{m}</span>
+              <span className="mt-1 block text-[11px] font-medium opacity-60">Min</span>
             </Tile>
           ))}
         </div>
@@ -169,7 +168,7 @@ export function QuickSetup({
           {INTENSITY_OPTIONS.map((o) => (
             <Tile key={o.id} on={value.intensity === o.id} onClick={() => set({ intensity: o.id })}>
               <span className="block">{o.label}</span>
-              <span className="tabular mt-0.5 block text-[11px] font-medium opacity-80">
+              <span className="tabular mt-0.5 block text-[11px] font-medium opacity-60">
                 {o.work}/{o.rest} s
               </span>
             </Tile>
@@ -184,7 +183,7 @@ export function QuickSetup({
         </p>
         <button
           type="button"
-          className="btn-primary w-full gap-2 py-3.5 text-base"
+          className="btn-primary h-[54px] w-full gap-2 text-base"
           onClick={onCreate}
           disabled={disabled}
         >

@@ -348,12 +348,12 @@ function Seg({ on, onClick, label, sub }: { on: boolean; onClick: () => void; la
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`min-w-0 rounded-xl px-2 py-2 text-center transition active:scale-95 ${
-        on ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
+      className={`min-w-0 rounded-2xl px-2 py-2.5 text-center transition active:scale-95 ${
+        on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'
       }`}
     >
       <span className="block truncate text-sm font-semibold">{label}</span>
-      {sub && <span className={`block truncate text-[11px] ${on ? 'opacity-80' : 'text-cocoa-muted'}`}>{sub}</span>}
+      {sub && <span className={`block truncate text-[11px] ${on ? 'opacity-60' : 'text-cocoa-muted'}`}>{sub}</span>}
     </button>
   )
 }
@@ -379,8 +379,8 @@ function Chips<T extends string>({
             type="button"
             aria-pressed={on}
             onClick={() => onPick(g)}
-            className={`rounded-full font-medium transition active:scale-95 ${small ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm'} ${
-              on ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'
+            className={`rounded-full font-medium transition active:scale-95 ${small ? 'h-8 px-3 text-xs' : 'h-9 px-3.5 text-sm'} ${
+              on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
             }`}
           >
             {g}
@@ -491,7 +491,7 @@ function LadderEditor({ ladder, onChange }: { ladder: number[]; onChange: (l: nu
             type="button"
             onClick={() => open(i)}
             className={`tabular rounded-lg px-2 py-1 text-xs font-semibold transition active:scale-95 ${
-              sel === i ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
+              sel === i ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'
             }`}
           >
             {fmt(v)}
@@ -500,7 +500,7 @@ function LadderEditor({ ladder, onChange }: { ladder: number[]; onChange: (l: nu
         <button
           type="button"
           onClick={() => open('new')}
-          className={`rounded-lg px-2 py-1 text-xs font-semibold ${sel === 'new' ? 'bg-brand text-on-brand' : 'text-brand'}`}
+          className={`rounded-lg px-2 py-1 text-xs font-semibold ${sel === 'new' ? 'bg-cocoa text-bg' : 'text-brand'}`}
         >
           + Stufe
         </button>
@@ -585,7 +585,7 @@ function AddonPicker({
           aria-pressed={addons.length === 0}
           onClick={() => onChange([])}
           className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-            addons.length === 0 ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'
+            addons.length === 0 ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
           }`}
         >
           Keins
@@ -597,7 +597,7 @@ function AddonPicker({
             aria-pressed={addons.includes(v)}
             onClick={() => toggle(v)}
             className={`tabular rounded-full px-3 py-1.5 text-sm font-medium ${
-              addons.includes(v) ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'
+              addons.includes(v) ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
             }`}
           >
             +{fmt(v)} kg

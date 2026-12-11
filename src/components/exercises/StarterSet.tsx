@@ -19,15 +19,15 @@ export function StarterSetCard({ style, tone = 'cream' }: { style?: CSSPropertie
         type="button"
         onClick={() => setOpen(true)}
         style={style}
-        className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition active:scale-[0.99] ${
-          tone === 'brand' ? 'bg-brand/10 ring-1 ring-brand/20' : 'bg-cream'
+        className={`press flex w-full items-center gap-3 rounded-[24px] px-4 py-3.5 text-left ${
+          tone === 'brand' ? 'bg-cream' : 'bg-cream'
         }`}
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-cocoa text-bg">
           <Rocket size={18} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-cocoa">Mit Standard-Übungen starten</span>
+          <span className="block text-[15px] font-semibold text-cocoa">Mit Standard-Übungen starten</span>
           <span className="block truncate text-xs text-cocoa-light">
             Ganzkörper, Push-Pull-Beine oder Ober-/Unterkörper — mit Animationen
           </span>
@@ -111,7 +111,7 @@ export function StarterSheet({ onClose }: { onClose: () => void }) {
     return (
       <Sheet title="Fertig!" onClose={onClose}>
         <div className="flex flex-col items-center gap-2 py-3 text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-full bg-success/15 text-success">
+          <span className="anim-check grid h-14 w-14 place-items-center rounded-full bg-brand text-on-brand">
             <Check size={28} strokeWidth={3} />
           </span>
           <p className="text-sm text-cocoa">
@@ -162,12 +162,12 @@ export function StarterSheet({ onClose }: { onClose: () => void }) {
               disabled={busy}
               onClick={() => setTemplateId(t.id)}
               className={`flex w-full items-start gap-3 rounded-2xl p-3 text-left transition ${
-                on ? 'bg-brand/10 ring-2 ring-brand' : 'bg-sand-light ring-1 ring-sand-dark/40'
+                on ? 'bg-sand-light ring-2 ring-cocoa' : 'bg-sand-light ring-1 ring-sand-dark/40'
               }`}
             >
               <span
                 className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${
-                  on ? 'border-brand bg-brand text-on-brand' : 'border-sand-dark'
+                  on ? 'border-cocoa bg-cocoa text-bg' : 'border-sand-dark'
                 }`}
               >
                 {on && <Check size={12} strokeWidth={3.5} />}

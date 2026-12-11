@@ -38,10 +38,7 @@ export function ExercisePickerSheet({
   // Positionen fortlaufend vergeben, auch wenn mehrere Übungen schnell hintereinander kommen.
   const nextPos = useRef(nextExercisePosition(plan))
 
-  const groups = useMemo(
-    () => MUSCLE_GROUPS.filter((g) => exercises.some((e) => e.muscle_group === g)),
-    [exercises],
-  )
+  const groups = useMemo(() => MUSCLE_GROUPS.filter((g) => exercises.some((e) => e.muscle_group === g)), [exercises])
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -89,8 +86,8 @@ export function ExercisePickerSheet({
   }
 
   const chip = (active: boolean) =>
-    `shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-      active ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'
+    `h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
+      active ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
     }`
 
   const inPlanCount = plan.exercise_ids.length
@@ -138,36 +135,31 @@ export function ExercisePickerSheet({
       </div>
 
       {list.length > 0 ? (
-        <ul className="divide-y divide-sand-dark/40 rounded-2xl bg-sand-light">
+        <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-sand-light">
           {list.map((ex) => {
             const inPlan = plan.exercise_ids.includes(ex.id)
             const busy = pending.has(ex.id)
             return (
               <li key={ex.id}>
                 <button
-                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left disabled:opacity-60"
+                  className="flex min-h-[3.25rem] w-full items-center gap-3 px-3 py-2 text-left transition-colors active:bg-sand disabled:opacity-60"
                   onClick={() => toggle(ex)}
                   disabled={busy}
                   aria-pressed={inPlan}
                 >
                   {figOf(ex) ? (
-                    <ExerciseAnimation
-                      figure={figOf(ex)}
-                      alt=""
-                      still
-                      className="h-[34px] w-[34px] shrink-0 rounded-lg"
-                    />
+                    <ExerciseAnimation figure={figOf(ex)} alt="" still className="h-9 w-9 shrink-0 rounded-xl" />
                   ) : (
-                    <MuscleAvatar muscle={ex.muscle_group} size={34} />
+                    <MuscleAvatar muscle={ex.muscle_group} size={36} />
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{ex.name}</div>
+                    <div className="truncate text-[15px] font-semibold">{ex.name}</div>
                     <div className="text-xs text-cocoa-muted">{ex.muscle_group}</div>
                   </div>
                   {inPlan ? (
                     <span
                       key="on"
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-success text-white"
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cocoa text-bg"
                       style={{ animation: 'check-pop .28s ease-out backwards' }}
                       aria-label="im Plan"
                     >
@@ -176,7 +168,7 @@ export function ExercisePickerSheet({
                   ) : (
                     <span
                       key="off"
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-cream text-brand ring-1 ring-sand-dark"
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cream text-cocoa ring-1 ring-sand-dark"
                       aria-label="hinzufügen"
                     >
                       <Plus size={15} strokeWidth={2.5} />
@@ -204,7 +196,7 @@ export function ExercisePickerSheet({
         onBrowseAll={() => setLibOpen(true)}
       />
 
-      <button className="btn-primary w-full" onClick={onClose}>
+      <button className="btn-primary h-12 w-full" onClick={onClose}>
         Fertig{inPlanCount > 0 && <span className="tabular ml-1 opacity-80">· {inPlanCount} im Plan</span>}
       </button>
     </Sheet>

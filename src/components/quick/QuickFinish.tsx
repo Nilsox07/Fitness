@@ -1,4 +1,5 @@
-import { Check, Flame, Layers, Repeat, RotateCcw, Save, Timer, TriangleAlert } from 'lucide-react'
+import { Check, RotateCcw, Save, TriangleAlert } from 'lucide-react'
+import { BigNum, Label } from '../ui/f2'
 import { MyBuddy } from '../buddy/MyBuddy'
 import { useBodyWeights } from '../../hooks/useBodyWeight'
 import { useNutritionSettings } from '../../hooks/useNutrition'
@@ -40,20 +41,16 @@ export function QuickFinish({
   const nothing = result.work.length === 0
 
   const stats = [
-    { icon: <Timer size={15} />, v: mmss(result.activeSeconds), l: 'Dauer' },
-    { icon: <Layers size={15} />, v: exercises, l: exercises === 1 ? 'Übung' : 'Übungen' },
-    { icon: <Repeat size={15} />, v: `${result.rounds}/${workout.rounds}`, l: 'Runden' },
-    { icon: <Flame size={15} />, v: `~${kcal}`, l: 'kcal' },
+    { v: exercises, l: exercises === 1 ? 'Übung' : 'Übungen' },
+    { v: `${result.rounds}/${workout.rounds}`, l: 'Runden' },
+    { v: `~${kcal}`, l: 'kcal' },
   ]
 
   return (
     <div className="space-y-4 pb-4">
       <section className="flex flex-col items-center pt-2 text-center" style={enter(0)}>
-        <div className="relative grid h-32 w-32 place-items-center">
-          <span className="absolute inset-0 rounded-full bg-brand/15 blur-2xl" aria-hidden />
-          <MyBuddy size={124} mood={nothing ? 'happy' : 'cheer'} animate className="relative" />
-        </div>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">
+        <MyBuddy size={124} mood={nothing ? 'happy' : 'cheer'} animate />
+        <h1 className="mt-2 text-[32px] font-bold tracking-[-0.035em]">
           {nothing ? 'Nächstes Mal!' : result.completed ? 'Geschafft!' : 'Gut gemacht!'}
         </h1>
         <p className="mt-1 max-w-xs text-sm text-cocoa-light">
@@ -65,20 +62,22 @@ export function QuickFinish({
         </p>
       </section>
 
-      <section className="grid grid-cols-4 gap-2" style={enter(1)}>
-        {stats.map((s) => (
-          <div key={s.l} className="rounded-2xl bg-cream px-1 py-3 text-center">
-            <div className="mx-auto grid h-7 w-7 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
-              {s.icon}
+      {/* Dauer groß, darunter drei kleine Zahlen */}
+      <section className="space-y-3" style={enter(1)}>
+        <div className="card">
+          <Label>Aktive Zeit</Label>
+          <BigNum className="mt-2" value={mmss(result.activeSeconds)} unit="min" size="xl" />
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {stats.map((s, i) => (
+            <div key={s.l} className="card anim-rise px-3.5" style={{ animationDelay: `${80 + i * 50}ms` }}>
+              <Label>{s.l}</Label>
+              <BigNum className="mt-2" value={s.v} />
             </div>
-            <div className="tabular mt-1.5 text-base font-bold leading-tight">{s.v}</div>
-            <div className="truncate text-[11px] text-cocoa-light">{s.l}</div>
-          </div>
-        ))}
+          ))}
+        </div>
+        <p className="tabular text-center text-[11px] text-cocoa-muted">kcal geschätzt (MET 8 × {Math.round(kg)} kg)</p>
       </section>
-      <p className="tabular -mt-2 text-center text-[11px] text-cocoa-muted" style={enter(1)}>
-        kcal geschätzt (MET 8 × {Math.round(kg)} kg)
-      </p>
 
       <div className="space-y-2" style={enter(2)}>
         {error && (
@@ -88,10 +87,13 @@ export function QuickFinish({
         )}
         {saved ? (
           <>
-            <p className="flex items-center justify-center gap-1.5 py-1 text-sm font-semibold text-success">
-              <Check size={16} strokeWidth={3} /> Als heutiges Training gespeichert
+            <p className="flex items-center justify-center gap-1.5 py-1 text-sm font-semibold text-cocoa">
+              <span className="anim-check grid h-5 w-5 place-items-center rounded-full bg-brand text-on-brand">
+                <Check size={12} strokeWidth={3} />
+              </span>
+              Als heutiges Training gespeichert
             </p>
-            <button type="button" className="btn-primary w-full py-3.5 text-base" onClick={onDone}>
+            <button type="button" className="btn-primary h-[54px] w-full text-base" onClick={onDone}>
               Fertig
             </button>
           </>
@@ -100,7 +102,7 @@ export function QuickFinish({
             <>
               <button
                 type="button"
-                className="btn-primary w-full gap-2 py-3.5 text-base"
+                className="btn-primary h-[54px] w-full gap-2 text-base"
                 onClick={() => save(result, workout.config.minutes)}
                 disabled={!ready || saving}
               >
@@ -112,11 +114,11 @@ export function QuickFinish({
             </>
           )
         )}
-        <button type="button" className="btn-ghost w-full gap-1.5" onClick={onAgain}>
+        <button type="button" className="btn h-12 w-full gap-1.5 bg-cream text-cocoa" onClick={onAgain}>
           <RotateCcw size={16} /> Neues Home-Workout
         </button>
         {!saved && (
-          <button type="button" className="w-full py-1 text-sm font-medium text-cocoa-light" onClick={onDone}>
+          <button type="button" className="h-11 w-full text-sm font-semibold text-cocoa-light" onClick={onDone}>
             {nothing ? 'Schließen' : 'Ohne Speichern schließen'}
           </button>
         )}

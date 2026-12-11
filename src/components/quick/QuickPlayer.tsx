@@ -288,7 +288,7 @@ export function QuickPlayer({
             onClick={() => {
               askEnd()
             }}
-            className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95"
+            className="grid h-11 w-11 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
             aria-label="Workout beenden"
           >
             <X size={18} />
@@ -302,20 +302,20 @@ export function QuickPlayer({
             <button
               type="button"
               onClick={toggleVoice}
-              className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95"
+              className="grid h-11 w-11 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
               aria-label={voice ? 'Sprachansage aus' : 'Sprachansage an'}
               aria-pressed={voice}
             >
               {voice ? <Volume2 size={18} /> : <VolumeX size={18} />}
             </button>
           ) : (
-            <span className="h-10 w-10" />
+            <span className="h-11 w-11" />
           )}
         </div>
 
         {/* Gesamtfortschritt */}
         <div
-          className="mt-3 h-1.5 overflow-hidden rounded-full bg-sand"
+          className="mt-3 h-1.5 overflow-hidden rounded-full bg-cream"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -334,18 +334,18 @@ export function QuickPlayer({
             size={188}
             stroke={14}
             progress={leftMs / (it.seconds * 1000)}
-            barClass={isRest ? 'stroke-success' : 'stroke-brand'}
-            trackClass="stroke-sand-dark/40"
+            barClass={isRest ? 'stroke-cocoa-muted' : 'stroke-brand'}
+            trackClass="stroke-cream"
             transition={false}
           >
             <div className="text-center">
               <span
-                className={`block text-xs font-bold uppercase tracking-wider ${isRest ? 'text-success' : 'text-brand'}`}
+                className={`block text-[12px] font-semibold uppercase tracking-[0.06em] ${isRest ? 'text-cocoa-muted' : 'text-brand'}`}
               >
                 {paused ? 'Pausiert' : PHASE_LABEL[it.kind]}
               </span>
               <span
-                className={`tabular block text-6xl font-bold leading-none ${left <= 3 && !paused ? 'text-brand' : ''}`}
+                className={`tabular block text-[72px] font-bold leading-none tracking-[-0.05em] ${left <= 3 && !paused ? 'text-brand' : ''}`}
               >
                 {left}
               </span>
@@ -356,8 +356,8 @@ export function QuickPlayer({
 
         {/* Übung */}
         <div className="mt-3 text-center">
-          {isRest && <p className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Gleich</p>}
-          <h2 className="truncate text-2xl font-bold tracking-tight">{focusEx?.name_de ?? 'Durchatmen'}</h2>
+          {isRest && <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Gleich</p>}
+          <h2 className="truncate text-[26px] font-bold tracking-[-0.03em]">{focusEx?.name_de ?? 'Durchatmen'}</h2>
         </div>
         <div className="mt-3 flex min-h-0 flex-1 justify-center">
           {focusEx && (
@@ -370,14 +370,14 @@ export function QuickPlayer({
         </div>
 
         {/* Als Nächstes */}
-        <div className="mt-3 flex min-h-[3.25rem] items-center gap-3 rounded-2xl bg-cream px-3 py-2">
+        <div className="mt-3 flex min-h-[3.5rem] items-center gap-3 rounded-full bg-cream py-2 pl-2 pr-4">
           {previewId ? (
             <>
               <ExerciseAnimation
                 item={byId.get(previewId) ?? null}
                 alt=""
                 still
-                className="h-9 w-9 shrink-0 rounded-lg"
+                className="h-10 w-10 shrink-0 rounded-full"
               />
               <p className="min-w-0 flex-1 truncate text-sm">
                 <span className="text-cocoa-light">Als Nächstes: </span>
@@ -394,7 +394,7 @@ export function QuickPlayer({
           <button
             type="button"
             onClick={back}
-            className="grid h-14 w-14 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95"
+            className="grid h-14 w-14 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
             aria-label="Zurück"
           >
             <SkipBack size={22} />
@@ -410,7 +410,7 @@ export function QuickPlayer({
           <button
             type="button"
             onClick={skip}
-            className="grid h-14 w-14 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95"
+            className="grid h-14 w-14 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
             aria-label="Überspringen"
           >
             <SkipForward size={22} />
@@ -424,7 +424,7 @@ export function QuickPlayer({
             <p className="text-sm text-cocoa-light">Was du bisher geschafft hast, kannst du im Anschluss speichern.</p>
             <button
               type="button"
-              className="btn-primary w-full"
+              className="btn-primary h-12 w-full"
               onClick={() => {
                 setConfirmEnd(false)
                 end()
@@ -432,7 +432,7 @@ export function QuickPlayer({
             >
               Beenden &amp; auswerten
             </button>
-            <button type="button" className="btn-ghost w-full" onClick={cancelEnd}>
+            <button type="button" className="btn-ghost h-12 w-full" onClick={cancelEnd}>
               Weiter trainieren
             </button>
           </div>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeftRight, Clock, Flame, Layers, Play, Repeat, Search, Shuffle } from 'lucide-react'
+import { ArrowLeftRight, Flame, Play, Search, Shuffle } from 'lucide-react'
+import { BigNum } from '../ui/f2'
 import { Sheet } from '../workout/Sheet'
 import { ExerciseAnimation } from '../library/ExerciseAnimation'
 import { searchLibrary, type LibraryExercise } from '../../lib/exerciseLibrary'
@@ -34,37 +35,34 @@ export function QuickPreview({
     <div className="space-y-4">
       {/* Kopf-Karte */}
       <section
-        className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+        className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
         style={enter(1)}
       >
-        <p className="relative flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-          <Flame size={13} className="text-brand" /> {focusLabel(config.focus)}
+        <p className="flex items-center gap-1.5 text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
+          <Flame size={13} /> {focusLabel(config.focus)} · Gesamtzeit {mmss(workout.totalSeconds)}
         </p>
-        <h2 className="tabular relative mt-1 text-3xl font-bold tracking-tight">
-          ~{Math.max(1, Math.round(workout.totalSeconds / 60))} Min
-        </h2>
-        <p className="tabular relative text-sm text-bg/70 dark:text-cocoa-light">
-          Gesamtzeit {mmss(workout.totalSeconds)}
-        </p>
-        <div className="tabular relative mt-3 grid grid-cols-3 gap-2 text-center">
+        <BigNum
+          className="mt-1.5"
+          value={`~${Math.max(1, Math.round(workout.totalSeconds / 60))}`}
+          unit="min"
+          size="xl"
+        />
+        <div className="mt-4 flex items-end gap-6">
           {[
-            { icon: <Layers size={14} />, v: workout.stations.length, l: 'Übungen' },
-            { icon: <Repeat size={14} />, v: workout.rounds, l: workout.rounds === 1 ? 'Runde' : 'Runden' },
-            { icon: <Clock size={14} />, v: `${workout.work}/${workout.rest}`, l: 'Sek. Arbeit/Pause' },
+            { v: workout.stations.length, l: 'Übungen' },
+            { v: workout.rounds, l: workout.rounds === 1 ? 'Runde' : 'Runden' },
+            { v: `${workout.work}/${workout.rest}`, u: 's', l: 'Arbeit/Pause' },
           ].map((s) => (
-            <div key={s.l} className="rounded-2xl bg-bg/10 px-1 py-2 dark:bg-white/5">
-              <div className="flex items-center justify-center gap-1 text-lg font-bold">
-                <span className="text-brand">{s.icon}</span>
-                {s.v}
-              </div>
-              <div className="truncate text-[10px] text-bg/60 dark:text-cocoa-light">{s.l}</div>
+            <div key={s.l}>
+              <BigNum value={s.v} unit={s.u} />
+              <p className="mt-1 text-xs text-bg/60 dark:text-cocoa-light">{s.l}</p>
             </div>
           ))}
         </div>
       </section>
 
       {empty ? (
-        <p className="rounded-2xl bg-cream p-4 text-center text-sm text-cocoa-light">
+        <p className="card text-center text-sm text-cocoa-light">
           Für diese Auswahl gibt es keine passenden Übungen. Probier einen anderen Fokus oder mehr Ausrüstung.
         </p>
       ) : (
@@ -76,9 +74,9 @@ export function QuickPreview({
           >
             Stationen
           </SectionTitle>
-          <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+          <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
             {warm && (
-              <li className="flex items-center gap-3 px-2.5 py-2">
+              <li className="flex items-center gap-3 px-3 py-2">
                 <ExerciseAnimation item={warm} alt="" still className="h-12 w-12 shrink-0 rounded-xl" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-cocoa">{warm.name_de}</span>
@@ -89,8 +87,12 @@ export function QuickPreview({
             {workout.stations.map((id, i) => {
               const ex = byId.get(id)
               return (
-                <li key={`${id}-${i}`} className="flex items-center gap-3 px-2.5 py-2">
-                  <span className="tabular grid h-5 w-5 shrink-0 place-items-center rounded-full bg-sand text-[10px] font-bold text-cocoa-light">
+                <li
+                  key={`${id}-${i}`}
+                  className="anim-rise flex items-center gap-3 px-3 py-2"
+                  style={{ animationDelay: `${80 + i * 35}ms` }}
+                >
+                  <span className="tabular w-4 shrink-0 text-center text-[13px] font-bold text-cocoa-muted">
                     {i + 1}
                   </span>
                   <ExerciseAnimation item={ex ?? null} alt="" still className="h-12 w-12 shrink-0 rounded-xl" />
@@ -103,7 +105,7 @@ export function QuickPreview({
                   <button
                     type="button"
                     onClick={() => setSwapIndex(i)}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sand text-cocoa-light transition active:scale-95"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
                     aria-label={`${ex?.name_de ?? 'Übung'} tauschen`}
                     title="Tauschen"
                   >
@@ -117,14 +119,14 @@ export function QuickPreview({
       )}
 
       <div className="grid grid-cols-[auto_1fr] gap-2 pt-1" style={enter(3)}>
-        <button type="button" className="btn-ghost gap-1.5 px-3.5" onClick={onShuffle}>
+        <button type="button" className="btn h-[54px] gap-1.5 bg-cream px-4 text-cocoa" onClick={onShuffle}>
           <Shuffle size={16} /> Neu mischen
         </button>
-        <button type="button" className="btn-primary gap-2 py-3.5 text-base" onClick={onStart} disabled={empty}>
+        <button type="button" className="btn-primary h-[54px] gap-2 text-base" onClick={onStart} disabled={empty}>
           <Play size={18} fill="currentColor" /> Start
         </button>
       </div>
-      <button type="button" className="w-full py-1 text-sm font-medium text-cocoa-light" onClick={onBack}>
+      <button type="button" className="h-11 w-full text-sm font-semibold text-cocoa-light" onClick={onBack}>
         Einstellungen ändern
       </button>
 

@@ -64,7 +64,7 @@ export function SetOptionsSheet({
       title={title}
       subtitle={sub}
       leading={
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-sm font-bold text-cocoa-light">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-cream text-sm font-bold text-cocoa">
           {TYPES.find((t) => t.id === s.set_type)?.icon}
         </span>
       }
@@ -79,7 +79,7 @@ export function SetOptionsSheet({
                 onDuplicate()
                 onClose()
               }}
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-sand py-3 text-sm font-semibold text-cocoa transition active:scale-[0.98]"
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold text-cocoa transition active:scale-[0.98]"
             >
               <Copy size={16} /> Duplizieren
             </button>
@@ -90,7 +90,7 @@ export function SetOptionsSheet({
               onDelete()
               onClose()
             }}
-            className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-red-500/10 py-3 text-sm font-semibold text-red-500 transition active:scale-[0.98]"
+            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold text-red-500 transition active:scale-[0.98] dark:text-red-400"
           >
             <Trash2 size={16} /> Löschen
           </button>
@@ -109,20 +109,20 @@ export function SetOptionsSheet({
                 role="radio"
                 aria-checked={on}
                 onClick={() => onType(t.id)}
-                className={`flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center transition active:scale-95 ${
-                  on ? 'bg-brand/10 text-cocoa ring-2 ring-brand' : 'bg-sand text-cocoa-light'
+                className={`flex flex-col items-center gap-1.5 rounded-[20px] px-2 py-3.5 text-center transition duration-200 active:scale-95 ${
+                  on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                 }`}
               >
-                <span className={on ? 'text-brand' : ''}>{t.icon}</span>
+                <span className={on ? '' : 'text-cocoa-light'}>{t.icon}</span>
                 <span className="text-sm font-semibold">{SET_TYPE_LABEL[t.id]}</span>
-                <span className="text-[10px] leading-tight text-cocoa-muted">{t.hint}</span>
+                <span className={`text-[10px] leading-tight ${on ? 'opacity-60' : 'text-cocoa-muted'}`}>{t.hint}</span>
               </button>
             )
           })}
         </div>
       </section>
 
-      <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-sand/70 dark:bg-sand">
+      <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-cream">
         <div className="flex items-center gap-3 px-4 py-3">
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Bis zum Versagen</span>
@@ -139,7 +139,7 @@ export function SetOptionsSheet({
             onClose()
             onSortMode()
           }}
-          className="flex w-full items-center gap-3 rounded-2xl bg-sand/70 px-4 py-3 text-left text-sm font-semibold dark:bg-sand"
+          className="flex min-h-[3.25rem] w-full items-center gap-3 rounded-[20px] bg-cream px-4 py-3 text-left text-[15px] font-semibold transition active:scale-[0.99]"
         >
           <ArrowUpDown size={17} className="text-cocoa-light" />
           <span className="flex-1">Reihenfolge ändern</span>
@@ -177,14 +177,10 @@ export function SetOptionsSheet({
                       aria-current={me ? 'true' : undefined}
                       aria-label={me ? 'Dieser Satz' : `Hierhin verschieben (Position ${idx + 1})`}
                       className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-all duration-200 active:scale-[0.98] ${
-                        me
-                          ? 'bg-brand/10 font-semibold text-cocoa ring-2 ring-brand'
-                          : 'bg-sand/70 text-cocoa-light dark:bg-sand'
+                        me ? 'bg-cocoa font-semibold text-bg' : 'bg-cream text-cocoa-light'
                       }`}
                     >
-                      <span
-                        className={`grid h-6 w-6 shrink-0 place-items-center text-xs font-bold ${me ? 'text-brand' : ''}`}
-                      >
+                      <span className="grid h-6 w-6 shrink-0 place-items-center text-xs font-bold">
                         {o.type === 'warmup' ? (
                           <Flame size={15} />
                         ) : o.type === 'drop' ? (
@@ -197,7 +193,7 @@ export function SetOptionsSheet({
                         {fmt(o.weight)} kg{o.reps > 0 ? ` × ${o.reps}` : ''}
                       </span>
                       {me ? (
-                        <span className="text-[11px] font-semibold text-brand">dieser Satz</span>
+                        <span className="text-[11px] font-semibold opacity-70">dieser Satz</span>
                       ) : (
                         onMoveTo && <span className="text-[11px] text-cocoa-muted">hierhin</span>
                       )}
