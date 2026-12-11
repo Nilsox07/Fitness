@@ -88,10 +88,10 @@ body {
 @layer components {
   /* Knöpfe sind Kapseln: ein gefüllter Hauptknopf (Akzent), Nebenknöpfe grau */
   .btn {
-    @apply inline-flex items-center justify-center rounded-full px-5 py-2.5 font-semibold transition duration-200 active:scale-[0.97];
+    @apply inline-flex items-center justify-center rounded-full px-5 py-2.5 font-semibold transition duration-200 active:scale-[0.97] disabled:opacity-45 disabled:active:scale-100;
   }
   .btn-primary {
-    @apply btn bg-ruby text-on-brand hover:bg-ruby-dark;
+    @apply btn bg-ruby text-on-brand hover:bg-ruby-dark disabled:bg-sand-dark disabled:text-cocoa-muted disabled:opacity-100;
   }
   .btn-ghost {
     @apply btn bg-sand text-cocoa hover:bg-sand-dark;

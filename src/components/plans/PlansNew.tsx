@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarDays, Check, ChevronRight, Dumbbell, List, Moon, PenLine, Plus, Sparkles, Wand2 } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, Dumbbell, List, Moon, Plus, Sparkles } from 'lucide-react'
 import { openPlanWizard } from '../onboarding/Onboarding'
 import { useExercises } from '../../hooks/useExercises'
 import { useAllSets, useWorkouts } from '../../hooks/useWorkouts'
 import { useAiGate } from '../../hooks/usePremium'
-import { PlusBadge } from '../premium/PlusBadge'
-import { nextPlanPosition, useCreatePlan, usePlans } from '../../hooks/usePlans'
+import { usePlans } from '../../hooks/usePlans'
 import { getPlanQueue } from '../../lib/workoutSession'
 import { lastDoneByPlan, suggestNextPlan } from '../../lib/home'
 import { trainingDay } from '../../lib/day'
@@ -22,6 +21,7 @@ import { AiPlanGeneratorBody } from './AiPlanGenerator'
 import { PlanHero, PlanTile } from './PlanCard'
 import { Label, SectionHead } from '../ui/f2'
 import { PlanEditor } from './PlanEditor'
+import { NewPlanSheet } from './NewPlanSheet'
 
 /**
  * Pläne im Routine-Stil (Neu-Modus): Liste mit Play-Knopf, Editor per ?edit=<id>,
@@ -38,10 +38,8 @@ export default function PlansNew() {
   const { data: workouts } = useWorkouts()
   const { data: allSets } = useAllSets()
   const gate = useAiGate()
-  const createPlan = useCreatePlan()
 
   const [sheet, setSheet] = useState<null | 'create' | 'ai'>(null)
-  const [newName, setNewName] = useState('')
   const aiAvailable = gate.enabled && (exercises?.length ?? 0) > 0
   /** KI-Plan nur mit Buddy Plus – sonst Plus-Sheet */
   const openAi = () => gate.requirePlus() && setSheet('ai')
@@ -103,15 +101,6 @@ export default function PlansNew() {
     navigate('/', { state: { startPlanId: plan.id } })
   }
 
-  async function submitCreate() {
-    const name = newName.trim()
-    if (!name || createPlan.isPending) return
-    const plan = await createPlan.mutateAsync({ name, position: nextPlanPosition(plans) })
-    setNewName('')
-    setSheet(null)
-    openEditor(plan.id)
-  }
-
   const editPlan = editId ? plans?.find((p) => p.id === editId) : undefined
 
   // ?new=1 (z. B. aus dem Trainingsrhythmus) → „Neuer Plan“ direkt öffnen
@@ -146,6 +135,7 @@ export default function PlansNew() {
         exercises={exercises ?? []}
         onBack={closeEditor}
         onStart={() => startPlan(editPlan)}
+        autoPick={params.get('pick') === '1'}
       />
     )
   }
@@ -229,37 +219,22 @@ export default function PlansNew() {
 
       {!isLoading && hasPlans && <RhythmCard onOpen={openRhythm} style={enter(idx++)} />}
 
-      <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream" style={enter(idx++)}>
+      {hasPlans && (
         <button
-          className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-sand-light"
-          onClick={openPlanWizard}
+          className="press flex w-full items-center gap-3 rounded-[24px] bg-cream px-4 py-3.5 text-left"
+          onClick={() => setSheet('create')}
+          style={enter(idx++)}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
-            <Wand2 size={18} />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-cocoa text-bg">
+            <Plus size={18} strokeWidth={2.4} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">Plan zusammenstellen lassen</span>
-            <span className="block truncate text-xs text-cocoa-light">Ziel, Tage & Ausdauer – Buddy fragt kurz</span>
+            <span className="block text-[15px] font-semibold">Neuer Plan</span>
+            <span className="block truncate text-xs text-cocoa-light">Vorlage, aus einem Training oder selbst</span>
           </span>
           <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
         </button>
-        {hasPlans && aiAvailable && (
-          <button
-            className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-sand-light"
-            onClick={openAi}
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
-              <Sparkles size={18} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold">Plan mit KI erstellen</span>
-              <span className="block truncate text-xs text-cocoa-light">Wunsch eingeben, Vorschlag übernehmen</span>
-            </span>
-            {gate.locked && <PlusBadge />}
-            <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
-          </button>
-        )}
-      </div>
+      )}
 
       {!isLoading && plans && !hasPlans && (
         <section className="space-y-4 pt-2" style={enter(1)}>
@@ -273,9 +248,9 @@ export default function PlansNew() {
           <div className="grid grid-cols-2 gap-3">
             <EmptyTile
               primary
-              icon={<PenLine size={22} />}
-              title="Selbst erstellen"
-              desc="Übungen frei wählen"
+              icon={<Plus size={22} />}
+              title="Plan anlegen"
+              desc="Vorlage oder selbst"
               onClick={() => setSheet('create')}
             />
             {aiAvailable ? (
@@ -299,47 +274,18 @@ export default function PlansNew() {
       )}
 
       {sheet === 'create' && (
-        <Sheet title="Neuer Plan" onClose={() => setSheet(null)}>
-          <label className="label" htmlFor="new-plan-name">
-            Name
-          </label>
-          <input
-            id="new-plan-name"
-            className="input"
-            placeholder="z. B. Push Day"
-            autoFocus
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') submitCreate()
-            }}
-          />
-          <div className="flex flex-wrap gap-1.5">
-            {['Push', 'Pull', 'Beine', 'Oberkörper', 'Ganzkörper'].map((n) => (
-              <button
-                key={n}
-                type="button"
-                className="h-9 rounded-full bg-sand px-3.5 text-[13px] font-medium text-cocoa transition active:scale-95"
-                onClick={() => setNewName(n)}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-          <button
-            className="btn-primary h-12 w-full"
-            onClick={submitCreate}
-            disabled={!newName.trim() || createPlan.isPending}
-          >
-            {createPlan.isPending ? 'Lege an…' : 'Plan erstellen'}
-          </button>
-          {aiAvailable && (
-            <button className="btn-ghost flex h-12 w-full items-center justify-center gap-1.5 text-sm" onClick={openAi}>
-              <Sparkles size={16} /> Plan mit KI erstellen
-              {gate.locked && <PlusBadge />}
-            </button>
-          )}
-        </Sheet>
+        <NewPlanSheet
+          onClose={() => setSheet(null)}
+          onCreated={(id, pick) => {
+            setSheet(null)
+            setParams(pick ? { edit: id, pick: '1' } : { edit: id })
+          }}
+          onAi={aiAvailable ? openAi : undefined}
+          onWizard={() => {
+            setSheet(null)
+            openPlanWizard()
+          }}
+        />
       )}
 
       {sheet === 'ai' && (

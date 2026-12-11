@@ -9,6 +9,7 @@ const repo = fileURLToPath(new URL('../..', import.meta.url))
 
 export default defineConfig({
   root: here,
+  publicDir: repo + 'public',
   esbuild: { jsx: 'automatic' },
   css: { postcss: repo },
   resolve: {

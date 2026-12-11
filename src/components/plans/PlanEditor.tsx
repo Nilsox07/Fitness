@@ -14,18 +14,21 @@ export function PlanEditor({
   exercises,
   onBack,
   onStart,
+  autoPick = false,
 }: {
   plan: PlanWithExercises
   exercises: Exercise[]
   onBack: () => void
   onStart: () => void
+  /** Neuer leerer Plan: Übungsauswahl sofort öffnen */
+  autoPick?: boolean
 }) {
   const renamePlan = useRenamePlan()
   const deletePlan = useDeletePlan()
   const removeEx = useRemovePlanExercise()
   const reorder = useReorderPlanExercises()
   const [name, setName] = useState(plan.name)
-  const [pickerOpen, setPickerOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(autoPick && plan.exercise_ids.length === 0)
   const exById = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises])
 
   useEffect(() => setName(plan.name), [plan.name])

@@ -1,5 +1,6 @@
-import { useMemo } from 'react'
-import { CheckCircle2, Play, Share2, Trophy } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { BookmarkPlus, Check, CheckCircle2, Play, Share2, Trophy } from 'lucide-react'
 import type { Exercise, WorkoutSet } from '../../types'
 import { isPerformed, totalVolume } from '../../lib/analytics'
 import { BigNum, Label, SectionHead } from '../ui/f2'
@@ -17,6 +18,7 @@ export function FinishedView({
   prs,
   onResume,
   onShare,
+  onSaveAsPlan,
   busy = false,
 }: {
   title: string
@@ -27,8 +29,25 @@ export function FinishedView({
   prs: { id: string; name: string; gain: number }[]
   onResume: () => void
   onShare: () => void
+  /** Freies Training: Übungen als neuen Plan speichern (gibt den Plannamen zurück) */
+  onSaveAsPlan?: () => Promise<{ id: string; name: string }>
   busy?: boolean
 }) {
+  const [saved, setSaved] = useState<{ id: string; name: string } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveErr, setSaveErr] = useState(false)
+  async function save() {
+    if (!onSaveAsPlan || saving || saved) return
+    setSaving(true)
+    setSaveErr(false)
+    try {
+      setSaved(await onSaveAsPlan())
+    } catch {
+      setSaveErr(true)
+    } finally {
+      setSaving(false)
+    }
+  }
   const done = useMemo(() => sets.filter(isPerformed), [sets])
   const volume = totalVolume(done)
   const byExercise = useMemo(() => {
@@ -51,10 +70,7 @@ export function FinishedView({
         <div className="mt-5 grid grid-cols-3 gap-3">
           <Stat value={minutes != null && minutes > 0 && minutes < 600 ? String(minutes) : '–'} label="Minuten" />
           <Stat value={String(done.length)} label={done.length === 1 ? 'Satz' : 'Sätze'} />
-          <Stat
-            value={(volume / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })}
-            label="t Volumen"
-          />
+          <Stat value={(volume / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} label="t Volumen" />
         </div>
         <div className="mt-5 grid grid-cols-[1fr_auto] gap-2">
           <button
@@ -73,6 +89,35 @@ export function FinishedView({
           </button>
         </div>
       </section>
+
+      {onSaveAsPlan && byExercise.length >= 2 && (
+        <section className="card anim-rise flex items-center gap-3" style={{ animationDelay: '60ms' }}>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa">
+            {saved ? <Check size={18} strokeWidth={2.6} /> : <BookmarkPlus size={18} />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">
+              {saved ? `Gespeichert als „${saved.name}“` : 'Als Plan speichern'}
+            </span>
+            <span className="block truncate text-xs text-cocoa-light">
+              {saveErr
+                ? 'Hat nicht geklappt – nochmal tippen'
+                : saved
+                  ? 'Nächstes Mal mit einem Tipp starten'
+                  : `${byExercise.length} Übungen in dieser Reihenfolge`}
+            </span>
+          </span>
+          {saved ? (
+            <Link to={`/plans?edit=${saved.id}`} className="btn-ghost h-10 shrink-0 px-4 text-sm">
+              Ansehen
+            </Link>
+          ) : (
+            <button className="btn-primary h-10 shrink-0 px-4 text-sm" onClick={save} disabled={saving}>
+              {saving ? 'Speichere…' : 'Speichern'}
+            </button>
+          )}
+        </section>
+      )}
 
       {prs.length > 0 && (
         <section className="card anim-rise space-y-2" style={{ animationDelay: '80ms' }}>

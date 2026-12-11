@@ -57,6 +57,8 @@ import { PremiumSheet, SheetHero } from '../components/ui/PremiumSheet'
 import { BIG_INPUT } from '../components/ui/GroupList'
 import { HomeStart, TRAINING_VIEWS } from '../components/home/HomeStart'
 import { FinishedView } from '../components/workout/FinishedView'
+import { usePlanBuilder } from '../hooks/usePlanBuilder'
+import { exerciseOrder, suggestPlanName } from '../lib/planBuilder'
 import { ExerciseOrderSheet } from '../components/workout/ExerciseOrderSheet'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
 import { useMarkWorkoutView } from '../lib/workoutView'
@@ -304,6 +306,7 @@ export default function Workout() {
   const addSets = useAddSets()
   const deleteSet = useDeleteSet()
   const setFinished = useSetWorkoutFinished()
+  const planBuilder = usePlanBuilder()
   const updateSet = useUpdateSet()
 
   // Kurze lokale Sperre gegen Doppel-Tipps. Bewusst NICHT an isPending gekoppelt:
@@ -1341,7 +1344,14 @@ export default function Workout() {
     }
     return (
       <div className="space-y-4 pb-20">
-        <TabHeader overline={new Date(today + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} title="Training" />
+        <TabHeader
+          overline={new Date(today + 'T00:00:00').toLocaleDateString('de-DE', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          })}
+          title="Training"
+        />
         <ViewSwitch options={TRAINING_VIEWS} />
         <FinishedView
           title={queuePlan?.name ?? 'Freies Training'}
@@ -1356,6 +1366,16 @@ export default function Workout() {
             bump()
           }}
           onShare={shareToday}
+          onSaveAsPlan={
+            queuePlan
+              ? undefined
+              : async () => {
+                  const done = (workoutSets ?? []).filter(isPerformed)
+                  const ids = exerciseOrder(done).filter((id) => exById.has(id))
+                  const name = suggestPlanName(ids.map((id) => exById.get(id)!.muscle_group))
+                  return planBuilder.fromList(name, ids)
+                }
+          }
         />
         {shareContent && (
           <ShareSheet

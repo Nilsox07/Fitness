@@ -380,6 +380,14 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     needs: 'watch',
   },
   {
+    id: 'plan-new',
+    label: 'Neuer Plan',
+    sub: 'Vorlage antippen, aus einem Training oder selbst',
+    section: 'Training',
+    to: '/plans?new=1',
+    keywords: 'plan anlegen erstellen vorlage push pull beine oberkörper unterkörper ganzkörper routine neu',
+  },
+  {
     id: 'recovery',
     label: 'Erholung',
     sub: 'Heute › Regler von erschöpft bis ausgeruht',
