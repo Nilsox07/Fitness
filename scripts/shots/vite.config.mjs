@@ -21,6 +21,6 @@ export default defineConfig({
         : []),
     ],
   },
-  server: { port: 5211, fs: { allow: [repo] } },
+  server: { port: Number(process.env.SHOTS_PORT) || 5211, fs: { allow: [repo] } },
   envDir: repo,
 })

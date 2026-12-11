@@ -13,14 +13,12 @@ Ausführliche Übergabe und Plan: [`docs/UEBERGABE.md`](docs/UEBERGABE.md).
 - Keine PRs, außer ausdrücklich gewünscht. Deploy = Arbeitsbranch per Fast-Forward nach `main` mergen und pushen.
 - Bestehende Dateien nicht blind überschreiben (vorher lesen). Keine fremden Dateien umformatieren.
 - Sprache in der App: Deutsch, du-Form, kurz und freundlich.
-- **Design einheitlich:** Rubin (`brand`) ist die Akzentfarbe, Abstufungen über Transparenz. Dazu je Bereich eine
-  Kennfarbe (nur für Symbole, Ringe, Balken dieses Bereichs): Training = `brand`, Ernährung = `food` (warm-gold),
-  Erholung/Schlaf/Wasser = `rest` (ruhiges Blau). `success` nur für „erledigt“ (folgt der App-Farbe), `good` (grün) nur
-  für echte Bewertungen „gut“, `gold` für Hinweise. Keine weiteren Farben, kein Glas-Effekt.
-- **Minimal-Stil:** keine Leuchtflecken, keine farbigen Schatten, keine rosa Tönungsflächen (`bg-brand/10`), kleine Radien.
-  Hero-Karten (`hero`-Klasse) stehen als Typografie direkt auf der Seite; Karten in `<main class="flat">` werden zu
-  Abschnitten mit Haarlinie. Pro Bildschirm nur ein gefüllter Hauptknopf, Nebenaktionen als Text oder Umriss.
-  Bausteine: `src/components/health/ui.tsx`.
+- **Design „F2“ – verbindlich, Details in [`docs/DESIGN.md`](docs/DESIGN.md):** grauer Grund, weiße Karten (24 px),
+  eine dunkle Hauptkarte (`hero`) pro Seite, Knöpfe als Kapseln, **eine Akzentfarbe** (`brand`, vom Nutzer wählbar –
+  `food`/`rest` sind nur Aliase). `good` (grün) nur für echte Bewertungen, `gold` für Warnungen. Keine Rosa-Tönungen
+  (`bg-brand/10`), keine Leuchtflecken, keine bunten Verläufe, kein Glas. Abwechslung über die Form der Daten
+  (Tacho, Säulen, Segmente, Füllstände, Linie) – Bausteine in `src/components/ui/f2.tsx`. Buddy spricht per
+  `BuddyBubble`; der Buddy-Knopf sitzt neben der Menüleiste.
 
 ## Arbeitsweise
 

@@ -1,0 +1,69 @@
+# Design-System „F2“
+
+Ein System für die ganze App: **eine Kartenform, eine Akzentfarbe, Abwechslung durch die Form der Daten.**
+Bausteine liegen in `src/components/ui/f2.tsx` (Gauge, WeekBars, Segments, CapsuleBars, VFill, Label, SectionHead,
+BigNum) und `src/components/buddy/BuddyBubble.tsx`.
+
+## Farben
+
+- Grund `bg` (hell: #F2F2F4 grau, dunkel: Schwarz). Karten `bg-cream` (hell: Weiß, dunkel: #161618).
+- Text `text-cocoa`, Nebentext `text-cocoa-light`, Beschriftungen `text-cocoa-muted`.
+- **Eine Akzentfarbe** `brand` (vom Nutzer wählbar, z. B. Rubin oder Lime). `food`/`rest` sind nur noch Aliase
+  auf `brand` – keine zusätzlichen Bereichsfarben. Kein Rosa-Tönen (`bg-brand/10`), keine bunten Verläufe.
+- `good` (grün) nur für echte Bewertungen, `gold` für Warnungen/Überschreitung.
+- Auf Akzentflächen immer `text-on-brand` (bei Lime/Gold dunkel).
+
+## Formen
+
+- **Karte**: `.card` = weiß, 24 px Ecken, 16 px Innenabstand, kein Rand, kein Schatten.
+- **Hauptkarte** (genau eine pro Seite, das Wichtigste): Klasse `hero` + `bg-cocoa text-bg dark:bg-sand-light
+  dark:text-cocoa`, 30 px Ecken, 20 px Innenabstand. Darin Nebentext `text-bg/60 dark:text-cocoa-light`.
+- **Knöpfe sind Kapseln** (`rounded-full`): `btn-primary` (Akzent, höchstens einer pro Bildschirm), sonst
+  `btn-ghost` / `bg-cream` (auf grauem Grund) bzw. `bg-sand` (in weißen Karten). Kleine Aktionen in Karten:
+  schwarze Kapsel `bg-cocoa text-bg` oder runder Knopf.
+- Runde Symbol-Knöpfe: `h-11 w-11 rounded-full bg-cream`. Symbol-Kacheln in Listen: `rounded-[14px] bg-sand`.
+- Umschalter: `ViewSwitch` (Kapsel, aktiver Teil schwarz). Eigene Umschalter genauso: aktiv `bg-cocoa text-bg`.
+- Kleine Radien in Karten: `rounded-2xl` (18 px), Chips `rounded-full`.
+
+## Typografie
+
+- Schrift Geist. Seitentitel 34 px fett (`TabHeader`), Kartentitel 20 px (`SectionHead`).
+- **Beschriftungen** über Kacheln: `Label` (12 px, Großbuchstaben, Sperrung 0.06em, `text-cocoa-muted`).
+- Große Zahlen: `BigNum` / `tabular font-bold tracking-[-0.035em]`, Einheit klein und blass daneben.
+- Übersichten: nur eine Zeile Text; Erklärungen hinter `InfoTip`.
+
+## Daten zeigen (Abwechslung)
+
+Jede Kachel bekommt die Form, die zu ihren Daten passt – nicht überall Balken:
+
+| Daten | Form |
+| --- | --- |
+| Fortschritt zum Tagesziel (kcal) | `Gauge` (Halbkreis-Tacho) |
+| Woche (trainiert/geplant) | `WeekBars` (Säulen) |
+| Verlauf über Wochen | `CapsuleBars` (letzte Säule Akzent) |
+| Mengen in Portionen (Wasser) | `Segments` (senkrecht oder waagerecht) |
+| Mehrere Anteile (Makros) | `VFill` (kleine senkrechte Füllstände) |
+| Gewicht, Puls | Linie in Textfarbe, Endpunkt Akzent |
+
+Anordnung: halbe und ganze Breiten mischen, eine hohe Kachel links mit zwei kleinen rechts (Bento),
+wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel als Kontrast ist erlaubt.
+
+## Bewegung
+
+- Erscheinen: `anim-rise` (gestaffelt per `animationDelay`), Seiten `enter(i)`.
+- Daten: Balken `anim-grow-y`, Fortschritt `anim-grow-x`, Tachos `anim-sweep` – einmal beim Erscheinen.
+- Tippen: `press` (gibt weich nach). Keine Dauer-Animationen außer Buddy.
+- „Bewegung reduzieren“ schaltet alles ab (global in `index.css`).
+
+## Buddy
+
+- Runder Buddy-Knopf rechts neben der schwebenden Menüleiste (nie über dem Inhalt). Öffnet Aktionen und Fragen
+  passend zur Seite (`src/lib/buddyActions.ts`).
+- Auf Seiten spricht Buddy als `BuddyBubble` unter der Hauptkarte – nur mit seitenpassendem Tipp (`fromTip`).
+
+## Navigation
+
+- Haupttabs: `TabHeader` (Datum, großer Titel, runde Knöpfe rechts). Unterseiten: Zurück-Zeile (`TopBar`) mit
+  rundem Zurück-Knopf und Namen der Elternseite.
+- Sheets: `PremiumSheet` – grauer Grund, Inhalte in weißen Karten, Hauptaktion unten als Kapsel.
+- Ziel: jede häufige Aktion in höchstens zwei Tipps erreichbar.

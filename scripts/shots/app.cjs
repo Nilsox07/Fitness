@@ -333,7 +333,7 @@ const tables = {
   page.on('pageerror', (e) =>
     console.error('pageerror:', e.message, (e.stack || '').split('\n').slice(1, 4).join(' | ')),
   )
-  await page.goto(`http://localhost:5211/?p=app&route=${encodeURIComponent(route)}`)
+  await page.goto(`http://localhost:${process.env.SHOTS_PORT || 5211}/?p=app&route=${encodeURIComponent(route)}`)
   await page.waitForTimeout(Number(val('wait', 2500)))
   // Feier-Momente und Wochenrückblick wegklicken
   for (let i = 0; i < 4; i++) {
