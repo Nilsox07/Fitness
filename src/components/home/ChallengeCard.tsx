@@ -11,7 +11,7 @@ export function ChallengeCard({ index }: { index: number }) {
   return (
     <>
       <section className="card flex items-center gap-3 py-3" style={enter(index)}>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
           <Target size={18} />
         </span>
         <div className="min-w-0">

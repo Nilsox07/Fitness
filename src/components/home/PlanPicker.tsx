@@ -45,7 +45,7 @@ export function PlanPickerSheet({
             <button
               key={p.id}
               className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition active:scale-[0.98] ${
-                hl ? 'bg-brand/10 ring-1 ring-brand/30' : 'bg-sand-light ring-1 ring-sand-dark'
+                hl ? 'bg-cream ring-2 ring-cocoa' : 'bg-cream'
               }`}
               disabled={busy}
               onClick={() => {
@@ -64,7 +64,7 @@ export function PlanPickerSheet({
                 </span>
               </span>
               {hl ? (
-                <span className="shrink-0 rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-semibold text-brand">
+                <span className="shrink-0 rounded-full bg-cocoa px-2 py-0.5 text-[10px] font-semibold text-bg">
                   {highlightLabel}
                 </span>
               ) : (

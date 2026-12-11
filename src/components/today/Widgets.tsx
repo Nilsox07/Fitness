@@ -388,7 +388,7 @@ function NextWorkoutWidget({ t }: { t: TodaySummary }) {
       onClick={() => navigate('/')}
       className="card flex w-full items-center gap-3 text-left transition active:scale-[0.99]"
     >
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-on-brand">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sand text-cocoa">
         <Dumbbell size={22} />
       </span>
       <span className="min-w-0 flex-1">
@@ -399,7 +399,7 @@ function NextWorkoutWidget({ t }: { t: TodaySummary }) {
         <span className="block truncate text-xs text-cocoa-light">{sub}</span>
       </span>
       {!t.trainedToday && !t.restDay && (
-        <span className="rounded-full bg-brand/10 px-3 py-1.5 text-sm font-semibold text-brand">Start</span>
+        <span className="rounded-full bg-cocoa px-3.5 py-1.5 text-sm font-semibold text-bg">Start</span>
       )}
     </button>
   )

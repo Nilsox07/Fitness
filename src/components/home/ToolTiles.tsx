@@ -17,9 +17,9 @@ export function ToolTiles({ items, style }: { items: ToolTile[]; style?: CSSProp
         <Link
           key={to}
           to={to}
-          className="flex min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full bg-cream px-2.5 py-2.5 text-[13px] font-semibold text-cocoa transition active:scale-[0.97]"
+          className="flex min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full bg-cream px-3 py-3 text-[13px] font-semibold text-cocoa transition active:scale-[0.97]"
         >
-          <Icon size={15} className="shrink-0 text-brand" />
+          <Icon size={15} className="shrink-0 text-cocoa-light" />
           <span>{label}</span>
         </Link>
       ))}
