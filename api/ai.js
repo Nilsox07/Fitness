@@ -3,7 +3,7 @@
 // Der API-Key liegt ausschließlich hier als Umgebungsvariable und wird nie an
 // die App ausgeliefert. Provider und Modell sind per Env-Variable austauschbar:
 //   AI_PROVIDER = 'gemini' (Standard) | 'groq'
-//   GEMINI_API_KEY / GEMINI_MODEL   (Standard: gemini-flash-latest)
+//   GEMINI_API_KEY / GEMINI_MODEL   (Standard: gemini-3.8-flash, Ausweiche gemini-3.6-flash)
 //   GROQ_API_KEY   / GROQ_MODEL     (Standard: llama-3.3-70b-versatile)
 //
 // GET  /api/ai            -> { enabled, provider, model }  (für die UI)
@@ -15,7 +15,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './_supabase.js'
-import { envList, quotaError, sanitizeRequest } from './_aiguard.js'
+import { envList, memoryQuota, quotaError, sanitizeRequest } from './_aiguard.js'
 import { cors } from './_cors.js'
 const PROVIDER = (process.env.AI_PROVIDER || 'gemini').toLowerCase()
 const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile'
@@ -25,7 +25,9 @@ const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile'
 // GEMINI_MODEL darf mehrere kommagetrennte Modelle enthalten.
 const GEMINI_MODELS = Array.from(
   new Set(
-    `${process.env.GEMINI_MODEL || 'gemini-3.6-flash'},gemini-flash-latest`
+    // 3.8 Flash: neuestes stabiles Flash-Modell (gleicher Preis wie 3.6); 3.6 als Ausweiche.
+    // Kein „-latest“-Alias mehr – der kann ohne Vorwarnung auf eine Vorschau-Version zeigen.
+    `${process.env.GEMINI_MODEL || 'gemini-3.8-flash'},gemini-3.6-flash`
       .split(',')
       .map((m) => m.trim())
       .filter(Boolean),
@@ -53,14 +55,15 @@ function imagePart(image) {
 }
 
 async function geminiOnce({ model, key, body, json }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`
+  // Schlüssel im Header – nie in der URL (die kann in Fehlermeldungen/Logs landen)
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify(body),
   })
   if (!res.ok) {
-    const err = new Error(`Gemini ${res.status}: ${await res.text()}`)
+    const err = new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 500)}`)
     err.status = res.status
     throw err
   }
@@ -192,8 +195,9 @@ async function currentUser(req) {
  */
 async function checkQuota(user) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!key) return null
   const unlimited = envList(process.env.AI_UNLIMITED_EMAILS).includes(user.email)
+  // Ohne Datenbank-Zugang trotzdem begrenzen (im Speicher dieser Instanz)
+  if (!key) return unlimited ? null : memoryQuota(user.id)
   try {
     const db = createClient(SUPABASE_URL, key, { auth: { persistSession: false } })
     const since = (ms) => new Date(Date.now() - ms).toISOString()
@@ -214,6 +218,7 @@ async function checkQuota(user) {
     await db.from('ai_calls').insert({ user_id: user.id })
   } catch (e) {
     console.error('ai quota', e?.message)
+    return unlimited ? null : memoryQuota(user.id)
   }
   return null
 }
@@ -273,6 +278,8 @@ export default async function handler(req, res) {
       })
       return
     }
-    res.status(500).json({ error: msg })
+    // Details nur ins Server-Log – keine rohen Anbieter-Fehler an die App
+    console.error('ai', msg.slice(0, 500))
+    res.status(500).json({ error: 'Die KI ist gerade nicht erreichbar. Bitte gleich nochmal versuchen.' })
   }
 }

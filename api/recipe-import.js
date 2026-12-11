@@ -4,6 +4,7 @@
 // die KI im Browser über /api/ai.
 //
 // POST /api/recipe-import { url } -> { source, url, title, caption, author, image, recipe }
+import { safeFetch, safeUrl } from './_net.js'
 import { userFromAuth } from './_fitbit.js'
 import { cors } from './_cors.js'
 
@@ -20,29 +21,17 @@ function sourceOf(host) {
   return host.replace(/^www\./, '')
 }
 
-/** Nur öffentliche http(s)-Adressen – keine internen Hosts oder IP-Literale. */
-function safeUrl(raw) {
-  let u
-  try {
-    u = new URL(String(raw).trim())
-  } catch {
-    return null
-  }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
-  const h = u.hostname
-  if (!h.includes('.') || /^[\d.]+$/.test(h) || h.includes(':') || /(^|\.)(localhost|local|internal)$/.test(h)) return null
-  return u
-}
-
 async function get(url, accept = 'text/html', ua = UA) {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), 8000)
   try {
-    return await fetch(url, {
+    // Jede Weiterleitung wird geprüft – kein Umweg auf interne Adressen (SSRF)
+    const r = await safeFetch(url, {
       headers: { 'user-agent': ua, accept, 'accept-language': 'de-DE,de;q=0.9,en;q=0.8' },
-      redirect: 'follow',
       signal: ctrl.signal,
     })
+    if (!r) throw new Error('Link nicht erlaubt')
+    return r
   } finally {
     clearTimeout(t)
   }
@@ -148,7 +137,8 @@ export default async function handler(req, res) {
   try {
     await importHandler(req, res)
   } catch (e) {
-    res.status(500).json({ error: `Link konnte nicht geladen werden (${e?.message || 'Serverfehler'}).` })
+    console.error('recipe-import', e?.message)
+    res.status(500).json({ error: 'Link konnte nicht geladen werden.' })
   }
 }
 
