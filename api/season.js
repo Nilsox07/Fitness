@@ -9,7 +9,7 @@ import { cors } from './_cors.js'
 
 const MODELS = Array.from(
   new Set(
-    `${process.env.GEMINI_MODEL || 'gemini-3.6-flash'},gemini-flash-latest`
+    `${process.env.GEMINI_MODEL || 'gemini-3.8-flash'},gemini-3.6-flash`
       .split(',')
       .map((m) => m.trim())
       .filter(Boolean),
@@ -33,10 +33,10 @@ async function generate(month) {
   for (const model of MODELS) {
     try {
       const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify(body),
         },
       )
