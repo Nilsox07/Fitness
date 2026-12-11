@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Check, ImagePlus, MessageSquareWarning, X } from 'lucide-react'
+import { Check, ImagePlus, X } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { ErrorNote } from '../ui/GroupList'
 import { InfoTip } from '../ui/InfoTip'
@@ -89,23 +89,18 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
     <PremiumSheet
       title="Feedback & Problem melden"
       subtitle="Wir lesen alles"
-      leading={
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
-          <MessageSquareWarning size={18} />
-        </span>
-      }
       onClose={onClose}
       busy={busy}
       bodyClassName="space-y-3"
       footer={
         done ? (
-          <button type="button" className="btn-primary w-full py-3" onClick={onClose}>
+          <button type="button" className="btn-primary h-[52px] w-full text-base" onClick={onClose}>
             Fertig
           </button>
         ) : (
           <button
             type="button"
-            className="btn-primary w-full py-3"
+            className="btn-primary h-[52px] w-full text-base"
             onClick={() => void send()}
             disabled={busy || !canSendFeedback(text, shot)}
           >
@@ -115,66 +110,68 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
       }
     >
       {done ? (
-        <div className="flex flex-col items-center gap-2 py-6 text-center">
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-success/15 text-success">
-            <Check size={24} />
+        <div className="card anim-rise flex flex-col items-center gap-2 py-8 text-center">
+          <span className="anim-check grid h-12 w-12 place-items-center rounded-full bg-success text-on-brand">
+            <Check size={24} strokeWidth={3} />
           </span>
           <p className="text-lg font-bold text-cocoa">Danke dir!</p>
           <p className="text-sm text-cocoa-light">Dein Feedback ist angekommen.</p>
         </div>
       ) : (
         <>
-          <div className={`${SEG_TRACK} grid-cols-3`} role="radiogroup" aria-label="Art">
-            {FEEDBACK_KINDS.map((k) => (
-              <button
-                key={k.id}
-                type="button"
-                role="radio"
-                aria-checked={kind === k.id}
-                onClick={() => setKind(k.id)}
-                className={segBtn(kind === k.id)}
-              >
-                {k.label}
-              </button>
-            ))}
-          </div>
-          <textarea
-            className="input min-h-[8rem] rounded-2xl py-3 text-base"
-            value={text}
-            maxLength={FEEDBACK_MAX_CHARS}
-            placeholder={current.placeholder}
-            onChange={(e) => setText(e.target.value)}
-            aria-label="Dein Feedback"
-          />
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              void pick(e.target.files?.[0])
-              e.target.value = ''
-            }}
-          />
-          {shot ? (
-            <div className="relative w-fit">
-              <img src={shot} alt="Screenshot" className="h-28 rounded-xl object-cover" />
-              <button
-                type="button"
-                onClick={() => setShot(null)}
-                aria-label="Screenshot entfernen"
-                className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-cocoa text-bg"
-              >
-                <X size={14} />
-              </button>
+          <div className="card space-y-3">
+            <div className={`${SEG_TRACK} grid-cols-3`} role="radiogroup" aria-label="Art">
+              {FEEDBACK_KINDS.map((k) => (
+                <button
+                  key={k.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === k.id}
+                  onClick={() => setKind(k.id)}
+                  className={segBtn(kind === k.id)}
+                >
+                  {k.label}
+                </button>
+              ))}
             </div>
-          ) : (
-            <button type="button" className={`${TILE} w-full`} onClick={() => fileRef.current?.click()}>
-              <ImagePlus size={16} className="text-cocoa-light" /> Screenshot anhängen
-            </button>
-          )}
+            <textarea
+              className="input min-h-[8rem] rounded-2xl py-3 text-base"
+              value={text}
+              maxLength={FEEDBACK_MAX_CHARS}
+              placeholder={current.placeholder}
+              onChange={(e) => setText(e.target.value)}
+              aria-label="Dein Feedback"
+            />
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                void pick(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+            {shot ? (
+              <div className="relative w-fit">
+                <img src={shot} alt="Screenshot" className="h-28 rounded-xl object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setShot(null)}
+                  aria-label="Screenshot entfernen"
+                  className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-cocoa text-bg"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ) : (
+              <button type="button" className={`${TILE} h-11 w-full`} onClick={() => fileRef.current?.click()}>
+                <ImagePlus size={16} className="text-cocoa-light" /> Screenshot anhängen
+              </button>
+            )}
+          </div>
           <InfoTip
-            className="text-xs text-cocoa-muted"
+            className="px-1 text-xs text-cocoa-muted"
             info="Mitgeschickt werden App-Version, Gerätetyp (Android/Web) und die aktuelle Seite – keine Gesundheitswerte."
           >
             Version und Gerät gehen automatisch mit.

@@ -35,16 +35,16 @@ export default function ResetPassword() {
     >
       {done ? (
         <div className="space-y-4 rounded-3xl bg-cream p-5 text-center shadow-sm">
-          <div className="anim-check mx-auto grid h-12 w-12 place-items-center rounded-full bg-success/15 text-success">
+          <div className="anim-check mx-auto grid h-12 w-12 place-items-center rounded-full bg-success text-on-brand">
             <Check size={24} strokeWidth={2.75} />
           </div>
           <p className="text-sm text-cocoa-light">Du kannst dich ab jetzt mit dem neuen Passwort anmelden.</p>
-          <button className="btn-primary w-full py-3.5 text-base" onClick={() => clearRecovery()}>
+          <button className="btn-primary h-[52px] w-full text-base" onClick={() => clearRecovery()}>
             Weiter zur App
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl bg-cream p-5 shadow-sm">
+        <form onSubmit={handleSubmit} className="space-y-4 rounded-[24px] bg-cream p-5">
           <div>
             <label className="label" htmlFor="new-password">
               Neues Passwort
@@ -64,7 +64,7 @@ export default function ResetPassword() {
 
           {error && <AuthNote kind="error">{error}</AuthNote>}
 
-          <button type="submit" className="btn-primary w-full gap-2 py-3.5 text-base" disabled={busy}>
+          <button type="submit" className="btn-primary h-[52px] w-full gap-2 text-base" disabled={busy}>
             {busy && <Loader2 size={18} className="animate-spin" />}
             Passwort speichern
           </button>

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { titleLabel } from '../../lib/unlocks'
-import { Check, Hand, Handshake, Send } from 'lucide-react'
+import { Check, ChevronRight, Hand, Handshake, Send } from 'lucide-react'
 import { StakeSheet } from './StakeSheet'
-import { Sheet } from '../workout/Sheet'
+import { PremiumSheet, SheetHero } from '../ui/PremiumSheet'
+import { Label } from '../ui/f2'
 import { useGiveKudos, useSendPoke } from '../../hooks/useSocial'
 import { effectiveMonthlyPrs, effectiveProteinDays, effectiveSessions } from '../../lib/duel'
 import { useBuddySkin } from '../buddy/useBuddy'
 import { RingAvatar } from './Avatar'
+import { shortName } from '../community/communityUtils'
 import { buddyLook, firstName, jointStreak, proteinToday, statusLine, type Person } from './format'
 
 const PRESETS = ['Heute Gym? 💪', 'Kommst du mit?', 'Wo bleibst du? 😄']
@@ -71,49 +73,74 @@ export function FriendSheet({
     )
   }
 
-  return (
-    <Sheet title={isMe ? 'Deine Woche' : name} onClose={onClose}>
-      <div className="flex flex-col items-center gap-2 pb-1 text-center">
-        <RingAvatar
-          name={person.display_name}
-          buddy={buddyLook(person, isMe, mySkin, today)}
-          sessions={effectiveSessions(person, today)}
-          size={96}
-          innerClassName="bg-sand"
-        />
-        <div>
-          <div className="text-lg font-bold">{isMe ? firstName(person) : name}</div>
-          <div className="text-sm text-cocoa-light">
-            Level {person.level ?? 1}
-            {titleLabel(person.look?.title) || person.rank_title ? ` · ${titleLabel(person.look?.title) || person.rank_title}` : ''}
-          </div>
-          <div className="mt-0.5 flex items-center justify-center gap-1 text-xs text-cocoa-muted">
-            {st.kind === 'trained' && <span className="h-1.5 w-1.5 rounded-full bg-success" />}
-            {st.text}
-          </div>
-        </div>
-      </div>
+  const streak = isMe ? 0 : jointStreak(me, person)
+  const level = `Level ${person.level ?? 1}${
+    titleLabel(person.look?.title) || person.rank_title
+      ? ` · ${titleLabel(person.look?.title) || person.rank_title}`
+      : ''
+  }`
 
+  return (
+    <PremiumSheet
+      title={isMe ? 'Deine Woche' : name}
+      onClose={onClose}
+      hero={
+        <SheetHero
+          art={
+            <RingAvatar
+              name={person.display_name}
+              buddy={buddyLook(person, isMe, mySkin, today)}
+              sessions={effectiveSessions(person, today)}
+              size={96}
+              innerClassName="bg-cream"
+            />
+          }
+          title={isMe ? firstName(person) : name}
+          subtitle={
+            <span className="flex items-center justify-center gap-1.5">
+              {level}
+              <span className="opacity-50">·</span>
+              {st.kind === 'trained' && <span className="h-1.5 w-1.5 rounded-full bg-success" />}
+              {st.text}
+            </span>
+          }
+        />
+      }
+      footer={
+        isMe ? undefined : (
+          <button
+            className="btn-primary h-[52px] w-full gap-2 text-base disabled:opacity-60"
+            onClick={() => giveKudos.mutate(person.user_id)}
+            disabled={kudosGiven || giveKudos.isPending}
+          >
+            {kudosGiven ? <Check size={18} strokeWidth={3} /> : <Hand size={18} />}
+            {kudosGiven ? 'Kudos gegeben' : 'Kudos geben'}
+          </button>
+        )
+      }
+    >
       {/* Gemeinsame Serie: Wochen am Stück, in denen ihr beide trainiert habt */}
-      {!isMe && jointStreak(me, person) >= 1 && (
-        <div className="flex items-center gap-3 rounded-2xl bg-brand/10 p-3">
-          <span className="text-2xl leading-none">🔥</span>
+      {streak >= 1 && (
+        <div className="card anim-rise flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-xl leading-none">
+            🔥
+          </span>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold text-cocoa">
-              {jointStreak(me, person)} {jointStreak(me, person) === 1 ? 'Woche' : 'Wochen'} gemeinsame Serie
+            <div className="text-[15px] font-semibold">
+              {streak} {streak === 1 ? 'Woche' : 'Wochen'} gemeinsame Serie
             </div>
-            <div className="text-xs text-cocoa-light">So lange habt ihr beide jede Woche trainiert. Weiter so!</div>
+            <div className="truncate text-xs text-cocoa-light">Ihr habt beide jede Woche trainiert</div>
           </div>
         </div>
       )}
 
       {/* Kennzahlen: Du vs. Name */}
-      <div className="rounded-2xl bg-sand-light p-3 ring-1 ring-sand-dark/50">
+      <div className="card anim-rise" style={{ animationDelay: '60ms' }}>
         {!isMe && (
-          <div className="grid grid-cols-[1fr_4rem_4rem] pb-1.5 text-xs font-semibold text-cocoa-muted">
+          <div className="grid grid-cols-[1fr_4rem_4.5rem] gap-2 pb-1.5">
             <span />
-            <span className="text-right text-brand">Du</span>
-            <span className="truncate text-right">{name}</span>
+            <Label className="text-right">Du</Label>
+            <Label className="truncate text-right">{shortName(person.display_name)}</Label>
           </div>
         )}
         <div className="divide-y divide-sand-dark/40">
@@ -123,8 +150,8 @@ export function FriendSheet({
             return (
               <div
                 key={r.label}
-                className={`tabular grid items-center py-1.5 text-sm ${
-                  isMe ? 'grid-cols-[1fr_4rem]' : 'grid-cols-[1fr_4rem_4rem]'
+                className={`tabular grid min-h-[40px] items-center gap-2 py-1.5 text-sm ${
+                  isMe ? 'grid-cols-[1fr_4rem]' : 'grid-cols-[1fr_4rem_4.5rem]'
                 }`}
               >
                 <span className="text-cocoa-light">{r.label}</span>
@@ -146,36 +173,14 @@ export function FriendSheet({
 
       {!isMe && (
         <>
-          {/* Wette */}
-          <button
-            className="flex w-full items-center gap-3 rounded-2xl bg-gold/15 p-3.5 text-left transition active:scale-[0.99]"
-            onClick={() => setStakeOpen(true)}
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold text-white">
-              <Handshake size={19} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">Wette starten</span>
-              <span className="block text-xs text-cocoa-light">Wer sein Wochenziel verpasst, gibt einen aus</span>
-            </span>
-          </button>
-          {stakeOpen && (
-            <StakeSheet
-              friendId={person.user_id}
-              friendName={name}
-              showNutrition={showNutrition}
-              onClose={() => setStakeOpen(false)}
-            />
-          )}
-
           {/* Anstupsen */}
-          <div className="space-y-2">
-            <div className="text-sm font-semibold text-cocoa-light">Anstupsen</div>
+          <div className="card anim-rise space-y-3" style={{ animationDelay: '120ms' }}>
+            <Label>Anstupsen</Label>
             <div className="flex flex-wrap gap-2">
               {presets.map((p) => (
                 <button
                   key={p}
-                  className="rounded-full bg-sand px-3 py-1.5 text-sm text-cocoa-light transition-colors disabled:opacity-50"
+                  className="h-10 rounded-full bg-sand px-3.5 text-sm font-medium text-cocoa transition active:scale-95 disabled:opacity-50"
                   onClick={() => poke(p)}
                   disabled={sendPoke.isPending}
                 >
@@ -185,7 +190,7 @@ export function FriendSheet({
             </div>
             <div className="flex gap-2">
               <input
-                className="input py-2 text-sm"
+                className="input py-2.5 text-sm"
                 placeholder={`Nachricht an ${name}…`}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -193,7 +198,7 @@ export function FriendSheet({
                 aria-label="Eigene Nachricht"
               />
               <button
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand disabled:opacity-40"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cocoa text-bg transition active:scale-90 disabled:opacity-40"
                 onClick={() => poke(text)}
                 disabled={!text.trim() || sendPoke.isPending}
                 aria-label="Senden"
@@ -204,22 +209,36 @@ export function FriendSheet({
             {sent && (
               <p className="anim-fade flex items-center gap-1 text-xs font-semibold text-success">
                 <Check size={14} strokeWidth={3} />
-                Gesendet: „{sent}"
+                Gesendet: „{sent}“
               </p>
             )}
           </div>
 
-          {/* Kudos */}
+          {/* Wette */}
           <button
-            className="btn-ghost w-full gap-2 disabled:opacity-50"
-            onClick={() => giveKudos.mutate(person.user_id)}
-            disabled={kudosGiven || giveKudos.isPending}
+            className="card press anim-rise flex w-full items-center gap-3 text-left"
+            style={{ animationDelay: '180ms' }}
+            onClick={() => setStakeOpen(true)}
           >
-            {kudosGiven ? <Check size={18} className="text-success" /> : <Hand size={18} />}
-            {kudosGiven ? 'Kudos gegeben' : 'Kudos geben'}
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
+              <Handshake size={19} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">Wette starten</span>
+              <span className="block truncate text-xs text-cocoa-light">Wer sein Ziel verpasst, gibt einen aus</span>
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
           </button>
+          {stakeOpen && (
+            <StakeSheet
+              friendId={person.user_id}
+              friendName={name}
+              showNutrition={showNutrition}
+              onClose={() => setStakeOpen(false)}
+            />
+          )}
         </>
       )}
-    </Sheet>
+    </PremiumSheet>
   )
 }

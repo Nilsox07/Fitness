@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { ChevronRight, Sparkles } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import { BigNum } from '../ui/f2'
 import type { FoodEntry, SetWithDate } from '../../types'
 import { frequencyStats } from '../../lib/analytics'
 import { rankForSessions } from '../../lib/gamification'
@@ -15,7 +16,7 @@ function todayLocal(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** Profil-Kopf: Buddy, Name, Buddy-Level mit XP-Balken und ein paar Kennzahlen. Tippen → Buddy-Seite. */
+/** Profil-Hauptkarte: Buddy, Name, Level mit XP-Balken und drei Kennzahlen. Tippen → Erfolge. */
 export function ProfileHeader({
   sets,
   foodEntries,
@@ -69,59 +70,47 @@ export function ProfileHeader({
     <button
       type="button"
       onClick={onOpen}
-      style={enter(0)}
-      className="relative block w-full overflow-hidden hero rounded-3xl bg-cocoa p-4 text-left text-bg shadow-lg shadow-black/10 transition active:scale-[0.99] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
-      aria-label={`Buddy öffnen – Level ${level.level}`}
+      style={enter(1)}
+      className="hero press block w-full bg-cocoa p-5 text-left text-bg dark:bg-sand-light dark:text-cocoa"
+      aria-label={`Erfolge öffnen – Level ${level.level}`}
     >
-      <div className="relative flex items-center gap-3">
-        <div className="relative -my-1 -ml-1 shrink-0">
-          <Buddy
-            size={88}
-            stage={mascotStageIndex(g.sessions)}
-            skin={skin}
-            mood={g.weekStreak >= 2 ? 'proud' : 'happy'}
-            className="relative"
-          />
-        </div>
+      <div className="flex items-center gap-3">
+        <Buddy
+          size={68}
+          stage={mascotStageIndex(g.sessions)}
+          skin={skin}
+          mood={g.weekStreak >= 2 ? 'proud' : 'happy'}
+          className="-my-1 -ml-1 shrink-0"
+        />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-xl font-bold tracking-tight">{name}</div>
-          {email && <div className="truncate text-xs text-bg/60 dark:text-cocoa-light">{email}</div>}
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="tabular flex items-center gap-1 rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-on-brand">
-              <Sparkles size={11} strokeWidth={2.5} />
-              Level {level.level}
-            </span>
-            <span className="truncate rounded-full bg-bg/10 px-2.5 py-0.5 text-xs font-medium text-bg/85 dark:bg-white/5 dark:text-cocoa">
-              {g.rank}
-            </span>
-          </div>
+          <div className="truncate text-[24px] font-bold leading-tight tracking-[-0.03em]">{name}</div>
+          {email && <div className="truncate text-[13px] text-bg/60 dark:text-cocoa-light">{email}</div>}
         </div>
-        <ChevronRight size={18} className="shrink-0 text-bg/50 dark:text-cocoa-muted" />
+        <ChevronRight size={18} className="shrink-0 opacity-50" />
       </div>
 
-      {/* XP-Balken */}
-      <div className="relative mt-4">
-        <div className="flex items-baseline justify-between text-[11px] font-medium text-bg/60 dark:text-cocoa-light">
-          <span className="tabular">
-            {level.xpInLevel.toLocaleString('de-DE')} / {level.xpForLevel.toLocaleString('de-DE')} XP
-          </span>
-          <span className="tabular">
-            noch {toNext.toLocaleString('de-DE')} bis Lv {level.level + 1}
-          </span>
+      {/* Level + XP */}
+      <div className="mt-5 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-medium text-bg/60 dark:text-cocoa-light">{g.rank}</p>
+          <BigNum value={`Level ${level.level}`} size="lg" className="mt-1" />
         </div>
-        <div className="mt-1 h-2 overflow-hidden rounded-full bg-bg/15 dark:bg-sand-dark/60">
-          <div
-            className="h-full rounded-full bg-brand transition-[width] duration-700 ease-out"
-            style={{ width: `${Math.max(2, Math.min(100, level.progress))}%` }}
-          />
-        </div>
+        <p className="tabular shrink-0 pb-0.5 text-[13px] text-bg/60 dark:text-cocoa-light">
+          noch {toNext.toLocaleString('de-DE')} XP
+        </p>
+      </div>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-bg/15 dark:bg-cocoa/10">
+        <div
+          className="anim-grow-x h-full rounded-full bg-brand"
+          style={{ width: `${Math.max(3, Math.min(100, level.progress))}%`, animationDelay: '150ms' }}
+        />
       </div>
 
-      <div className="relative mt-4 grid grid-cols-3 gap-2 text-center">
-        {stats.map((s) => (
-          <div key={s.l} className="rounded-2xl bg-bg/10 px-1 py-2 dark:bg-white/5">
-            <div className="tabular text-lg font-bold leading-tight">{s.v.toLocaleString('de-DE')}</div>
-            <div className="truncate text-[11px] text-bg/60 dark:text-cocoa-light">{s.l}</div>
+      <div className="mt-5 grid grid-cols-3 gap-2">
+        {stats.map((s, i) => (
+          <div key={s.l} className="anim-rise min-w-0" style={{ animationDelay: `${200 + i * 60}ms` }}>
+            <BigNum value={s.v.toLocaleString('de-DE')} size="sm" />
+            <div className="mt-1 truncate text-[12px] text-bg/60 dark:text-cocoa-light">{s.l}</div>
           </div>
         ))}
       </div>

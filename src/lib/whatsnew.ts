@@ -12,22 +12,26 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     version: '3.0',
-    title: 'Aufgeräumt & neu sortiert ✨',
+    title: 'Neues Design ✨',
     groups: [
       {
-        title: '🎨 Neuer Look',
+        title: '🎨 Ein Look für alles',
         items: [
-          'Heute neu sortiert: oben groß dein Training mit der Woche, darunter Buddy und was jetzt dran ist.',
-          'Jeder Bereich hat seine Farbe: Training rubin, Ernährung gold, Erholung & Schlaf blau.',
+          'Eine Kartenform überall: weiße Karten auf ruhigem Grau, oben je Seite das Wichtigste groß.',
+          'Neue App-Farbe Lime – unter Profil › Aussehen.',
         ],
       },
       {
-        title: '🧭 Neue Bedienung',
+        title: '🧭 Schneller ans Ziel',
         items: [
-          'Nur noch vier Bereiche unten: Heute, Training, Ernährung, Community.',
-          'Fortschritt findest du jetzt unter Training › Verlauf, die Ernährungs-Statistik unter Ernährung › Woche.',
-          'Auf Heute: „Schnell eintragen“ für Essen, Wasser, Gewicht und Aktivität.',
+          'Die Menüleiste schwebt unten: Heute, Training, Ernährung, Community.',
+          'Neuer Buddy-Knopf daneben – mit passenden Aktionen und Fragen für jede Seite.',
+          'Fortschritt findest du unter Training › Verlauf.',
         ],
+      },
+      {
+        title: '🍎 Schneller eintragen',
+        items: ['Essen-Foto jetzt auch aus der Galerie.', 'Favoriten: dein Lieblingsessen mit einem Tipp eintragen.'],
       },
     ],
   },

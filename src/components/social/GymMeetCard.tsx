@@ -4,6 +4,7 @@ import { useDismissPoke, usePokes, useSendPoke, useSetGymStatus } from '../../ho
 import { useBuddySkin } from '../buddy/useBuddy'
 import { shortName } from '../community/communityUtils'
 import { Avatar } from './Avatar'
+import { Label } from '../ui/f2'
 import { buddyLook, isNotToday, NOT_TODAY, planToday, timeAgo, type Person } from './format'
 
 const PRESETS = ['Heute früh', 'Heute Mittag', 'Heute Abend', 'Morgen', NOT_TODAY]
@@ -23,8 +24,8 @@ function Chip({
 }) {
   return (
     <button
-      className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium transition duration-200 active:scale-95 disabled:opacity-50 ${
-        active ? 'bg-cocoa text-cream shadow-sm' : 'bg-sand text-cocoa-light'
+      className={`flex h-10 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm font-semibold transition duration-200 active:scale-95 disabled:opacity-50 ${
+        active ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'
       }`}
       onClick={onClick}
       disabled={disabled}
@@ -76,23 +77,23 @@ export function GymMeetCard({
   }
 
   return (
-    <div className="card space-y-4" style={style}>
+    <div className="space-y-3" style={style}>
       {/* Eigener Plan */}
-      <div className="space-y-3">
+      <div className="card anim-rise space-y-3">
         <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
-            <CalendarClock size={17} />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
+            <CalendarClock size={18} />
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-semibold">{compact && myPlan ? `Du: ${myPlan}` : 'Wann gehst du?'}</h3>
+            <h3 className="text-[15px] font-semibold">{myPlan ? `Du: ${myPlan}` : 'Wann gehst du?'}</h3>
             <p className="truncate text-xs text-cocoa-light">
-              {myPlan ? `Deine Freunde sehen das` : 'Sag Bescheid — vielleicht kommt wer mit.'}
+              {myPlan ? 'Deine Freunde sehen das' : 'Vielleicht kommt wer mit.'}
             </p>
           </div>
           {compact && (
             <button
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                editing ? 'bg-sand text-cocoa' : 'bg-brand text-on-brand'
+              className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-semibold transition active:scale-95 ${
+                editing ? 'bg-sand text-cocoa' : 'bg-cocoa text-bg'
               }`}
               onClick={() => setEditing((e) => !e)}
               aria-expanded={editing}
@@ -134,7 +135,7 @@ export function GymMeetCard({
               aria-label="Eigener Plan"
             />
             <button
-              className="btn-primary shrink-0 px-3 py-2 text-sm"
+              className="h-11 shrink-0 rounded-full bg-cocoa px-4 text-sm font-semibold text-bg disabled:opacity-50"
               onClick={() => save(custom)}
               disabled={setGymStatus.isPending}
             >
@@ -146,16 +147,16 @@ export function GymMeetCard({
 
       {/* Pläne der Freunde */}
       {friends.length > 0 && (
-        <div className="space-y-2">
-          <h4 className="px-1 text-[11px] font-semibold uppercase tracking-wide text-cocoa-muted">Freunde</h4>
-          <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-sand-light ring-1 ring-sand-dark/40">
+        <div className="anim-rise space-y-2" style={{ animationDelay: '60ms' }}>
+          <Label className="px-1">Freunde heute</Label>
+          <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
             {friends.map((u) => {
               const plan = planToday(u, today)
               const trained = u.last_workout === today
               const canJoin = plan != null && !isNotToday(plan) && !trained
               const done = sent[u.user_id]
               return (
-                <li key={u.user_id} className="flex items-center gap-3 px-3 py-2.5">
+                <li key={u.user_id} className="flex min-h-[60px] items-center gap-3 px-4 py-2.5">
                   <button className="shrink-0" onClick={() => onOpenFriend(u)} aria-label={shortName(u.display_name)}>
                     <Avatar
                       buddy={buddyLook(u, false, mySkin, today)}
@@ -170,7 +171,7 @@ export function GymMeetCard({
                       {trained ? (
                         <>
                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
-                          <span className="text-success">hat heute trainiert</span>
+                          <span className="text-cocoa-light">hat heute trainiert</span>
                         </>
                       ) : plan ? (
                         <span className={isNotToday(plan) ? 'text-cocoa-muted' : 'font-medium text-cocoa'}>{plan}</span>
@@ -186,7 +187,7 @@ export function GymMeetCard({
                     </span>
                   ) : canJoin ? (
                     <button
-                      className="shrink-0 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-on-brand transition active:scale-95 disabled:opacity-50"
+                      className="h-10 shrink-0 rounded-full bg-cocoa px-3.5 text-sm font-semibold text-bg transition active:scale-95 disabled:opacity-50"
                       onClick={() => poke(u.user_id, JOIN_TEXT, 'gesendet')}
                       disabled={sendPoke.isPending}
                     >
@@ -194,7 +195,7 @@ export function GymMeetCard({
                     </button>
                   ) : !plan && !trained ? (
                     <button
-                      className="flex shrink-0 items-center gap-1 rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa-light transition active:scale-95 disabled:opacity-50"
+                      className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-sand px-3.5 text-sm font-semibold text-cocoa transition active:scale-95 disabled:opacity-50"
                       onClick={() => poke(u.user_id, undefined, 'gefragt')}
                       disabled={sendPoke.isPending}
                     >
@@ -225,8 +226,8 @@ export function PokeBubbles({ friends, today }: { friends: Person[]; today: stri
   return (
     <>
       {(pokes?.length ?? 0) > 0 && (
-        <div className="space-y-3">
-          <h4 className="px-1 text-[11px] font-semibold uppercase tracking-wide text-cocoa-muted">Nachrichten</h4>
+        <div className="card anim-rise space-y-3" style={{ animationDelay: '120ms' }}>
+          <Label>Nachrichten</Label>
           {pokes!.map((p) => {
             const from = byId.get(p.from_user)
             return (
@@ -255,7 +256,7 @@ export function PokeBubbles({ friends, today }: { friends: Person[]; today: stri
                     {REPLIES.map((r) => (
                       <button
                         key={r}
-                        className="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand transition active:scale-95 disabled:opacity-50"
+                        className="h-9 rounded-full bg-sand px-3 text-xs font-semibold text-cocoa transition active:scale-95 disabled:opacity-50"
                         disabled={sendPoke.isPending}
                         onClick={() =>
                           sendPoke.mutate(

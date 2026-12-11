@@ -19,7 +19,7 @@ export function PageHeader({
     <header className="flex items-center gap-3" style={style}>
       {onBack && (
         <button
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
           onClick={onBack}
           aria-label="Zurück"
         >
@@ -27,8 +27,8 @@ export function PageHeader({
         </button>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-2xl font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="tabular truncate text-sm text-cocoa-light">{subtitle}</p>}
+        <h1 className="truncate text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">{title}</h1>
+        {subtitle && <p className="tabular mt-0.5 truncate text-sm text-cocoa-light">{subtitle}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </header>
@@ -39,7 +39,7 @@ export function PageHeader({
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-2 px-1">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{children}</h2>
+      <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">{children}</h2>
       {typeof right === 'string' ? <span className="tabular text-xs text-cocoa-muted">{right}</span> : right}
     </div>
   )
@@ -67,8 +67,8 @@ export function FilterChips<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.value)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors duration-200 ${
-              active ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'
+            className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors duration-200 ${
+              active ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
             }`}
           >
             {o.icon}

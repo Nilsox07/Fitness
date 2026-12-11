@@ -33,25 +33,23 @@ export function WeatherLocation() {
   }
 
   return (
-    <section className="space-y-1.5">
-      <h2 className="px-4 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Wetter-Widget</h2>
-      <div className="overflow-hidden rounded-2xl bg-cream">
+    <section className="space-y-2">
+      <h2 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Wetter-Widget</h2>
+      <div className="overflow-hidden rounded-[24px] bg-cream">
         <div className="flex min-h-[56px] items-center gap-3 px-4 py-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sand text-cocoa">
             <MapPin size={17} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="font-medium">Ort fürs Laufwetter</div>
-            <div className="text-xs text-cocoa-light">
-              {loc
-                ? 'Gespeichert – nur auf diesem Gerät, auf ~1 km gerundet'
-                : 'Für das Homescreen-Widget „Laufwetter“'}
+            <div className="text-[15px] font-semibold">Ort fürs Laufwetter</div>
+            <div className="truncate text-xs text-cocoa-light">
+              {loc ? 'Gespeichert · nur hier, ~1 km genau' : 'Für das Widget „Laufwetter“'}
             </div>
           </div>
           <button
             onClick={locate}
             disabled={busy}
-            className="shrink-0 rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa disabled:opacity-50"
+            className="h-10 shrink-0 rounded-full bg-cocoa px-3.5 text-[13px] font-semibold text-bg transition active:scale-95 disabled:opacity-50"
           >
             {busy ? 'Suche …' : loc ? 'Aktualisieren' : 'Standort nutzen'}
           </button>
@@ -62,14 +60,14 @@ export function WeatherLocation() {
               setWeatherLoc(null)
               setLoc(null)
             }}
-            className="w-full border-t border-sand-dark/40 px-4 py-2.5 text-left text-xs font-semibold text-cocoa-muted"
+            className="min-h-[44px] w-full border-t border-sand-dark/40 px-4 py-2.5 text-left text-[13px] font-semibold text-cocoa-light"
           >
             Ort entfernen
           </button>
         )}
       </div>
-      {msg && <p className="px-4 text-xs text-cocoa-light">{msg}</p>}
-      <p className="px-4 text-[11px] text-cocoa-muted">Wetterdaten: Deutscher Wetterdienst (über Bright Sky).</p>
+      {msg && <p className="px-1 text-xs text-gold">{msg}</p>}
+      <p className="px-1 text-xs text-cocoa-muted">Wetterdaten: Deutscher Wetterdienst (über Bright Sky).</p>
     </section>
   )
 }

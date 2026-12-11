@@ -19,53 +19,31 @@ import {
   liveStop,
 } from '../../lib/native'
 import { errText } from '../../lib/errorText'
+import { Toggle } from './ui'
+import { Label } from '../ui/f2'
 
-function Switch({
-  on,
-  onChange,
-  label,
-  disabled,
-}: {
-  on: boolean
-  onChange: (v: boolean) => void
-  label: string
-  disabled?: boolean
-}) {
-  return (
-    <button
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${on ? 'bg-success' : 'bg-sand-dark'}`}
-    >
-      <span
-        className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`}
-      />
-    </button>
-  )
+function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return <Toggle checked={on} onChange={onChange} label={label} />
 }
 
+/** Zeile der Bereiche-Liste: neutrale Symbol-Kachel, Name, eine Zeile Hinweis, Schalter. */
 function ModuleRow({
   icon,
-  tint,
   title,
   hint,
   children,
 }: {
   icon: ReactNode
-  tint: string
   title: string
   hint: string
   children: ReactNode
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-cream p-3.5">
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tint}`}>{icon}</span>
+    <div className="flex min-h-[60px] items-center gap-3 px-4 py-2.5">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sand text-cocoa">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{title}</span>
-        <span className="block text-xs text-cocoa-light">{hint}</span>
+        <span className="block text-[15px] font-semibold leading-snug">{title}</span>
+        <span className="block truncate text-xs text-cocoa-light">{hint}</span>
       </span>
       {children}
     </div>
@@ -136,82 +114,50 @@ export function ModuleSettings() {
 
   return (
     <div className="space-y-5">
-      <p className="px-1 text-sm text-cocoa-light">
-        Blende aus, was du nicht brauchst – Tabs, Widgets und Erinnerungen dazu verschwinden komplett.
-      </p>
-
-      <section className="space-y-2">
-        <ModuleRow
-          icon={<Dumbbell size={19} />}
-          tint="bg-sand text-cocoa-light"
-          title="Krafttraining"
-          hint="Pläne, Sätze, Fortschritt – immer dabei"
-        >
-          <Switch on label="Krafttraining" onChange={() => {}} disabled />
-        </ModuleRow>
-        <ModuleRow
-          icon={<Utensils size={19} />}
-          tint="bg-sand text-cocoa-light"
-          title="Ernährung"
-          hint="Kalorien, Eiweiß, Wasser, Rezepte, Supplemente"
-        >
-          <Switch on={showNutrition} label="Ernährung" onChange={setShowNutrition} />
-        </ModuleRow>
-        <ModuleRow
-          icon={<HeartPulse size={19} />}
-          tint="bg-sand text-cocoa-light"
-          title="Hybrid (Kraft + Ausdauer)"
-          hint="Ausdauer-Plan, Abstimmung mit dem Gym, Hybrid-Einheiten, Laufwetter"
-        >
-          <Switch
-            on={hasHybrid}
-            label="Hybrid"
-            onChange={(v) => {
-              setHasHybrid(v)
-              if (v && prefs.cardioPlan)
-                void save({ dashboard: withWidget(prefs.dashboard, 'cardioPlan', 'nextWorkout') })
-            }}
-          />
-        </ModuleRow>
-        <ModuleRow
-          icon={<Users size={19} />}
-          tint="bg-sand text-cocoa-light"
-          title="Community"
-          hint="Freunde, Bestenliste, Duelle, Challenges"
-        >
-          <Switch on={showSocial} label="Community" onChange={setShowSocial} />
-        </ModuleRow>
-        <ModuleRow
-          icon={<Watch size={19} />}
-          tint="bg-sand text-cocoa-light"
-          title="Uhr & Health Connect"
-          hint="Schlaf, Puls, Tagesform – Schritte & Aktivitäten auch vom Handy"
-        >
-          <Switch on={hasWatch} label="Smartwatch" onChange={(v) => (v ? enableWatch() : setHasWatch(false))} />
-        </ModuleRow>
-        {(settings?.sex !== 'm' || hasCycle) && (
-          <ModuleRow
-            icon={<Droplet size={19} />}
-            tint="bg-sand text-cocoa-light"
-            title="Zyklus"
-            hint="Periode & Phase – fließt in Tagesform und Gewicht ein"
-          >
-            <Switch on={hasCycle} label="Zyklus" onChange={(v) => (v ? setCycleConsent(true) : setHasCycle(false))} />
+      <section className="anim-rise space-y-2">
+        <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
+          <ModuleRow icon={<Dumbbell size={18} />} title="Krafttraining" hint="Pläne, Sätze, Fortschritt">
+            <span className="shrink-0 text-[13px] font-medium text-cocoa-muted">Immer an</span>
           </ModuleRow>
-        )}
-        <ModuleRow
-          icon={<Sparkles size={19} />}
-          tint="bg-sand text-cocoa-light"
-          title="Spiel-Elemente"
-          hint="Quests, XP und Level-Feiern – aus = nur das Wesentliche"
-        >
-          <Switch on={prefs.playful} label="Spiel-Elemente" onChange={(v) => void save({ playful: v })} />
-        </ModuleRow>
+          <ModuleRow icon={<Utensils size={18} />} title="Ernährung" hint="Kalorien, Eiweiß, Wasser, Rezepte">
+            <Switch on={showNutrition} label="Ernährung" onChange={setShowNutrition} />
+          </ModuleRow>
+          <ModuleRow
+            icon={<HeartPulse size={18} />}
+            title="Hybrid (Kraft + Ausdauer)"
+            hint="Ausdauer-Plan & Laufwetter"
+          >
+            <Switch
+              on={hasHybrid}
+              label="Hybrid"
+              onChange={(v) => {
+                setHasHybrid(v)
+                if (v && prefs.cardioPlan)
+                  void save({ dashboard: withWidget(prefs.dashboard, 'cardioPlan', 'nextWorkout') })
+              }}
+            />
+          </ModuleRow>
+          <ModuleRow icon={<Users size={18} />} title="Community" hint="Freunde, Duelle, Bestenliste">
+            <Switch on={showSocial} label="Community" onChange={setShowSocial} />
+          </ModuleRow>
+          <ModuleRow icon={<Watch size={18} />} title="Uhr & Health Connect" hint="Schlaf, Puls, Schritte, Tagesform">
+            <Switch on={hasWatch} label="Smartwatch" onChange={(v) => (v ? enableWatch() : setHasWatch(false))} />
+          </ModuleRow>
+          {(settings?.sex !== 'm' || hasCycle) && (
+            <ModuleRow icon={<Droplet size={18} />} title="Zyklus" hint="Periode & Phase für Tagesform und Gewicht">
+              <Switch on={hasCycle} label="Zyklus" onChange={(v) => (v ? setCycleConsent(true) : setHasCycle(false))} />
+            </ModuleRow>
+          )}
+          <ModuleRow icon={<Sparkles size={18} />} title="Spiel-Elemente" hint="Quests, XP und Level-Feiern">
+            <Switch on={prefs.playful} label="Spiel-Elemente" onChange={(v) => void save({ playful: v })} />
+          </ModuleRow>
+        </div>
+        <p className="px-1 text-xs text-cocoa-muted">Aus = Tabs, Widgets und Erinnerungen dazu verschwinden.</p>
       </section>
 
       {cycleConsent && !hasCycle && (
-        <section className="space-y-3 rounded-2xl bg-cream p-4">
-          <h3 className="font-semibold">Zyklus einschalten</h3>
+        <section className="card anim-rise space-y-3">
+          <h3 className="text-[17px] font-semibold">Zyklus einschalten</h3>
           <p className="text-sm text-cocoa-light">
             Zyklusdaten sind Gesundheitsdaten. Sie sind nur für dich sichtbar, erscheinen nie in der Community und
             lassen sich jederzeit komplett löschen. Die Schätzung ist nicht zur Verhütung geeignet.
@@ -235,8 +181,8 @@ export function ModuleSettings() {
       )}
 
       {hasWatch && (
-        <section className="space-y-2.5 rounded-2xl bg-cream p-4">
-          <h3 className="font-semibold">Uhr verbinden</h3>
+        <section className="card anim-rise space-y-3">
+          <Label>Uhr verbinden</Label>
           {!native ? (
             <p className="text-sm text-cocoa-light">
               Die Uhr-Daten kommen über <b>Health Connect</b> in der Android-App – von Samsung Galaxy Watch, Pixel
@@ -257,10 +203,10 @@ export function ModuleSettings() {
             </>
           ) : granted ? (
             <>
-              <p className="text-sm text-success">✓ Mit Health Connect verbunden</p>
+              <p className="text-[15px] font-semibold text-success">✓ Mit Health Connect verbunden</p>
               {missing.length > 0 && (
-                <div className="space-y-2 rounded-xl bg-gold/15 p-3">
-                  <p className="text-xs">
+                <div className="space-y-2 rounded-2xl bg-sand p-3">
+                  <p className="text-xs text-cocoa-light">
                     {missing.length} Datentypen sind noch nicht freigegeben (z. B. Sauerstoff, Atmung, Blutdruck, ältere
                     Daten). Mit Freigabe bekommst du die komplette Auswertung.
                   </p>
@@ -305,26 +251,27 @@ export function ModuleSettings() {
       )}
 
       {native && showNutrition && fasting && (
-        <ModuleRow
-          icon={<Lock size={19} />}
-          tint="bg-sand text-cocoa-light"
-          title="Intervallfasten auf dem Sperrbildschirm"
-          hint="Countdown bis dein Essensfenster öffnet bzw. schließt"
-        >
-          <Switch
-            on={liveFasting}
-            label="Fasten auf dem Sperrbildschirm"
-            onChange={(v) => {
-              try {
-                localStorage.setItem(LIVE_FASTING_KEY, v ? '1' : '0')
-              } catch {
-                /* ignore */
-              }
-              setLiveFasting(v)
-              if (!v) void liveStop('fasting')
-            }}
-          />
-        </ModuleRow>
+        <div className="overflow-hidden rounded-[24px] bg-cream">
+          <ModuleRow
+            icon={<Lock size={18} />}
+            title="Fasten auf dem Sperrbildschirm"
+            hint="Countdown bis zum Essensfenster"
+          >
+            <Switch
+              on={liveFasting}
+              label="Fasten auf dem Sperrbildschirm"
+              onChange={(v) => {
+                try {
+                  localStorage.setItem(LIVE_FASTING_KEY, v ? '1' : '0')
+                } catch {
+                  /* ignore */
+                }
+                setLiveFasting(v)
+                if (!v) void liveStop('fasting')
+              }}
+            />
+          </ModuleRow>
+        </div>
       )}
     </div>
   )

@@ -2,10 +2,10 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { useBuddySkin } from '../buddy/useBuddy'
 import { Avatar } from './Avatar'
-import { Ring } from '../nutrition-home/Ring'
+import { Gauge, BigNum, Label } from '../ui/f2'
 import { buddyLook, type Person } from './format'
 
-/** Schlanke Karte für ein gemeinsames Wochenziel (Trainings oder Eiweiß-Tage). */
+/** Schlanke Karte für ein gemeinsames Wochenziel (Trainings oder Eiweiß-Tage) mit Halbkreis-Tacho. */
 export function TeamGoalCard({
   title,
   icon,
@@ -14,7 +14,6 @@ export function TeamGoalCard({
   unit,
   people,
   meId,
-  tone = 'brand',
   style,
 }: {
   title: string
@@ -25,45 +24,30 @@ export function TeamGoalCard({
   unit: string
   people: Person[]
   meId: string
-  tone?: 'brand' | 'success'
   style?: CSSProperties
 }) {
   const mySkin = useBuddySkin()
   const reached = target > 0 && done >= target
-  const pct = target > 0 ? Math.min(100, Math.round((done / target) * 100)) : 0
   return (
-    <div className="card flex flex-col justify-between gap-4 p-5" style={style}>
+    <div className="card flex flex-col justify-between gap-4" style={style}>
       <div className="flex items-center gap-3">
         <span
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${
-            reached ? 'bg-success text-white' : tone === 'success' ? 'bg-success/10 text-success' : 'bg-sand text-cocoa'
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-[14px] ${
+            reached ? 'bg-success text-on-brand' : 'bg-sand text-cocoa'
           }`}
         >
           {reached ? <Check size={18} strokeWidth={3} className="anim-check" /> : icon}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-cocoa-muted">Teamziel</div>
-          <div className="truncate text-lg font-bold leading-tight">{title}</div>
+          <Label>Teamziel</Label>
+          <h3 className="truncate text-[20px] font-bold leading-tight tracking-[-0.02em]">{title}</h3>
         </div>
       </div>
 
-      <div className="flex justify-center">
-        <Ring
-          size={150}
-          stroke={12}
-          progress={pct / 100}
-          trackClass="stroke-sand-dark/45"
-          barClass={reached || tone === 'success' ? 'stroke-success' : 'stroke-brand'}
-        >
-          <div className="flex flex-col items-center leading-none">
-            <span className="tabular text-4xl font-bold tracking-tight">
-              {done}
-              <span className="text-lg font-semibold text-cocoa-muted">/{target}</span>
-            </span>
-            <span className="mt-1.5 text-xs font-medium text-cocoa-light">{unit}</span>
-          </div>
-        </Ring>
-      </div>
+      <Gauge pct={target > 0 ? done / target : 0} width={180} stroke={14}>
+        <BigNum value={done} unit={`/${target}`} size="lg" />
+        <p className="mt-1 text-xs font-medium text-cocoa-light">{unit}</p>
+      </Gauge>
 
       <div className="flex items-center gap-3">
         <span className="flex shrink-0 -space-x-2" aria-hidden>
@@ -77,8 +61,8 @@ export function TeamGoalCard({
             />
           ))}
         </span>
-        <span className="tabular min-w-0 flex-1 text-sm text-cocoa-light">
-          {reached ? 'Geschafft – stark gemacht, Team!' : `Noch ${target - done} ${unit} – jeder zählt mit.`}
+        <span className="tabular min-w-0 flex-1 truncate text-sm text-cocoa-light">
+          {reached ? 'Geschafft – stark, Team!' : `Noch ${target - done} ${unit}`}
         </span>
       </div>
     </div>

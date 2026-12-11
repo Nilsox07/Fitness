@@ -86,7 +86,7 @@ function SaveStatusPill({
   const wrap =
     'pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+3.75rem)] z-30 flex justify-center px-4'
   const pill =
-    'anim-fade pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pl-2.5 pr-3 text-xs font-semibold shadow-lg shadow-black/10 backdrop-blur'
+    'anim-fade pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pl-2.5 pr-3 text-xs font-semibold shadow-[0_8px_24px_-12px_rgb(0_0_0/0.35)]'
 
   if (failed) {
     return (

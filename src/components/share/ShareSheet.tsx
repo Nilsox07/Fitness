@@ -116,11 +116,15 @@ export function ShareSheet({
       footer={
         <div className={native ? 'grid grid-cols-2 gap-2' : ''}>
           {native && (
-            <button className="btn w-full gap-2 bg-sand py-3 text-cocoa" onClick={save} disabled={!preview || busy}>
+            <button
+              className="btn h-[52px] w-full gap-2 bg-cream text-cocoa"
+              onClick={save}
+              disabled={!preview || busy}
+            >
               <Download size={18} /> Speichern
             </button>
           )}
-          <button className="btn-primary w-full gap-2 py-3" onClick={share} disabled={!preview || busy}>
+          <button className="btn-primary h-[52px] w-full gap-2 text-base" onClick={share} disabled={!preview || busy}>
             {busy ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />} Teilen
           </button>
         </div>
@@ -131,14 +135,17 @@ export function ShareSheet({
         <MyBuddy size={520} mood={style === 'clean' ? 'happy' : mood} animate={false} />
       </div>
 
-      <div className="flex gap-2">
+      <div
+        className="grid gap-1 rounded-full bg-cream p-1"
+        style={{ gridTemplateColumns: `repeat(${STYLES.length}, 1fr)` }}
+      >
         {STYLES.map((s) => (
           <button
             key={s.id}
             onClick={() => setStyle(s.id)}
             aria-pressed={style === s.id}
-            className={`flex-1 rounded-full py-2 text-sm font-semibold transition active:scale-95 ${
-              style === s.id ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
+            className={`h-10 rounded-full text-sm font-semibold transition-colors duration-200 ${
+              style === s.id ? 'bg-cocoa text-bg' : 'text-cocoa-light'
             }`}
           >
             {s.label}
@@ -147,7 +154,7 @@ export function ShareSheet({
       </div>
 
       <div
-        className={`relative mx-auto overflow-hidden rounded-2xl ${
+        className={`relative mx-auto overflow-hidden rounded-[24px] ${
           style === 'story'
             ? 'aspect-[9/16] w-[62%]'
             : style === 'card'

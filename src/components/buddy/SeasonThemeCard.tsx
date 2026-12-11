@@ -13,7 +13,7 @@ export function SeasonThemeCard({ style, compact = false }: { style?: CSSPropert
 
   return (
     <section
-      className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+      className="hero relative overflow-hidden bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa"
       style={style}
     >
       <div className="relative">
@@ -40,7 +40,7 @@ export function SeasonThemeCard({ style, compact = false }: { style?: CSSPropert
             <li key={q.type + (q.muscle ?? '')} className="flex items-center gap-3">
               <span
                 className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
-                  q.done ? 'bg-success text-white' : 'ring-2 ring-inset ring-bg/25 dark:ring-sand-dark'
+                  q.done ? 'bg-success text-on-brand' : 'ring-2 ring-inset ring-bg/25 dark:ring-sand-dark'
                 }`}
               >
                 {q.done && <Check size={14} strokeWidth={3} />}

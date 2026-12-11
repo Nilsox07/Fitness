@@ -6,8 +6,8 @@ import type { BuddyMood } from '../../lib/buddyMood'
 export const APP_TAGLINE = 'Training & Ernährung – mit deinem Buddy'
 
 /**
- * Vollbild-Willkommen für Anmeldung/Passwort: großer Buddy auf sanftem
- * Brand-Schimmer, darunter Überschrift und Inhalt. Gilt für alle Nutzer
+ * Vollbild-Willkommen für Anmeldung/Passwort: großer Buddy, darunter Überschrift und
+ * Inhalt in weißen Karten auf grauem Grund. Gilt für alle Nutzer
  * (noch nicht eingeloggt → kein Modus bekannt).
  */
 export function AuthShell({
@@ -29,7 +29,9 @@ export function AuthShell({
           style={{ animation: 'fade-in .35s ease-out backwards' }}
         >
           <Buddy size={120} mood={mood} stage={2} title="Buddy" />
-          <h1 className="mt-3 max-w-[18rem] text-2xl font-bold leading-tight tracking-tight text-cocoa">{title}</h1>
+          <h1 className="mt-3 max-w-[19rem] text-[28px] font-bold leading-[1.1] tracking-[-0.035em] text-cocoa">
+            {title}
+          </h1>
           {subtitle && <p className="mt-1.5 max-w-[20rem] text-sm text-cocoa-light">{subtitle}</p>}
         </div>
         <div style={{ animation: 'fade-in .35s ease-out backwards', animationDelay: '80ms' }}>{children}</div>
@@ -43,8 +45,8 @@ export function AuthNote({ kind, children }: { kind: 'error' | 'info'; children:
   return (
     <p
       role={kind === 'error' ? 'alert' : 'status'}
-      className={`anim-fade rounded-xl px-3 py-2.5 text-sm ${
-        kind === 'error' ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-success/10 text-success'
+      className={`anim-fade rounded-2xl px-3.5 py-2.5 text-sm ${
+        kind === 'error' ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-cream text-cocoa'
       }`}
     >
       {children}

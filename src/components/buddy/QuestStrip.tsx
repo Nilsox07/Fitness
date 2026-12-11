@@ -103,13 +103,13 @@ function QuestStripInner({ area, style }: { area: 'training' | 'food'; style?: C
 function QuestGroup({ title, quests }: { title: string; quests: Quest[] }) {
   return (
     <section className="space-y-1.5">
-      <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{title}</h3>
-      <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+      <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">{title}</h3>
+      <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
         {quests.map((q) => (
           <div key={q.id} className="flex items-center gap-3 px-3.5 py-2.5">
             <span
               className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
-                q.done ? 'bg-success text-white' : 'ring-2 ring-inset ring-sand-dark'
+                q.done ? 'bg-success text-on-brand' : 'ring-2 ring-inset ring-sand-dark'
               }`}
             >
               {q.done && <Check size={14} strokeWidth={3} />}
@@ -120,13 +120,16 @@ function QuestGroup({ title, quests }: { title: string; quests: Quest[] }) {
               </span>
               {!q.done && (
                 <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-sand-dark/40">
-                  <span className="block h-full rounded-full bg-brand/70" style={{ width: `${q.progress}%` }} />
+                  <span
+                    className="anim-grow-x block h-full rounded-full bg-brand"
+                    style={{ width: `${q.progress}%` }}
+                  />
                 </span>
               )}
             </span>
             <span
-              className={`tabular shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
-                q.done ? 'bg-success/15 text-success' : 'bg-gold/15 text-gold'
+              className={`tabular shrink-0 rounded-full bg-sand px-2 py-0.5 text-xs font-bold ${
+                q.done ? 'text-cocoa-muted' : 'text-cocoa'
               }`}
             >
               +{q.xp} XP

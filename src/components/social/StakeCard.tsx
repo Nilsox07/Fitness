@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { Handshake } from 'lucide-react'
+import { Label } from '../ui/f2'
 import { useAnswerChallenge } from '../../hooks/useChallenges'
 import { CHALLENGE_KINDS, outcome, outcomeText, weekEnd, type Challenge } from '../../lib/stakes'
 import { daysBetween } from './format'
@@ -30,14 +30,14 @@ export function StakeCard({
   const bar = (label: string, v: number, highlight: boolean) => (
     <div>
       <div className="flex items-baseline justify-between text-sm">
-        <span className={`font-semibold ${highlight ? 'text-brand' : ''}`}>{label}</span>
-        <span className="tabular text-bg/70 dark:text-cocoa-light">
+        <span className="font-semibold">{label}</span>
+        <span className="tabular text-cocoa-light">
           {Math.min(v, c.target)}/{c.target}
         </span>
       </div>
-      <div className="mt-1 h-2 overflow-hidden rounded-full bg-bg/15 dark:bg-sand-dark/45">
+      <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-sand">
         <div
-          className={`h-full rounded-full ${v >= c.target ? 'bg-success' : 'bg-brand'}`}
+          className={`anim-grow-x h-full rounded-full ${highlight ? 'bg-brand' : 'bg-cocoa/40'}`}
           style={{ width: `${Math.min(100, (v / c.target) * 100)}%` }}
         />
       </div>
@@ -45,16 +45,11 @@ export function StakeCard({
   )
 
   return (
-    <section
-      className="relative flex flex-col justify-between gap-4 overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
-      style={style}
-    >
-      <div className="relative">
+    <section className="card flex flex-col gap-4" style={style}>
+      <div>
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-            <Handshake size={14} className="text-gold" /> Wette
-          </span>
-          <span className="tabular rounded-full bg-bg/10 px-2.5 py-1 text-xs font-semibold dark:bg-white/5">
+          <Label>Wette</Label>
+          <span className="tabular text-xs font-semibold text-cocoa-light">
             {res !== 'running'
               ? 'Ergebnis'
               : left === 0
@@ -62,29 +57,34 @@ export function StakeCard({
                 : `noch ${left} ${left === 1 ? 'Tag' : 'Tage'}`}
           </span>
         </div>
-        <h2 className="mt-2 text-xl font-bold leading-tight">
-          {c.target} {unit} – Einsatz: {c.stake}
-        </h2>
+        <h3 className="mt-1 text-[20px] font-bold leading-tight tracking-[-0.02em]">
+          {c.status === 'pending' && !iAmCreator ? `${friendName} fordert dich heraus` : `Du vs. ${friendName}`}
+        </h3>
+        <p className="tabular mt-0.5 text-sm text-cocoa-light">
+          Je {c.target} {unit} bis Sonntag
+        </p>
+      </div>
+
+      <div className="flex flex-1 flex-col items-center justify-center rounded-2xl bg-sand px-3 py-5 text-center">
+        <Label>Einsatz</Label>
+        <p className="mt-1 text-[26px] font-bold leading-tight tracking-[-0.03em]">{c.stake}</p>
       </div>
 
       {c.status === 'pending' ? (
-        <div className="relative space-y-3">
-          <p className="text-sm text-bg/75 dark:text-cocoa-light">
-            {iAmCreator
-              ? `Wartet darauf, dass ${friendName} annimmt.`
-              : `${friendName} fordert dich heraus: Wer bis Sonntag keine ${c.target} ${unit} schafft, schuldet ${c.stake}.`}
-          </p>
-          {!iAmCreator && (
+        <div className="space-y-3">
+          {iAmCreator ? (
+            <p className="text-sm text-cocoa-light">Wartet darauf, dass {friendName} annimmt.</p>
+          ) : (
             <div className="flex gap-2">
               <button
-                className="btn flex-1 bg-bg/10 text-bg dark:bg-white/5 dark:text-cocoa"
+                className="btn-ghost h-11 flex-1"
                 onClick={() => answer.mutate({ id: c.id, accept: false })}
                 disabled={answer.isPending}
               >
                 Ablehnen
               </button>
               <button
-                className="btn-primary flex-1"
+                className="btn h-11 flex-1 bg-cocoa text-bg"
                 onClick={() => answer.mutate({ id: c.id, accept: true })}
                 disabled={answer.isPending}
               >
@@ -94,13 +94,11 @@ export function StakeCard({
           )}
         </div>
       ) : (
-        <div className="relative space-y-3">
+        <div className="space-y-3">
           {bar('Du', mine, true)}
           {bar(friendName, theirs, false)}
           {res !== 'running' && (
-            <p className="rounded-2xl bg-bg/10 p-3 text-sm font-semibold dark:bg-white/5">
-              {outcomeText(res, c.stake, friendName)}
-            </p>
+            <p className="rounded-2xl bg-sand p-3 text-sm font-semibold">{outcomeText(res, c.stake, friendName)}</p>
           )}
         </div>
       )}

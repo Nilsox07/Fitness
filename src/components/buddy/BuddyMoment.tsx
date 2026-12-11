@@ -122,13 +122,11 @@ export function markBuddyMomentSeen(key: string): void {
 const STYLE = `
 @keyframes bm-in{0%{opacity:0;transform:translateY(24px) scale(.92)}100%{opacity:1;transform:none}}
 @keyframes bm-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-16px)}60%{transform:translateY(0) scaleY(.96)}}
-@keyframes bm-glow{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.9;transform:scale(1.12)}}
 @keyframes bm-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .bm-in{animation:bm-in .45s cubic-bezier(.2,.9,.3,1.2) both}
 .bm-hop{animation:bm-hop 1.1s ease-in-out .35s infinite}
-.bm-glow{animation:bm-glow 2.4s ease-in-out infinite}
 .bm-bar{transform-origin:left;animation-name:bm-bar;animation-timing-function:linear;animation-fill-mode:both}
-@media (prefers-reduced-motion:reduce){.bm-in,.bm-hop,.bm-glow{animation:none!important}.bm-bar{display:none}}
+@media (prefers-reduced-motion:reduce){.bm-in,.bm-hop{animation:none!important}.bm-bar{display:none}}
 `
 
 function prefersReducedMotion(): boolean {
@@ -178,10 +176,6 @@ export function BuddyMoment({ moment, onClose }: { moment: BuddyMomentOptions; o
 
       <div className="bm-in relative flex w-full max-w-sm flex-col items-center">
         <div className="relative flex items-end justify-center gap-3">
-          <div
-            className="bm-glow pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/40 blur-3xl"
-            aria-hidden
-          />
           {moment.fromStage != null && (
             <>
               <Buddy

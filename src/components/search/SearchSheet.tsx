@@ -82,39 +82,51 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
   return (
     <div className="anim-fade fixed inset-0 z-50 flex flex-col bg-bg" role="dialog" aria-label="Suche">
       <div className="mx-auto flex w-full max-w-md items-center gap-2 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)]">
-        <label className="flex flex-1 items-center gap-2 rounded-2xl bg-sand px-3.5 py-2.5">
+        <label className="flex h-12 flex-1 items-center gap-2 rounded-full bg-cream px-4">
           <Search size={18} className="shrink-0 text-cocoa-muted" />
           <input
             ref={input}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && results[0] && go(results[0])}
-            placeholder="Suchen – z. B. Schlaf, Rezepte, Farbe"
+            placeholder="Suchen, z. B. Schlaf, Rezepte"
             className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-cocoa-muted"
             enterKeyHint="go"
             aria-label="Suchbegriff"
           />
           {q && (
-            <button aria-label="Eingabe löschen" onClick={() => setQ('')} className="text-cocoa-muted">
+            <button
+              aria-label="Eingabe löschen"
+              onClick={() => setQ('')}
+              className="-mr-2 grid h-9 w-9 place-items-center rounded-full text-cocoa-muted active:bg-sand"
+            >
               <X size={16} />
             </button>
           )}
         </label>
-        <button className="px-1 text-[15px] font-semibold text-brand" onClick={onClose}>
-          Fertig
+        <button
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
+          onClick={onClose}
+          aria-label="Suche schließen"
+        >
+          <X size={18} strokeWidth={2.5} />
         </button>
       </div>
 
       <div className="mx-auto w-full max-w-md flex-1 space-y-5 overflow-y-auto px-4 pb-10">
         {!q.trim() ? (
           <section>
-            <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Vorschläge</h2>
+            <h2 className="mb-2 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
+              Vorschläge
+            </h2>
             <List items={sugg} onPick={go} />
           </section>
         ) : grouped.length ? (
           grouped.map((g) => (
             <section key={g.sec}>
-              <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{g.sec}</h2>
+              <h2 className="mb-2 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
+                {g.sec}
+              </h2>
               <List items={g.items} onPick={go} />
             </section>
           ))
@@ -124,16 +136,18 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
 
         {q.trim() && ai?.enabled && (
           <button
-            className="flex w-full items-center gap-3 rounded-2xl bg-brand/10 px-4 py-3 text-left"
+            className="press flex min-h-[60px] w-full items-center gap-3 rounded-[24px] bg-cream px-4 py-3 text-left"
             onClick={() => {
               if (!gate.requirePlus()) return
               onClose()
               openBuddySheet(q.trim())
             }}
           >
-            <Sparkles size={18} className="shrink-0 text-brand" />
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sand text-cocoa">
+              <Sparkles size={17} />
+            </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-brand">Buddy fragen</span>
+              <span className="block text-[15px] font-semibold">Buddy fragen</span>
               <span className="block truncate text-xs text-cocoa-light">„{q.trim()}“</span>
             </span>
             {gate.locked && <PlusBadge />}
@@ -146,12 +160,12 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
 
 function List({ items, onPick }: { items: SearchEntry[]; onPick: (e: SearchEntry) => void }) {
   return (
-    <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+    <div className="anim-rise divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
       {items.map((e) => (
         <button
           key={e.id}
           onClick={() => onPick(e)}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-sand/60"
+          className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-sand/60"
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-semibold">{e.label}</span>

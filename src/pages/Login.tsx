@@ -81,7 +81,7 @@ export default function Login() {
       subtitle={mode === 'login' ? 'Schön, dass du da bist.' : 'Leg los — dein Buddy wartet schon.'}
     >
       {!isSupabaseConfigured && (
-        <div className="mb-4 flex gap-2 rounded-2xl bg-cream p-4 text-sm text-cocoa">
+        <div className="mb-4 flex gap-2 rounded-[24px] bg-cream p-4 text-sm text-cocoa">
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-500 dark:text-red-400" />
           <span>
             Supabase ist nicht konfiguriert. Lege eine <code>.env</code> nach Vorlage
@@ -92,7 +92,7 @@ export default function Login() {
 
       {/* Anmelden | Registrieren */}
       <div
-        className="mb-4 grid grid-cols-2 rounded-full bg-sand p-1"
+        className="mb-4 grid grid-cols-2 rounded-full bg-cream p-1"
         role="tablist"
         aria-label="Anmelden oder registrieren"
       >
@@ -104,7 +104,7 @@ export default function Login() {
             aria-selected={mode === m.id}
             onClick={() => switchMode(m.id)}
             className={`h-10 rounded-full text-sm font-semibold transition-all duration-200 ${
-              mode === m.id ? 'bg-cocoa text-bg shadow-sm' : 'text-cocoa-light'
+              mode === m.id ? 'bg-cocoa text-bg' : 'text-cocoa-light'
             }`}
           >
             {m.label}
@@ -112,7 +112,7 @@ export default function Login() {
         ))}
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl bg-cream p-5 shadow-sm">
+      <form onSubmit={handleSubmit} className="space-y-4 rounded-[24px] bg-cream p-5">
         <div>
           <label className="label" htmlFor="email">
             E-Mail
@@ -139,7 +139,7 @@ export default function Login() {
                 type="button"
                 onClick={handleReset}
                 disabled={busy}
-                className="mb-1 text-xs font-semibold text-brand disabled:opacity-50"
+                className="-my-1 mb-0 py-2 text-xs font-semibold text-brand disabled:opacity-50"
               >
                 Passwort vergessen?
               </button>
@@ -182,7 +182,7 @@ export default function Login() {
 
         <button
           type="submit"
-          className="btn-primary w-full gap-2 py-3.5 text-base"
+          className="btn-primary h-[52px] w-full gap-2 text-base"
           disabled={busy || (mode === 'signup' && !agree)}
         >
           {busy && <Loader2 size={18} className="animate-spin" />}

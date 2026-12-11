@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { AlertCircle, ChevronRight } from 'lucide-react'
 
-/** Gruppierte Liste (iOS-Stil): eine Karte, Zeilen durch feine Linien getrennt. */
+/** Gruppierte Liste (F2): eine weiße Karte, Zeilen durch Haarlinien getrennt. */
 export function GroupList({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream ${className}`}>{children}</div>
+    <div className={`divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream ${className}`}>
+      {children}
+    </div>
   )
 }
 
@@ -12,14 +14,14 @@ export function GroupList({ children, className = '' }: { children: ReactNode; c
 export function GroupLabel({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{children}</h3>
+      <h3 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">{children}</h3>
       {right && <span className="tabular text-xs text-cocoa-muted">{right}</span>}
     </div>
   )
 }
 
 const ROW =
-  'flex min-h-[3.5rem] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-sand-light disabled:opacity-50'
+  'flex min-h-[3.5rem] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-sand/60 disabled:opacity-50'
 
 function RowInner({
   icon,
@@ -38,7 +40,7 @@ function RowInner({
     <>
       {icon && (
         <span
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-[12px] ${
             accent ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
           }`}
         >

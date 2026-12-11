@@ -165,7 +165,7 @@ export function LeaderboardSection({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold/15 text-gold">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sand text-cocoa">
           {world === 'food' ? <Drumstick size={16} /> : <Medal size={17} />}
         </span>
         <span className="min-w-0 flex-1">

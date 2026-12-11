@@ -16,7 +16,7 @@ import {
   Target,
   User,
   Volume2,
-  LayoutGrid,
+  ToggleRight,
   ClipboardList,
   SlidersHorizontal,
   Search,
@@ -49,7 +49,8 @@ import { getStoredReview } from '../lib/weeklyReview'
 import { WeeklyReviewView } from '../components/review/WeeklyReviewView'
 import { useNutritionSettings } from '../hooks/useNutrition'
 import { GOAL_LABEL } from '../lib/nutrition'
-import { Group, Row, SEG_TRACK, SubCard, SubHeader, TILE, Toggle, segBtn } from '../components/profile/ui'
+import { Group, Row, SEG_TRACK, SubCard, SubHeader, Toggle, segBtn } from '../components/profile/ui'
+import { Label } from '../components/ui/f2'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { NameSheet } from '../components/profile/NameSheet'
 import { useMyProfile } from '../hooks/useSocial'
@@ -64,6 +65,7 @@ import { FeedbackSheet } from '../components/profile/FeedbackSheet'
 import { DeleteAccountSheet } from '../components/privacy/DeleteAccountSheet'
 import { APP_VERSION } from '../lib/whatsnew'
 import { BUILD } from '../build'
+import { enter } from '../components/home/motion'
 
 /**
  * Unterseiten des Profils, per ?s=… in der URL → Zurück-Geste funktioniert.
@@ -87,7 +89,7 @@ const SUB_SUBTITLE: Record<Sub, string> = {
   settings: 'Training & Ernährung',
   goal: 'Nährwerte automatisch berechnet',
   review: 'Jeden Montag neu',
-  coach: 'So spricht dein Buddy',
+  coach: 'Wie Buddy mit dir redet',
   push: 'Erinnerungen einzeln einstellen',
   export: 'CSV-Download',
   modules: 'Ein- und ausblenden, Uhr verbinden',
@@ -107,7 +109,7 @@ export default function Profile() {
   const [nameOpen, setNameOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [deleteMode, setDeleteMode] = useState<'delete' | 'revoke' | null>(null)
-  const { mode, setMode, resolved, darkStyle, setDarkStyle } = useTheme()
+  const { mode, setMode, darkStyle, setDarkStyle } = useTheme()
   const { showNutrition, hasWatch } = usePrefs()
   const { data: ai } = useAiStatus()
   const { data: allSets } = useAllSets()
@@ -121,9 +123,7 @@ export default function Profile() {
   const { premium, testFree, setTestFree } = usePremium()
 
   const tones: CoachTone[] = ['coach', 'sergeant', 'bro']
-  const reviewHint = `Dein persönliches Wochenfazit (${
-    showNutrition ? 'Training + Ernährung' : 'Training'
-  }) erscheint hier automatisch — jeden Montag früh, sobald du die App öffnest.`
+  const reviewHint = `Kommt jeden Montag automatisch – ${showNutrition ? 'Training und Ernährung' : 'dein Training'} der letzten Woche.`
 
   // ---------- Kopfkarte + gruppierte Listen + Unterseiten ----------
   const [params, setParams] = useSearchParams()
@@ -141,6 +141,16 @@ export default function Profile() {
   const rawSub = params.get('s') as Sub | null
   const sub: Sub | null =
     rawSub && Object.prototype.hasOwnProperty.call(SUB_TITLE, rawSub) && available[rawSub] ? rawSub : null
+
+  // Direkt-Links (z. B. aus der Suche): Name/Feedback öffnen ihr Sheet über der Liste,
+  // das Wetter-Widget steht in „Meine Einstellungen“
+  const link = params.get('s')
+  useEffect(() => {
+    if (link === 'name') setNameOpen(true)
+    else if (link === 'feedback') setFeedbackOpen(true)
+    else if (link !== 'weather') return
+    setParams(link === 'weather' ? { s: 'settings' } : {}, { replace: true })
+  }, [link, setParams])
 
   // Alte Links (/profile?s=rhythm) → Trainingsrhythmus bei den Plänen
   const legacyRhythm = rawSub === ('rhythm' as string)
@@ -161,7 +171,7 @@ export default function Profile() {
   if (legacyRhythm) return null
   if (sub) {
     return (
-      <div className="anim-fade space-y-4">
+      <div className="anim-fade space-y-5">
         <SubHeader title={SUB_TITLE[sub]} subtitle={SUB_SUBTITLE[sub]} />
 
         {sub === 'settings' && (
@@ -177,51 +187,55 @@ export default function Profile() {
 
         {sub === 'appearance' && (
           <>
-            <SubCard>
-              <p className="text-xs text-cocoa-light">Hell, dunkel oder wie dein Handy.</p>
-              <div className={`${SEG_TRACK} grid-cols-3`}>
+            <SubCard style={enter(1)}>
+              <Label>Modus</Label>
+              <div className={`${SEG_TRACK} grid-cols-3`} role="radiogroup" aria-label="Hell oder dunkel">
                 {MODES.map((m) => (
                   <button
                     key={m.v}
                     type="button"
+                    role="radio"
                     onClick={() => setMode(m.v)}
-                    aria-pressed={mode === m.v}
+                    aria-checked={mode === m.v}
                     className={segBtn(mode === m.v)}
                   >
                     {m.label}
                   </button>
                 ))}
               </div>
-              {(mode === 'dark' || resolved === 'dark') && (
-                <>
-                  <p className="pt-1 text-xs text-cocoa-light">Dunkler Stil</p>
-                  <div className={`${SEG_TRACK} grid-cols-2`}>
-                    {(
-                      [
-                        ['black', 'Schwarz'],
-                        ['midnight', 'Mitternacht'],
-                      ] as const
-                    ).map(([v, label]) => (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => setDarkStyle(v)}
-                        aria-pressed={darkStyle === v}
-                        className={segBtn(darkStyle === v)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <span className="text-[15px] font-semibold">Dunkler Stil</span>
+                <div
+                  className={`${SEG_TRACK} w-[13rem] shrink-0 grid-cols-2`}
+                  role="radiogroup"
+                  aria-label="Dunkler Stil"
+                >
+                  {(
+                    [
+                      ['black', 'Schwarz'],
+                      ['midnight', 'Mitternacht'],
+                    ] as const
+                  ).map(([v, label]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      onClick={() => setDarkStyle(v)}
+                      aria-checked={darkStyle === v}
+                      className={segBtn(darkStyle === v)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </SubCard>
             <AppearanceSettings />
-            <Group>
+            <Group style={enter(4)}>
               <Row
                 icon={Volume2}
                 label="Sound-Effekte"
-                hint="Töne bei Level-up und Quests"
+                hint="Bei Level-up und Quests"
                 trailing={
                   <Toggle
                     label="Sound-Effekte"
@@ -237,29 +251,37 @@ export default function Profile() {
           </>
         )}
 
-        {sub === 'review' && (
-          <SubCard>
-            {(() => {
-              const r = getStoredReview()
-              return r ? <WeeklyReviewView review={r} /> : <p className="text-xs text-cocoa-light">{reviewHint}</p>
-            })()}
-          </SubCard>
-        )}
+        {sub === 'review' &&
+          (() => {
+            const r = getStoredReview()
+            return r ? (
+              <WeeklyReviewView review={r} />
+            ) : (
+              <div className="card anim-rise flex flex-col items-center gap-2 px-6 py-8 text-center">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-sand">
+                  <ClipboardList size={20} />
+                </span>
+                <p className="text-[15px] font-semibold">Noch kein Wochenfazit</p>
+                <p className="text-sm text-cocoa-light">{reviewHint}</p>
+              </div>
+            )
+          })()}
 
         {sub === 'coach' && (
-          <SubCard>
-            <p className="text-xs text-cocoa-light">So spricht dein Buddy mit dir.</p>
-            <div className={`${SEG_TRACK} grid-cols-3`}>
+          <SubCard style={enter(1)}>
+            <Label>So spricht dein Buddy</Label>
+            <div className={`${SEG_TRACK} grid-cols-3`} role="radiogroup" aria-label="Buddy-Ton">
               {tones.map((t) => (
                 <button
                   key={t}
                   type="button"
+                  role="radio"
                   onClick={() => {
                     setTone(t)
                     setCoachTone(t)
                   }}
-                  aria-pressed={tone === t}
-                  className={segBtn(tone === t, 'text-xs')}
+                  aria-checked={tone === t}
+                  className={segBtn(tone === t, 'text-[13px]')}
                 >
                   {COACH_TONE_LABEL[t]}
                 </button>
@@ -271,44 +293,41 @@ export default function Profile() {
         {sub === 'push' && <NotificationSettings />}
 
         {sub === 'export' && (
-          <SubCard>
-            <p className="text-xs text-cocoa-light">Alle Einträge als CSV-Datei herunterladen.</p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                className={TILE}
-                onClick={() => exportSetsCsv(allSets ?? [], exercises ?? [])}
-                disabled={!allSets?.length}
-              >
-                <Dumbbell size={16} className="text-cocoa-light" />
-                Training
-              </button>
-              {showNutrition && (
-                <button
-                  className={TILE}
-                  onClick={() => exportNutritionCsv(foodEntries ?? [])}
-                  disabled={!foodEntries?.length}
-                >
-                  <Apple size={16} className="text-cocoa-light" />
-                  Ernährung
-                </button>
-              )}
-            </div>
-          </SubCard>
+          <Group style={enter(1)} footer="Jede Zeile ein Eintrag – öffnet sich in Excel oder Numbers.">
+            <Row
+              icon={Dumbbell}
+              label="Training"
+              hint={allSets?.length ? `${allSets.length.toLocaleString('de-DE')} Sätze` : 'Noch keine Sätze'}
+              trailing={<Download size={18} className="shrink-0 text-cocoa-muted" />}
+              chevron={false}
+              onClick={allSets?.length ? () => exportSetsCsv(allSets ?? [], exercises ?? []) : undefined}
+            />
+            {showNutrition && (
+              <Row
+                icon={Apple}
+                label="Ernährung"
+                hint={
+                  foodEntries?.length ? `${foodEntries.length.toLocaleString('de-DE')} Einträge` : 'Noch keine Einträge'
+                }
+                trailing={<Download size={18} className="shrink-0 text-cocoa-muted" />}
+                chevron={false}
+                onClick={foodEntries?.length ? () => exportNutritionCsv(foodEntries ?? []) : undefined}
+              />
+            )}
+          </Group>
         )}
       </div>
     )
   }
 
   const review = getStoredReview()
-  const goalValue = settings
-    ? `${GOAL_LABEL[settings.goal] ?? ''}${
-        settings.kcal_target ? ` · ${settings.kcal_target.toLocaleString('de-DE')} kcal` : ''
-      }`
-    : undefined
+  const goalValue = settings?.kcal_target ? `${settings.kcal_target.toLocaleString('de-DE')} kcal` : undefined
+  const goalHint = settings ? GOAL_LABEL[settings.goal] : undefined
+  let gi = 2
   return (
-    <div className="space-y-5">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight">Profil</h1>
+    <div className="space-y-6">
+      <header style={enter(0)}>
+        <h1 className="text-[34px] font-bold leading-[1.1] tracking-[-0.035em]">Profil</h1>
       </header>
 
       <ProfileHeader
@@ -322,48 +341,54 @@ export default function Profile() {
 
       <button
         onClick={openSearch}
-        className="flex w-full items-center gap-2 rounded-2xl bg-sand px-3.5 py-2.5 text-left text-[15px] text-cocoa-muted"
+        style={enter(gi++)}
+        className="press flex h-12 w-full items-center gap-2.5 rounded-full bg-cream px-4 text-left text-[15px] text-cocoa-muted"
       >
-        <Search size={18} /> Suchen
+        <Search size={18} /> Einstellung suchen
       </button>
 
-      <Group title="Ich">
+      <Group title="Training & Ziele" style={enter(gi++)}>
         {showNutrition && (
-          <Row icon={Target} label="Ziel & Körperdaten" value={goalValue} onClick={() => openSub('goal')} />
+          <Row
+            icon={Target}
+            label="Ziel & Körperdaten"
+            hint={goalHint}
+            value={goalValue}
+            onClick={() => openSub('goal')}
+          />
         )}
         <Row icon={CalendarDays} label="Trainingsrhythmus" onClick={() => navigate('/plans?rhythm=1')} />
         <Row icon={Wand2} label="Plan neu erstellen" hint="Ziel, Tage, Ausdauer" onClick={openPlanWizard} />
         <Row
           icon={SlidersHorizontal}
           label="Meine Einstellungen"
-          hint={showNutrition ? 'Wochenziel, Pausen, Kalorien-Bonus' : 'Wochenziel, Pausen & Tageswechsel'}
+          hint={showNutrition ? 'Wochenziel, Pausen, Kalorien' : 'Wochenziel, Pausen, Tageswechsel'}
           onClick={() => openSub('settings')}
         />
       </Group>
 
-      <Group title="Personalisieren">
-        <Row
-          icon={LayoutGrid}
-          label="Bereiche"
-          hint="Ernährung, Community & Smartwatch"
-          onClick={() => openSub('modules')}
-        />
-        <Row
-          icon={LayoutDashboard}
-          label="Heute anpassen"
-          hint="Widgets auswählen & sortieren"
-          onClick={() => navigate('/today?edit=1')}
-        />
+      <Group title="App" style={enter(gi++)}>
         <Row
           icon={Palette}
           label="Aussehen"
-          hint="App-Farbe, Buddy, Hell/Dunkel"
+          hint="Farbe, Buddy, Hell/Dunkel"
           value={currentAccent?.label}
           onClick={() => openSub('appearance')}
         />
+        <Row icon={ToggleRight} label="Bereiche" hint="Ernährung, Community, Uhr" onClick={() => openSub('modules')} />
+        <Row
+          icon={LayoutDashboard}
+          label="Heute anpassen"
+          hint="Widgets & Reihenfolge"
+          onClick={() => navigate('/today?edit=1')}
+        />
+        {(pushSupported || isNative()) && (
+          <Row icon={Bell} label="Benachrichtigungen" onClick={() => openSub('push')} />
+        )}
+        <Row icon={Watch} label="Smartwatch" value={hasWatch ? 'An' : 'Aus'} onClick={() => openSub('modules')} />
       </Group>
 
-      <Group title="Buddy">
+      <Group title="Buddy" style={enter(gi++)}>
         {ai?.enabled && (
           <Row
             icon={Sparkles}
@@ -387,14 +412,7 @@ export default function Profile() {
         />
       </Group>
 
-      <Group title="Mitteilungen & Geräte">
-        {(pushSupported || isNative()) && (
-          <Row icon={Bell} label="Benachrichtigungen" onClick={() => openSub('push')} />
-        )}
-        <Row icon={Watch} label="Smartwatch" value={hasWatch ? 'An' : 'Aus'} onClick={() => openSub('modules')} />
-      </Group>
-
-      <Group title="Konto & Daten">
+      <Group title="Konto & Daten" style={enter(gi++)}>
         <Row
           icon={PenLine}
           tint="neutral"
@@ -411,11 +429,9 @@ export default function Profile() {
           hint="Zeigt die App ohne Buddy Plus"
           trailing={<Toggle label="Kostenlose Version testen" checked={testFree} onChange={setTestFree} />}
         />
-        <Row icon={LogOut} label="Abmelden" danger onClick={() => void signOut()} />
-        <Row icon={Trash2} label="Konto & Daten löschen" danger onClick={() => setDeleteMode('delete')} />
       </Group>
 
-      <Group title="Hilfe & Datenschutz">
+      <Group title="Hilfe & Datenschutz" style={enter(gi++)}>
         <Row
           icon={MessageSquareWarning}
           tint="neutral"
@@ -432,7 +448,12 @@ export default function Profile() {
           onClick={() => setDeleteMode('revoke')}
         />
       </Group>
-      <p className="pb-2 text-center text-[11px] text-cocoa-muted">
+
+      <Group style={enter(gi++)}>
+        <Row icon={LogOut} label="Abmelden" danger onClick={() => void signOut()} />
+        <Row icon={Trash2} label="Konto & Daten löschen" danger onClick={() => setDeleteMode('delete')} />
+      </Group>
+      <p className="pb-2 text-center text-[12px] text-cocoa-muted">
         Version {APP_VERSION} · Stand {BUILD}
       </p>
       {nameOpen && <NameSheet current={myProfile?.display_name ?? ''} onClose={() => setNameOpen(false)} />}

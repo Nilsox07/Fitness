@@ -1,67 +1,48 @@
 import type { CSSProperties } from 'react'
 import { CalendarClock, ChefHat, Drumstick, MessageCircle, Swords, UserPlus } from 'lucide-react'
-import { BuddyLine, HeroWithBuddy, type HeroBuddyData } from '../home/HeroBuddy'
 import type { FeedWorld } from '../community/communityUtils'
 
-/** Leerer Zustand ohne Freunde: was man gemeinsam bekommt + Einladen. */
-export function InviteCard({
-  world,
-  onAdd,
-  style,
-  buddy,
-}: {
-  world: FeedWorld
-  onAdd: () => void
-  style?: CSSProperties
-  /** Buddy sitzt auf der Karte (Kopf der Seite), sein Spruch oben */
-  buddy?: HeroBuddyData
-}) {
+/** Hauptkarte ohne Freunde: was man gemeinsam bekommt + ein Knopf zum Einladen. */
+export function InviteCard({ world, onAdd, style }: { world: FeedWorld; onAdd: () => void; style?: CSSProperties }) {
   const items =
     world === 'food'
       ? [
-          { Icon: Drumstick, title: 'Eiweiß-Duell', text: 'Wer schafft diese Woche öfter sein Eiweiß-Ziel?' },
-          { Icon: ChefHat, title: 'Rezepte teilen', text: 'Lieblingsrezepte tauschen und mit einem Tipp loggen.' },
-          { Icon: MessageCircle, title: 'Aktivitäten', text: 'Cheat-Meals beichten, Erfolge feiern.' },
+          { Icon: Drumstick, title: 'Eiweiß-Duell', text: 'Wer schafft öfter sein Ziel?' },
+          { Icon: ChefHat, title: 'Rezepte teilen', text: 'Mit einem Tipp nachkochen' },
+          { Icon: MessageCircle, title: 'Aktivitäten', text: 'Erfolge feiern' },
         ]
       : [
-          { Icon: Swords, title: 'Wochen-Duell', text: 'Punkte für jedes Training, jeden Montag neu.' },
-          { Icon: CalendarClock, title: 'Gym-Treff', text: 'Sag, wann du gehst — und verabredet euch.' },
-          { Icon: MessageCircle, title: 'Aktivitäten', text: 'Rekorde & Trainings feiern, kommentieren.' },
+          { Icon: Swords, title: 'Wochen-Duell', text: 'Punkte für jedes Training' },
+          { Icon: CalendarClock, title: 'Gym-Treff', text: 'Sagt euch, wann ihr geht' },
+          { Icon: MessageCircle, title: 'Aktivitäten', text: 'Rekorde feiern, kommentieren' },
         ]
   return (
-    <div style={style}>
-      <HeroWithBuddy buddy={buddy}>
-        <section className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-          <div className="relative space-y-4">
-            {buddy && <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />}
-            <div className="flex items-center gap-3">
-              <div className="min-w-0">
-                <h2 className="text-xl font-bold tracking-tight">
-                  {world === 'food' ? 'Zusammen isst es sich besser' : 'Zusammen trainiert es sich besser'}
-                </h2>
-                <p className="text-sm text-bg/70 dark:text-cocoa-light">Lade Freunde ein — dann bekommt ihr:</p>
-              </div>
-            </div>
-            <ul className="space-y-3">
-              {items.map(({ Icon, title, text }) => (
-                <li key={title} className="flex items-start gap-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-bg/10 text-brand dark:bg-white/5">
-                    <Icon size={17} />
-                  </span>
-                  <span className="text-sm">
-                    <span className="block font-semibold">{title}</span>
-                    <span className="text-bg/70 dark:text-cocoa-light">{text}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <button className="btn-primary w-full gap-2 py-3" onClick={onAdd}>
-              <UserPlus size={18} />
-              Freund hinzufügen
-            </button>
-          </div>
-        </section>
-      </HeroWithBuddy>
-    </div>
+    <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa" style={style}>
+      <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Noch keine Freunde</p>
+      <h2 className="mt-1 text-[28px] font-bold leading-[1.1] tracking-[-0.035em]">
+        {world === 'food' ? 'Zusammen isst es sich besser' : 'Zusammen trainiert es sich besser'}
+      </h2>
+      <ul className="mt-4 space-y-1">
+        {items.map(({ Icon, title, text }, i) => (
+          <li
+            key={title}
+            className="anim-rise flex items-center gap-3 py-1.5"
+            style={{ animationDelay: `${150 + i * 60}ms` }}
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-bg/10 dark:bg-white/10">
+              <Icon size={17} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold leading-tight">{title}</span>
+              <span className="block truncate text-[13px] text-bg/60 dark:text-cocoa-light">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <button className="btn-primary mt-4 h-[54px] w-full gap-2 text-base" onClick={onAdd}>
+        <UserPlus size={18} />
+        Freund einladen
+      </button>
+    </section>
   )
 }
