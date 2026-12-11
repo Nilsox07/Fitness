@@ -84,7 +84,7 @@ export function MonthRecapSheet({ onClose }: { onClose: () => void }) {
       subtitle="Als Story teilen"
       onClose={onClose}
       footer={
-        <button className="btn-primary w-full gap-2 rounded-2xl py-3" onClick={share} disabled={!preview || busy}>
+        <button className="btn-primary w-full gap-2 py-3" onClick={share} disabled={!preview || busy}>
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />} Teilen
         </button>
       }

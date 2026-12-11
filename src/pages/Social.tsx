@@ -299,14 +299,14 @@ export default function Social() {
     ) : undefined
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <TabHeader
         overline={communitySubtitle(friends as Person[], 'fitness', today)}
         title="Community"
         style={enter(0)}
-        action={
+        icon={
           <button
-            className="relative grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
+            className="relative grid h-11 w-11 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
             onClick={() => setInboxOpen(true)}
             aria-label={unread ? `Nachrichten, ${unread} neu` : 'Nachrichten'}
           >

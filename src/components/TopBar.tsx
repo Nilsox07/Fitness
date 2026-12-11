@@ -66,14 +66,16 @@ export function TopBar() {
   const prevLabel = prev ? backLabel(prev) : null
 
   return (
-    <header className="sticky top-0 z-20 bg-bg/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <header className="sticky top-0 z-20 bg-bg/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="flex items-center py-1.5">
         <button
           type="button"
           onClick={() => (prev ? navigate(-1) : parent.to ? navigate(parent.to, { replace: true }) : navigate(-1))}
-          className="-ml-1 flex min-w-0 items-center gap-0.5 py-1.5 pr-3 text-base font-semibold text-brand"
+          className="flex min-w-0 items-center gap-2.5 py-1 pr-3 text-[15px] font-semibold text-cocoa transition active:opacity-60"
         >
-          <ChevronLeft size={22} strokeWidth={2.5} className="shrink-0" />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-cream">
+            <ChevronLeft size={21} strokeWidth={2.4} className="-ml-0.5" />
+          </span>
           <span className="truncate">{prevLabel ?? parent.label}</span>
         </button>
       </div>

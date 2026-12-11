@@ -39,6 +39,8 @@ import { useHomeCards } from '../../lib/homeCards'
 import { usePrefs } from '../../lib/prefs'
 import { ClipboardList, Dumbbell, Footprints, Timer } from 'lucide-react'
 import { CardioPlanCard } from '../today/CardioPlanCard'
+import { BuddyBubble } from '../buddy/BuddyBubble'
+import { VolumeCard } from './VolumeCard'
 
 /** Training-Tab: Plan (Start) und Verlauf (früher Fortschritt). */
 export const TRAINING_VIEWS = [
@@ -158,8 +160,8 @@ export function HomeStart({
   return (
     <div className="space-y-4">
       <HomeHeader name={profile?.display_name ?? null} dateLabel={dateLabel} streak={streak} />
-      <div className="flex items-center gap-2">
-        <ViewSwitch options={TRAINING_VIEWS} className="flex-1" />
+      <div className="flex items-center justify-between gap-2">
+        <ViewSwitch options={TRAINING_VIEWS} />
         <CustomizeHome area="training" />
       </div>
       <WeekStrip today={today} trainedDates={trainedDates} goal={rhythm.goal} planned={planned} index={++i} />
@@ -179,7 +181,6 @@ export function HomeStart({
           onStartPlan={onStartPlan}
           onStartFree={onStartFree}
           index={++i}
-          buddy={heroBuddy}
         />
       ) : (
         <NextWorkoutCard
@@ -195,9 +196,10 @@ export function HomeStart({
           onStartPlan={onStartPlan}
           onStartFree={onStartFree}
           index={++i}
-          buddy={heroBuddy}
         />
       )}
+      {heroBuddy.fromTip && <BuddyBubble buddy={heroBuddy} style={enter(++i)} />}
+      <VolumeCard sets={allSets ?? []} today={today} style={enter(++i)} />
       <CardioPlanCard />
       <ActivitiesCard style={enter(++i)} />
       <QuestStrip area="training" style={enter(++i)} />

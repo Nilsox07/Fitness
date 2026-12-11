@@ -35,6 +35,8 @@ export interface WidgetDef {
   module: Module
   /** 'half' = halbe Breite (zwei nebeneinander) */
   size: 'full' | 'half'
+  /** Darf hoch werden: links über zwei Zeilen, rechts daneben zwei halbe Kacheln übereinander */
+  tall?: boolean
   /** Uhr muss mindestens einen dieser Werte liefern (sonst wird das Widget ausgeblendet) */
   needs?: Capability[]
 }
@@ -57,7 +59,14 @@ export const WIDGETS: WidgetDef[] = [
   },
   { id: 'cycle', label: 'Zyklus', hint: 'Phase, Tag & was das fürs Training heißt', module: 'cycle', size: 'full' },
   { id: 'cardioPlan', label: 'Ausdauer-Plan', hint: 'Heutige Einheit abhaken', module: 'hybrid', size: 'full' },
-  { id: 'kcal', label: 'Kalorien & Eiweiß', hint: 'Was heute noch offen ist', module: 'nutrition', size: 'full' },
+  {
+    id: 'kcal',
+    label: 'Kalorien & Eiweiß',
+    hint: 'Was heute noch offen ist',
+    module: 'nutrition',
+    size: 'full',
+    tall: true,
+  },
   { id: 'water', label: 'Wasser', hint: 'Mit +250 ml direkt eintragen', module: 'nutrition', size: 'half' },
   { id: 'streak', label: 'Serie', hint: 'Wochen in Folge & Ziel dieser Woche', module: 'training', size: 'half' },
   {
@@ -154,6 +163,43 @@ export function packLayout(ids: readonly WidgetId[], sizeOf: (id: WidgetId) => '
     }
   }
   return full
+}
+
+export type Shape = 'full' | 'half' | 'tall'
+
+/**
+ * Bento-Anordnung: eine „hohe“ Kachel, auf die zwei halbe folgen, steht links über zwei Zeilen –
+ * die beiden halben rechts daneben übereinander. Sonst wie packLayout (keine Lücken).
+ */
+export function bentoLayout(
+  ids: readonly WidgetId[],
+  defOf: (id: WidgetId) => Pick<WidgetDef, 'size' | 'tall'>,
+): Shape[] {
+  const out: Shape[] = []
+  let i = 0
+  while (i < ids.length) {
+    const d = defOf(ids[i])
+    const n1 = ids[i + 1] && defOf(ids[i + 1])
+    const n2 = ids[i + 2] && defOf(ids[i + 2])
+    if (d.tall && n1 && n2 && n1.size === 'half' && n2.size === 'half') {
+      out.push('tall', 'half', 'half')
+      i += 3
+      continue
+    }
+    if (d.size === 'full') {
+      out.push('full')
+      i++
+      continue
+    }
+    if (n1 && n1.size === 'half') {
+      out.push('half', 'half')
+      i += 2
+    } else {
+      out.push('full')
+      i++
+    }
+  }
+  return out
 }
 
 export type Modules = Record<Exclude<Module, 'cycle' | 'hybrid'>, boolean> & { cycle?: boolean; hybrid?: boolean }

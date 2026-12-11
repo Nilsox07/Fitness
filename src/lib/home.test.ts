@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  volumeTrend,
   estimateMinutes,
   lastSessionStats,
   recoveryLevel,
@@ -66,10 +67,7 @@ describe('suggestNextPlan', () => {
   })
 
   it('wählt den am längsten nicht trainierten Plan (Übungs-Überschneidung)', () => {
-    const sets = [
-      set({ exercise_id: 'bank', date: '2026-10-02' }),
-      set({ exercise_id: 'rudern', date: '2026-09-30' }),
-    ]
+    const sets = [set({ exercise_id: 'bank', date: '2026-10-02' }), set({ exercise_id: 'rudern', date: '2026-09-30' })]
     expect(suggestNextPlan(plans, sets)?.id).toBe('pull')
   })
 
@@ -120,5 +118,17 @@ describe('lastSessionStats', () => {
 
   it('null ohne Training', () => {
     expect(lastSessionStats([], '2026-10-04')).toBeNull()
+  })
+})
+
+describe('volumeTrend', () => {
+  it('vergleicht mit dem Schnitt der Vorwochen mit Training', () => {
+    expect(volumeTrend([0, 1000, 0, 1000, 1100])).toBe(10)
+    expect(volumeTrend([1000, 900])).toBe(-10)
+  })
+  it('null ohne Vergleich', () => {
+    expect(volumeTrend([0, 0, 500])).toBeNull()
+    expect(volumeTrend([1000, 0])).toBeNull()
+    expect(volumeTrend([])).toBeNull()
   })
 })

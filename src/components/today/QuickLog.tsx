@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Activity, Droplet, Scale, Utensils } from 'lucide-react'
 import { usePrefs } from '../../lib/prefs'
 import { haptic } from '../../lib/native'
+import { Label } from '../ui/f2'
 import { useSetWater } from '../../hooks/useWater'
 import type { TodaySummary } from '../../hooks/useToday'
 
@@ -27,13 +28,10 @@ export function QuickLog({ t, style }: { t: TodaySummary; style?: CSSProperties 
     { label: 'Aktivität', Icon: Activity, tone: 'text-brand', run: () => navigate('/?do=activity') },
   ]
   return (
-    <section style={style} aria-label="Schnell eintragen">
-      <h2 className="mb-2 text-[11px] font-medium uppercase tracking-[0.12em] text-cocoa-muted">Schnell eintragen</h2>
-      <div
-        className="grid divide-x divide-sand-dark/60 border-y border-sand-dark/60"
-        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-      >
-        {items.map(({ label, Icon, tone, run }) => (
+    <section style={style} aria-label="Schnell eintragen" className="space-y-2.5">
+      <Label className="px-1">Schnell eintragen</Label>
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        {items.map(({ label, Icon, run }, i) => (
           <button
             key={label}
             type="button"
@@ -41,10 +39,13 @@ export function QuickLog({ t, style }: { t: TodaySummary; style?: CSSProperties 
               void haptic()
               run()
             }}
-            className="flex flex-col items-center gap-1.5 py-4 text-[12px] font-medium text-cocoa-light transition active:bg-sand"
+            className="press anim-rise flex flex-col items-center gap-2 text-[12px] font-semibold text-cocoa-light"
+            style={{ animationDelay: `${i * 50}ms` }}
             aria-label={label === 'Wasser' ? '250 ml Wasser eintragen' : `${label} eintragen`}
           >
-            <Icon size={20} strokeWidth={1.75} className={tone} />
+            <span className="grid h-[60px] w-[60px] place-items-center rounded-full bg-cream text-cocoa">
+              <Icon size={22} strokeWidth={1.9} />
+            </span>
             {label === 'Wasser' ? '+250 ml' : label}
           </button>
         ))}

@@ -238,7 +238,7 @@ function NewRecipes() {
             aria-selected={tab === id}
             onClick={() => setTab(id)}
             className={`rounded-full py-2 text-sm font-semibold transition ${
-              tab === id ? 'bg-bg text-cocoa shadow-sm' : 'text-cocoa-light'
+              tab === id ? 'bg-cocoa text-bg shadow-sm' : 'text-cocoa-light'
             }`}
           >
             {label}

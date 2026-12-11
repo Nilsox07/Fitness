@@ -198,7 +198,7 @@ export default function Hybrid() {
                       ))}
                     </ol>
                     <button
-                      className="btn-primary flex w-full items-center justify-center gap-2 rounded-2xl py-3"
+                      className="btn-primary flex w-full items-center justify-center gap-2 py-3"
                       onClick={() =>
                         setLive({ template: t.id, start: Date.now(), marks: [], paused: [], pausedAt: null })
                       }
@@ -451,7 +451,7 @@ function Finish({ run, runs, onClose }: { run: HybridRun; runs: HybridRun[]; onC
           ))}
         </ol>
       </section>
-      <button className="btn-primary w-full rounded-2xl py-3" onClick={onClose}>
+      <button className="btn-primary w-full py-3" onClick={onClose}>
         Fertig
       </button>
     </div>

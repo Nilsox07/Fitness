@@ -43,7 +43,7 @@ export interface BuddyChatState {
  * (navigieren, Gym-Status, Essen loggen, Übung anlegen).
  * `onNavigate` wird nach einer Navigations-Aktion aufgerufen (z. B. Sheet schließen).
  */
-export function useBuddyChat(onNavigate?: () => void): BuddyChatState {
+export function useBuddyChat(onNavigate?: () => void, contextSuggestions?: string[]): BuddyChatState {
   const navigate = useNavigate()
   const { data: allSets } = useAllSets()
   const { data: exercises } = useExercises()
@@ -161,7 +161,7 @@ export function useBuddyChat(onNavigate?: () => void): BuddyChatState {
     }
   }
 
-  const suggestions = [
+  const suggestions = contextSuggestions ?? [
     ...(showNutrition ? ['Logg 200 g Magerquark und eine Banane', 'Wie viele Kalorien hab ich noch heute?'] : []),
     'Leg die Übung Kniebeugen an, 5er-Schritte 20–120',
     'Bring mich zur Auswertung',
@@ -223,12 +223,13 @@ export function BuddyChatMessages({ chat, stage, skin }: { chat: BuddyChatState;
 }
 
 /** Eingabezeile mit Vorschlags-Chips, Mikrofon und Senden. */
-export function BuddyChatComposer({ chat }: { chat: BuddyChatState }) {
+/** `chips`: Vorschläge über dem Eingabefeld (aus, wenn sie schon im Sheet stehen). */
+export function BuddyChatComposer({ chat, chips = true }: { chat: BuddyChatState; chips?: boolean }) {
   const { input, setInput, busy, send, suggestions, inputRef } = chat
   return (
     <>
       {/* Vorschläge als Chips */}
-      {!input && !busy && (
+      {chips && !input && !busy && (
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5" aria-label="Vorschläge">
           {suggestions.map((s) => (
             <button

@@ -41,7 +41,7 @@ export function WhatsNew() {
         />
       }
       footer={
-        <button className="btn-primary w-full rounded-2xl py-3.5 text-base" onClick={close}>
+        <button className="btn-primary w-full py-3.5 text-base" onClick={close}>
           Los geht's
         </button>
       }

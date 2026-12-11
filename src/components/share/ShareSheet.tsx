@@ -116,15 +116,11 @@ export function ShareSheet({
       footer={
         <div className={native ? 'grid grid-cols-2 gap-2' : ''}>
           {native && (
-            <button
-              className="btn w-full gap-2 rounded-2xl bg-sand py-3 text-cocoa"
-              onClick={save}
-              disabled={!preview || busy}
-            >
+            <button className="btn w-full gap-2 bg-sand py-3 text-cocoa" onClick={save} disabled={!preview || busy}>
               <Download size={18} /> Speichern
             </button>
           )}
-          <button className="btn-primary w-full gap-2 rounded-2xl py-3" onClick={share} disabled={!preview || busy}>
+          <button className="btn-primary w-full gap-2 py-3" onClick={share} disabled={!preview || busy}>
             {busy ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />} Teilen
           </button>
         </div>

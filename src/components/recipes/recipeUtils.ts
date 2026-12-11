@@ -35,7 +35,13 @@ export function coverGradient(title: string): string {
   const h = hashString(title.trim().toLowerCase())
   const angle = 110 + (h % 7) * 10 // 110–170°
   const mid = 40 + ((h >>> 8) % 25) // 40–64 %
-  return `linear-gradient(${angle}deg, rgb(var(--c-ruby-light)) 0%, rgb(var(--c-ruby)) ${mid}%, rgb(var(--c-ruby-dark)) 100%)`
+  // Ruhig statt bunt: jedes dritte Cover in der Akzentfarbe, die anderen in Graphit-Tönen
+  if ((h >>> 4) % 3 === 0)
+    return `linear-gradient(${angle}deg, rgb(var(--c-ruby-light)) 0%, rgb(var(--c-ruby)) ${mid}%, rgb(var(--c-ruby-dark)) 100%)`
+  const light = (h >>> 12) % 2 === 0
+  return light
+    ? `linear-gradient(${angle}deg, #6b6b74 0%, #45454c ${mid}%, #2a2a2f 100%)`
+    : `linear-gradient(${angle}deg, #3f3f46 0%, #26262b ${mid}%, #141416 100%)`
 }
 
 const ICON_RULES: [RegExp, LucideIcon][] = [

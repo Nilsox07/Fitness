@@ -42,7 +42,6 @@ import ActivityDetail from './pages/ActivityDetail'
 import { NativeNav, NativeSync } from './components/NativeSync'
 import { SearchHost } from './components/search/SearchSheet'
 import { Splash } from './components/Splash'
-import { FloatingBuddy } from './components/buddy/FloatingBuddy'
 import { OnboardingHost } from './components/onboarding/Onboarding'
 import { ConsentGate } from './components/privacy/ConsentGate'
 import Privacy from './pages/Privacy'
@@ -142,7 +141,7 @@ export default function App() {
       <NativeNav />
       <main
         ref={mainRef}
-        className="flat flex-1 overflow-y-auto overflow-x-hidden px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4"
+        className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-[calc(10rem+env(safe-area-inset-bottom))] pt-4"
       >
         <div key={pathname} className="anim-page">
           <Routes>
@@ -183,7 +182,6 @@ export default function App() {
       <Assistant />
       <SearchHost />
       <BuddyMomentHost />
-      <FloatingBuddy />
       <WhatsNew />
       <WeeklyReview />
       <Splash />

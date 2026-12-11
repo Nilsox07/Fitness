@@ -6,6 +6,7 @@ import { TabHeader } from '../components/ui/TabHeader'
 import { PremiumSheet } from '../components/ui/PremiumSheet'
 import { renderWidget } from '../components/today/Widgets'
 import { enter } from '../components/home/motion'
+import { Label } from '../components/ui/f2'
 import { useToday } from '../hooks/useToday'
 import type { Capabilities } from '../lib/health'
 import { useUserPrefs } from '../hooks/usePrefsSync'
@@ -14,7 +15,7 @@ import {
   LAYOUT_VERSION,
   addableWidgets,
   mergeLayout,
-  packLayout,
+  bentoLayout,
   timeOk,
   moveItem,
   visibleLayout,
@@ -60,7 +61,7 @@ export default function Today() {
   }, [wantsEdit, setParams])
   const hour = new Date().getHours()
   const layout = visibleLayout(prefs.dashboard, mods, t.caps).filter((id) => timeOk(id, hour))
-  const wide = packLayout(layout, (id) => widgetDef(id).size)
+  const shapes = bentoLayout(layout, widgetDef)
   // Neuer, schlanker Standard: eine alte (volle) Reihenfolge einmal zurücksetzen
   const { save } = useUserPrefs()
   useEffect(() => {
@@ -78,41 +79,47 @@ export default function Today() {
   const greeting = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <TabHeader
         overline={dateLabel}
         title={greeting}
         style={enter(0)}
-        action={
+        icon={
           <button
-            className="grid h-10 w-9 place-items-center text-cocoa transition active:opacity-50"
+            className="grid h-11 w-11 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
             onClick={() => setEditing(true)}
             aria-label="Heute anpassen"
           >
-            <LayoutGrid size={18} />
+            <LayoutGrid size={19} />
           </button>
         }
       />
       <TrainingHero t={t} style={enter(1)} />
       <TodayBuddy style={enter(2)} />
-      <NextUpCard t={t} skip={['workout']} style={enter(3)} />
-      <QuickLog t={t} style={enter(4)} />
-      <div className="-mb-3 flex items-baseline justify-between" style={enter(5)}>
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Dein Tag</h2>
-        <button className="text-[13px] font-semibold text-brand" onClick={() => setEditing(true)}>
-          Anpassen
-        </button>
-      </div>
-      <div className="grid grid-cols-2 gap-x-5">
-        {layout.map((id, i) => (
-          <div key={id} className={`empty:hidden ${wide[i] ? 'col-span-2' : ''}`} style={enter(i + 6)}>
-            {renderWidget(id, t)}
-          </div>
-        ))}
-      </div>
-      {layout.length === 0 && (
-        <p className="card text-center text-sm text-cocoa-light">Noch keine Widgets – füge welche hinzu.</p>
-      )}
+      <section className="space-y-2.5" style={enter(3)} aria-label="Dein Tag">
+        <div className="flex items-baseline justify-between px-1">
+          <Label>Dein Tag</Label>
+          <button className="text-[13px] font-semibold text-brand active:opacity-60" onClick={() => setEditing(true)}>
+            Anpassen
+          </button>
+        </div>
+        <div className="grid grid-cols-[1.1fr_1fr] gap-3">
+          {layout.map((id, i) => (
+            <div
+              key={id}
+              className={`anim-rise empty:hidden ${shapes[i] === 'full' ? 'col-span-2' : shapes[i] === 'tall' ? 'row-span-2' : ''}`}
+              style={{ animationDelay: `${200 + i * 60}ms` }}
+            >
+              {renderWidget(id, t, shapes[i])}
+            </div>
+          ))}
+        </div>
+        {layout.length === 0 && (
+          <p className="card text-center text-sm text-cocoa-light">Noch keine Widgets – füge welche hinzu.</p>
+        )}
+      </section>
+      <NextUpCard t={t} skip={['workout']} style={enter(4)} />
+      <QuickLog t={t} style={enter(5)} />
       {editing && <EditSheet caps={t.caps} onClose={() => setEditing(false)} />}
     </div>
   )
@@ -186,7 +193,7 @@ function EditSheet({ onClose, caps }: { onClose: () => void; caps: Capabilities 
       onClose={onClose}
       bodyClassName="space-y-5"
       footer={
-        <button className="btn-primary w-full rounded-2xl py-3" onClick={onClose}>
+        <button className="btn-primary w-full py-3" onClick={onClose}>
           Fertig
         </button>
       }

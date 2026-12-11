@@ -33,72 +33,70 @@ export function QuickAddBar({
 }) {
   if (!aiOn) {
     return (
-      <div className="grid grid-cols-3 gap-2" style={style}>
-        <Tile icon={<ScanBarcode size={22} />} label="Scannen" onClick={onScan} primary />
-        <Tile icon={<Search size={22} />} label="Suchen" onClick={onSearch} />
-        <Tile icon={<Plus size={22} strokeWidth={2.25} />} label="Mehr" onClick={onMore} />
+      <div className="flex items-start gap-2" style={style}>
+        <Wide icon={<ScanBarcode size={20} />} label="Scannen" onClick={onScan} />
+        <Round icon={<Search size={20} />} label="Suchen" onClick={onSearch} />
+        <Round icon={<Plus size={20} strokeWidth={2.25} />} label="Mehr" onClick={onMore} />
       </div>
     )
   }
   return (
-    <div className="grid grid-cols-5 gap-1.5" style={style}>
+    <div className="flex items-start gap-2" style={style}>
       {/* Öffnet „Foto“ mit Kamera oder Galerie */}
-      <button
-        type="button"
-        className={`${tile} relative bg-brand text-on-brand`}
+      <Wide
+        icon={locked ? <Lock size={16} /> : <Camera size={20} />}
+        label="Foto"
         onClick={() => (locked ? onLocked?.() : onPhoto())}
-      >
-        <AiMark primary locked={locked} />
-        <Camera size={21} />
-        <span>Foto</span>
-      </button>
-      <Tile icon={<MessageSquare size={21} />} label="Text" onClick={onDescribe} ai locked={locked} />
-      <Tile icon={<UtensilsCrossed size={21} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
-      <Tile icon={<Search size={21} />} label="Suchen" onClick={onSearch} />
-      <Tile icon={<Plus size={21} strokeWidth={2.25} />} label="Mehr" onClick={onMore} />
+      />
+      <Round icon={<MessageSquare size={19} />} label="Text" onClick={onDescribe} ai locked={locked} />
+      <Round icon={<UtensilsCrossed size={19} />} label="Ideen" onClick={onSuggest} ai locked={locked} />
+      <Round icon={<Search size={19} />} label="Suchen" onClick={onSearch} />
+      <Round icon={<Plus size={20} strokeWidth={2.25} />} label="Mehr" onClick={onMore} />
     </div>
   )
 }
 
-const tile =
-  'flex h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[11px] font-semibold leading-tight transition active:scale-95'
-
-/** Kleines Funkeln oben rechts = nutzt die KI; Schloss = nur mit Buddy Plus. */
-function AiMark({ primary = false, locked = false }: { primary?: boolean; locked?: boolean }) {
-  const Icon = locked ? Lock : Sparkles
+/** Hauptweg zum Eintragen: breite Kapsel in der Akzentfarbe. */
+function Wide({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
   return (
-    <Icon
-      size={11}
-      aria-hidden
-      className={`absolute right-1.5 top-1.5 ${primary ? 'text-on-brand/70' : 'text-brand/60'}`}
-    />
+    <button
+      type="button"
+      onClick={onClick}
+      className="press flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-brand text-[15px] font-semibold text-on-brand"
+    >
+      {icon}
+      {label}
+    </button>
   )
 }
 
-function Tile({
+/** Weitere Wege: runde Knöpfe mit kleiner Beschriftung. Funkeln = KI, Schloss = Buddy Plus. */
+function Round({
   icon,
   label,
   onClick,
-  primary = false,
   ai = false,
   locked = false,
 }: {
   icon: ReactNode
   label: string
   onClick: () => void
-  primary?: boolean
   ai?: boolean
   locked?: boolean
 }) {
+  const Mark = locked ? Lock : Sparkles
   return (
     <button
-      className={`${tile} relative ${primary ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa hover:bg-sand-light'}`}
+      type="button"
       onClick={onClick}
-      aria-label={ai ? `${label} (${locked ? 'Buddy Plus' : 'KI'})` : undefined}
+      className="press flex w-[52px] shrink-0 flex-col items-center gap-1 text-[11px] font-semibold text-cocoa-light"
+      aria-label={ai ? `${label} (${locked ? 'Buddy Plus' : 'KI'})` : label}
     >
-      {ai && <AiMark locked={locked} />}
-      <span className={primary ? '' : 'text-brand'}>{icon}</span>
-      <span className="max-w-full truncate">{label}</span>
+      <span className="relative grid h-[52px] w-[52px] place-items-center rounded-full bg-cream text-cocoa">
+        {icon}
+        {ai && <Mark size={10} aria-hidden className="absolute right-2 top-2 text-cocoa-muted" />}
+      </span>
+      {label}
     </button>
   )
 }

@@ -288,7 +288,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
                 aria-checked={form.sex === k}
                 onClick={() => setForm({ ...form, sex: k as Sex })}
                 className={`h-9 rounded-full text-sm font-semibold transition-all duration-200 ${
-                  form.sex === k ? 'bg-bg text-cocoa shadow-sm' : 'text-cocoa-light'
+                  form.sex === k ? 'bg-cocoa text-bg shadow-sm' : 'text-cocoa-light'
                 }`}
               >
                 {label}
@@ -438,11 +438,11 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
 
       <div className="flex gap-2">
         {onCancel && (
-          <button className="btn-ghost flex-1 rounded-2xl py-3" onClick={onCancel} disabled={upsert.isPending}>
+          <button className="btn-ghost flex-1 py-3" onClick={onCancel} disabled={upsert.isPending}>
             Abbrechen
           </button>
         )}
-        <button className="btn-primary flex-1 rounded-2xl py-3 text-base" onClick={save} disabled={upsert.isPending}>
+        <button className="btn-primary flex-1 py-3 text-base" onClick={save} disabled={upsert.isPending}>
           {upsert.isPending ? 'Speichert…' : 'Speichern'}
         </button>
       </div>
@@ -480,7 +480,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
           <p className="text-xs text-cocoa-light">
             Die KI meidet diese Zutaten bei Rezepten, Essensplan, Einkaufsliste &amp; Restaurant-Vorschlägen.
           </p>
-          <button className="btn-primary w-full rounded-2xl py-3" onClick={() => setSheet(null)}>
+          <button className="btn-primary w-full py-3" onClick={() => setSheet(null)}>
             Fertig
           </button>
         </PremiumSheet>

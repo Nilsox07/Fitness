@@ -61,14 +61,10 @@ export function PlusSheet({ onClose }: { onClose: () => void }) {
               Kommt mit dem Play-Store-Start.
             </p>
           )}
-          <button
-            className="btn-primary w-full rounded-2xl py-3.5 text-base"
-            onClick={() => setSoon(true)}
-            disabled={soon}
-          >
+          <button className="btn-primary w-full py-3.5 text-base" onClick={() => setSoon(true)} disabled={soon}>
             {soon ? 'Bald verfügbar' : 'Plus freischalten'}
           </button>
-          <button className="btn-ghost w-full rounded-2xl py-3 text-sm" onClick={onClose}>
+          <button className="btn-ghost w-full py-3 text-sm" onClick={onClose}>
             Später
           </button>
         </>

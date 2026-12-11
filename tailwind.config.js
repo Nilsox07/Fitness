@@ -4,8 +4,8 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
-      // Kleinere Radien: ruhiger, weniger „Blasen“
-      borderRadius: { xl: '10px', '2xl': '12px', '3xl': '14px' },
+      // F2: Karten 24 px, Hauptkarte 30 px (.hero), kleine Flächen 12–18 px
+      borderRadius: { xl: '12px', '2xl': '18px', '3xl': '26px' },
       // Farben kommen aus CSS-Variablen → Light/Dark per .dark-Klasse umschaltbar
       colors: {
         sand: {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   addableWidgets,
+  bentoLayout,
+  widgetDef,
   mergeLayout,
   moveItem,
   packLayout,
@@ -111,5 +113,16 @@ describe('Heute schlank', () => {
 
   it('Standard ohne Uhr und Ernährung: nur die Serie', () => {
     expect(visibleLayout(null, { training: true, nutrition: false, social: true, watch: false })).toEqual(['streak'])
+  })
+})
+
+describe('bentoLayout', () => {
+  it('hohe Kachel mit zwei halben daneben', () => {
+    expect(bentoLayout(['kcal', 'water', 'streak'], widgetDef)).toEqual(['tall', 'half', 'half'])
+  })
+  it('hohe Kachel ohne zwei halbe wird breit, einzelne halbe auch', () => {
+    expect(bentoLayout(['kcal', 'water'], widgetDef)).toEqual(['full', 'full'])
+    expect(bentoLayout(['water', 'kcal', 'streak'], widgetDef)).toEqual(['full', 'full', 'full'])
+    expect(bentoLayout(['water', 'streak', 'kcal'], widgetDef)).toEqual(['half', 'half', 'full'])
   })
 })

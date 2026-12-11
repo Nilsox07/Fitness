@@ -199,7 +199,7 @@ export function PlanEditor({
 
       <div
         className="pointer-events-none fixed inset-x-0 z-10 mx-auto max-w-md px-4"
-        style={{ bottom: 'calc(82px + env(safe-area-inset-bottom))' }}
+        style={{ bottom: 'calc(88px + env(safe-area-inset-bottom))' }}
       >
         <button
           className="btn-primary pointer-events-auto w-full gap-2 py-3.5 text-base"

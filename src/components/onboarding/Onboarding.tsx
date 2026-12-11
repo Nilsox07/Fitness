@@ -358,7 +358,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
           {a.limits && <LimitsHint note={limitsNote} />}
         </div>
         <button
-          className="btn-primary w-full rounded-2xl py-4 text-base"
+          className="btn-primary w-full py-4 text-base"
           onClick={() => {
             onClose()
             navigate(planOnly ? '/plans' : '/today')
@@ -368,7 +368,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
         </button>
         {!planOnly && isNative() && notifyAsk !== 'done' && (
           <button
-            className="btn-ghost w-full rounded-2xl py-3 text-sm"
+            className="btn-ghost w-full py-3 text-sm"
             onClick={async () => {
               await requestNotifyPermission()
               setNotifyAsk('done')
@@ -735,7 +735,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
 
       {step === 'plan' ? (
         <button
-          className="btn-primary w-full rounded-2xl py-4 text-base"
+          className="btn-primary w-full py-4 text-base"
           onClick={finish}
           disabled={!!busy || !list || !mine || !plans || a.gymDays.length === 0}
         >
@@ -743,7 +743,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
         </button>
       ) : (
         <button
-          className="btn-primary w-full rounded-2xl py-4 text-base"
+          className="btn-primary w-full py-4 text-base"
           onClick={next}
           disabled={step === 'days' && a.gymDays.length === 0}
         >

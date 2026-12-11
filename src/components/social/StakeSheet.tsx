@@ -42,7 +42,7 @@ export function StakeSheet({
       onClose={onClose}
       busy={create.isPending}
       footer={
-        <button className="btn-primary w-full gap-2 rounded-2xl py-3" onClick={send} disabled={create.isPending}>
+        <button className="btn-primary w-full gap-2 py-3" onClick={send} disabled={create.isPending}>
           {create.isPending ? <Loader2 size={18} className="animate-spin" /> : <Handshake size={18} />}
           {friendName} herausfordern
         </button>

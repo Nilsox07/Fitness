@@ -2,6 +2,8 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { haptic } from '../lib/native'
 import type { ReactElement } from 'react'
 import { usePrefs } from '../lib/prefs'
+import { useOverlayOpen } from '../lib/backStack'
+import { BuddyButton } from './buddy/BuddyButton'
 
 type IconProps = { className?: string }
 const S = 'h-5 w-5'
@@ -107,46 +109,50 @@ function isTabActive(t: Tab, pathname: string): boolean {
   return pathname === t.to || pathname.startsWith(t.to + '/')
 }
 
-/** Feste Leiste unten: aktiver Tab mit Akzent-Strich und farbigem Symbol. */
+/**
+ * Schwebende Kapsel-Leiste: aktiver Bereich als dunkle Kapsel mit Namen (gleitet weich auf),
+ * daneben ein eigener runder Buddy-Knopf – er liegt nie über dem Inhalt.
+ */
 function FloatingTabBar({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
   const active = tabs.findIndex((t) => isTabActive(t, pathname))
-  const n = tabs.length
+  const overlay = useOverlayOpen()
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-sand-dark/60 bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
-      <div className="relative mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-        {/* kurzer Strich über dem aktiven Tab */}
-        {active >= 0 && (
-          <div
-            aria-hidden
-            className="absolute top-0 h-0.5 rounded-full bg-brand transition-transform duration-300 ease-out"
-            style={{
-              width: `calc(100% / ${n} - 48px)`,
-              left: 24,
-              transform: `translateX(calc(${active} * (100% + 48px)))`,
-            }}
-          />
-        )}
-        {tabs.map((t, i) => {
-          const on = i === active
-          return (
-            <NavLink
-              key={t.to + t.label}
-              to={t.to}
-              end={t.end}
-              aria-current={on ? 'page' : undefined}
-              onClick={() => !on && void haptic()}
-              className={`flex h-[60px] min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors duration-200 ${
-                on ? 'text-cocoa' : 'text-cocoa-muted hover:text-cocoa'
-              }`}
-            >
-              <span className={on ? 'text-brand' : ''}>
-                <t.Icon />
-              </span>
-              <span className="max-w-full truncate">{t.label}</span>
-            </NavLink>
-          )
-        })}
+    <nav
+      aria-label="Hauptmenü"
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] transition-transform duration-300 ${
+        overlay ? 'translate-y-[140%]' : ''
+      }`}
+    >
+      <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-2">
+        <div className="flex h-16 min-w-0 flex-1 items-center justify-between rounded-full bg-cream p-2 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.04] dark:shadow-none dark:ring-white/[0.06]">
+          {tabs.map((t, i) => {
+            const on = i === active
+            return (
+              <NavLink
+                key={t.to + t.label}
+                to={t.to}
+                end={t.end}
+                aria-label={t.label}
+                aria-current={on ? 'page' : undefined}
+                onClick={() => !on && void haptic()}
+                className={`flex h-12 min-w-11 items-center justify-center rounded-full text-sm font-semibold transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-95 ${
+                  on ? 'bg-cocoa px-3.5 text-bg' : 'px-2.5 text-cocoa-muted hover:text-cocoa'
+                }`}
+              >
+                <t.Icon className="h-[22px] w-[22px] shrink-0" />
+                <span
+                  className={`overflow-hidden whitespace-nowrap transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+                    on ? 'ml-2 max-w-[7.5rem] opacity-100' : 'max-w-0 opacity-0'
+                  }`}
+                >
+                  {t.label}
+                </span>
+              </NavLink>
+            )
+          })}
+        </div>
+        <BuddyButton />
       </div>
     </nav>
   )

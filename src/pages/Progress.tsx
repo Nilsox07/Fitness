@@ -19,8 +19,9 @@ import {
 } from 'lucide-react'
 import { useBuddyLevel } from '../components/buddy/useBuddy'
 import { TabHeader } from '../components/ui/TabHeader'
-import { BuddyLine, HeroWithBuddy } from '../components/home/HeroBuddy'
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
+import { BuddyBubble } from '../components/buddy/BuddyBubble'
+import { Label } from '../components/ui/f2'
 import { enter } from '../components/home/motion'
 import { useToday } from '../hooks/useToday'
 import { useCycleState } from '../hooks/useCycle'
@@ -121,42 +122,38 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
 
       {/* Woche: Ring + Serie + Level – Buddy sitzt auf der Karte, sein Spruch oben */}
       <div style={enter(i++)}>
-        <HeroWithBuddy buddy={heroBuddy}>
-          <section className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-            <div className="relative">
-              <BuddyLine line={heroBuddy.line} tone="dark" onClick={heroBuddy.onLine} />
-            </div>
-            <div className="relative flex items-center gap-5">
-              <Ring pct={goalPct} size={104}>
-                <span className="tabular text-3xl font-bold leading-none">
-                  {t.weekDone}
-                  <span className="text-base text-bg/50 dark:text-cocoa-light">/{t.weekGoal}</span>
-                </span>
-                <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-                  Woche
-                </span>
-              </Ring>
-              <div className="min-w-0 flex-1 space-y-3">
-                <div>
-                  <p className="tabular text-2xl font-bold leading-none">{t.streakWeeks}</p>
-                  <p className="text-xs text-bg/60 dark:text-cocoa-light">
-                    {t.streakWeeks === 1 ? 'Woche Serie' : 'Wochen Serie'}
-                  </p>
-                </div>
-                <button className="flex items-center gap-2 text-left" onClick={() => navigate('/badges')}>
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-bg/10 dark:bg-white/5">
-                    <Trophy size={16} />
-                  </span>
-                  <span>
-                    <span className="tabular block text-sm font-bold leading-none">Level {level.level}</span>
-                    <span className="block text-[11px] text-bg/60 dark:text-cocoa-light">Erfolge ansehen</span>
-                  </span>
-                </button>
+        <section className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+          <div className="relative flex items-center gap-5">
+            <Ring pct={goalPct} size={104}>
+              <span className="tabular text-3xl font-bold leading-none">
+                {t.weekDone}
+                <span className="text-base text-bg/50 dark:text-cocoa-light">/{t.weekGoal}</span>
+              </span>
+              <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
+                Woche
+              </span>
+            </Ring>
+            <div className="min-w-0 flex-1 space-y-3">
+              <div>
+                <p className="tabular text-2xl font-bold leading-none">{t.streakWeeks}</p>
+                <p className="text-xs text-bg/60 dark:text-cocoa-light">
+                  {t.streakWeeks === 1 ? 'Woche Serie' : 'Wochen Serie'}
+                </p>
               </div>
+              <button className="flex items-center gap-2 text-left" onClick={() => navigate('/badges')}>
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-bg/10 dark:bg-white/5">
+                  <Trophy size={16} />
+                </span>
+                <span>
+                  <span className="tabular block text-sm font-bold leading-none">Level {level.level}</span>
+                  <span className="block text-[11px] text-bg/60 dark:text-cocoa-light">Erfolge ansehen</span>
+                </span>
+              </button>
             </div>
-          </section>
-        </HeroWithBuddy>
+          </div>
+        </section>
       </div>
+      {heroBuddy.fromTip && <BuddyBubble buddy={heroBuddy} style={enter(i++)} />}
 
       {/* Kraft – große Kachel */}
       <Tile
@@ -303,7 +300,6 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
 // ---------- Bausteine ----------
 
 function Tile({
-  icon: Icon,
   label,
   value,
   unit,
@@ -329,14 +325,15 @@ function Tile({
       style={enter(index)}
       className={`card flex w-full flex-col gap-1 text-left transition active:scale-[0.98] ${wide ? '' : 'min-h-[9.5rem]'}`}
     >
-      <span className="flex w-full items-center gap-1.5 text-[13px] font-semibold text-cocoa-light">
-        <Icon size={15} className="shrink-0 text-brand" />
-        <span className="flex-1 truncate">{label}</span>
+      <span className="flex w-full items-center justify-between gap-1.5">
+        <Label>{label}</Label>
         <ChevronRight size={15} className="shrink-0 text-cocoa-muted" />
       </span>
-      <span className="flex items-baseline gap-1">
-        <span className={`tabular font-bold leading-tight ${wide ? 'text-3xl' : 'text-2xl'}`}>{value}</span>
-        {unit && <span className="text-sm font-semibold text-cocoa-light">{unit}</span>}
+      <span className="mt-1.5 flex items-baseline gap-1">
+        <span className={`tabular font-bold leading-none tracking-[-0.035em] ${wide ? 'text-[34px]' : 'text-[26px]'}`}>
+          {value}
+        </span>
+        {unit && <span className="text-[13px] font-medium text-cocoa-light">{unit}</span>}
       </span>
       {sub && <span className="truncate text-xs text-cocoa-light">{sub}</span>}
       <span className="mt-auto block w-full pt-2">{children}</span>
@@ -371,7 +368,7 @@ function Bars({ values, small, target }: { values: number[]; small?: boolean; ta
       {values.map((v, i) => (
         <span
           key={i}
-          className={`flex-1 rounded-t-[4px] ${i === values.length - 1 ? 'bg-brand' : 'bg-brand/25'}`}
+          className={`flex-1 rounded-full ${i === values.length - 1 ? 'bg-brand' : 'bg-sand'}`}
           style={{
             height: mounted ? Math.max(v > 0 ? 3 : 2, (v / max) * h) : 2,
             transition: `height .6s cubic-bezier(.2,.8,.2,1) ${i * 40}ms`,
@@ -400,7 +397,7 @@ function Line({ values }: { values: (number | null)[] }) {
       <path
         d={d}
         fill="none"
-        style={{ stroke: 'rgb(var(--c-ruby))' }}
+        style={{ stroke: 'rgb(var(--c-text))' }}
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -448,7 +445,7 @@ function Ring({ pct, size, children }: { pct: number; size: number; children: Re
 function CycleBar({ day, length, period }: { day: number; length: number; period: number }) {
   return (
     <span className="relative flex h-[34px] w-full items-center">
-      <span className="flex h-2.5 w-full overflow-hidden rounded-full bg-brand/15">
+      <span className="flex h-2.5 w-full overflow-hidden rounded-full bg-sand">
         <span className="h-full bg-brand" style={{ width: `${(period / length) * 100}%` }} />
       </span>
       <span

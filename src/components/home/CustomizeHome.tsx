@@ -14,7 +14,7 @@ export function CustomizeHome({ area }: { area: 'food' | 'training' }) {
   return (
     <>
       <button
-        className="grid h-10 w-9 shrink-0 place-items-center text-cocoa transition active:opacity-50"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
         onClick={() => setOpen(true)}
         aria-label="Seite anpassen"
         title="Seite anpassen"

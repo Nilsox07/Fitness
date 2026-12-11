@@ -32,7 +32,8 @@ import { QuestStrip } from '../buddy/QuestStrip'
 import { SupplementCard } from '../nutrition-home/SupplementCard'
 import { FactorChips } from '../health/ReadinessFactors'
 import { BodyWeightCard } from '../BodyWeightCard'
-import type { WidgetId } from '../../lib/dashboard'
+import type { Shape, WidgetId } from '../../lib/dashboard'
+import { BigNum, Gauge, Label, Segments } from '../ui/f2'
 import { CardioPlanCard } from './CardioPlanCard'
 import { useCycleState } from '../../hooks/useCycle'
 import { PHASE_LABEL, trainingHint } from '../../lib/cycle'
@@ -42,17 +43,15 @@ import { ActivitiesCard } from '../activity/ActivitiesCard'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('de-DE')
 
-/** Grundgerüst: Kopfzeile mit Symbol + Titel, tippbar. */
+/** Grundgerüst (F2): kleine Großbuchstaben-Beschriftung, darunter große Zahl/Inhalt. Ganze Kachel tippbar. */
 function Tile({
-  icon,
-  tint,
   title,
   onClick,
   children,
   right,
 }: {
-  icon: ReactNode
-  tint: string
+  icon?: ReactNode
+  tint?: string
   title: string
   onClick?: () => void
   children: ReactNode
@@ -60,15 +59,9 @@ function Tile({
 }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag
-      onClick={onClick}
-      className={`card flex h-full w-full flex-col gap-2 text-left ${onClick ? 'transition active:scale-[0.98]' : ''}`}
-    >
-      <span className="flex w-full items-center gap-2">
-        <span className={`shrink-0 ${tint.replace(/\bbg-\S+/g, '').replace('text-cocoa-light', 'text-cocoa-muted')}`}>
-          {icon}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-cocoa-light">{title}</span>
+    <Tag onClick={onClick} className={`card flex h-full w-full flex-col gap-2.5 text-left ${onClick ? 'press' : ''}`}>
+      <span className="flex w-full items-center justify-between gap-2">
+        <Label>{title}</Label>
         {right ?? (onClick && <ChevronRight size={15} className="shrink-0 text-cocoa-muted" />)}
       </span>
       {children}
@@ -413,18 +406,23 @@ function NextWorkoutWidget({ t }: { t: TodaySummary }) {
 }
 
 function StreakWidget({ t }: { t: TodaySummary }) {
+  const navigate = useNavigate()
   return (
-    <Tile icon={<Flame size={15} />} tint="bg-sand text-cocoa-light" title="Serie">
-      <span className="tabular text-2xl font-bold leading-none">
-        {t.streakWeeks}{' '}
-        <span className="text-sm font-semibold text-cocoa-light">{t.streakWeeks === 1 ? 'Woche' : 'Wochen'}</span>
-      </span>
+    <button
+      onClick={() => navigate('/?view=verlauf')}
+      className="press flex h-full w-full flex-col justify-between gap-3 rounded-[24px] bg-cocoa p-4 text-left text-bg"
+    >
+      <span className="text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">Serie</span>
+      <BigNum value={t.streakWeeks} unit={t.streakWeeks === 1 ? 'Woche' : 'Wochen'} size="md" />
       <span className="flex gap-1" aria-label={`${t.weekDone} von ${t.weekGoal} Trainings diese Woche`}>
         {Array.from({ length: Math.max(t.weekGoal, t.weekDone) }, (_, i) => (
-          <span key={i} className={`h-1.5 flex-1 rounded-full ${i < t.weekDone ? 'bg-brand' : 'bg-sand-dark/60'}`} />
+          <span
+            key={i}
+            className={`h-1.5 flex-1 rounded-full ${i < t.weekDone ? 'bg-brand' : 'bg-bg/20 dark:bg-white/15'}`}
+          />
         ))}
       </span>
-    </Tile>
+    </button>
   )
 }
 
@@ -463,7 +461,7 @@ function shiftNext(day: string) {
 
 // ---------- Ernährung ----------
 
-function KcalWidget({ t }: { t: TodaySummary }) {
+function KcalWidget({ t, shape }: { t: TodaySummary; shape: Shape }) {
   const navigate = useNavigate()
   const left = t.kcalTarget - t.kcalEaten
   const pct = t.kcalTarget ? t.kcalEaten / t.kcalTarget : 0
@@ -471,8 +469,11 @@ function KcalWidget({ t }: { t: TodaySummary }) {
   // Ohne Ziel keine Schein-Werte („0 / 0 kcal“), sondern direkt zur Einrichtung
   if (!t.kcalTarget)
     return (
-      <button onClick={() => navigate('/nutrition?setup=1')} className="card flex w-full items-center gap-3 text-left">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-food/15 text-food">
+      <button
+        onClick={() => navigate('/nutrition?setup=1')}
+        className="card press flex w-full items-center gap-3 text-left"
+      >
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cocoa text-bg">
           <Flame size={18} />
         </span>
         <span className="min-w-0 flex-1">
@@ -485,35 +486,52 @@ function KcalWidget({ t }: { t: TodaySummary }) {
         <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
       </button>
     )
+  const center = (
+    <>
+      <BigNum value={<CountUp value={Math.abs(left)} />} size={shape === 'tall' ? 'md' : 'lg'} />
+      <p className="mt-1 text-xs text-cocoa-light">kcal {left >= 0 ? 'übrig' : 'drüber'}</p>
+    </>
+  )
+  const protein = (
+    <span className="flex items-center justify-between gap-2 text-xs text-cocoa-light">
+      <span>Eiweiß</span>
+      <span className="tabular font-semibold text-cocoa">
+        {t.proteinEaten} / {t.proteinTarget} g
+      </span>
+    </span>
+  )
+  if (shape === 'tall')
+    return (
+      <button
+        onClick={() => navigate('/nutrition')}
+        className="card press flex h-full w-full flex-col justify-between gap-3 text-left"
+      >
+        <Label>Kalorien</Label>
+        <Gauge pct={pct} width={140} stroke={12}>
+          {center}
+        </Gauge>
+        {protein}
+      </button>
+    )
   return (
-    <button
-      onClick={() => navigate('/nutrition')}
-      className="card flex w-full items-center gap-4 text-left transition active:scale-[0.99]"
-    >
-      <Ring value={pct} size={72} stroke={7} color={pct > 1.05 ? 'rgb(var(--c-ruby))' : 'rgb(var(--c-food))'}>
-        <span className="text-center leading-none">
-          <span className="tabular block text-lg font-bold">
-            <CountUp value={Math.abs(left)} />
-          </span>
-          <span className="text-[9px] font-semibold text-cocoa-muted">{left >= 0 ? 'übrig' : 'drüber'}</span>
+    <button onClick={() => navigate('/nutrition')} className="card press flex w-full items-center gap-5 text-left">
+      <span className="shrink-0">
+        <Gauge pct={pct} width={132} stroke={11}>
+          {center}
+        </Gauge>
+      </span>
+      <span className="min-w-0 flex-1 space-y-3">
+        <Label>Kalorien</Label>
+        <span className="tabular block text-sm text-cocoa-light">
+          <b className="font-semibold text-cocoa">{fmt(t.kcalEaten)}</b> von {fmt(t.kcalTarget)} kcal
         </span>
-      </Ring>
-      <span className="min-w-0 flex-1 space-y-2">
-        <span className="block">
-          <span className="block text-[11px] font-semibold uppercase tracking-wider text-cocoa-muted">Kalorien</span>
-          <span className="tabular text-sm font-semibold">
-            {fmt(t.kcalEaten)} <span className="font-normal text-cocoa-light">/ {fmt(t.kcalTarget)} kcal</span>
-          </span>
-        </span>
-        <span className="block">
-          <span className="flex justify-between text-xs">
-            <span className="font-semibold text-cocoa-light">Eiweiß</span>
-            <span className="tabular text-cocoa-light">
-              {t.proteinEaten} / {t.proteinTarget} g
-            </span>
-          </span>
-          <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-sand-dark/50">
-            <span className="block h-full rounded-full bg-food" style={{ width: `${Math.min(100, pPct * 100)}%` }} />
+        <span className="block space-y-1.5">
+          {protein}
+          <span className="block h-1.5 overflow-hidden rounded-full bg-sand">
+            <span
+              className="anim-grow-x block h-full rounded-full bg-brand"
+              style={{ width: `${Math.min(100, pPct * 100)}%` }}
+            />
           </span>
         </span>
       </span>
@@ -523,35 +541,26 @@ function KcalWidget({ t }: { t: TodaySummary }) {
 
 function WaterWidget({ t }: { t: TodaySummary }) {
   const setWater = useSetWater()
+  const glasses = Math.max(1, Math.round(t.waterTarget / 250))
   return (
-    <Tile
-      icon={<Droplet size={15} />}
-      tint="bg-rest/10 text-rest"
-      title="Wasser"
-      right={
+    <div className="card flex h-full w-full items-stretch gap-3">
+      <span className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+        <Label>Wasser</Label>
+        <BigNum
+          value={(t.waterMl / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 })}
+          unit={`/ ${(t.waterTarget / 1000).toLocaleString('de-DE')} l`}
+          size="md"
+        />
         <button
           aria-label="250 ml trinken"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-rest ring-1 ring-rest/40 transition active:scale-90"
+          className="press flex h-9 w-fit items-center gap-1 rounded-full bg-cocoa pl-2.5 pr-3.5 text-[13px] font-semibold text-bg"
           onClick={() => setWater.mutate({ date: t.day, ml: t.waterMl + 250 })}
         >
-          <Plus size={16} strokeWidth={3} />
+          <Plus size={15} strokeWidth={2.8} /> 250 ml
         </button>
-      }
-    >
-      <span className="tabular text-2xl font-bold leading-none">
-        {(t.waterMl / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 })}
-        <span className="text-sm font-semibold text-cocoa-light">
-          {' '}
-          / {(t.waterTarget / 1000).toLocaleString('de-DE')} l
-        </span>
       </span>
-      <span className="block h-1.5 overflow-hidden rounded-full bg-sand-dark/50">
-        <span
-          className="block h-full rounded-full bg-rest"
-          style={{ width: `${Math.min(100, (t.waterMl / t.waterTarget) * 100)}%` }}
-        />
-      </span>
-    </Tile>
+      <Segments value={t.waterMl / 250} total={Math.min(12, glasses)} vertical />
+    </div>
   )
 }
 
@@ -597,7 +606,7 @@ function FriendsWidget({ t }: { t: TodaySummary }) {
 }
 
 /** Widget-ID → Inhalt. */
-export function renderWidget(id: WidgetId, t: TodaySummary): ReactNode {
+export function renderWidget(id: WidgetId, t: TodaySummary, shape: Shape = 'full'): ReactNode {
   switch (id) {
     case 'readiness':
       return <ReadinessWidget t={t} />
@@ -610,7 +619,7 @@ export function renderWidget(id: WidgetId, t: TodaySummary): ReactNode {
     case 'streak':
       return <StreakWidget t={t} />
     case 'kcal':
-      return <KcalWidget t={t} />
+      return <KcalWidget t={t} shape={shape} />
     case 'water':
       return <WaterWidget t={t} />
     case 'quests':

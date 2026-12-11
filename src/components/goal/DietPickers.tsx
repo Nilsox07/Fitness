@@ -237,7 +237,7 @@ export function FastingSheet({
 function Done({ onClose }: { onClose: () => void }) {
   return (
     <div className="pt-2">
-      <button className="btn-primary w-full rounded-2xl py-3" onClick={onClose}>
+      <button className="btn-primary w-full py-3" onClick={onClose}>
         Fertig
       </button>
     </div>

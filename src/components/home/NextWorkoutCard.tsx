@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarCheck, Dumbbell, ListOrdered, Play, Plus, Sparkles } from 'lucide-react'
+import { CalendarCheck, Dumbbell, Play, Plus, Sparkles } from 'lucide-react'
 import { estimateMinutes, type RecoveryLevel } from '../../lib/home'
 import type { Exercise, MuscleGroup, PlanWithExercises } from '../../types'
 import { enter } from './motion'
 import { PlanPickerSheet, lastDoneLabel } from './PlanPicker'
 import { BuddyLine, HeroWithBuddy, type HeroBuddyData } from './HeroBuddy'
+import { SectionHead } from '../ui/f2'
 
 const DOT: Record<RecoveryLevel, string> = {
   fresh: 'bg-good',
@@ -92,86 +93,110 @@ export function NextWorkoutCard({
   }
 
   const exs = exList(suggested)
-  const muscles = [...new Set(exs.map((e) => e.muscle_group))].filter((m) => m !== 'Sonstige')
   const minutes = estimateMinutes(exs.length)
+  const others = plans.filter((p) => p.id !== suggested.id)
 
   return (
-    <section className="space-y-2" style={enter(index)}>
-      <HeroWithBuddy buddy={buddy}>
-        <div className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-          <div className="relative">
-            {buddy && <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />}
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-              {fromRhythm ? (
-                <CalendarCheck size={13} className="text-brand" />
-              ) : (
-                <Sparkles size={13} className="text-brand" />
-              )}
-              {fromRhythm ? 'Heute laut Rhythmus' : 'Dein nächstes Training'}
+    <section className="space-y-3" style={enter(index)}>
+      <div className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
+              {fromRhythm ? <CalendarCheck size={13} /> : <Sparkles size={13} />}
+              {fromRhythm ? 'Heute laut Rhythmus' : 'Nächstes Training'}
             </p>
-            <h2 className="mt-1 truncate text-3xl font-bold tracking-tight">{suggested.name}</h2>
-            <p className="tabular mt-0.5 text-sm text-bg/70 dark:text-cocoa-light">
-              {exs.length} {exs.length === 1 ? 'Übung' : 'Übungen'}
-              {minutes > 0 && ` · ~${minutes} Min`}
-              {' · '}
-              {lastDoneLabel(lastDone.get(suggested.id), today)}
-            </p>
-
-            {exs.length > 0 && (
-              <ul className="mt-4 space-y-1.5">
-                {exs.slice(0, 4).map((e, i) => (
-                  <li key={e.id} className="flex items-center gap-2.5 text-sm">
-                    <span className="tabular grid h-5 w-5 shrink-0 place-items-center rounded-full bg-bg/10 text-[10px] font-bold text-bg/70 dark:bg-white/5 dark:text-cocoa-light">
-                      {i + 1}
-                    </span>
-                    <span className="truncate">{e.name}</span>
-                  </li>
-                ))}
-                {exs.length > 4 && (
-                  <li className="pl-7 text-xs text-bg/50 dark:text-cocoa-muted">+ {exs.length - 4} weitere</li>
-                )}
-              </ul>
-            )}
-
-            {muscles.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {muscles.map((m) => (
-                  <span
-                    key={m}
-                    className="flex items-center gap-1.5 rounded-full bg-bg/10 px-2.5 py-1 text-xs font-medium text-bg/85 dark:bg-white/5 dark:text-cocoa"
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${DOT[recovery.get(m) ?? 'fresh']}`} />
-                    {m}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <button
-              className="btn-primary mt-5 w-full gap-2 py-3.5 text-base"
-              disabled={busy}
-              onClick={() => onStartPlan(suggested)}
-            >
-              <Play size={18} className="fill-current" />
-              Training starten
-            </button>
+            <h2 className="mt-1 truncate text-[32px] font-bold leading-none tracking-[-0.035em]">{suggested.name}</h2>
           </div>
+          <span className="shrink-0 pb-0.5 text-[13px] text-bg/60 dark:text-cocoa-light">
+            {lastDoneLabel(lastDone.get(suggested.id), today).replace('Zuletzt ', '')}
+          </span>
         </div>
-      </HeroWithBuddy>
+        <p className="tabular mt-2 text-sm text-bg/60 dark:text-cocoa-light">
+          {exs.length} {exs.length === 1 ? 'Übung' : 'Übungen'}
+          {minutes > 0 && ` · ca. ${minutes} Min`}
+        </p>
 
-      <div className={`grid gap-2 ${plans.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        {plans.length > 1 && (
-          <button className="btn-ghost gap-2 text-sm" onClick={() => setPickOpen(true)} disabled={busy}>
-            <ListOrdered size={16} />
-            Anderer Plan
-          </button>
+        {exs.length > 0 && (
+          <ol className="mt-3">
+            {exs.slice(0, 4).map((e, i) => (
+              <li
+                key={e.id}
+                className="anim-rise flex items-center gap-3 py-[7px]"
+                style={{ animationDelay: `${150 + i * 60}ms` }}
+              >
+                <span
+                  className={`tabular grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                    i === 0 ? 'bg-brand text-on-brand' : 'bg-bg/10 dark:bg-white/10'
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <span className={`min-w-0 flex-1 truncate text-[15px] ${i === 0 ? 'font-semibold' : 'font-medium'}`}>
+                  {e.name}
+                </span>
+                <span className="flex shrink-0 items-center gap-1.5 text-xs text-bg/50 dark:text-cocoa-muted">
+                  <span className={`h-1.5 w-1.5 rounded-full ${DOT[recovery.get(e.muscle_group) ?? 'fresh']}`} />
+                  {e.muscle_group}
+                </span>
+              </li>
+            ))}
+            {exs.length > 4 && (
+              <li className="pl-10 pt-0.5 text-xs text-bg/50 dark:text-cocoa-muted">+ {exs.length - 4} weitere</li>
+            )}
+          </ol>
         )}
-        <button className="btn-ghost gap-2 text-sm" onClick={onStartFree} disabled={busy}>
-          <Dumbbell size={16} />
-          Freies Training
+
+        <button
+          className="btn-primary mt-4 h-[54px] w-full gap-2 text-base"
+          disabled={busy}
+          onClick={() => onStartPlan(suggested)}
+        >
+          <Play size={17} className="fill-current" />
+          Training starten
         </button>
       </div>
+
+      <button className="btn-ghost w-full gap-2 bg-cream text-[15px]" onClick={onStartFree} disabled={busy}>
+        <Dumbbell size={16} />
+        Freies Training
+      </button>
       {errorLine}
+
+      {others.length > 0 && (
+        <div className="space-y-2.5 pt-2">
+          <SectionHead title="Weitere Pläne" action="Alle" onAction={() => navigate('/plans')} />
+          <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {others.map((p, i) => {
+              const n = exList(p).length
+              const m = estimateMinutes(n)
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onStartPlan(p)}
+                  className="card press anim-rise flex h-[150px] w-[136px] shrink-0 flex-col justify-between text-left"
+                  style={{ animationDelay: `${i * 50}ms` }}
+                  aria-label={`${p.name} starten`}
+                >
+                  <span className="tabular text-[34px] font-bold leading-none tracking-[-0.04em]">
+                    {m || n}
+                    <span className="ml-1 text-[13px] font-medium tracking-normal text-cocoa-light">
+                      {m ? 'min' : 'Üb.'}
+                    </span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-semibold">{p.name}</span>
+                    <span className="block truncate text-xs text-cocoa-light">
+                      {n} {n === 1 ? 'Übung' : 'Übungen'}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {pickOpen && (
         <PlanPickerSheet

@@ -1261,7 +1261,7 @@ export default function Workout() {
     return (
       <div className="space-y-4">
         <TabHeader overline="Deine Entwicklung" title="Training" />
-        <ViewSwitch options={TRAINING_VIEWS} className="w-full" />
+        <ViewSwitch options={TRAINING_VIEWS} />
         <Progress embedded />
       </div>
     )
@@ -1478,7 +1478,7 @@ export default function Workout() {
                 {plans.map((p) => (
                   <button
                     key={p.id}
-                    className="btn justify-start gap-2 rounded-2xl bg-sand py-3 text-left text-cocoa"
+                    className="btn justify-start gap-2 bg-sand py-3 text-left text-cocoa"
                     onClick={() => guarded(() => loadPlanOrdered(p))}
                     disabled={busy}
                   >
@@ -1670,7 +1670,7 @@ export default function Workout() {
         <div
           className="fixed inset-x-0 z-10 mx-auto max-w-md px-3"
           style={{
-            bottom: 'calc(82px + env(safe-area-inset-bottom))',
+            bottom: 'calc(88px + env(safe-area-inset-bottom))',
           }}
         >
           {toast && (
@@ -1696,7 +1696,7 @@ export default function Workout() {
             {rest.left == null && (
               <>
                 <button
-                  className="btn flex-1 gap-1 rounded-2xl bg-sand px-2 py-2 text-sm text-cocoa"
+                  className="btn flex-1 gap-1 bg-sand px-2 py-2 text-sm text-cocoa"
                   onClick={addOne}
                   disabled={busy}
                 >
@@ -1704,16 +1704,13 @@ export default function Workout() {
                 </button>
                 {nextExId || remainingPlanIds[0] ? (
                   <button
-                    className="btn-primary min-w-0 flex-1 gap-0.5 rounded-2xl px-2 py-2 text-sm"
+                    className="btn-primary min-w-0 flex-1 gap-0.5 px-2 py-2 text-sm"
                     onClick={() => (nextExId ? setExerciseId(nextExId) : addExerciseToday(remainingPlanIds[0]))}
                   >
                     Nächste <ChevronRight size={16} />
                   </button>
                 ) : (
-                  <button
-                    className="btn-primary flex-1 gap-1 rounded-2xl px-2 py-2 text-sm"
-                    onClick={() => setSheet('finish')}
-                  >
+                  <button className="btn-primary flex-1 gap-1 px-2 py-2 text-sm" onClick={() => setSheet('finish')}>
                     <Check size={16} strokeWidth={3} /> Fertig
                   </button>
                 )}
@@ -2002,13 +1999,10 @@ export default function Workout() {
                 heute oder auch künftig im Plan „{queuePlan?.name}“?
               </p>
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  className="btn rounded-2xl bg-sand py-3 text-cocoa"
-                  onClick={() => swapExercise(active.id, swapTo, false)}
-                >
+                <button className="btn bg-sand py-3 text-cocoa" onClick={() => swapExercise(active.id, swapTo, false)}>
                   Nur heute
                 </button>
-                <button className="btn-primary rounded-2xl py-3" onClick={() => swapExercise(active.id, swapTo, true)}>
+                <button className="btn-primary py-3" onClick={() => swapExercise(active.id, swapTo, true)}>
                   Auch im Plan
                 </button>
               </div>
@@ -2062,11 +2056,7 @@ export default function Workout() {
             </button>
           )}
           {gate.enabled && (
-            <button
-              className="btn w-full gap-2 rounded-2xl bg-sand py-3 text-cocoa"
-              onClick={findAltAi}
-              disabled={altBusy}
-            >
+            <button className="btn w-full gap-2 bg-sand py-3 text-cocoa" onClick={findAltAi} disabled={altBusy}>
               <Sparkles size={16} className="text-brand" />
               {altBusy ? 'Suche …' : 'Beste Alternative finden'}
               {gate.locked && <PlusBadge />}
@@ -2206,14 +2196,10 @@ export default function Workout() {
             </p>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <button
-              className="btn gap-1.5 rounded-2xl bg-sand py-3 text-sm text-cocoa"
-              onClick={makeHype}
-              disabled={hypeBusy}
-            >
+            <button className="btn gap-1.5 bg-sand py-3 text-sm text-cocoa" onClick={makeHype} disabled={hypeBusy}>
               <Flame size={16} className="text-brand" /> {hypeBusy ? '…' : 'Spruch'}
             </button>
-            <button className="btn gap-1.5 rounded-2xl bg-sand py-3 text-sm text-cocoa" onClick={shareToday}>
+            <button className="btn gap-1.5 bg-sand py-3 text-sm text-cocoa" onClick={shareToday}>
               <Share2 size={16} /> Teilen
             </button>
           </div>

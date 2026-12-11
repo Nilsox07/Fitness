@@ -82,7 +82,7 @@ export function PrepSheet({
         })}
       </div>
       <button
-        className="btn-primary flex w-full items-center justify-center gap-2 rounded-2xl py-3"
+        className="btn-primary flex w-full items-center justify-center gap-2 py-3"
         disabled={sel.size === 0 || add.isPending}
         onClick={() => {
           const list = [...sel].sort().flatMap((d) => entries.map((e) => repeatEntry(e, d, meal)))

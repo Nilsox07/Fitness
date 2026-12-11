@@ -1,26 +1,46 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
+  Activity,
+  BarChart3,
+  Camera,
   ChevronRight,
+  Droplet,
   Droplets,
   Dumbbell,
   Footprints,
+  Home,
+  Lock,
   MessageCircle,
   Moon,
+  Play,
   Sandwich,
+  Scale,
+  ScanBarcode,
+  Search,
   StretchHorizontal,
   Trophy,
   User,
   Zap,
   type LucideIcon,
 } from 'lucide-react'
+import {
+  buddyActions,
+  buddyArea,
+  buddySuggestions,
+  type BuddyAction,
+  type BuddyActionIcon,
+} from '../../lib/buddyActions'
+import { usePrefs } from '../../lib/prefs'
+import { useSetWater, useWater } from '../../hooks/useWater'
+import { localDate, trainingDay } from '../../lib/day'
+import { haptic } from '../../lib/native'
 import { useAiGate } from '../../hooks/usePremium'
 import { useMyProfile } from '../../hooks/useSocial'
 import { buddyFreeNote } from '../../lib/freeTexts'
 import { openPlusSheet } from '../../lib/premium'
 import { PlusBadge } from '../premium/PlusBadge'
 import { useTrainingRhythm } from '../../hooks/usePrefsSync'
-import { trainingDay } from '../../lib/day'
 import type { BuddyMood } from '../../lib/buddyMood'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { Buddy, BUDDY_STAGE_LABELS } from './Buddy'
@@ -119,21 +139,41 @@ export function BuddySheetHost() {
   return <BuddySheet ask={ask} onClose={() => setOpen(false)} />
 }
 
+const ACTION_ICON: Record<BuddyActionIcon, LucideIcon> = {
+  camera: Camera,
+  scan: ScanBarcode,
+  search: Search,
+  water: Droplet,
+  play: Play,
+  home: Home,
+  scale: Scale,
+  activity: Activity,
+  chart: BarChart3,
+}
+
 /**
- * Buddy-Sheet: großer Buddy mit Stimmung, Spruch, Level + XP, Tipps und Schnell-Links;
- * darunter (wenn KI an) der Chat.
+ * Buddy-Sheet (vom runden Buddy-Knopf neben der Menüleiste): oben kurz Buddy und Level,
+ * dann die Aktionen, die auf dieser Seite am häufigsten gebraucht werden, passende Fragen an die KI
+ * (mit Buddy Plus) und ein, zwei Tipps. Chat-Eingabe fest unten.
  */
 export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string }) {
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const { showNutrition } = usePrefs()
   const gate = useAiGate()
-  // Chat nur mit Buddy Plus; kostenlos: Tipps, Schnell-Links und ein Hinweis auf Plus.
+  // Chat nur mit Buddy Plus; kostenlos: Aktionen, Tipps und ein Hinweis auf Plus.
   const aiOn = gate.canUse
   const { data: me } = useMyProfile()
   const buddy = useBuddy()
   const level = useBuddyLevel()
   const rhythm = useTrainingRhythm(trainingDay())
-  const chat = useBuddyChat(onClose)
+  const area = buddyArea(pathname, search)
+  const chat = useBuddyChat(onClose, buddySuggestions(area, showNutrition))
   const chatting = chat.messages.length > 0
+  const day = localDate()
+  const { data: water } = useWater(day)
+  const setWater = useSetWater()
+  const [done, setDone] = useState<string | null>(null)
   // Mit Frage geöffnet → sofort an die KI schicken (einmal)
   const asked = useRef(false)
   useEffect(() => {
@@ -146,68 +186,51 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
   const tips = buddyTips({
     mood: buddy.mood,
     restDay: rhythm.today.kind === 'rest',
-    proteinLeft: buddy.proteinLeft,
+    proteinLeft: showNutrition ? buddy.proteinLeft : 0,
     weeklyLeft: Math.max(0, buddy.weeklyGoal - buddy.weeklySessions),
     showQuick: true,
-  })
+  }).slice(0, 2)
 
   const go = (to: string) => {
     onClose()
     navigate(to)
   }
+  function runAction(a: BuddyAction) {
+    void haptic()
+    if (a.run === 'water') {
+      setWater.mutate({ date: day, ml: (water?.ml ?? 0) + 250 })
+      setDone(a.id)
+      setTimeout(() => setDone(null), 1400)
+      return
+    }
+    if (a.to) go(a.to)
+  }
 
   const mood = chat.busy ? 'focus' : buddy.mood
   const stageLabel = BUDDY_STAGE_LABELS[buddy.stage] ?? ''
+  const actions = buddyActions(area, showNutrition)
 
-  const levelBar = (
-    <div className="w-full">
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="font-bold text-cocoa">
-          Level <span className="tabular">{level.level}</span>
-          <span className="ml-1.5 font-medium text-cocoa-muted">· {stageLabel}</span>
-        </span>
-        <span className="tabular text-cocoa-light">
-          {level.xpInLevel.toLocaleString('de-DE')} / {level.xpForLevel.toLocaleString('de-DE')} XP
-        </span>
-      </div>
-      <div
-        className="mt-1.5 h-2 overflow-hidden rounded-full bg-sand"
-        role="progressbar"
-        aria-label="Fortschritt zum nächsten Level"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(level.progress)}
-      >
-        <div
-          className="h-full rounded-full bg-gold transition-[width] duration-700 ease-out"
-          style={{ width: `${Math.max(3, Math.min(100, level.progress))}%` }}
-        />
-      </div>
-    </div>
-  )
-
-  const hero = chatting ? (
-    // Kompakt, sobald gechattet wird — Platz für den Verlauf.
-    <div className="flex items-center gap-3 pb-3 pr-10 pt-1">
-      <Buddy size={56} mood={mood} stage={buddy.stage} skin={buddy.skin} className="-my-1 shrink-0" />
+  const hero = (
+    <div className={`flex items-center gap-3 pr-10 ${chatting ? 'pb-3 pt-1' : 'pb-4 pt-2'}`}>
+      <Buddy size={chatting ? 52 : 68} mood={mood} stage={buddy.stage} skin={buddy.skin} className="-my-1 shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-cocoa">{chat.busy ? 'Buddy tippt…' : buddy.line}</p>
-        <div className="mt-1">{levelBar}</div>
-      </div>
-    </div>
-  ) : (
-    <div className="relative -mx-5 overflow-hidden px-5 pb-1 pt-1 text-center">
-      <div className="relative flex flex-col items-center">
-        <Buddy size={140} mood={mood} stage={buddy.stage} skin={buddy.skin} title="Buddy" />
-        <div className="relative mt-1 max-w-[19rem] rounded-2xl bg-cream px-4 py-2.5 text-[15px] font-medium leading-snug text-cocoa ring-1 ring-sand-dark/40">
+        <p className="text-[15px] font-semibold leading-snug text-cocoa">{chat.busy ? 'Buddy tippt…' : buddy.line}</p>
+        <div className="mt-1.5 flex items-center gap-2 text-xs text-cocoa-light">
+          <span className="tabular font-semibold text-cocoa">Level {level.level}</span>
+          <span className="truncate">· {stageLabel}</span>
           <span
-            className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 rounded-[3px] bg-cream"
-            aria-hidden
-          />
-          <span className="relative">{buddy.line}</span>
-        </div>
-        <div className="mt-4 w-full rounded-2xl bg-sand-light p-3 ring-1 ring-sand-dark/40 dark:bg-sand">
-          {levelBar}
+            className="ml-auto h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-sand"
+            role="progressbar"
+            aria-label="Fortschritt zum nächsten Level"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(level.progress)}
+          >
+            <span
+              className="anim-grow-x block h-full rounded-full bg-cocoa"
+              style={{ width: `${Math.max(4, Math.min(100, level.progress))}%` }}
+            />
+          </span>
         </div>
       </div>
     </div>
@@ -218,42 +241,98 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
       title="Buddy"
       hero={hero}
       onClose={onClose}
-      full={aiOn}
+      full={aiOn && chatting}
       z="z-40"
-      bodyClassName="space-y-3"
-      footer={aiOn ? <BuddyChatComposer chat={chat} /> : undefined}
+      bodyClassName="space-y-4"
+      footer={aiOn ? <BuddyChatComposer chat={chat} chips={chatting} /> : undefined}
     >
       {!chatting && (
         <>
+          {/* Häufigste Aktionen dieser Seite – ein Tipp, ohne KI */}
+          <section aria-label="Schnell" className="grid grid-cols-4 gap-2">
+            {actions.map((a, i) => {
+              const Icon = ACTION_ICON[a.icon]
+              const ok = done === a.id
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => runAction(a)}
+                  className="anim-rise press flex flex-col items-center gap-1.5 rounded-[20px] bg-cream px-1 py-3 text-center text-[12px] font-semibold text-cocoa"
+                  style={{ animationDelay: `${i * 40}ms` }}
+                >
+                  <span
+                    className={`grid h-10 w-10 place-items-center rounded-full transition-colors ${
+                      ok ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
+                    }`}
+                  >
+                    <Icon size={19} strokeWidth={2} />
+                  </span>
+                  <span className="w-full truncate">{ok ? 'Eingetragen' : a.label}</span>
+                </button>
+              )
+            })}
+          </section>
+
+          {/* Fragen an die KI passend zur Seite */}
+          <section aria-label="Frag Buddy" className="space-y-2">
+            <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Frag Buddy</h3>
+            <ul className="overflow-hidden rounded-[24px] bg-cream">
+              {chat.suggestions.map((q) => (
+                <li key={q} className="border-b border-sand last:border-0">
+                  <button
+                    type="button"
+                    onClick={() => (aiOn ? void chat.send(q) : openPlusSheet())}
+                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] font-medium text-cocoa transition active:bg-sand"
+                  >
+                    <MessageCircle size={17} className="shrink-0 text-cocoa-muted" />
+                    <span className="min-w-0 flex-1">{q}</span>
+                    {aiOn ? (
+                      <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
+                    ) : (
+                      <Lock size={14} className="shrink-0 text-cocoa-muted" />
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {gate.locked && (
+              <button
+                type="button"
+                onClick={openPlusSheet}
+                className="flex w-full items-center gap-2 px-1 text-left text-xs text-cocoa-light"
+              >
+                <span className="min-w-0 flex-1">{buddyFreeNote(me?.display_name?.split(' ')[0])}</span>
+                <PlusBadge />
+              </button>
+            )}
+          </section>
+
           {tips.length > 0 && (
-            <section aria-label="Buddy-Tipps" className="space-y-1.5">
-              <h3 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-cocoa-muted">Buddys Tipps</h3>
-              <ul className="space-y-1.5">
+            <section aria-label="Buddys Tipps" className="space-y-2">
+              <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Tipps</h3>
+              <ul className="overflow-hidden rounded-[24px] bg-cream">
                 {tips.map((t) => {
                   const Icon = t.icon
                   const inner = (
                     <>
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark">
-                        <Icon size={16} />
-                      </span>
+                      <Icon size={17} className="shrink-0 text-cocoa-muted" />
                       <span className="min-w-0 flex-1 text-sm font-medium text-cocoa">{t.text}</span>
                       {t.to && <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />}
                     </>
                   )
                   return (
-                    <li key={t.text}>
+                    <li key={t.text} className="border-b border-sand last:border-0">
                       {t.to ? (
                         <button
                           type="button"
                           onClick={() => go(t.to!)}
-                          className="flex w-full items-center gap-3 rounded-2xl bg-cream px-3 py-2.5 text-left ring-1 ring-sand-dark/40 transition active:scale-[0.99]"
+                          className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-sand"
                         >
                           {inner}
                         </button>
                       ) : (
-                        <div className="flex items-center gap-3 rounded-2xl bg-cream px-3 py-2.5 ring-1 ring-sand-dark/40">
-                          {inner}
-                        </div>
+                        <div className="flex items-center gap-3 px-4 py-3.5">{inner}</div>
                       )}
                     </li>
                   )
@@ -262,39 +341,16 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
             </section>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" className="btn-ghost gap-2 text-sm" onClick={() => go('/badges')}>
+          <div className="flex gap-2">
+            <button type="button" className="btn-ghost flex-1 gap-2 bg-cream text-sm" onClick={() => go('/badges')}>
               <Trophy size={16} />
               Erfolge
             </button>
-            <button type="button" className="btn-ghost gap-2 text-sm" onClick={() => go('/profile')}>
+            <button type="button" className="btn-ghost flex-1 gap-2 bg-cream text-sm" onClick={() => go('/profile')}>
               <User size={16} />
               Profil
             </button>
           </div>
-
-          {gate.locked && (
-            <button
-              type="button"
-              onClick={openPlusSheet}
-              className="flex w-full items-center gap-3 rounded-2xl bg-cream px-3 py-3 text-left ring-1 ring-sand-dark/40 transition active:scale-[0.99]"
-            >
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sand text-cocoa-light">
-                <MessageCircle size={16} />
-              </span>
-              <span className="min-w-0 flex-1 text-sm font-medium text-cocoa">
-                {buddyFreeNote(me?.display_name?.split(' ')[0])}
-              </span>
-              <PlusBadge />
-            </button>
-          )}
-
-          {aiOn && (
-            <p className="flex items-center justify-center gap-1.5 pt-2 text-xs text-cocoa-muted">
-              <MessageCircle size={13} />
-              Frag mich was — ich logge, lege an und bringe dich hin.
-            </p>
-          )}
         </>
       )}
 

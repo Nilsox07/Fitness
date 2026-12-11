@@ -249,7 +249,7 @@ export function RestControl({
                 <button
                   key={p}
                   onClick={() => timer.setTotal(p)}
-                  className={`btn rounded-2xl py-2.5 text-sm ${
+                  className={`btn py-2.5 text-sm ${
                     timer.total === p ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
                   }`}
                 >
@@ -269,7 +269,7 @@ export function RestControl({
                     setExerciseRest(exercise.id, null)
                     setExRestState(null)
                   }}
-                  className={`btn shrink-0 rounded-2xl px-3 py-2.5 text-sm ${
+                  className={`btn shrink-0 px-3 py-2.5 text-sm ${
                     exRest == null ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
                   }`}
                 >
@@ -320,7 +320,7 @@ export function RestControl({
                 <button
                   key={m}
                   onClick={() => timer.setMode(m)}
-                  className={`btn rounded-2xl py-2.5 text-sm ${
+                  className={`btn py-2.5 text-sm ${
                     timer.mode === m ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
                   }`}
                 >
@@ -340,7 +340,7 @@ export function RestControl({
                   Erinnerungen“.
                 </p>
                 <button
-                  className="btn-primary w-full rounded-xl py-2.5 text-sm"
+                  className="btn-primary w-full py-2.5 text-sm"
                   onClick={() => void openExactAlarmSettings().then(setExact)}
                 >
                   Erlauben

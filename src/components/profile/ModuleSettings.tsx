@@ -249,7 +249,7 @@ export function ModuleSettings() {
                 {hc === 'update_required' ? ' in einer neueren Version' : ''}.
               </p>
               <a
-                className="btn-primary w-full rounded-2xl py-3"
+                className="btn-primary w-full py-3"
                 href="https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata"
               >
                 Health Connect im Play Store
@@ -264,7 +264,7 @@ export function ModuleSettings() {
                     {missing.length} Datentypen sind noch nicht freigegeben (z. B. Sauerstoff, Atmung, Blutdruck, ältere
                     Daten). Mit Freigabe bekommst du die komplette Auswertung.
                   </p>
-                  <button className="btn-primary w-full rounded-xl py-2.5" onClick={connect} disabled={busy}>
+                  <button className="btn-primary w-full py-2.5" onClick={connect} disabled={busy}>
                     Alle Daten freigeben
                   </button>
                 </div>
@@ -274,7 +274,7 @@ export function ModuleSettings() {
               )}
               <div className="grid grid-cols-2 gap-2">
                 <button
-                  className="btn-ghost rounded-2xl py-2.5"
+                  className="btn-ghost py-2.5"
                   disabled={syncing}
                   onClick={async () => {
                     setSyncing(true)
@@ -285,7 +285,7 @@ export function ModuleSettings() {
                 >
                   {syncing ? 'Gleiche ab …' : 'Jetzt abgleichen'}
                 </button>
-                <button className="btn-ghost rounded-2xl py-2.5" onClick={() => void healthOpenSettings()}>
+                <button className="btn-ghost py-2.5" onClick={() => void healthOpenSettings()}>
                   Berechtigungen
                 </button>
               </div>
@@ -295,7 +295,7 @@ export function ModuleSettings() {
               <p className="text-sm text-cocoa-light">
                 Erlaube den Zugriff auf Aktivitäten, Schlaf, Puls und Schritte. Wir speichern nur Zusammenfassungen.
               </p>
-              <button className="btn-primary w-full rounded-2xl py-3" onClick={connect} disabled={busy}>
+              <button className="btn-primary w-full py-3" onClick={connect} disabled={busy}>
                 {busy ? 'Verbinde…' : 'Mit Health Connect verbinden'}
               </button>
             </>

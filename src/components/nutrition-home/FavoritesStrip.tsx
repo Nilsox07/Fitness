@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bookmark, Heart, Plus } from 'lucide-react'
+import { Heart, Plus } from 'lucide-react'
+import { RecipeCover } from '../recipes/RecipeCards'
+import { SectionHead } from '../ui/f2'
 import { useSavedMeals } from '../../hooks/useSavedMeals'
 import { useRecipes } from '../../hooks/useRecipes'
 import { useFavoriteRecipes } from '../../hooks/useFavoriteRecipes'
@@ -36,7 +38,7 @@ export function FavoritesStrip({
   if (meals.length === 0 && favs.length === 0)
     return (
       <button
-        className="flex w-full items-center gap-3 px-1 py-1 text-left text-[13px] text-cocoa-light"
+        className="card press flex w-full items-center gap-3 text-left text-[13px] text-cocoa-light"
         onClick={() => navigate('/recipes')}
         style={style}
       >
@@ -53,7 +55,7 @@ export function FavoritesStrip({
       name: m.name,
       kcal: savedMealTotals(m.items).kcal,
       sub: `${m.items.length} ${m.items.length === 1 ? 'Teil' : 'Teile'}`,
-      Icon: Bookmark,
+      cover: { title: m.name, ingredients: m.items.map((x) => x.name) },
       run: () => onSaved(m),
     })),
     ...favs.map((r) => ({
@@ -61,37 +63,33 @@ export function FavoritesStrip({
       name: r.title,
       kcal: r.kcal,
       sub: '1 Portion',
-      Icon: Heart,
+      cover: r,
       run: () => onRecipe(r),
     })),
   ]
 
   return (
-    <section style={style} aria-label="Favoriten">
-      <div className="mb-2 flex items-baseline justify-between px-1">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Favoriten</h2>
-        <button className="text-[13px] font-semibold text-cocoa-light" onClick={() => navigate('/recipes')}>
-          Rezepte
-        </button>
-      </div>
-      <div className="-mx-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {items.map(({ key, name, kcal, sub, Icon, run }) => (
+    <section style={style} aria-label="Favoriten" className="space-y-2.5">
+      <SectionHead title="Favoriten" action="Rezepte" onAction={() => navigate('/recipes')} />
+      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {items.map(({ key, name, kcal, sub, cover, run }, i) => (
           <button
             key={key}
             disabled={busy}
             onClick={run}
-            className="flex w-40 shrink-0 snap-start flex-col gap-2 rounded-2xl border border-sand-dark/60 bg-bg p-3 text-left transition active:scale-[0.98] disabled:opacity-60"
+            className="press anim-rise relative w-[150px] shrink-0 text-left disabled:opacity-60"
+            style={{ animationDelay: `${i * 50}ms` }}
             aria-label={`${name} eintragen`}
           >
-            <span className="flex w-full items-start justify-between gap-2">
-              <Icon size={14} className="mt-0.5 shrink-0 text-cocoa-muted" />
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-food text-white">
-                <Plus size={14} strokeWidth={3} />
-              </span>
+            <RecipeCover recipe={cover} iconSize={34} className="h-[112px] rounded-[24px]" />
+            <span className="absolute right-2.5 top-[88px] grid h-10 w-10 place-items-center rounded-full border-4 border-bg bg-cocoa text-bg">
+              <Plus size={16} strokeWidth={2.6} />
             </span>
-            <span className="line-clamp-2 min-h-[2.5em] text-sm font-semibold leading-tight">{name}</span>
-            <span className="tabular text-xs text-cocoa-light">
-              {fmtInt(kcal)} kcal · {sub}
+            <span className="block px-1 pt-2.5">
+              <span className="line-clamp-2 text-sm font-semibold leading-tight">{name}</span>
+              <span className="tabular mt-0.5 block text-xs text-cocoa-light">
+                {fmtInt(kcal)} kcal · {sub}
+              </span>
             </span>
           </button>
         ))}

@@ -21,6 +21,7 @@ import { FEEL_LABEL } from '../../lib/journal'
 import { nextUp, type NextItem, type NextKind } from '../../lib/nextUp'
 import { FEEL_ICON } from '../journal/habitIcons'
 import { haptic } from '../../lib/native'
+import { Label } from '../ui/f2'
 import type { Meal } from '../../types'
 
 const ICON: Record<NextKind, ReactNode> = {
@@ -33,18 +34,7 @@ const ICON: Record<NextKind, ReactNode> = {
   bedtime: <Moon size={18} />,
 }
 
-const pill = 'shrink-0 px-1 py-1.5 text-sm font-semibold text-brand transition active:opacity-50'
-
-/** Kennfarbe je Bereich: Training rubin, Ernährung gold, Erholung blau. */
-const TONE: Record<NextKind, string> = {
-  feel: 'text-rest',
-  workout: 'text-brand',
-  cardio: 'text-brand',
-  meal: 'text-food',
-  water: 'text-rest',
-  supplement: 'text-food',
-  bedtime: 'text-rest',
-}
+const pill = 'press shrink-0 rounded-full bg-cocoa px-3.5 py-2 text-[13px] font-semibold text-bg'
 
 export function NextUpCard({
   t,
@@ -145,56 +135,67 @@ export function NextUpCard({
         )
       case 'bedtime':
         return (
-          <button className="shrink-0 text-sm font-semibold text-brand" onClick={() => navigate('/sleep')}>
+          <button className={pill} onClick={() => navigate('/sleep')}>
             Details
           </button>
         )
     }
   }
 
+  const feel = items.find((it) => it.kind === 'feel')
+  const rest = items.filter((it) => it.kind !== 'feel')
+
   return (
-    <section className="card space-y-1" style={style}>
-      <h2 className="pb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-cocoa-muted">Jetzt dran</h2>
-      {items.length === 0 ? (
-        <p className="flex items-center gap-2 py-1.5 text-sm text-cocoa-light">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-success/15 text-success">
+    <section className="space-y-2.5" style={style} aria-label="Jetzt dran">
+      <Label className="px-1">Jetzt dran</Label>
+      {items.length === 0 && (
+        <p className="card flex items-center gap-3 text-sm text-cocoa-light">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-on-brand">
             <Check size={16} strokeWidth={3} />
           </span>
           Alles erledigt für jetzt – stark.
         </p>
-      ) : (
-        <ul className="divide-y divide-sand-dark/40">
-          {items.map((it) => (
-            <li key={it.kind} className="py-2.5">
-              <div className="flex items-center gap-3">
-                <span className={`grid h-9 w-6 shrink-0 place-items-center ${TONE[it.kind]}`}>{ICON[it.kind]}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{it.title}</span>
-                  {it.sub && <span className="block truncate text-xs text-cocoa-light">{it.sub}</span>}
-                </span>
-                {action(it)}
-              </div>
-              {it.kind === 'feel' && (
-                <div className="mt-2 grid grid-cols-5 gap-1.5 pl-9">
-                  {[1, 2, 3, 4, 5].map((v) => {
-                    const Icon = FEEL_ICON[v]
-                    return (
-                      <button
-                        key={v}
-                        aria-label={FEEL_LABEL[v]}
-                        onClick={() => saveJournal.mutate({ date: t.day, tags: todayEntry?.tags ?? [], feel: v })}
-                        className="flex flex-col items-center gap-0.5 rounded-xl bg-sand py-1.5 text-cocoa-light active:scale-95"
-                      >
-                        <Icon size={18} />
-                        <span className="text-[9px] font-semibold">{FEEL_LABEL[v]}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </li>
+      )}
+      {feel && (
+        <div className="card space-y-3">
+          <p className="text-[15px] font-semibold">{feel.title}</p>
+          <div className="grid grid-cols-5 gap-1.5">
+            {[1, 2, 3, 4, 5].map((v) => {
+              const Icon = FEEL_ICON[v]
+              return (
+                <button
+                  key={v}
+                  aria-label={FEEL_LABEL[v]}
+                  onClick={() => saveJournal.mutate({ date: t.day, tags: todayEntry?.tags ?? [], feel: v })}
+                  className="press flex flex-col items-center gap-1 rounded-2xl bg-sand py-2.5 text-cocoa"
+                >
+                  <Icon size={19} />
+                  <span className="text-[10px] font-semibold text-cocoa-light">{FEEL_LABEL[v]}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+      {rest.length > 0 && (
+        <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {rest.map((it, i) => (
+            <div
+              key={it.kind}
+              className={`card anim-rise flex shrink-0 items-center gap-3 ${rest.length === 1 ? 'w-full' : 'w-[284px]'}`}
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
+                {ICON[it.kind]}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold">{it.title}</span>
+                {it.sub && <span className="block truncate text-xs text-cocoa-light">{it.sub}</span>}
+              </span>
+              {action(it)}
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </section>
   )

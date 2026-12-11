@@ -152,3 +152,15 @@ export function lastSessionStats(sets: SetWithDate[], before: string): LastSessi
 
   return { date, sets: day.length, volume: Math.round(totalVolume(day)), prs, minutes, exerciseIds }
 }
+
+/**
+ * Volumen-Trend in Prozent: diese Woche gegen den Schnitt der Wochen davor mit Training.
+ * null, wenn es nichts zu vergleichen gibt (noch kein Training diese Woche oder keine Vorwochen).
+ */
+export function volumeTrend(weeks: readonly number[]): number | null {
+  const now = weeks[weeks.length - 1] ?? 0
+  const prev = weeks.slice(0, -1).filter((v) => v > 0)
+  if (now <= 0 || prev.length === 0) return null
+  const avg = prev.reduce((a, b) => a + b, 0) / prev.length
+  return Math.round(((now - avg) / avg) * 100)
+}

@@ -130,7 +130,7 @@ function MeasureSheet({ rows, onClose }: { rows: MeasurementRow[]; onClose: () =
       onClose={onClose}
       busy={save.isPending}
       footer={
-        <button className="btn-primary w-full rounded-2xl py-3" onClick={submit} disabled={empty || save.isPending}>
+        <button className="btn-primary w-full py-3" onClick={submit} disabled={empty || save.isPending}>
           {save.isPending ? 'Speichert…' : 'Speichern'}
         </button>
       }

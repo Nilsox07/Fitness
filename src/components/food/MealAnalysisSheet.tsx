@@ -334,7 +334,7 @@ function ReadyBody({
                   aria-checked={portion === p.value}
                   onClick={() => setPortion(p.value)}
                   className={`tabular h-8 min-w-[2.75rem] rounded-full px-2 text-sm font-semibold transition-all duration-200 ${
-                    portion === p.value ? 'bg-bg text-cocoa shadow-sm' : 'text-cocoa-light'
+                    portion === p.value ? 'bg-cocoa text-bg shadow-sm' : 'text-cocoa-light'
                   }`}
                 >
                   {p.label}

@@ -96,6 +96,7 @@ import { RecentFoods } from '../components/nutrition-home/RecentFoods'
 import { lastMealCopy, quickPicks, repeatEntry } from '../lib/recentFoods'
 import { microDay, scaleMicros } from '../lib/micros'
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
+import { BuddyBubble } from '../components/buddy/BuddyBubble'
 import { MealCard } from '../components/nutrition-home/MealCard'
 import { FavoritesStrip } from '../components/nutrition-home/FavoritesStrip'
 import { recipeLogEntry } from '../components/recipes/recipeUtils'
@@ -279,7 +280,7 @@ function PrimaryButton({
 }) {
   return (
     <button
-      className="btn-primary w-full gap-2 rounded-2xl py-3.5 text-base disabled:shadow-none"
+      className="btn-primary w-full gap-2 py-3.5 text-base disabled:shadow-none"
       onClick={onClick}
       disabled={disabled}
     >
@@ -1166,7 +1167,7 @@ export default function Nutrition() {
     return (
       <div className="space-y-4">
         <TabHeader style={stagger(0)} overline="Deine Woche" title="Ernährung" />
-        <ViewSwitch options={NUTRITION_VIEWS} className="w-full" />
+        <ViewSwitch options={NUTRITION_VIEWS} />
         <FoodStats embedded />
       </div>
     )
@@ -1192,24 +1193,22 @@ export default function Nutrition() {
           title="Ernährung"
           action={
             <button
-              className="flex h-10 max-w-[8rem] items-center gap-1.5 rounded-full bg-sand px-3 text-sm font-bold text-cocoa"
+              className="flex h-10 max-w-[9rem] items-center gap-1.5 rounded-full bg-cream px-3.5 text-sm font-semibold text-cocoa"
               onClick={openSetup}
               aria-label={hasTarget ? 'Ziel & Ernährungsweise bearbeiten' : 'Ziel festlegen'}
             >
-              <Target size={15} className="shrink-0 text-food" />
+              <Target size={15} className="shrink-0 text-brand" />
               <span className="truncate">{dietLabel || (hasTarget ? 'Ziel' : 'Ziel festlegen')}</span>
             </button>
           }
         />
-        <div className="flex items-center gap-2">
-          <ViewSwitch options={NUTRITION_VIEWS} className="flex-1" />
+        <div className="flex items-center justify-between gap-2">
+          <ViewSwitch options={NUTRITION_VIEWS} />
           <CustomizeHome area="food" />
         </div>
 
         {waterNote && (
-          <div className="anim-fade rounded-full bg-brand/10 px-4 py-2 text-center text-sm font-semibold text-brand">
-            {waterNote}
-          </div>
+          <div className="anim-fade rounded-full bg-cream px-4 py-2 text-center text-sm font-semibold">{waterNote}</div>
         )}
 
         <WeekStrip
@@ -1247,12 +1246,13 @@ export default function Nutrition() {
           trained={trainedToday}
           bonus={targetMode === 'activity' ? 0 : bonusOn(today)}
           onSetup={openSetup}
-          buddy={isToday ? heroBuddy : undefined}
           micros={microDay(entries ?? [], settings?.sex ?? null)}
           hasEntries={(entries ?? []).length > 0}
           targetHint={targetMode === 'activity' ? 'nach Aktivität' : undefined}
           style={stagger(1)}
         />
+
+        {isToday && heroBuddy.fromTip && <BuddyBubble buddy={heroBuddy} style={stagger(2)} />}
 
         {isToday && diet.fasting !== 'none' && <FastingCard entries={entries ?? []} style={stagger(2)} />}
 
@@ -1555,11 +1555,7 @@ export default function Nutrition() {
               >
                 <ScanBarcode size={20} />
               </button>
-              <button
-                type="submit"
-                className="btn-primary shrink-0 rounded-2xl px-5"
-                disabled={searching || !query.trim()}
-              >
+              <button type="submit" className="btn-primary shrink-0 px-5" disabled={searching || !query.trim()}>
                 {searching ? <Loader2 size={18} className="animate-spin" /> : 'Los'}
               </button>
             </form>
@@ -1929,7 +1925,7 @@ export default function Nutrition() {
                   )}
                 </div>
                 {menuPhotos.length > 0 && (
-                  <button className="btn-primary w-full gap-2 rounded-xl" onClick={evaluateMenu} disabled={aiBusy}>
+                  <button className="btn-primary w-full gap-2" onClick={evaluateMenu} disabled={aiBusy}>
                     {aiBusy ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} />}
                     {aiBusy
                       ? 'Karte wird gelesen…'
@@ -2019,7 +2015,7 @@ export default function Nutrition() {
                           <span className="text-[11px] text-bg/60 dark:text-cocoa-light">Eiweiß</span>
                         </span>
                       </div>
-                      <button className="btn-primary gap-1.5 rounded-2xl px-4 py-2.5" onClick={() => logCombo(best)}>
+                      <button className="btn-primary gap-1.5 px-4 py-2.5" onClick={() => logCombo(best)}>
                         <Plus size={17} /> Eintragen
                       </button>
                     </div>
@@ -2098,7 +2094,7 @@ export default function Nutrition() {
           busy={aiBusy}
           footer={
             <div className={`grid grid-cols-2 gap-2 ${aiBusy ? 'pointer-events-none opacity-60' : ''}`}>
-              <label className="btn-primary flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-3.5 text-base">
+              <label className="btn-primary flex cursor-pointer items-center justify-center gap-2 py-3.5 text-base">
                 {aiBusy ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
                 {aiBusy ? 'Analysiere…' : 'Kamera'}
                 <input
@@ -2256,7 +2252,7 @@ export default function Nutrition() {
                 onChange={(e) => setCraving(e.target.value)}
               />
               <label
-                className={`btn-primary flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl py-3.5 text-base ${
+                className={`btn-primary flex w-full cursor-pointer items-center justify-center gap-2 py-3.5 text-base ${
                   aiBusy ? 'pointer-events-none opacity-60' : ''
                 }`}
               >
@@ -2289,7 +2285,7 @@ export default function Nutrition() {
                 <MicButton onResult={(t) => setRecipeText((v) => (v ? v + ' ' + t : t))} />
               </div>
               <button
-                className="btn-ghost w-full gap-1.5 rounded-2xl py-3"
+                className="btn-ghost w-full gap-1.5 py-3"
                 onClick={genRecipeText}
                 disabled={aiBusy || !recipeText.trim()}
               >
@@ -2323,7 +2319,7 @@ export default function Nutrition() {
               </PrimaryButton>
               <div className="grid grid-cols-2 gap-2">
                 <button
-                  className="btn-ghost gap-1.5 rounded-2xl"
+                  className="btn-ghost gap-1.5"
                   onClick={() => saveRecipe(recipe, false)}
                   disabled={addRecipe.isPending || saving}
                 >
@@ -2331,7 +2327,7 @@ export default function Nutrition() {
                   Speichern
                 </button>
                 <button
-                  className="btn-ghost gap-1.5 rounded-2xl"
+                  className="btn-ghost gap-1.5"
                   onClick={() => saveRecipe(recipe, true)}
                   disabled={addRecipe.isPending || saving}
                 >

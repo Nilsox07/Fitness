@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Buddy, type BuddyMood } from '../buddy/Buddy'
-import { openBuddySheet } from '../buddy/BuddySheet'
+import type { BuddyMood } from '../buddy/Buddy'
+import { BuddyBubble } from '../buddy/BuddyBubble'
 
 export interface HeroBuddyData {
   mood: BuddyMood
@@ -9,41 +9,20 @@ export interface HeroBuddyData {
   skin: string
   /** Sprechblase antippbar (z. B. „Frag Buddy“ oder passende Aktion) */
   onLine?: () => void
+  /** true = Seiten-Tipp (passt zur Seite), false = allgemeiner Spruch */
+  fromTip?: boolean
 }
 
-const SIZE = 84
-/** Buddy-Oberkante relativ zum Wrapper (der obere SVG-Rand ist größtenteils leer). */
-const TOP = -8
-/** Abstand Wrapper → Karte: ≈ 40 % von Buddys sichtbarem Körper ragen über die Kante. */
-const PEEK = 30
-
 /**
- * Hero-Karte mit Buddy, der oben rechts über die Kante „lugt" (wie über ein Regal).
- * Die Karte selbst bleibt `overflow-hidden` (Schimmer), Buddy sitzt deshalb im
- * äußeren Wrapper. Ohne `buddy` wird nur `children` gerendert.
+ * Hero-Karte mit Buddy (F2): Buddy lugt nicht mehr über die Kante, sondern spricht in einer
+ * Sprechblase direkt unter der Karte – auf allen Seiten gleich. Ohne `buddy` nur `children`.
  */
 export function HeroWithBuddy({ buddy, children }: { buddy?: HeroBuddyData; children: ReactNode }) {
   if (!buddy) return <>{children}</>
   return (
-    <div className="relative" style={{ paddingTop: PEEK }}>
+    <div className="space-y-3">
       {children}
-      <button
-        type="button"
-        onClick={() => openBuddySheet()}
-        aria-label={`Buddy öffnen – „${buddy.line}"`}
-        className="absolute right-3 z-10 rounded-full outline-offset-2 transition-transform active:scale-95"
-        style={{
-          top: TOP,
-          width: SIZE,
-          height: SIZE,
-          transformOrigin: '50% 100%',
-          animation: 'check-pop .4s ease-out backwards',
-          animationDelay: '220ms',
-          filter: 'drop-shadow(0 6px 8px rgb(0 0 0 / 0.18))',
-        }}
-      >
-        <Buddy size={SIZE} mood={buddy.mood} stage={buddy.stage} skin={buddy.skin} title="Buddy" />
-      </button>
+      <BuddyBubble buddy={buddy} />
     </div>
   )
 }
@@ -64,17 +43,10 @@ export function BuddyLine({
   /** etwas mehr Platz (3 statt 2 Zeilen) */
   long?: boolean
 }) {
-  // Buddys Spruch ist die Überschrift der Karte: groß, fett, kurz – keine graue Sprechblase mit Fließtext
-  const color = tone === 'dark' ? 'text-bg dark:text-cocoa' : 'text-cocoa'
-  const cls = `mb-3 mr-[5.5rem] ${long ? 'line-clamp-3' : 'line-clamp-2'} text-left text-[17px] font-bold leading-snug tracking-tight ${color}`
-  if (onClick)
-    return (
-      <button type="button" onClick={onClick} className={`${cls} block transition active:opacity-70`}>
-        {line}
-        <span aria-hidden className="ml-1 opacity-50">
-          ›
-        </span>
-      </button>
-    )
-  return <p className={cls}>{line}</p>
+  // F2: der Spruch steht in der Sprechblase unter der Karte (HeroWithBuddy)
+  void line
+  void tone
+  void onClick
+  void long
+  return null
 }

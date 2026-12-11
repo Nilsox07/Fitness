@@ -16,7 +16,7 @@ export function useHeroBuddy(page: TipPage, generic: string[] = []): HeroBuddyDa
   const { tip, day } = usePageTip(page)
   const navigate = useNavigate()
   const gate = useAiGate()
-  if (!tip || generic.includes(tip.key) || isTipHidden(tip.key, day)) return buddy
+  if (!tip || generic.includes(tip.key) || isTipHidden(tip.key, day)) return { ...buddy, fromTip: false }
   const onLine = tip.action
     ? () => navigate(tip.action!.to)
     : tip.ask && (gate.canUse || gate.locked)
@@ -24,5 +24,5 @@ export function useHeroBuddy(page: TipPage, generic: string[] = []): HeroBuddyDa
           if (gate.requirePlus()) openBuddySheet(tip.ask)
         }
       : undefined
-  return { ...buddy, line: tip.text, mood: tip.mood, onLine }
+  return { ...buddy, line: tip.text, mood: tip.mood, onLine, fromTip: true }
 }

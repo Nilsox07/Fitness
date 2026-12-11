@@ -104,7 +104,7 @@ export default function Login() {
             aria-selected={mode === m.id}
             onClick={() => switchMode(m.id)}
             className={`h-10 rounded-full text-sm font-semibold transition-all duration-200 ${
-              mode === m.id ? 'bg-bg text-cocoa shadow-sm' : 'text-cocoa-light'
+              mode === m.id ? 'bg-cocoa text-bg shadow-sm' : 'text-cocoa-light'
             }`}
           >
             {m.label}
@@ -182,7 +182,7 @@ export default function Login() {
 
         <button
           type="submit"
-          className="btn-primary w-full gap-2 rounded-2xl py-3.5 text-base"
+          className="btn-primary w-full gap-2 py-3.5 text-base"
           disabled={busy || (mode === 'signup' && !agree)}
         >
           {busy && <Loader2 size={18} className="animate-spin" />}

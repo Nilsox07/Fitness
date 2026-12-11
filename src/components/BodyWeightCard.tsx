@@ -122,11 +122,7 @@ export function BodyWeightCard({ focus = false }: { focus?: boolean } = {}) {
             kg
           </span>
         </div>
-        <button
-          className="btn-primary shrink-0 rounded-2xl"
-          onClick={save}
-          disabled={upsert.isPending || !value.trim()}
-        >
+        <button className="btn-primary shrink-0" onClick={save} disabled={upsert.isPending || !value.trim()}>
           {loggedToday ? 'Aktualisieren' : 'Eintragen'}
         </button>
       </div>

@@ -218,14 +218,14 @@ function ManageSheet({
       footer={
         draft ? (
           <button
-            className="btn-primary w-full rounded-2xl py-3"
+            className="btn-primary w-full py-3"
             onClick={submit}
             disabled={save.isPending || !draft.name.trim() || !draft.times.length || !draft.days.length}
           >
             Speichern
           </button>
         ) : (
-          <button className="btn-primary w-full gap-2 rounded-2xl py-3" onClick={() => setDraft({ ...EMPTY })}>
+          <button className="btn-primary w-full gap-2 py-3" onClick={() => setDraft({ ...EMPTY })}>
             <Plus size={18} /> Supplement hinzufügen
           </button>
         )

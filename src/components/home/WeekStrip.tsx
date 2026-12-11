@@ -41,7 +41,7 @@ export function WeekStrip({
           const look = trained
             ? 'bg-brand text-on-brand'
             : isToday
-              ? 'bg-bg text-cocoa ring-2 ring-brand'
+              ? 'text-cocoa ring-2 ring-inset ring-cocoa'
               : isPlanned && future
                 ? 'border-2 border-dashed border-brand/60 text-cocoa'
                 : future

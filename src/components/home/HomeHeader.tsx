@@ -13,7 +13,7 @@ export function HomeHeader({ dateLabel, streak }: { name?: string | null; dateLa
       action={
         streak > 0 ? (
           <div
-            className="flex items-center gap-1.5 rounded-full bg-sand px-3 py-1.5 text-sm font-semibold"
+            className="flex items-center gap-1.5 rounded-full bg-cream px-3 py-1.5 text-sm font-semibold"
             title={`${count(streak, 'Woche', 'Wochen')} in Folge trainiert`}
           >
             <Flame size={15} className="fill-brand/20 text-brand" strokeWidth={2.5} />

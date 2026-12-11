@@ -4,9 +4,9 @@ import { useCountUp } from '../food/useCountUp'
 import { TRAINING_BONUS } from '../../lib/dayTarget'
 import { fmtInt } from '../../lib/nutritionHome'
 import { DEFAULT_FIBER_TARGET, NUTRIENT_REFERENCE, type Nutrients } from '../../lib/nutrition'
-import { Ring } from './Ring'
+import { Gauge, VFill } from '../ui/f2'
 import { MyBuddy } from '../buddy/MyBuddy'
-import { BuddyLine, HeroWithBuddy, type HeroBuddyData } from '../home/HeroBuddy'
+import type { HeroBuddyData } from '../home/HeroBuddy'
 import { fmtMicro, lowest, type MicroDay } from '../../lib/micros'
 
 type Targets = { kcal: number; protein: number; carbs: number; fat: number; fiber?: number }
@@ -30,7 +30,6 @@ export function HeroCard({
   bonus = TRAINING_BONUS,
   onSetup,
   pins = { sugar: false, salt: false },
-  buddy,
   micros,
   hasEntries = false,
   targetHint,
@@ -45,7 +44,7 @@ export function HeroCard({
   onSetup: () => void
   /** Zucker/Salz immer zeigen statt hinter „Mehr“ */
   pins?: { sugar: boolean; salt: boolean }
-  /** Buddy lugt über die Karte, sein Spruch steht oben in der Karte (wie im Training) */
+  /** (veraltet) Buddy steht jetzt als Sprechblase unter der Karte */
   buddy?: HeroBuddyData
   /** Vitamine & Mineralstoffe des Tages (null = keine Daten) */
   micros?: MicroDay | null
@@ -84,136 +83,110 @@ export function HeroCard({
     )
   }
 
+  const hint = targetHint ?? (trained && bonus > 0 ? `inkl. Training +${bonus} kcal (geschätzt)` : undefined)
   return (
     <div style={style}>
-      <HeroWithBuddy buddy={buddy}>
-        <section className="relative space-y-4 overflow-hidden hero rounded-3xl bg-cocoa p-4 pt-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-          {buddy && (
-            <div className="relative -mb-2">
-              <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />
-            </div>
-          )}
-          <div className="relative flex items-center justify-between gap-2">
-            <Side label="Gegessen" value={fmtInt(eatenAnim)} />
-            <Ring
-              size={168}
-              stroke={12}
-              progress={eatenAnim / targets.kcal}
-              transition={false}
-              barClass="stroke-food"
-              overClass="stroke-brand"
-              trackClass="stroke-bg/15 dark:stroke-sand-dark/45"
-            >
-              <div className="flex flex-col items-center leading-none">
-                <span className={`tabular text-[2.5rem] font-bold tracking-tight ${over ? 'text-brand' : ''}`}>
-                  {fmtInt(leftAnim)}
-                </span>
-                <span
-                  className={`mt-1.5 text-xs font-medium ${over ? 'text-gold' : 'text-bg/60 dark:text-cocoa-light'}`}
-                >
-                  kcal {over ? 'drüber' : 'übrig'}
-                </span>
-              </div>
-            </Ring>
-            <Side
-              label="Ziel"
-              value={fmtInt(targets.kcal)}
-              hint={targetHint ?? (trained && bonus > 0 ? `inkl. Training +${bonus} (geschätzt)` : undefined)}
-            />
-          </div>
+      <section className="hero relative space-y-5 overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+        <div className="pt-1">
+          <Gauge
+            pct={eatenAnim / targets.kcal}
+            width={240}
+            stroke={16}
+            trackClass="stroke-bg/[0.14] dark:stroke-white/10"
+            barClass="stroke-brand"
+            overClass="stroke-gold"
+          >
+            <p className={`tabular text-[46px] font-bold leading-none tracking-[-0.045em] ${over ? 'text-gold' : ''}`}>
+              {fmtInt(leftAnim)}
+            </p>
+            <p className="mt-1.5 text-[13px] text-bg/60 dark:text-cocoa-light">
+              kcal {over ? 'drüber' : 'übrig'} · {fmtInt(eatenAnim)} von {fmtInt(targets.kcal)}
+            </p>
+          </Gauge>
+          {hint && <p className="mt-2 text-center text-[11px] text-bg/50 dark:text-cocoa-muted">{hint}</p>}
+        </div>
 
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
+          <Macro label="Eiweiß" value={totals.protein} target={targets.protein} bar="bg-brand" successWhenDone />
+          <Macro label="Kohlenhydrate" value={totals.carbs} target={targets.carbs} bar="bg-bg dark:bg-cocoa" />
+          <Macro label="Fett" value={totals.fat} target={targets.fat} bar="bg-bg dark:bg-cocoa" />
+          <Macro
+            label="Ballaststoffe"
+            value={totals.fiber}
+            target={targets.fiber ?? DEFAULT_FIBER_TARGET}
+            bar="bg-bg dark:bg-cocoa"
+            successWhenDone
+          />
+        </div>
+
+        {pinned.length > 0 && (
           <div className="relative grid grid-cols-2 gap-x-4 gap-y-3">
-            <Macro label="Eiweiß" value={totals.protein} target={targets.protein} bar="bg-food" successWhenDone />
-            <Macro label="Kohlenhydrate" value={totals.carbs} target={targets.carbs} bar="bg-food/60" />
-            <Macro label="Fett" value={totals.fat} target={targets.fat} bar="bg-bg/70 dark:bg-cocoa-light" />
-            <Macro
-              label="Ballaststoffe"
-              value={totals.fiber}
-              target={targets.fiber ?? DEFAULT_FIBER_TARGET}
-              bar="bg-food/40"
-              successWhenDone
-            />
-          </div>
-
-          {pinned.length > 0 && (
-            <div className="relative grid grid-cols-2 gap-x-4 gap-y-3">
-              {pinned.map((k) => (
-                <Macro
-                  key={k}
-                  label={EXTRA[k].label}
-                  value={totals[k]}
-                  target={NUTRIENT_REFERENCE[k]}
-                  digits={EXTRA[k].digits}
-                  bar="bg-bg/40 dark:bg-cocoa-muted"
-                  limit
-                />
-              ))}
-            </div>
-          )}
-
-          <div className="relative border-t border-bg/10 pt-2 dark:border-sand-dark/40">
-            <button
-              className="flex w-full items-center gap-2 py-1 text-left text-sm text-bg/60 dark:text-cocoa-light"
-              onClick={() => setMoreOpen((o) => !o)}
-              aria-expanded={moreOpen}
-            >
-              <span className="shrink-0 font-medium text-bg/80 dark:text-cocoa">Vitamine & mehr</span>
-              {micros && !moreOpen && (
-                <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
-                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${low.length ? 'bg-gold' : 'bg-good'}`} />
-                  {low.length ? `Noch wenig: ${low.map((r) => r.label).join(', ')}` : 'Gut dabei'}
-                </span>
-              )}
-              <ChevronDown
-                size={16}
-                className={`ml-auto shrink-0 transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`}
+            {pinned.map((k) => (
+              <Macro
+                key={k}
+                label={EXTRA[k].label}
+                value={totals[k]}
+                target={NUTRIENT_REFERENCE[k]}
+                digits={EXTRA[k].digits}
+                bar="bg-bg/40 dark:bg-cocoa-muted"
+                limit
               />
-            </button>
-            {moreOpen && (
-              <div className="anim-fade mt-2 space-y-3">
-                {micros ? (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                    {micros.rows.map((r) => (
-                      <MicroBar key={r.key} label={r.label} amount={r.amount} target={r.target} unit={r.unit} />
-                    ))}
-                  </div>
-                ) : (
-                  hasEntries && (
-                    <p className="text-xs text-bg/60 dark:text-cocoa-light">
-                      Vitamine & Mineralstoffe kommen mit Foto, Beschreiben oder Barcode.
-                    </p>
-                  )
-                )}
-                <div
-                  className={`tabular grid gap-2 rounded-xl bg-bg/10 p-2 text-center text-[11px] text-bg/60 dark:bg-white/5 dark:text-cocoa-light ${
-                    hidden.length === 3 ? 'grid-cols-3' : hidden.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
-                  }`}
-                >
-                  {hidden.map((k) => (
-                    <Micro key={k} label={EXTRA[k].label} value={totals[k]} />
+            ))}
+          </div>
+        )}
+
+        <div className="relative border-t border-bg/10 pt-2 dark:border-sand-dark/40">
+          <button
+            className="flex w-full items-center gap-2 py-1 text-left text-sm text-bg/60 dark:text-cocoa-light"
+            onClick={() => setMoreOpen((o) => !o)}
+            aria-expanded={moreOpen}
+          >
+            <span className="shrink-0 font-medium text-bg/80 dark:text-cocoa">Vitamine & mehr</span>
+            {micros && !moreOpen && (
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${low.length ? 'bg-gold' : 'bg-good'}`} />
+                {low.length ? `Noch wenig: ${low.map((r) => r.label).join(', ')}` : 'Gut dabei'}
+              </span>
+            )}
+            <ChevronDown
+              size={16}
+              className={`ml-auto shrink-0 transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+          {moreOpen && (
+            <div className="anim-fade mt-2 space-y-3">
+              {micros ? (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  {micros.rows.map((r) => (
+                    <MicroBar key={r.key} label={r.label} amount={r.amount} target={r.target} unit={r.unit} />
                   ))}
                 </div>
-                {micros && (
-                  <p className="text-[10px] text-bg/50 dark:text-cocoa-muted">
-                    Vitamine geschätzt · Richtwerte der DGE
-                    {micros.coverage < 0.6 ? ' · teilweise erfasst' : ''}
+              ) : (
+                hasEntries && (
+                  <p className="text-xs text-bg/60 dark:text-cocoa-light">
+                    Vitamine & Mineralstoffe kommen mit Foto, Beschreiben oder Barcode.
                   </p>
-                )}
+                )
+              )}
+              <div
+                className={`tabular grid gap-2 rounded-xl bg-bg/10 p-2 text-center text-[11px] text-bg/60 dark:bg-white/5 dark:text-cocoa-light ${
+                  hidden.length === 3 ? 'grid-cols-3' : hidden.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
+                }`}
+              >
+                {hidden.map((k) => (
+                  <Micro key={k} label={EXTRA[k].label} value={totals[k]} />
+                ))}
               </div>
-            )}
-          </div>
-        </section>
-      </HeroWithBuddy>
-    </div>
-  )
-}
-
-function Side({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="flex w-16 flex-col items-center text-center">
-      <span className="tabular text-lg font-semibold">{value}</span>
-      <span className="text-[11px] text-bg/60 dark:text-cocoa-light">{label}</span>
-      {hint && <span className="mt-0.5 text-[10px] leading-tight text-brand">{hint}</span>}
+              {micros && (
+                <p className="text-[10px] text-bg/50 dark:text-cocoa-muted">
+                  Vitamine geschätzt · Richtwerte der DGE
+                  {micros.coverage < 0.6 ? ' · teilweise erfasst' : ''}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   )
 }
@@ -237,23 +210,25 @@ function Macro({
   /** Obergrenze statt Ziel: drüber = gold */
   limit?: boolean
 }) {
-  const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0
   const done = successWhenDone && target > 0 && value >= target
   const overLimit = limit && target > 0 && value > target
   const f = (n: number) =>
     digits ? (Math.round(n * 10 ** digits) / 10 ** digits).toLocaleString('de-DE') : Math.round(n)
   return (
-    <div className="min-w-0">
-      <div className="truncate text-xs font-medium">{label}</div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-bg/15 dark:bg-sand-dark/45">
-        <div
-          className={`h-full rounded-full transition-[width] duration-500 ease-out ${done ? 'bg-success' : overLimit ? 'bg-gold' : bar}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <div className="tabular mt-1 text-[11px] text-bg/60 dark:text-cocoa-light">
-        <span className="font-semibold text-bg dark:text-cocoa">{f(value)}</span>
-        {target > 0 ? ` / ${f(target)} g` : ' g'}
+    <div className="flex min-w-0 items-center gap-3">
+      <VFill
+        pct={target > 0 ? value / target : 0}
+        className="bg-bg/[0.14] dark:bg-white/10"
+        barClass={done ? 'bg-brand' : overLimit ? 'bg-gold' : bar}
+      />
+      <div className="min-w-0">
+        <div className="tabular truncate text-[16px] font-bold leading-tight">
+          {f(value)}
+          <span className="text-[11px] font-medium text-bg/50 dark:text-cocoa-light">
+            {target > 0 ? ` / ${f(target)} g` : ' g'}
+          </span>
+        </div>
+        <div className="truncate text-xs text-bg/60 dark:text-cocoa-light">{label}</div>
       </div>
     </div>
   )

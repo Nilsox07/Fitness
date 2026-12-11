@@ -128,7 +128,7 @@ function CloseButton({
 }) {
   return (
     <button
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sand text-cocoa-light transition-colors hover:bg-sand-dark/60 disabled:opacity-40 ${className}`}
+      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40 ${className}`}
       onClick={onClick}
       disabled={disabled}
       aria-label="Schließen"

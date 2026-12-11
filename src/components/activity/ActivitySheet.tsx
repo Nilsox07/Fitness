@@ -222,7 +222,7 @@ export function ActivitySheet({
             ≈ <b className="tabular text-cocoa">{kcal} kcal</b> verbraucht
           </p>
           <button
-            className="btn-primary w-full rounded-2xl py-3"
+            className="btn-primary w-full py-3"
             onClick={() => {
               const km = parseFloat(distance.replace(',', '.'))
               save({ sport, minutes, intensity, distance_km: Number.isFinite(km) && km > 0 ? km : null })
