@@ -22,19 +22,24 @@ export function SaveMealSheet({
   entries,
   onClose,
   onSaved,
+  initialName,
 }: {
   meal: Meal
   entries: FoodEntry[]
   onClose: () => void
   onSaved?: (name: string) => void
+  /** Vorschlag für den Namen (z. B. Name eines zusammengesetzten Eintrags) */
+  initialName?: string
 }) {
   const { data: saved = [] } = useSavedMeals()
   const add = useAddSavedMeal()
-  const [name, setName] = useState(() =>
-    defaultMealName(
-      meal,
-      saved.map((m) => m.name),
-    ),
+  const [name, setName] = useState(
+    () =>
+      initialName ??
+      defaultMealName(
+        meal,
+        saved.map((m) => m.name),
+      ),
   )
   const kcal = savedMealTotals(itemsFromEntries(entries)).kcal
 

@@ -43,7 +43,8 @@ export interface MealAnalysisSheetProps {
   onRetry: () => void
   onClose: () => void
   /** Speichert die Zutaten; wirft bei Fehler (Sheet bleibt dann offen). */
-  onSave: (items: FoodEstimate[], meal: Meal) => Promise<void>
+  /** title = Name der ganzen Mahlzeit (ab zwei Bestandteilen wird es EIN Eintrag) */
+  onSave: (items: FoodEstimate[], meal: Meal, title?: string) => Promise<void>
   defaultMeal: Meal
   day: MealDayContext
 }
@@ -301,7 +302,7 @@ function ReadyBody({
     setSaveError(null)
     setSaving(true)
     try {
-      await onSave(values, meal)
+      await onSave(values, meal, result.title)
       try {
         navigator.vibrate?.(10)
       } catch {

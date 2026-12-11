@@ -34,9 +34,16 @@ const num = (v: unknown): number => {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
-/** Tagebuch-Einträge → Posten (nur, was zum Wiedereintragen nötig ist). */
+/** Tagebuch-Einträge → Posten (nur, was zum Wiedereintragen nötig ist); zusammengesetzte Einträge liefern ihre Teile. */
 export function itemsFromEntries(entries: readonly FoodEntry[]): SavedMealItem[] {
-  return entries.map((e) => ({
+  return entries.flatMap((e) => {
+    const parts = normalizeItems(e.parts)
+    return parts.length >= 2 ? parts : [itemOf(e)]
+  })
+}
+
+function itemOf(e: FoodEntry): SavedMealItem {
+  return {
     name: e.name,
     amount_g: e.amount_g ?? null,
     kcal: num(e.kcal),
@@ -50,7 +57,7 @@ export function itemsFromEntries(entries: readonly FoodEntry[]): SavedMealItem[]
     barcode: e.barcode ?? null,
     ...(num(e.fluid_ml) > 0 ? { fluid_ml: num(e.fluid_ml) } : {}),
     ...(e.micros ? { micros: e.micros } : {}),
-  }))
+  }
 }
 
 /** Posten robust lesen (jsonb kann alles enthalten). */

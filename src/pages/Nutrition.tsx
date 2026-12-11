@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
+  Bookmark,
   Check,
   Camera,
   ChefHat,
@@ -106,7 +107,8 @@ import { MealCard } from '../components/nutrition-home/MealCard'
 import { FavoritesStrip } from '../components/nutrition-home/FavoritesStrip'
 import { recipeLogEntry } from '../components/recipes/recipeUtils'
 import { SaveMealSheet, SavedMealChips } from '../components/nutrition-home/SavedMeals'
-import { entriesFromSaved, type SavedMeal } from '../lib/savedMeals'
+import { type SavedMeal } from '../lib/savedMeals'
+import { combineParts, entriesFromSavedMeal, partsOf, scaleParts, toPart } from '../lib/foodParts'
 import { WaterRow } from '../components/nutrition-home/WaterRow'
 import { SupplementCard } from '../components/nutrition-home/SupplementCard'
 import { useSupplements, useToggleDose } from '../hooks/useSupplements'
@@ -514,6 +516,7 @@ export default function Nutrition() {
 
   // Gespeicherte Mahlzeiten: speichern (Karte) und mit einem Tipp eintragen (Hinzufügen-Menü)
   const [saveMealFor, setSaveMealFor] = useState<Meal | null>(null)
+  const [saveEntryAsMeal, setSaveEntryAsMeal] = useState<FoodEntry | null>(null)
   const flashNote = (m: string) => {
     setWaterNote(m)
     setTimeout(() => setWaterNote(null), 3000)
@@ -522,7 +525,7 @@ export default function Nutrition() {
     if (addEntries.isPending || m.items.length === 0) return
     const meal = forMeal ?? addMeal()
     setError(null)
-    addEntries.mutate(entriesFromSaved(m.items, today, meal), {
+    addEntries.mutate(entriesFromSavedMeal(m.name, m.items, today, meal), {
       onSuccess: () => {
         go(null)
         flashNote(`„${m.name}“ zu ${MEAL_LABEL[meal]} eingetragen`)
@@ -666,7 +669,12 @@ export default function Nutrition() {
     setAnalysis(null)
   }
 
-  async function saveAnalysis(items: FoodEstimate[], meal: Meal) {
+  /** KI-Mahlzeit: ab zwei Bestandteilen EIN Eintrag („Mischbrot mit Mettwurst“), aufklappbar. */
+  async function saveAnalysis(items: FoodEstimate[], meal: Meal, title?: string) {
+    if (items.length >= 2 && title) {
+      await addEntries.mutateAsync([{ date: today, meal, ...combineParts(title, items.map(toPart)) }])
+      return
+    }
     await addEntries.mutateAsync(items.map((it) => ({ ...estimateToEntry(it), meal })))
   }
 
@@ -1404,6 +1412,16 @@ export default function Nutrition() {
         )}
       </>
 
+      {saveEntryAsMeal && (
+        <SaveMealSheet
+          meal={(saveEntryAsMeal.meal ?? 'snack') as Meal}
+          entries={[saveEntryAsMeal]}
+          initialName={saveEntryAsMeal.name.slice(0, 60)}
+          onClose={() => setSaveEntryAsMeal(null)}
+          onSaved={(n) => flashNote(`„${n}“ gespeichert – beim Hinzufügen mit einem Tipp`)}
+        />
+      )}
+
       {saveMealFor && (
         <SaveMealSheet
           meal={saveMealFor}
@@ -1436,6 +1454,10 @@ export default function Nutrition() {
           }}
           onDelete={() => {
             deleteEntry.mutate(editEntry, { onError: (err) => setError(saveError(err, 'Löschen')) })
+            setEditEntry(null)
+          }}
+          onSaveAsMeal={() => {
+            setSaveEntryAsMeal(editEntry)
             setEditEntry(null)
           }}
         />
@@ -2557,12 +2579,16 @@ function EditEntrySheet({
   onClose,
   onSave,
   onDelete,
+  onSaveAsMeal,
 }: {
   entry: FoodEntry
   onClose: () => void
   onSave: (patch: EntryPatch) => void
   onDelete: () => void
+  /** zusammengesetzter Eintrag → als gespeicherte Mahlzeit sichern */
+  onSaveAsMeal?: () => void
 }) {
+  const parts = partsOf(entry)
   const hasGrams = !!entry.amount_g && entry.amount_g > 0
   const [name, setName] = useState(entry.name)
   const [amount, setAmount] = useState(hasGrams ? String(entry.amount_g) : '1')
@@ -2578,6 +2604,7 @@ function EditEntrySheet({
     if (factor !== 1) {
       for (const k of NUTRIENTS) patch[k] = k === 'kcal' ? kcal : r1(entry[k] * factor)
       if (hasGrams) patch.amount_g = Math.round(num)
+      if (parts.length) patch.parts = scaleParts(parts, factor)
     }
     onSave(patch)
   }
@@ -2629,6 +2656,28 @@ function EditEntrySheet({
           />
         </div>
       </div>
+      {parts.length > 0 && (
+        <div>
+          <label className="label">Bestandteile</label>
+          <ul className="divide-y divide-sand-dark/40 rounded-[14px] bg-sand-light px-3 dark:bg-sand/40">
+            {scaleParts(parts, factor).map((p, k) => (
+              <li key={k} className="flex items-center gap-3 py-2 text-sm">
+                <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
+                {p.amount_g ? <span className="tabular text-xs text-cocoa-muted">{p.amount_g} g</span> : null}
+                <span className="tabular w-16 text-right font-semibold">{p.kcal} kcal</span>
+              </li>
+            ))}
+          </ul>
+          {onSaveAsMeal && (
+            <button
+              className="mt-2 flex h-10 items-center gap-1.5 rounded-full px-1 text-sm font-semibold text-cocoa-light active:text-cocoa"
+              onClick={onSaveAsMeal}
+            >
+              <Bookmark size={14} /> Als Mahlzeit speichern
+            </button>
+          )}
+        </div>
+      )}
       <div>
         <label className="label">Mahlzeit</label>
         <div className="flex flex-wrap gap-2">

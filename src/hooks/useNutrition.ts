@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { isMissingParts, splitRows, type FoodPart } from '../lib/foodParts'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { localDate } from '../lib/day'
@@ -185,7 +186,7 @@ export type FoodEntryInput = Pick<
   | 'salt'
   | 'barcode'
   | 'meal'
-> & { fluid_ml?: number | null; micros?: Micros | null }
+> & { fluid_ml?: number | null; micros?: Micros | null; parts?: FoodPart[] | null }
 
 // Spalte fluid_ml (Migration 0029) fehlt? Wird beim ersten Fehler gemerkt.
 let fluidColumnMissing = false
@@ -196,7 +197,25 @@ let microsColumnMissing = false
 const isMissingMicros = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === 'PGRST204' || e.code === '42703') && /micros/.test(e.message ?? '')
 
+// Spalte parts (Migration 0050) fehlt? Dann zusammengesetzte Einträge wieder einzeln speichern.
+let partsColumnMissing = false
+
 async function insertFood(rows: (FoodEntryInput & { user_id: string })[]): Promise<FoodEntry[]> {
+  if (rows.some((r) => r.parts)) {
+    if (!partsColumnMissing) {
+      try {
+        return await insertFoodMicros(rows)
+      } catch (e) {
+        if (!isMissingParts(e as { code?: string; message?: string })) throw e
+        partsColumnMissing = true
+      }
+    }
+    rows = splitRows(rows)
+  }
+  return insertFoodMicros(rows)
+}
+
+async function insertFoodMicros(rows: (FoodEntryInput & { user_id: string })[]): Promise<FoodEntry[]> {
   const withMicros = rows.some((r) => r.micros)
   if (withMicros && !microsColumnMissing) {
     const res = await supabase.from('food_entries').insert(rows).select()

@@ -143,6 +143,23 @@ const food = [
   micros: null,
   created_at: now,
 }))
+// Zusammengesetzter Eintrag (KI-Mahlzeit mit Bestandteilen)
+food.push({
+  ...food[0],
+  id: 'fparts',
+  name: 'Mischbrot mit Mettwurst',
+  amount_g: 110,
+  kcal: 345,
+  protein: 13,
+  carbs: 38,
+  fat: 15,
+  meal: 'lunch',
+  parts: [
+    { name: 'Mischbrot', amount_g: 70, kcal: 160, protein: 5, carbs: 31, fat: 1, fiber: 3, sugar: 1, sat_fat: 0.2, salt: 0.8, barcode: null },
+    { name: 'Mettwurst', amount_g: 30, kcal: 125, protein: 6, carbs: 0.3, fat: 11, fiber: 0, sugar: 0.2, sat_fat: 4, salt: 1.1, barcode: null },
+    { name: 'Butter', amount_g: 10, kcal: 75, protein: 0, carbs: 0, fat: 8, fiber: 0, sugar: 0, sat_fat: 5, salt: 0, barcode: null },
+  ],
+})
 for (let d = 1; d <= 6; d++)
   food.push({
     id: 'fd' + d,

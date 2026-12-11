@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react'
 import { fluidOf } from '../../lib/fluid'
-import { Bookmark, CalendarPlus, Plus, RotateCcw } from 'lucide-react'
+import { Bookmark, CalendarPlus, ChevronDown, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { MEAL_LABEL, type FoodEntry, type Meal } from '../../types'
 import { fmtInt } from '../../lib/nutritionHome'
 import { type MealCopy, type RecentFood } from '../../lib/recentFoods'
 import { haptic } from '../../lib/native'
+import { partsOf } from '../../lib/foodParts'
 
 /**
  * Eine Mahlzeit als ruhige Karte: Titel mit Summe, rundes „+“, Einträge als Liste (Tipp → bearbeiten).
@@ -96,19 +97,7 @@ export function MealCard({
           <ul className="mt-1">
             {entries.map((e, i) => (
               <li key={e.id} className="anim-rise" style={{ animationDelay: `${Math.min(i, 6) * 35}ms` }}>
-                <button
-                  className="flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:bg-sand-light"
-                  onClick={() => onEdit(e)}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] font-medium leading-tight">{e.name}</div>
-                    <div className="tabular mt-0.5 truncate text-xs text-cocoa-muted">
-                      {fluidOf(e) > 0 ? `${fmtInt(fluidOf(e))} ml · ` : e.amount_g ? `${fmtInt(e.amount_g)} g · ` : ''}E{' '}
-                      {Math.round(e.protein)} · K {Math.round(e.carbs)} · F {Math.round(e.fat)}
-                    </div>
-                  </div>
-                  <span className="tabular shrink-0 text-[15px] font-semibold">{fmtInt(e.kcal)}</span>
-                </button>
+                <EntryRow entry={e} onEdit={() => onEdit(e)} />
               </li>
             ))}
           </ul>
@@ -137,6 +126,60 @@ export function MealCard({
         </>
       )}
     </section>
+  )
+}
+
+/** Ein Eintrag; zusammengesetzte Einträge („Brot mit Wurst“) lassen sich aufklappen. */
+function EntryRow({ entry: e, onEdit }: { entry: FoodEntry; onEdit: () => void }) {
+  const parts = partsOf(e)
+  const [open, setOpen] = useState(false)
+  const amount = fluidOf(e) > 0 ? `${fmtInt(fluidOf(e))} ml · ` : e.amount_g ? `${fmtInt(e.amount_g)} g · ` : ''
+  return (
+    <>
+      <div className="flex items-center">
+        <button
+          className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left transition-colors active:bg-sand-light"
+          onClick={onEdit}
+        >
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[15px] font-medium leading-tight">{e.name}</div>
+            <div className="tabular mt-0.5 truncate text-xs text-cocoa-muted">
+              {parts.length > 0 ? `${parts.length} Teile · ` : amount}E {Math.round(e.protein)} · K{' '}
+              {Math.round(e.carbs)} · F {Math.round(e.fat)}
+            </div>
+          </div>
+          <span className={`tabular shrink-0 text-[15px] font-semibold ${parts.length ? '' : 'pr-4'}`}>
+            {fmtInt(e.kcal)}
+          </span>
+        </button>
+        {parts.length > 0 && (
+          <button
+            className="grid h-12 w-11 shrink-0 place-items-center text-cocoa-muted"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-label={open ? 'Bestandteile zuklappen' : 'Bestandteile zeigen'}
+          >
+            <ChevronDown size={17} className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
+          </button>
+        )}
+      </div>
+      {open && (
+        <ul className="anim-fade mx-4 mb-2 space-y-0.5 rounded-[14px] bg-sand-light px-3 py-1.5 dark:bg-sand/40">
+          {parts.map((p, k) => (
+            <li key={k} className="flex items-center gap-3 py-1.5 text-[13px]">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{p.name}</span>
+                <span className="tabular block truncate text-[11px] text-cocoa-muted">
+                  {p.amount_g ? `${fmtInt(p.amount_g)} g · ` : ''}E {Math.round(p.protein)} · K {Math.round(p.carbs)} ·
+                  F {Math.round(p.fat)}
+                </span>
+              </span>
+              <span className="tabular shrink-0 font-semibold text-cocoa-light">{fmtInt(p.kcal)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
 

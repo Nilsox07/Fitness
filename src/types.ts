@@ -1,4 +1,5 @@
 import type { Micros } from './lib/micros'
+import type { SavedMealItem } from './lib/savedMeals'
 export const MUSCLE_GROUPS = [
   'Brust',
   'Rücken',
@@ -207,6 +208,8 @@ export interface FoodEntry {
   fluid_ml?: number | null
   /** geschätzte Vitamine & Mineralstoffe (Migration 0045), sonst null */
   micros?: Micros | null
+  /** Bestandteile eines zusammengesetzten Eintrags („Mischbrot mit Mettwurst“), Migration 0050 – sonst null */
+  parts?: SavedMealItem[] | null
   created_at: string
 }
 
