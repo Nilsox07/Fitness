@@ -67,5 +67,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // Arbeitskopien (z. B. .claude/worktrees) nicht mittesten
+    exclude: ['**/node_modules/**', '**/dist/**', '.claude/**'],
   },
 })
