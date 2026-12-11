@@ -163,9 +163,49 @@ export function getRestSeconds(): number {
   }
 }
 
+/** Meldet geänderte Pausen-Einstellungen (RestSync speichert sie geräteübergreifend). */
+export const REST_CHANGED_EVENT = 'rest-settings-changed'
+function restChanged() {
+  try {
+    window.dispatchEvent(new Event(REST_CHANGED_EVENT))
+  } catch {
+    /* ignore */
+  }
+}
+
 export function setRestSeconds(sec: number) {
   try {
     localStorage.setItem('rest_seconds', String(sec))
+  } catch {
+    /* ignore */
+  }
+  restChanged()
+}
+
+/** Alle Pausen-Einstellungen dieses Geräts (für den Abgleich mit dem Konto). */
+export function localRestSettings(): { seconds: number | null; perExercise: Record<string, number> } {
+  const per: Record<string, number> = {}
+  let seconds: number | null = null
+  try {
+    const v = Number(localStorage.getItem('rest_seconds'))
+    if (Number.isFinite(v) && v > 0) seconds = v
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (!k?.startsWith('rest_ex_')) continue
+      const n = Number(localStorage.getItem(k))
+      if (Number.isFinite(n) && n > 0) per[k.slice(8)] = n
+    }
+  } catch {
+    /* ignore */
+  }
+  return { seconds, perExercise: per }
+}
+
+/** Gespeicherte Konto-Einstellungen auf dieses Gerät übernehmen (Konto gewinnt). */
+export function applyRestSettings(r: { seconds: number | null; perExercise: Record<string, number> }) {
+  try {
+    if (r.seconds) localStorage.setItem('rest_seconds', String(r.seconds))
+    for (const [id, sec] of Object.entries(r.perExercise)) localStorage.setItem(`rest_ex_${id}`, String(sec))
   } catch {
     /* ignore */
   }
@@ -243,6 +283,7 @@ export function setExerciseRest(exId: string, sec: number | null) {
   } catch {
     /* ignore */
   }
+  restChanged()
 }
 
 // ---- Sätze umsortieren -----------------------------------------------------

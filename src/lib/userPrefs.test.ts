@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PREFS, mealSplitSum, modulesSyncAction, normalizePrefs } from './userPrefs'
+import { DEFAULT_PREFS, mealSplitSum, modulesSyncAction, normalizePrefs, normalizeRest } from './userPrefs'
 
 describe('Cheat-Teilen, Module, gesehene Version', () => {
   it('Cheat-Meal teilen ist standardmäßig aus', () => {
@@ -98,5 +98,15 @@ describe('Zucker/Salz anheften', () => {
     expect(normalizePrefs({})).toMatchObject({ showSugar: false, showSalt: false })
     expect(normalizePrefs({ showSugar: 'ja', showSalt: 1 })).toMatchObject({ showSugar: false, showSalt: false })
     expect(normalizePrefs({ showSugar: true, showSalt: true })).toMatchObject({ showSugar: true, showSalt: true })
+  })
+})
+
+describe('Pausen in den Einstellungen', () => {
+  it('alte Caches ohne Feld und Müll werden bereinigt', () => {
+    expect(normalizePrefs({}).rest).toEqual({ seconds: null, perExercise: {} })
+    expect(normalizeRest({ seconds: 180, perExercise: { a: 180, b: 5, c: 'x', d: 2000 } })).toEqual({
+      seconds: 180,
+      perExercise: { a: 180 },
+    })
   })
 })

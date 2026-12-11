@@ -35,3 +35,47 @@ export function isWorkoutRunning(now = Date.now(), today = trainingDay()): boole
     return false
   }
 }
+
+// ---- Beendet / fortsetzen -------------------------------------------------
+// „Beenden“ schließt das Training wirklich ab: Die Trainingsseite zeigt danach „Training beendet“
+// statt weiterzulaufen. Fortsetzen hebt das auf. Gemerkt auf dem Gerät und (ab Migration 0050)
+// zusätzlich in workouts.finished_at.
+
+const DONE_KEY = 'workout_finished_ids'
+
+function readDone(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(DONE_KEY) || '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** Training als beendet merken (die letzten 60 reichen). */
+export function markWorkoutFinished(workoutId: string): void {
+  try {
+    const list = readDone().filter((x) => x !== workoutId)
+    localStorage.setItem(DONE_KEY, JSON.stringify([...list, workoutId].slice(-60)))
+  } catch {
+    /* ignore */
+  }
+  endWorkout()
+}
+
+/** Beendetes Training wieder aufnehmen. */
+export function resumeWorkout(workoutId: string): void {
+  try {
+    localStorage.setItem(DONE_KEY, JSON.stringify(readDone().filter((x) => x !== workoutId)))
+  } catch {
+    /* ignore */
+  }
+  touchWorkout()
+}
+
+/** Ist das Training beendet? (Datenbank-Feld oder Gerät) */
+export function isWorkoutFinished(w: { id: string; finished_at?: string | null } | null | undefined): boolean {
+  if (!w) return false
+  if (w.finished_at) return true
+  return readDone().includes(w.id)
+}

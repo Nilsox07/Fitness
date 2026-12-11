@@ -40,6 +40,7 @@ import Vitals from './pages/Vitals'
 import Insights from './pages/Insights'
 import ActivityDetail from './pages/ActivityDetail'
 import { NativeNav, NativeSync } from './components/NativeSync'
+import { RestSync } from './components/RestSync'
 import { SearchHost } from './components/search/SearchSheet'
 import { Splash } from './components/Splash'
 import { OnboardingHost } from './components/onboarding/Onboarding'
@@ -138,6 +139,7 @@ export default function App() {
       {showSocial && <ChallengeSync />}
       <ModulesSync />
       <NativeSync />
+      <RestSync />
       <NativeNav />
       <main
         ref={mainRef}

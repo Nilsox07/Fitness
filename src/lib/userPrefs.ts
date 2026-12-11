@@ -52,6 +52,8 @@ export interface UserPrefs {
   playful: boolean
   /** Lieblingsrezepte (IDs) – erscheinen auf Ernährung zum Eintragen mit einem Tipp */
   favoriteRecipes: string[]
+  /** Pausen geräteübergreifend: Standard (Sekunden) und je Übung – überlebt Neuinstallation und Gerätewechsel */
+  rest: RestPrefs
   /** Eingeschaltete Module (für den Server, z. B. Erinnerungen); null = noch nie gespeichert */
   modules: Modules | null
   /** Zuletzt gesehene „Was ist neu?“-Version (geräteübergreifend) */
@@ -116,6 +118,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   shareRecords: true,
   playful: true,
   favoriteRecipes: [],
+  rest: { seconds: null, perExercise: {} },
   modules: null,
   seenVersion: null,
   consent: null,
@@ -266,6 +269,7 @@ export function normalizePrefs(raw: unknown): UserPrefs {
     shareNutrition: r.shareNutrition === true,
     shareRecords: r.shareRecords !== false,
     playful: r.playful !== false,
+    rest: normalizeRest(r.rest),
     favoriteRecipes: Array.isArray(r.favoriteRecipes)
       ? [...new Set(r.favoriteRecipes.filter((x): x is string => typeof x === 'string' && x.length < 64))].slice(0, 50)
       : [],
@@ -290,4 +294,23 @@ export function normalizePrefs(raw: unknown): UserPrefs {
     kcalTargetMode: r.kcalTargetMode === 'activity' ? 'activity' : 'fixed',
     dashboardVersion: num(r.dashboardVersion, 0, 99, 0),
   }
+}
+
+export interface RestPrefs {
+  /** Standardpause in Sekunden (null = App-Standard 2:00) */
+  seconds: number | null
+  /** Eigene Pause je Übung (Übungs-ID → Sekunden) */
+  perExercise: Record<string, number>
+}
+
+const okRest = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 15 && v <= 900
+
+export function normalizeRest(raw: unknown): RestPrefs {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const per: Record<string, number> = {}
+  if (r.perExercise && typeof r.perExercise === 'object') {
+    for (const [k, v] of Object.entries(r.perExercise as Record<string, unknown>).slice(0, 300))
+      if (k.length < 64 && okRest(v)) per[k] = Math.round(v)
+  }
+  return { seconds: okRest(r.seconds) ? Math.round(r.seconds) : null, perExercise: per }
 }

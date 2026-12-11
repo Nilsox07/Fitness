@@ -50,6 +50,8 @@ export interface Workout {
   date: string // YYYY-MM-DD
   name: string | null
   notes: string | null
+  /** Beendet am (Migration 0050; fehlt die Spalte, ist es undefined) */
+  finished_at?: string | null
   created_at: string
 }
 
