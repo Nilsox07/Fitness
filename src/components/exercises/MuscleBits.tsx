@@ -1,8 +1,8 @@
 import type { MovementCategory } from '../../lib/analytics'
 import type { MuscleGroup } from '../../types'
-import { CATEGORY_LABEL, CATEGORY_TINT, muscleAbbr, muscleTint } from './muscle'
+import { CATEGORY_LABEL, CATEGORY_ON_DARK, CATEGORY_TINT, muscleAbbr, muscleTint } from './muscle'
 
-/** Kleiner, farbig getönter Muskel-Chip. `onDark`: für die dunkle Hero-Karte. */
+/** Kleiner, neutraler Muskel-Chip; der Punkt zeigt die Kategorie. `onDark`: für die dunkle Hero-Karte. */
 export function MuscleChip({
   muscle,
   onDark = false,
@@ -17,21 +17,21 @@ export function MuscleChip({
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full font-medium ${pad} ${
-        onDark ? 'bg-bg/10 text-bg/85 dark:bg-white/5 dark:text-cocoa' : `${t.soft} text-cocoa`
+        onDark ? 'bg-bg/10 text-bg/85 dark:bg-white/10 dark:text-cocoa' : `${t.soft} text-cocoa`
       }`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${t.solid}`} />
+      {!onDark && <span className={`h-1.5 w-1.5 rounded-full ${t.solid}`} />}
       {muscle}
     </span>
   )
 }
 
-/** Rundes Avatar mit Muskel-Kürzel, getönt nach Bewegungskategorie. */
+/** Rundes, neutrales Avatar mit Muskel-Kürzel. */
 export function MuscleAvatar({ muscle, size = 40 }: { muscle: MuscleGroup; size?: number }) {
   const t = muscleTint(muscle)
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-full text-[13px] font-bold tracking-tight ${t.soft} ${t.text}`}
+      className={`grid shrink-0 place-items-center rounded-full text-[13px] font-bold tracking-tight ${t.soft} text-cocoa-light`}
       style={{ width: size, height: size }}
       title={muscle}
       aria-hidden
@@ -54,7 +54,7 @@ export function CoverageBar({
   if (shares.length === 0) return null
   return (
     <div
-      className={`flex h-1.5 gap-0.5 overflow-hidden rounded-full ${onDark ? 'bg-bg/10 dark:bg-white/5' : 'bg-sand'} ${className}`}
+      className={`flex h-1.5 gap-0.5 overflow-hidden rounded-full ${onDark ? 'bg-bg/10 dark:bg-white/10' : 'bg-sand'} ${className}`}
       role="img"
       aria-label={
         'Muskel-Abdeckung: ' +
@@ -64,7 +64,7 @@ export function CoverageBar({
       {shares.map((s) => (
         <span
           key={s.category}
-          className={`h-full rounded-full ${CATEGORY_TINT[s.category].solid}`}
+          className={`anim-grow-x h-full rounded-full ${onDark ? CATEGORY_ON_DARK[s.category] : CATEGORY_TINT[s.category].solid}`}
           style={{ width: `${s.share * 100}%` }}
         />
       ))}
@@ -99,7 +99,13 @@ export function Sparkline({
   })
   const [lx, ly] = pts[pts.length - 1]
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="shrink-0 overflow-visible" aria-hidden>
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      className="shrink-0 overflow-visible"
+      aria-hidden
+    >
       <polyline
         points={pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}
         fill="none"

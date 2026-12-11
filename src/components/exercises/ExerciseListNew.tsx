@@ -8,7 +8,7 @@ import type { LibraryExercise } from '../../lib/exerciseLibrary'
 import { ExerciseAnimation } from '../library/ExerciseAnimation'
 import { figureForExercise, figureForLibraryId } from '../../lib/figure/catalog'
 import { MuscleAvatar, Sparkline } from './MuscleBits'
-import { enter, muscleTint } from './muscle'
+import { enter } from './muscle'
 import { count } from '../../lib/plural'
 
 const kg = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
@@ -64,34 +64,28 @@ export function ExerciseListNew({
   const figOf = (ex: Exercise) => figureForLibraryId(thumbs?.get(ex.id)?.id) ?? figureForExercise(ex)
 
   return (
-    <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream" style={enter(2)}>
-      {rows.map(({ ex, perf, trend }) => {
-        const t = muscleTint(ex.muscle_group)
+    <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream" style={enter(2)}>
+      {rows.map(({ ex, perf, trend }, i) => {
         const up = trend.length >= 2 && trend[trend.length - 1] >= trend[0]
         return (
-          <li key={ex.id}>
+          <li key={ex.id} className="anim-rise" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
             <button
               className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-sand-light"
               onClick={() => onOpen(ex)}
             >
               {figOf(ex) ? (
-                <ExerciseAnimation
-                  figure={figOf(ex)}
-                  alt=""
-                  still
-                  className="h-10 w-10 shrink-0 rounded-xl ring-1 ring-sand-dark/40"
-                />
+                <ExerciseAnimation figure={figOf(ex)} alt="" still className="h-11 w-11 shrink-0 rounded-[14px]" />
               ) : (
-                <MuscleAvatar muscle={ex.muscle_group} />
+                <MuscleAvatar muscle={ex.muscle_group} size={44} />
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold text-cocoa">{ex.name}</span>
+                <span className="block truncate text-[15px] font-semibold text-cocoa">{ex.name}</span>
                 <span className="block truncate text-xs text-cocoa-light">
                   {perf ? (
                     <span className="tabular">{perf}</span>
                   ) : (
                     <>
-                      <span className={`font-medium ${t.text}`}>{ex.muscle_group}</span>
+                      <span className="font-medium">{ex.muscle_group}</span>
                       <span className="text-cocoa-muted"> · noch nicht trainiert</span>
                     </>
                   )}
@@ -100,8 +94,8 @@ export function ExerciseListNew({
               {trend.length >= 2 && (
                 <Sparkline
                   values={trend}
-                  strokeClass={up ? 'stroke-good' : 'stroke-cocoa-muted'}
-                  fillClass={up ? 'fill-good' : 'fill-cocoa-muted'}
+                  strokeClass={up ? 'stroke-cocoa' : 'stroke-cocoa-muted'}
+                  fillClass={up ? 'fill-brand' : 'fill-cocoa-muted'}
                 />
               )}
               <ChevronRight size={18} className="shrink-0 text-cocoa-muted" />
@@ -117,9 +111,8 @@ export function ExerciseListNew({
 export function ExerciseEmpty({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="card flex flex-col items-center gap-3 py-8 text-center" style={enter(2)}>
-      <div className="relative grid h-16 w-16 place-items-center rounded-full bg-sand text-brand">
-        <span className="absolute inset-0 rounded-full bg-brand/10 blur-md" aria-hidden />
-        <Dumbbell size={28} className="relative" />
+      <div className="grid h-16 w-16 place-items-center rounded-full bg-sand text-cocoa">
+        <Dumbbell size={28} />
       </div>
       <div>
         <h2 className="font-semibold">Noch keine Übungen</h2>

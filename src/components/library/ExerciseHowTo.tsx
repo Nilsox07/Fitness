@@ -19,8 +19,8 @@ export function Cues({ cues, mistakes }: { cues?: string[]; mistakes?: string[] 
   return (
     <div className="space-y-3">
       {!!cues?.length && (
-        <div className="rounded-2xl bg-brand/10 p-3">
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-brand">
+        <div className="rounded-2xl bg-sand p-3.5">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
             <Target size={13} /> Darauf achten
           </p>
           <ul className="space-y-1.5">
@@ -34,9 +34,9 @@ export function Cues({ cues, mistakes }: { cues?: string[]; mistakes?: string[] 
         </div>
       )}
       {!!mistakes?.length && (
-        <div className="rounded-2xl bg-gold/10 p-3">
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gold">
-            <TriangleAlert size={13} /> Häufige Fehler
+        <div className="rounded-2xl bg-sand p-3.5">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
+            <TriangleAlert size={13} className="text-gold" /> Häufige Fehler
           </p>
           <ul className="space-y-1.5">
             {mistakes.map((m, i) => (

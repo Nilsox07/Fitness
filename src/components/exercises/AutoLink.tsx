@@ -35,9 +35,9 @@ export function UnlinkedCard({ count, onOpen, style }: { count: number; onOpen: 
   }
 
   return (
-    <section className="flex items-center gap-1 rounded-2xl bg-brand/10 pr-1.5 ring-1 ring-brand/20" style={style}>
-      <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left" onClick={onOpen}>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-on-brand">
+    <section className="flex items-center gap-1 rounded-[24px] bg-cream pr-1.5" style={style}>
+      <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left" onClick={onOpen}>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
           <Wand2 size={17} />
         </span>
         <span className="min-w-0 flex-1">
@@ -50,7 +50,7 @@ export function UnlinkedCard({ count, onOpen, style }: { count: number; onOpen: 
       </button>
       <button
         type="button"
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted active:bg-sand"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-cocoa-muted active:bg-sand"
         onClick={dismiss}
         aria-label="Hinweis ausblenden"
       >
@@ -178,8 +178,8 @@ export function AutoLinkSheet({
   return (
     <Sheet title="Animationen zuordnen" onClose={onClose}>
       <p className="text-xs text-cocoa-light">
-        Wir haben passende Übungen aus der Bibliothek gesucht. Prüfe die Vorschläge — danach siehst du
-        Animation &amp; Ausführung bei deinen Übungen.
+        Wir haben passende Übungen aus der Bibliothek gesucht. Prüfe die Vorschläge — danach siehst du Animation &amp;
+        Ausführung bei deinen Übungen.
       </p>
       {ai === 'busy' && (
         <p className="flex items-center gap-1.5 text-xs font-medium text-brand">
@@ -197,7 +197,7 @@ export function AutoLinkSheet({
 
       <ul className="space-y-2">
         {items.map((ex) => {
-          const sel = choice[ex.id] ? byId.get(choice[ex.id]!) ?? null : null
+          const sel = choice[ex.id] ? (byId.get(choice[ex.id]!) ?? null) : null
           const on = !!sel && !skipped.has(ex.id)
           const alts = (suggestions.get(ex.id) ?? []).filter((a) => a.id !== sel?.id)
           return (
@@ -229,7 +229,7 @@ export function AutoLinkSheet({
                     aria-label={on ? 'Überspringen' : 'Übernehmen'}
                     onClick={() => toggleSkip(ex.id)}
                     className={`grid h-8 w-8 shrink-0 place-items-center rounded-full transition ${
-                      on ? 'bg-success text-white' : 'bg-cream text-cocoa-muted ring-1 ring-sand-dark'
+                      on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-muted ring-1 ring-sand-dark'
                     }`}
                   >
                     <Check size={16} strokeWidth={3} />

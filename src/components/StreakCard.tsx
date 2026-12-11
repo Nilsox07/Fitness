@@ -10,6 +10,7 @@ import {
 } from '../lib/streaks'
 import { sessionDates } from '../lib/analytics'
 import type { SetWithDate } from '../types'
+import { BigNum, Label } from './ui/f2'
 
 export function StreakCard({ sets }: { sets: SetWithDate[] }) {
   const { data: state, isLoading } = useStreakState()
@@ -50,9 +51,9 @@ export function StreakCard({ sets }: { sets: SetWithDate[] }) {
   return (
     <section className="card space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 font-semibold">
-          <Flame size={18} className="text-cocoa-light" />
-          Serie
+        <h2 className="flex items-center gap-1.5">
+          <Flame size={14} className="text-cocoa-muted" />
+          <Label>Serie</Label>
         </h2>
         <span className="flex items-center gap-1 text-sm text-cocoa-light">
           <Snowflake size={16} />
@@ -60,8 +61,8 @@ export function StreakCard({ sets }: { sets: SetWithDate[] }) {
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="tabular text-3xl font-bold text-cocoa">{streak}</div>
+      <div className="flex items-end gap-3">
+        <BigNum value={streak} size="lg" />
         <div className="text-sm text-cocoa-light">
           Wochen am Stück
           {frozen.includes(week) && (
@@ -74,12 +75,10 @@ export function StreakCard({ sets }: { sets: SetWithDate[] }) {
 
       {!trained && !frozen.includes(week) && (
         <div className="anim-fade rounded-xl bg-sand p-2.5 text-sm">
-          <span className="font-semibold text-cocoa">
-            Diese Woche noch kein Training.
-          </span>
+          <span className="font-semibold text-cocoa">Diese Woche noch kein Training.</span>
           {canFreeze ? (
             <button
-              className="btn-primary mt-2 flex w-full items-center justify-center gap-1.5 text-sm"
+              className="btn-primary mt-2 flex h-11 w-full items-center justify-center gap-1.5 text-sm"
               onClick={useFreeze}
             >
               <Snowflake size={16} />
@@ -87,9 +86,7 @@ export function StreakCard({ sets }: { sets: SetWithDate[] }) {
             </button>
           ) : (
             <p className="mt-1 text-xs text-cocoa-light">
-              {(state?.freezes ?? 0) === 0
-                ? 'Kein Freeze übrig — trainiere, um die Serie zu halten.'
-                : ''}
+              {(state?.freezes ?? 0) === 0 ? 'Kein Freeze übrig — trainiere, um die Serie zu halten.' : ''}
             </p>
           )}
         </div>
@@ -97,8 +94,8 @@ export function StreakCard({ sets }: { sets: SetWithDate[] }) {
 
       <div className="text-xs text-cocoa-muted">
         <Sparkles size={12} className="mr-1 inline-block align-[-1px]" />
-        Perfekte Wochen (4+ Trainings): <span className="tabular font-semibold text-cocoa">{perfect}</span> ·
-        Freeze gibt's für jede perfekte Woche.
+        Perfekte Wochen (4+ Trainings): <span className="tabular font-semibold text-cocoa">{perfect}</span> · Freeze
+        gibt's für jede perfekte Woche.
       </div>
     </section>
   )

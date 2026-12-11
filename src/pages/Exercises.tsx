@@ -29,7 +29,6 @@ import { LibraryBrowser } from '../components/library/LibraryBrowser'
 import { useLibrary, useLibraryLinks } from '../components/library/useLibrary'
 import { AutoLinkSheet, UnlinkedCard } from '../components/exercises/AutoLink'
 import { StarterSetCard } from '../components/exercises/StarterSet'
-import { SEG_TRACK, segBtn } from '../components/profile/ui'
 import { enter } from '../components/exercises/muscle'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type SetWithDate } from '../types'
 import { errText } from '../lib/errorText'
@@ -76,6 +75,12 @@ function defaultSelection(drafts: ExerciseDraft[]): Set<number> {
   return sel
 }
 
+/** Umschalter-Teil: aktiv schwarz (F2). */
+const seg = (active: boolean) =>
+  `h-10 rounded-full px-2 text-sm font-semibold transition-colors duration-200 ${
+    active ? 'bg-cocoa text-bg' : 'text-cocoa-light'
+  }`
+
 function AddOption({
   Icon,
   title,
@@ -93,10 +98,13 @@ function AddOption({
   locked?: boolean
 }) {
   return (
-    <button className="flex w-full items-center gap-3 px-3 py-3 text-left" onClick={onClick}>
+    <button
+      className="flex min-h-[3.5rem] w-full items-center gap-3 px-3 py-3 text-left transition-colors active:bg-sand"
+      onClick={onClick}
+    >
       <span
-        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
-          primary ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-[14px] ${
+          primary ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'
         }`}
       >
         <Icon size={18} />
@@ -290,8 +298,8 @@ export default function Exercises() {
     <div className="space-y-4">
       <header className="flex items-start justify-between gap-3" style={enter(0)}>
         <div className="min-w-0">
-          <h1 className="text-3xl font-bold tracking-tight">Übungen</h1>
-          <p className="tabular mt-0.5 truncate text-sm text-cocoa-light">
+          <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em]">Übungen</h1>
+          <p className="tabular truncate text-sm text-cocoa-light">
             {exercises
               ? `${exercises.length} ${exercises.length === 1 ? 'Übung' : 'Übungen'} · ${usedGroups.length} ${
                   usedGroups.length === 1 ? 'Muskelgruppe' : 'Muskelgruppen'
@@ -299,16 +307,16 @@ export default function Exercises() {
               : 'Lädt…'}
           </p>
         </div>
-        <div className="mt-1 flex shrink-0 gap-2">
+        <div className="mt-1.5 flex shrink-0 gap-2">
           <button
-            className="grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-95"
+            className="grid h-11 w-11 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
             onClick={() => navigate('/plans', { replace: true })}
             aria-label="Trainingspläne"
           >
-            <ClipboardList size={18} />
+            <ClipboardList size={19} />
           </button>
           <button
-            className="grid h-10 w-10 place-items-center rounded-full bg-brand text-on-brand transition active:scale-95"
+            className="grid h-11 w-11 place-items-center rounded-full bg-brand text-on-brand transition active:scale-90"
             onClick={() => setAddOpen(true)}
             aria-label="Übung hinzufügen"
           >
@@ -319,7 +327,7 @@ export default function Exercises() {
 
       {addOpen && (
         <Sheet title="Übung hinzufügen" onClose={() => setAddOpen(false)}>
-          <div className="divide-y divide-sand-dark/40 rounded-2xl bg-sand-light">
+          <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-sand-light">
             <AddOption
               Icon={BookOpen}
               title="Aus Bibliothek wählen"
@@ -455,7 +463,7 @@ export default function Exercises() {
                       {g.device}
                     </div>
                   )}
-                  <ul className="divide-y divide-sand-dark/40 rounded-2xl bg-sand-light">
+                  <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-sand-light">
                     {g.idx.map((i) => {
                       const d = equipDrafts[i]
                       const on = equipSel.has(i)
@@ -466,11 +474,11 @@ export default function Exercises() {
                             role="checkbox"
                             aria-checked={on}
                             onClick={() => toggleDraft(i)}
-                            className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm"
+                            className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm"
                           >
                             <span
                               className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${
-                                on ? 'border-brand bg-brand text-on-brand' : 'border-sand-dark bg-cream'
+                                on ? 'border-cocoa bg-cocoa text-bg' : 'border-sand-dark bg-cream'
                               }`}
                             >
                               {on && <Check size={14} strokeWidth={3} />}
@@ -550,13 +558,18 @@ export default function Exercises() {
         </div>
       )}
 
-      <div className={`${SEG_TRACK} grid-cols-2`} style={enter(1)} role="tablist" aria-label="Ansicht">
+      <div
+        className="grid grid-cols-2 gap-1 rounded-full bg-cream p-1"
+        style={enter(1)}
+        role="tablist"
+        aria-label="Ansicht"
+      >
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'mine'}
           onClick={() => setTab('mine')}
-          className={segBtn(tab === 'mine')}
+          className={seg(tab === 'mine')}
         >
           Meine Übungen
         </button>
@@ -565,7 +578,7 @@ export default function Exercises() {
           role="tab"
           aria-selected={tab === 'library'}
           onClick={() => setTab('library')}
-          className={segBtn(tab === 'library')}
+          className={seg(tab === 'library')}
         >
           Alle Übungen{library ? <span className="tabular font-medium opacity-70"> ({library.length})</span> : null}
         </button>
@@ -613,8 +626,8 @@ export default function Exercises() {
                     key={g ?? 'all'}
                     type="button"
                     onClick={() => setMuscle(g)}
-                    className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200 ${
-                      on ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'
+                    className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                      on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                     }`}
                   >
                     {g ?? 'Alle'}
@@ -625,7 +638,7 @@ export default function Exercises() {
           )}
 
           {isLoading && (
-            <div className="space-y-px overflow-hidden rounded-2xl" aria-hidden>
+            <div className="space-y-px overflow-hidden rounded-[24px]" aria-hidden>
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="h-16 animate-pulse bg-sand" />
               ))}

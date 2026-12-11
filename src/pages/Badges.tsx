@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { TabHeader } from '../components/ui/TabHeader'
+import { BigNum, Label } from '../components/ui/f2'
+import { enter } from '../components/home/motion'
 import { Check, ChevronRight, Lock, Palette, Share2 } from 'lucide-react'
 import { MonthRecapSheet } from '../components/progress/MonthRecapSheet'
 import { useAllSets } from '../hooks/useWorkouts'
@@ -27,6 +29,16 @@ const KIND_LABEL: Record<UnlockKind, string> = {
   accent: 'App-Farbe',
   theme: 'Theme',
   variant: 'Variante',
+}
+
+/** Abschnittskopf wie SectionHead, rechts optional ein Zähler. */
+function Head({ title, right }: { title: string; right?: string }) {
+  return (
+    <div className="mb-2.5 flex items-baseline justify-between px-1">
+      <h2 className="text-[20px] font-bold tracking-[-0.02em]">{title}</h2>
+      {right && <span className="tabular text-sm font-semibold text-cocoa-muted">{right}</span>}
+    </div>
+  )
 }
 
 export default function Badges() {
@@ -65,89 +77,100 @@ function BuddyPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <TabHeader overline="Level & Meilensteine" title="Erfolge" />
-      </div>
+    <div className="space-y-4">
+      <TabHeader overline="Level & Meilensteine" title="Erfolge" style={enter(0)} />
 
-      {/* Hero: großer Buddy + Level + XP */}
-      <section className="card flex flex-col items-center text-center">
-        <BuddyBackdrop background={look.background} className="-mx-1 -mt-1 mb-1 h-40 w-[calc(100%+0.5rem)] rounded-2xl">
-          <Buddy
-            size={132}
-            stage={stage}
-            skin={look.skin}
-            variant={look.variant}
-            {...accessoryProps(look.accessory)}
-            mood={buddy.mood}
-            className="-mt-1"
-          />
-        </BuddyBackdrop>
+      {/* Hauptkarte: Buddy, Level groß, XP-Balken */}
+      <section
+        className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+        style={enter(1)}
+      >
+        <div className="flex justify-center">
+          <BuddyBackdrop background={look.background} className="-mx-1 -mt-1 h-36 w-[calc(100%+0.5rem)] rounded-[22px]">
+            <Buddy
+              size={124}
+              stage={stage}
+              skin={look.skin}
+              variant={look.variant}
+              {...accessoryProps(look.accessory)}
+              mood={buddy.mood}
+              className="-mt-1"
+            />
+          </BuddyBackdrop>
+        </div>
+        <div className="mt-3 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
+              Buddy-Level
+            </p>
+            <BigNum className="mt-1" value={level.level} size="xl" />
+          </div>
+          <div className="min-w-0 pb-1 text-right">
+            <p className="truncate text-[15px] font-semibold">{rank.title}</p>
+            <p className="tabular text-xs text-bg/60 dark:text-cocoa-light">
+              {sessions} {sessions === 1 ? 'Training' : 'Trainings'}
+            </p>
+          </div>
+        </div>
         {(titleLabel(look.title) || level.prestige > 0) && (
-          <div className="mt-1 flex items-center gap-1.5">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {level.prestige > 0 && (
-              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand">
+              <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-on-brand">
                 {'⭐'.repeat(Math.min(level.prestige, 5))} Prestige {level.prestige}
               </span>
             )}
             {titleLabel(look.title) && (
-              <span className="rounded-full bg-gold/15 px-2 py-0.5 text-xs font-bold text-gold">
+              <span className="rounded-full bg-bg/10 px-2.5 py-0.5 text-xs font-bold dark:bg-white/10">
                 {titleLabel(look.title)}
               </span>
             )}
           </div>
         )}
-        <p className="mt-1 max-w-[18rem] text-sm text-cocoa-light">„{buddy.line}“</p>
-        <div className="tabular mt-3 text-2xl font-bold text-cocoa">Buddy-Level {level.level}</div>
-        <div className="tabular text-xs text-cocoa-light">
-          {rank.title} · {sessions} {sessions === 1 ? 'Training' : 'Trainings'}
+        <div
+          className="mt-4 h-2 overflow-hidden rounded-full bg-bg/15 dark:bg-white/10"
+          role="progressbar"
+          aria-valuenow={level.progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Fortschritt zum nächsten Level"
+        >
+          <div className="anim-grow-x h-full rounded-full bg-brand" style={{ width: `${level.progress}%` }} />
         </div>
-        <div className="mt-3 w-full">
-          <div
-            className="h-2.5 overflow-hidden rounded-full bg-sand-dark/40"
-            role="progressbar"
-            aria-valuenow={level.progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Fortschritt zum nächsten Level"
-          >
-            <div className="h-full rounded-full bg-brand" style={{ width: `${level.progress}%` }} />
-          </div>
-          <div className="tabular mt-1 flex justify-between text-[11px] text-cocoa-muted">
-            <span>
-              {level.xpInLevel.toLocaleString('de-DE')} / {level.xpForLevel.toLocaleString('de-DE')} XP
-            </span>
-            <span>
-              noch {(level.xpForLevel - level.xpInLevel).toLocaleString('de-DE')} bis Lv {level.level + 1}
-            </span>
-          </div>
-          <p className="mt-2 text-[11px] text-cocoa-muted">
-            {showNutrition
-              ? `XP aus Training (${level.fitnessXp.toLocaleString('de-DE')}) + Ernährung (${level.nutritionXp.toLocaleString('de-DE')})`
-              : 'XP aus deinen Trainings'}
-          </p>
+        <div className="tabular mt-1.5 flex justify-between text-[11px] text-bg/60 dark:text-cocoa-light">
+          <span>
+            {level.xpInLevel.toLocaleString('de-DE')} / {level.xpForLevel.toLocaleString('de-DE')} XP
+          </span>
+          <span>
+            noch {(level.xpForLevel - level.xpInLevel).toLocaleString('de-DE')} bis Lv {level.level + 1}
+          </span>
         </div>
+        <p className="mt-3 text-sm text-bg/70 dark:text-cocoa-light">„{buddy.line}“</p>
+        <p className="mt-1 text-[11px] text-bg/50 dark:text-cocoa-muted">
+          {showNutrition
+            ? `XP aus Training (${level.fitnessXp.toLocaleString('de-DE')}) + Ernährung (${level.nutritionXp.toLocaleString('de-DE')})`
+            : 'XP aus deinen Trainings'}
+        </p>
       </section>
 
       <SeasonThemeCard />
 
-      <button
-        className="flex w-full items-center gap-3 rounded-2xl bg-cream p-3.5 text-left transition active:scale-[0.99]"
-        onClick={() => setRecapOpen(true)}
-      >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
+      <button className="card press flex w-full items-center gap-3 text-left" onClick={() => setRecapOpen(true)}>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
           <Share2 size={19} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">Monats-Rückblick teilen</span>
-          <span className="block text-xs text-cocoa-light">Deine Zahlen als Story für Instagram & WhatsApp</span>
+          <span className="block text-[15px] font-semibold">Monats-Rückblick teilen</span>
+          <span className="block truncate text-xs text-cocoa-light">
+            Deine Zahlen als Story für Instagram & WhatsApp
+          </span>
         </span>
+        <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
       </button>
       {recapOpen && <MonthRecapSheet onClose={() => setRecapOpen(false)} />}
 
       {/* Wachstum */}
       <section>
-        <h2 className="mb-2 px-1 text-sm font-semibold text-cocoa-light">So wächst dein Buddy</h2>
+        <Head title="So wächst dein Buddy" />
         <div className="card grid grid-cols-6 gap-1 px-2">
           {BUDDY_STAGE_SESSIONS.map((min, i) => {
             const reached = sessions >= min
@@ -179,19 +202,15 @@ function BuddyPage() {
 
       {/* Meilensteine: kompakte Leiste statt großem Raster */}
       <section>
-        <div className="mb-2 flex items-baseline justify-between px-1">
-          <h2 className="text-sm font-semibold text-cocoa-light">Meilensteine</h2>
-          <span className="tabular text-xs text-cocoa-muted">
-            {doneCount}/{list.length}
-          </span>
-        </div>
+        <Head title="Meilensteine" right={`${doneCount}/${list.length}`} />
         <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {list.map((m) => (
+          {list.map((m, i) => (
             <li
               key={m.id}
-              className={`flex w-[84px] shrink-0 flex-col items-center rounded-2xl px-1.5 py-2.5 text-center ${
-                m.done ? 'bg-gold/15' : 'bg-sand'
+              className={`anim-rise flex w-[88px] shrink-0 flex-col items-center rounded-[20px] px-1.5 py-3 text-center ${
+                m.done ? 'bg-cream' : 'ring-1 ring-inset ring-sand-dark'
               }`}
+              style={{ animationDelay: `${i * 40}ms` }}
               aria-label={`${m.label}${m.done ? ' – erreicht' : ' – offen'}`}
             >
               <span className={`grid h-8 place-items-center text-2xl ${m.done ? '' : 'opacity-50'}`}>
@@ -210,11 +229,11 @@ function BuddyPage() {
       {/* Als Nächstes */}
       {next.length > 0 && (
         <section>
-          <h2 className="mb-2 px-1 text-sm font-semibold text-cocoa-light">Als Nächstes</h2>
-          <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+          <Head title="Als Nächstes" />
+          <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
             {next.map((u) => (
-              <div key={u.kind + u.id} className="flex items-center gap-3 px-4 py-2.5">
-                <span className="tabular grid h-9 w-12 shrink-0 place-items-center rounded-xl bg-sand text-xs font-bold">
+              <div key={u.kind + u.id} className="flex items-center gap-3 px-4 py-3">
+                <span className="tabular grid h-10 w-12 shrink-0 place-items-center rounded-[14px] bg-sand text-xs font-bold">
                   Lv {u.level}
                 </span>
                 <span className="min-w-0 flex-1 text-sm font-semibold">{u.label}</span>
@@ -228,9 +247,9 @@ function BuddyPage() {
       {/* Garderobe liegt unter Profil → Aussehen */}
       <button
         onClick={() => navigate('/profile?s=appearance')}
-        className="flex w-full items-center gap-3 rounded-2xl bg-cream px-4 py-3 text-left active:bg-sand/60"
+        className="card press flex w-full items-center gap-3 text-left"
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
           <Palette size={18} />
         </span>
         <span className="min-w-0 flex-1 text-[15px] font-semibold">Buddy & App-Farbe anpassen</span>
@@ -239,13 +258,8 @@ function BuddyPage() {
 
       {/* Erfolge */}
       <section>
-        <div className="mb-2 flex items-baseline justify-between px-1">
-          <h2 className="text-sm font-semibold text-cocoa-light">Erfolge</h2>
-          <span className="tabular text-xs text-cocoa-muted">
-            {ACHIEVEMENTS.filter((a) => earned.has(a.id)).length}/{ACHIEVEMENTS.length}
-          </span>
-        </div>
-        <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+        <Head title="Erfolge" right={`${ACHIEVEMENTS.filter((a) => earned.has(a.id)).length}/${ACHIEVEMENTS.length}`} />
+        <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
           {ACHIEVEMENTS.map((a) => {
             const done = earned.has(a.id)
             const val = Math.min(a.goal, progress[a.id].value)
@@ -254,21 +268,21 @@ function BuddyPage() {
               <div key={a.id} className="flex items-center gap-3 px-4 py-3">
                 <span
                   className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
-                    done ? 'bg-success text-white' : 'bg-sand text-cocoa-muted'
+                    done ? 'anim-check bg-brand text-on-brand' : 'bg-sand text-cocoa-muted'
                   }`}
                 >
                   {done ? <Check size={17} strokeWidth={3} /> : <Lock size={15} />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{a.label}</span>
+                  <span className="block text-[15px] font-semibold">{a.label}</span>
                   <span className="block text-xs text-cocoa-light">
                     {a.hint}
                     {reward && ` · 🎁 ${reward.label}`}
                   </span>
                   {!done && a.id !== 'prestige1' && (
-                    <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-sand-dark/40">
+                    <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-sand">
                       <span
-                        className="block h-full rounded-full bg-brand/70"
+                        className="anim-grow-x block h-full rounded-full bg-brand"
                         style={{ width: `${(val / a.goal) * 100}%` }}
                       />
                     </span>
@@ -287,30 +301,25 @@ function BuddyPage() {
 
       {/* Prestige */}
       {level.level >= PRESTIGE_LEVEL && (
-        <section className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
-          <div className="relative space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-              Prestige {level.prestige + 1}
-            </div>
+        <section className="card">
+          <div className="space-y-2">
+            <Label>Prestige {level.prestige + 1}</Label>
             <h2 className="text-xl font-bold">Level {PRESTIGE_LEVEL} geschafft ⭐</h2>
-            <p className="text-sm leading-snug text-bg/75 dark:text-cocoa-light">
+            <p className="text-sm leading-snug text-cocoa-light">
               Starte dein Level neu bei 1: Alles Freigeschaltete bleibt, du bekommst einen Stern neben deinem Namen und
               den Prestige-Rahmen.
             </p>
             {confirmPrestige ? (
               <div className="flex gap-2 pt-1">
-                <button
-                  className="btn flex-1 bg-bg/10 text-bg dark:bg-white/5 dark:text-cocoa"
-                  onClick={() => setConfirmPrestige(false)}
-                >
+                <button className="btn-ghost h-12 flex-1" onClick={() => setConfirmPrestige(false)}>
                   Abbrechen
                 </button>
-                <button className="btn-primary flex-1" onClick={startPrestige}>
+                <button className="btn-primary h-12 flex-1" onClick={startPrestige}>
                   Ja, Prestige starten
                 </button>
               </div>
             ) : (
-              <button className="btn-primary w-full" onClick={() => setConfirmPrestige(true)}>
+              <button className="btn-primary h-12 w-full" onClick={() => setConfirmPrestige(true)}>
                 Prestige starten
               </button>
             )}

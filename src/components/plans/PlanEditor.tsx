@@ -1,20 +1,12 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronUp, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronDown, ChevronUp, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
 import { useDeletePlan, useRemovePlanExercise, useRenamePlan, useReorderPlanExercises } from '../../hooks/usePlans'
 import { estimateMinutes } from '../../lib/home'
 import type { Exercise, PlanWithExercises } from '../../types'
-import { CoverageBar, MuscleChip } from '../exercises/MuscleBits'
-import { CATEGORY_LABEL, CATEGORY_TINT, categoryShares, enter, muscleWeights } from '../exercises/muscle'
+import { CoverageBar } from '../exercises/MuscleBits'
+import { BigNum, SectionHead } from '../ui/f2'
+import { CATEGORY_LABEL, CATEGORY_ON_DARK, categoryShares, enter, muscleWeights } from '../exercises/muscle'
 import { ExercisePickerSheet } from './ExercisePickerSheet'
-
-function Stat({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="min-w-0 px-3 py-3 text-center">
-      <div className="tabular truncate text-xl font-bold leading-tight">{value}</div>
-      <div className="mt-0.5 text-[11px] text-cocoa-muted">{label}</div>
-    </div>
-  )
-}
 
 /** Plan-Editor (Neu-Modus): Name inline, Kennzahlen, nummerierte Übungen, fester Start-Knopf. */
 export function PlanEditor({
@@ -65,29 +57,31 @@ export function PlanEditor({
     deletePlan.mutate(plan.id)
   }
 
-  const iconBtn = 'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand transition active:scale-95'
+  const minutes = count > 0 ? estimateMinutes(count) : 0
+  const rowBtn =
+    'grid h-10 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted transition active:bg-sand disabled:opacity-25'
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-center justify-between" style={enter(0)}>
-        <button className={`${iconBtn} text-cocoa`} onClick={onBack} aria-label="Zurück zu Plänen">
-          <ChevronLeft size={22} />
-        </button>
-        <button
-          className={`${iconBtn} text-cocoa-light hover:text-red-500 dark:hover:text-red-400`}
-          aria-label="Plan löschen"
-          onClick={removePlan}
-          disabled={deletePlan.isPending}
-        >
-          <Trash2 size={18} />
-        </button>
-      </header>
-
-      <div style={enter(1)}>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-cocoa-muted">Plan</p>
-        <label className="group relative mt-0.5 flex items-center gap-2">
+    <div className="space-y-4">
+      {/* Hauptkarte: Name (direkt änderbar), Kennzahlen groß, Muskel-Abdeckung */}
+      <section
+        className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+        style={enter(0)}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Plan</p>
+          <button
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bg/10 transition active:scale-90 dark:bg-white/10"
+            aria-label="Plan löschen"
+            onClick={removePlan}
+            disabled={deletePlan.isPending}
+          >
+            <Trash2 size={16} />
+          </button>
+        </div>
+        <label className="group relative -mt-1 flex items-center gap-2">
           <input
-            className="min-w-0 flex-1 rounded-lg bg-transparent py-0.5 text-3xl font-bold tracking-tight text-cocoa outline-none placeholder:text-cocoa-muted focus:bg-sand-light focus:px-2 focus:ring-2 focus:ring-brand"
+            className="min-w-0 flex-1 rounded-xl bg-transparent py-0.5 text-[32px] font-bold leading-tight tracking-[-0.035em] outline-none placeholder:text-bg/40 focus:bg-bg/10 focus:px-2 dark:placeholder:text-cocoa-muted dark:focus:bg-white/10"
             aria-label="Planname"
             placeholder="Planname"
             value={name}
@@ -97,25 +91,36 @@ export function PlanEditor({
               if (e.key === 'Enter') e.currentTarget.blur()
             }}
           />
-          <Pencil size={16} className="shrink-0 text-cocoa-muted group-focus-within:hidden" aria-hidden />
+          <Pencil size={16} className="shrink-0 opacity-50 group-focus-within:hidden" aria-hidden />
         </label>
-      </div>
 
-      <section className="rounded-2xl bg-cream" style={enter(2)}>
-        <div className="grid grid-cols-3 divide-x divide-sand-dark/40">
-          <Stat label={count === 1 ? 'Übung' : 'Übungen'} value={count} />
-          <Stat label="Minuten" value={count > 0 ? `~${estimateMinutes(count)}` : '–'} />
-          <Stat label="Muskeln" value={weights.length || '–'} />
+        <div className="mt-4 flex items-end gap-7">
+          <div>
+            <BigNum value={count} size="lg" />
+            <p className="mt-1 text-xs text-bg/60 dark:text-cocoa-light">{count === 1 ? 'Übung' : 'Übungen'}</p>
+          </div>
+          <div>
+            <BigNum value={minutes || '–'} unit={minutes ? 'min' : undefined} size="lg" />
+            <p className="mt-1 text-xs text-bg/60 dark:text-cocoa-light">Dauer ca.</p>
+          </div>
+          <div>
+            <BigNum value={weights.length || '–'} size="lg" />
+            <p className="mt-1 text-xs text-bg/60 dark:text-cocoa-light">Muskeln</p>
+          </div>
         </div>
+
         {shares.length > 0 && (
-          <div className="border-t border-sand-dark/40 px-4 pb-3.5 pt-3">
-            <CoverageBar shares={shares} />
+          <div className="mt-4">
+            <CoverageBar shares={shares} onDark />
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
               {shares.map((s) => (
-                <span key={s.category} className="flex items-center gap-1.5 text-[11px] text-cocoa-light">
-                  <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_TINT[s.category].solid}`} />
+                <span
+                  key={s.category}
+                  className="flex items-center gap-1.5 text-[11px] text-bg/70 dark:text-cocoa-light"
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_ON_DARK[s.category]}`} />
                   {CATEGORY_LABEL[s.category]}
-                  <span className="tabular text-cocoa-muted">{Math.round(s.share * 100)} %</span>
+                  <span className="tabular opacity-60">{Math.round(s.share * 100)} %</span>
                 </span>
               ))}
             </div>
@@ -123,71 +128,61 @@ export function PlanEditor({
         )}
       </section>
 
-      <section className="space-y-2" style={enter(3)}>
-        <h2 className="flex items-baseline justify-between px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">
-          Übungen
-          <span className="tabular normal-case tracking-normal">{count}</span>
-        </h2>
+      <section className="space-y-2.5" style={enter(1)}>
+        <SectionHead title="Übungen" action="Hinzufügen" onAction={() => setPickerOpen(true)} />
 
-        <div className="overflow-hidden rounded-2xl bg-cream">
+        <div className="overflow-hidden rounded-[24px] bg-cream">
           {count > 0 ? (
             <ul className="divide-y divide-sand-dark/40">
               {plan.exercise_ids.map((exId, i) => {
                 const ex = exById.get(exId)
                 return (
-                  <li key={exId} className="flex items-center gap-3 py-2.5 pl-3 pr-2">
-                    <span className="tabular grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold text-cocoa-light">
+                  <li
+                    key={exId}
+                    className="anim-rise flex items-center gap-2 py-1.5 pl-4 pr-1.5"
+                    style={{ animationDelay: `${80 + i * 40}ms` }}
+                  >
+                    <span className="tabular w-5 shrink-0 text-center text-[15px] font-bold text-cocoa-muted">
                       {i + 1}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold">{ex?.name ?? 'Übung'}</div>
-                      {ex && (
-                        <div className="mt-1">
-                          <MuscleChip muscle={ex.muscle_group} size="xs" />
-                        </div>
-                      )}
+                    <div className="min-w-0 flex-1 py-1 pl-1">
+                      <div className="truncate text-[15px] font-semibold">{ex?.name ?? 'Übung'}</div>
+                      {ex && <div className="truncate text-xs text-cocoa-light">{ex.muscle_group}</div>}
                     </div>
-                    <div className="flex shrink-0 flex-col">
-                      <button
-                        className="grid h-6 w-8 place-items-center rounded-md text-cocoa-muted active:bg-sand disabled:opacity-25"
-                        aria-label="Nach oben"
-                        disabled={i === 0}
-                        onClick={() => move(i, -1)}
-                      >
-                        <ChevronUp size={16} />
-                      </button>
-                      <button
-                        className="grid h-6 w-8 place-items-center rounded-md text-cocoa-muted active:bg-sand disabled:opacity-25"
-                        aria-label="Nach unten"
-                        disabled={i === count - 1}
-                        onClick={() => move(i, 1)}
-                      >
-                        <ChevronDown size={16} />
-                      </button>
-                    </div>
+                    <button className={rowBtn} aria-label="Nach oben" disabled={i === 0} onClick={() => move(i, -1)}>
+                      <ChevronUp size={18} />
+                    </button>
                     <button
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-cocoa-muted hover:text-red-500 active:bg-sand dark:hover:text-red-400"
+                      className={rowBtn}
+                      aria-label="Nach unten"
+                      disabled={i === count - 1}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ChevronDown size={18} />
+                    </button>
+                    <button
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-red-500 active:bg-sand dark:hover:text-red-400"
                       aria-label="Aus Plan entfernen"
                       onClick={() => removeEx.mutate({ plan_id: plan.id, exercise_id: exId })}
                     >
-                      <X size={16} />
+                      <X size={17} />
                     </button>
                   </li>
                 )
               })}
             </ul>
           ) : (
-            <p className="px-4 pt-4 text-sm text-cocoa-muted">Noch keine Übungen in diesem Plan.</p>
+            <p className="px-4 pt-4 text-sm text-cocoa-light">Noch keine Übungen in diesem Plan.</p>
           )}
 
           <button
-            className={`flex w-full items-center gap-3 px-3 py-3 text-left text-sm font-semibold text-brand transition active:bg-sand-light ${
+            className={`flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-semibold text-cocoa transition active:bg-sand-light ${
               count > 0 ? 'border-t border-sand-dark/40' : ''
             }`}
             onClick={() => setPickerOpen(true)}
           >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand/15">
-              <Plus size={16} strokeWidth={2.5} />
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sand">
+              <Plus size={17} strokeWidth={2.5} />
             </span>
             Übung hinzufügen
           </button>
@@ -202,13 +197,13 @@ export function PlanEditor({
         style={{ bottom: 'calc(88px + env(safe-area-inset-bottom))' }}
       >
         <button
-          className="btn-primary pointer-events-auto w-full gap-2 py-3.5 text-base"
+          className="btn-primary pointer-events-auto h-[54px] w-full gap-2 text-base"
           onClick={onStart}
           disabled={count === 0}
         >
           <Play size={18} className="fill-current" />
           Training starten
-          {count > 0 && <span className="tabular font-medium opacity-80">· ~{estimateMinutes(count)} Min</span>}
+          {minutes > 0 && <span className="tabular font-medium opacity-70">· ~{minutes} min</span>}
         </button>
       </div>
 

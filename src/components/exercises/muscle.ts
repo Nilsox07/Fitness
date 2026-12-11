@@ -2,28 +2,41 @@ import type { CSSProperties } from 'react'
 import { MUSCLE_CATEGORY, type MovementCategory } from '../../lib/analytics'
 import type { Exercise, MuscleGroup } from '../../types'
 
-/** Farbton je Bewegungskategorie (Klassen als Literale, damit Tailwind sie findet). */
+/**
+ * Kennung je Bewegungskategorie – F2: nur Akzent und Neutraltöne (keine Zusatzfarben, keine Tönungsflächen).
+ * `soft`/`text` sind neutral (Chips, Avatare), `solid` unterscheidet die Kategorien in Balken und Punkten.
+ * Klassen als Literale, damit Tailwind sie findet.
+ */
 export const CATEGORY_TINT: Record<
   MovementCategory,
   { soft: string; text: string; solid: string; stroke: string; fill: string }
 > = {
-  push: { soft: 'bg-brand/15', text: 'text-brand', solid: 'bg-brand', stroke: 'stroke-brand', fill: 'fill-brand' },
-  pull: {
-    soft: 'bg-sky-500/15',
-    text: 'text-sky-600 dark:text-sky-400',
-    solid: 'bg-sky-500',
-    stroke: 'stroke-sky-500',
-    fill: 'fill-sky-500',
-  },
-  legs: { soft: 'bg-success/15', text: 'text-success', solid: 'bg-success', stroke: 'stroke-success', fill: 'fill-success' },
-  core: { soft: 'bg-gold/15', text: 'text-gold', solid: 'bg-gold', stroke: 'stroke-gold', fill: 'fill-gold' },
-  other: {
+  push: { soft: 'bg-sand', text: 'text-cocoa', solid: 'bg-brand', stroke: 'stroke-brand', fill: 'fill-brand' },
+  pull: { soft: 'bg-sand', text: 'text-cocoa', solid: 'bg-brand/50', stroke: 'stroke-brand/50', fill: 'fill-brand/50' },
+  legs: { soft: 'bg-sand', text: 'text-cocoa', solid: 'bg-cocoa', stroke: 'stroke-cocoa', fill: 'fill-cocoa' },
+  core: {
     soft: 'bg-sand',
-    text: 'text-cocoa-light',
+    text: 'text-cocoa',
     solid: 'bg-cocoa-muted',
     stroke: 'stroke-cocoa-muted',
     fill: 'fill-cocoa-muted',
   },
+  other: {
+    soft: 'bg-sand',
+    text: 'text-cocoa-light',
+    solid: 'bg-sand-dark',
+    stroke: 'stroke-sand-dark',
+    fill: 'fill-sand-dark',
+  },
+}
+
+/** Dieselben Kategorien auf der dunklen Hauptkarte (Akzent + helle Abstufungen). */
+export const CATEGORY_ON_DARK: Record<MovementCategory, string> = {
+  push: 'bg-brand',
+  pull: 'bg-brand/50',
+  legs: 'bg-bg dark:bg-cocoa',
+  core: 'bg-bg/50 dark:bg-cocoa/50',
+  other: 'bg-bg/25 dark:bg-cocoa/25',
 }
 
 export const CATEGORY_ORDER: MovementCategory[] = ['push', 'pull', 'legs', 'core', 'other']

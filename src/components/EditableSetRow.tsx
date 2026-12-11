@@ -78,7 +78,7 @@ function MiniStepper({
   }
 
   return (
-    <div className="flex min-h-10 min-w-0 items-stretch overflow-hidden rounded-lg bg-sand">
+    <div className="flex h-11 min-w-0 items-stretch overflow-hidden rounded-xl bg-sand">
       <button
         type="button"
         className="grid w-9 shrink-0 place-items-center text-cocoa-light transition active:bg-sand-dark"
@@ -90,8 +90,8 @@ function MiniStepper({
       <input
         type="text"
         inputMode={Number.isInteger(step) ? 'numeric' : 'decimal'}
-        className={`tabular w-full min-w-0 bg-transparent px-0 py-1.5 text-center font-semibold text-cocoa outline-none focus:bg-sand-light focus:ring-2 focus:ring-inset focus:ring-brand ${
-          text.length >= 5 ? 'text-sm tracking-tight' : 'text-[15px]'
+        className={`tabular w-full min-w-0 bg-transparent px-0 py-1.5 text-center font-bold tracking-[-0.02em] text-cocoa outline-none focus:bg-sand-light focus:ring-2 focus:ring-inset focus:ring-brand ${
+          text.length >= 5 ? 'text-sm' : 'text-[17px]'
         }`}
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -111,7 +111,7 @@ function MiniStepper({
   )
 }
 
-const GRID = 'grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-1.5'
+const GRID = 'grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-center gap-1.5'
 
 function CompactEditRow({
   set: s,
@@ -143,14 +143,14 @@ function CompactEditRow({
     <div className="rounded-xl p-1">
       <div className={GRID}>
         <span
-          className={`relative grid h-8 place-items-center rounded-lg bg-sand text-sm font-bold tabular ${
-            s.set_type === 'working' ? 'text-cocoa' : 'text-cocoa-light'
+          className={`relative grid h-11 place-items-center text-[15px] font-bold tabular ${
+            s.set_type === 'working' ? 'text-cocoa-light' : 'text-cocoa-muted'
           }`}
           title={SET_TYPE_LABEL[s.set_type]}
         >
           {s.set_type === 'warmup' ? <Flame size={14} /> : s.set_type === 'drop' ? <ArrowDown size={14} /> : badge}
           {!s.to_failure && s.set_type !== 'warmup' && (
-            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-cocoa-muted" />
+            <span className="absolute right-0 top-2.5 h-1.5 w-1.5 rounded-full bg-cocoa-muted" />
           )}
         </span>
         <MiniStepper
@@ -170,8 +170,8 @@ function CompactEditRow({
           onClick={() => setOpen((o) => !o)}
           aria-label="Satz-Optionen"
           aria-expanded={open}
-          className={`grid h-8 w-8 place-items-center rounded-lg transition active:scale-90 ${
-            open ? 'bg-sand-dark text-cocoa' : 'text-cocoa-muted'
+          className={`grid h-11 w-10 place-items-center rounded-full transition active:scale-90 ${
+            open ? 'bg-sand text-cocoa' : 'text-cocoa-muted'
           }`}
         >
           <MoreHorizontal size={16} />

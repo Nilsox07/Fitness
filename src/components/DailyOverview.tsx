@@ -36,10 +36,7 @@ function Tile({
   onClick: () => void
 }) {
   return (
-    <button
-      onClick={onClick}
-      className={`rounded-xl p-2 text-center transition-colors duration-200 ${done ? 'bg-success/10' : 'bg-sand'}`}
-    >
+    <button onClick={onClick} className={`rounded-xl p-2 text-center transition-colors duration-200 bg-sand`}>
       <div className="text-[11px] text-cocoa-light">{label}</div>
       <div
         className={`tabular flex h-6 items-center justify-center text-base font-bold ${
