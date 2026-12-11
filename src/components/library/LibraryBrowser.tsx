@@ -160,12 +160,12 @@ export function LibraryBrowser({
         <button
           type="button"
           onClick={back}
-          className="-mt-1 flex items-center gap-1 text-sm font-medium text-cocoa-light"
+          className="-my-1 flex h-10 items-center gap-1 text-sm font-semibold text-cocoa-light active:opacity-60"
         >
           <ChevronLeft size={16} /> {backLabel}
         </button>
 
-        {inline && <h2 className="text-2xl font-bold leading-tight tracking-tight">{selected.name_de}</h2>}
+        {inline && <h2 className="text-[26px] font-bold leading-tight tracking-[-0.03em]">{selected.name_de}</h2>}
 
         <ExerciseAnimation item={selected} alt={`Animation: ${selected.name_de}`} className="aspect-[4/3] w-full" />
 
@@ -184,8 +184,8 @@ export function LibraryBrowser({
             ['Level', selected.level],
             ['Typ', selected.mechanic],
           ].map(([k, v]) => (
-            <div key={k} className={`rounded-xl px-2 py-2 ${inline ? 'bg-cream' : 'bg-sand-light'}`}>
-              <dt className="text-[10px] uppercase tracking-wide text-cocoa-muted">{k}</dt>
+            <div key={k} className={`rounded-2xl px-2 py-2.5 ${inline ? 'bg-cream' : 'bg-sand-light'}`}>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">{k}</dt>
               <dd className="truncate text-sm font-semibold text-cocoa">{v}</dd>
             </div>
           ))}

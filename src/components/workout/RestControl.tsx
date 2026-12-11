@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Settings2, Timer, X } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
+import { InfoTip } from '../ui/InfoTip'
 import {
   getExerciseRest,
   getRestMode,
@@ -271,9 +272,12 @@ export function RestControl({
           </div>
           {exercise && (
             <div>
-              <div className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
-                Nur für {exercise.name}
-              </div>
+              <InfoTip
+                className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted [&_p]:normal-case [&_p]:tracking-normal"
+                info="Schwere Grundübungen (Kniebeuge, Bankdrücken, Kreuzheben) brauchen 2–3 Min, Isolationsübungen (Curls, Seitheben) meist 60–90 s."
+              >
+                <span className="uppercase">Nur für {exercise.name}</span>
+              </InfoTip>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
@@ -318,16 +322,20 @@ export function RestControl({
                   </button>
                 </div>
               </div>
-              <p className="mt-2 px-1 text-xs leading-relaxed text-cocoa-light">
-                Schwere Grundübungen (Kniebeuge, Bankdrücken, Kreuzheben) brauchen 2–3 Min, Isolationsübungen (Curls,
-                Seitheben) meist 60–90 s.
-              </p>
             </div>
           )}
           <div>
-            <div className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
-              Automatisch starten
-            </div>
+            <InfoTip
+              className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted [&_p]:normal-case [&_p]:tracking-normal"
+              info={
+                <>
+                  „Nach Satz“ startet beim Abhaken ✓. Bei Supersätzen erst, wenn die Runde aus beiden Übungen erledigt
+                  ist. Pausen vor Dropsätzen und nach dem Aufwärmen stellst du unter Profil → Meine Einstellungen ein.
+                </>
+              }
+            >
+              <span className="uppercase">Automatisch starten</span>
+            </InfoTip>
             <div className="grid grid-cols-2 gap-2">
               {(['auto', 'off'] as const).map((m) => (
                 <button
@@ -339,11 +347,6 @@ export function RestControl({
                 </button>
               ))}
             </div>
-            <p className="mt-2 px-1 text-xs leading-relaxed text-cocoa-light">
-              „Nach Satz" startet beim Abhaken ✓. Bei <strong>Supersätzen</strong> erst, wenn die Runde aus beiden
-              Übungen erledigt ist. Zur Partner-Übung wechselst du selbst. Pausen vor <strong>Dropsätzen</strong> und
-              nach dem <strong>Aufwärmen</strong> stellst du unter Profil → Meine Einstellungen ein.
-            </p>
             {exact === false && (
               <div className="mt-3 space-y-2 rounded-2xl bg-gold/15 p-3">
                 <p className="text-xs leading-relaxed">
