@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { endWorkout, touchWorkout } from '../lib/activeWorkout'
+import { endWorkout, isWorkoutFinished, markWorkoutFinished, resumeWorkout, touchWorkout } from '../lib/activeWorkout'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ActivitySheet } from '../components/activity/ActivitySheet'
 import { useExercises } from '../hooks/useExercises'
@@ -10,6 +10,7 @@ import {
   useAllSets,
   useCreateWorkout,
   useDeleteSet,
+  useSetWorkoutFinished,
   useUpdateSet,
   useWorkoutSets,
   useWorkouts,
@@ -55,6 +56,8 @@ import { SessionClock } from '../components/workout/SessionClock'
 import { PremiumSheet, SheetHero } from '../components/ui/PremiumSheet'
 import { BIG_INPUT } from '../components/ui/GroupList'
 import { HomeStart, TRAINING_VIEWS } from '../components/home/HomeStart'
+import { FinishedView } from '../components/workout/FinishedView'
+import { ExerciseOrderSheet } from '../components/workout/ExerciseOrderSheet'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
 import { useMarkWorkoutView } from '../lib/workoutView'
 import { TabHeader } from '../components/ui/TabHeader'
@@ -102,6 +105,7 @@ import {
   getPairs,
   getPlanQueue,
   typeOccurrence,
+  setOrder,
   setPlanQueue,
   pairOf,
   setPairs,
@@ -299,6 +303,7 @@ export default function Workout() {
   const addSet = useAddSet()
   const addSets = useAddSets()
   const deleteSet = useDeleteSet()
+  const setFinished = useSetWorkoutFinished()
   const updateSet = useUpdateSet()
 
   // Kurze lokale Sperre gegen Doppel-Tipps. Bewusst NICHT an isPending gekoppelt:
@@ -920,7 +925,7 @@ export default function Workout() {
   }
   const [sessionVer, setSessionVer] = useState(0)
   const bump = () => setSessionVer((v) => v + 1)
-  const [sheet, setSheet] = useState<null | 'picker' | 'pair' | 'menu' | 'alts' | 'finish'>(null)
+  const [sheet, setSheet] = useState<null | 'picker' | 'pair' | 'menu' | 'alts' | 'finish' | 'order'>(null)
   // Aus der Suche: ?do=activity | swap | sort öffnet direkt den passenden Dialog (danach Parameter weg)
   const [searchParams, setSearchParams] = useSearchParams()
   const doParam = searchParams.get('do')
@@ -1051,7 +1056,8 @@ export default function Workout() {
           ? (nextList.find((x) => x.set_number > s.set_number && !isDone(nextEx, x)) ??
             nextList.find((x) => !isDone(nextEx, x)))
           : nextList.find((x) => !isDone(nextEx, x))
-      const base = getExerciseRest(nextEx) ?? rest.total
+      // Pause gehört zur gerade erledigten Übung (z. B. 3:00 nach Kniebeugen) – auch beim Wechsel zur nächsten
+      const base = getExerciseRest(exId) ?? rest.total
       const sec = restSecondsAfter(s.set_type, nextSet?.set_type ?? null, base, getRestRules())
       if (sec > 0) rest.start(sec)
       else rest.stop()
@@ -1181,6 +1187,17 @@ export default function Workout() {
     if (dropOpenSets) for (const s of openSets) deleteSet.mutate(s)
     setSheet(null)
     finishWorkout()
+    if (woId) {
+      // Wirklich beenden: Trainingsseite zeigt danach „Training beendet“ (Fortsetzen möglich)
+      markWorkoutFinished(woId)
+      try {
+        localStorage.setItem(`wo_minutes_${woId}`, String(mins))
+      } catch {
+        /* ignore */
+      }
+      setFinished.mutate({ id: woId, finished: true })
+      rest.stop()
+    }
     if (woId && doneSets.length > 0) {
       // Großer Buddy-Moment (einmal pro Training, Host lebt in App.tsx).
       showBuddyMoment({
@@ -1294,7 +1311,8 @@ export default function Workout() {
     !freeStarted &&
     !pendingPlanId &&
     sheet === null
-  const runningView = !!todaysWorkout && !emptyToday
+  const finishedNow = !!todaysWorkout && !emptyToday && isWorkoutFinished(todaysWorkout)
+  const runningView = !!todaysWorkout && !emptyToday && !finishedNow
   useMarkWorkoutView(runningView)
   if ((!todaysWorkout || emptyToday) && trainingView === 'verlauf') {
     return (
@@ -1302,6 +1320,51 @@ export default function Workout() {
         <TabHeader overline="Deine Entwicklung" title="Training" />
         <ViewSwitch options={TRAINING_VIEWS} />
         <Progress embedded />
+      </div>
+    )
+  }
+  if (finishedNow && todaysWorkout) {
+    if (trainingView === 'verlauf')
+      return (
+        <div className="space-y-4">
+          <TabHeader overline="Deine Entwicklung" title="Training" />
+          <ViewSwitch options={TRAINING_VIEWS} />
+          <Progress embedded />
+        </div>
+      )
+    let minutes: number | null = null
+    try {
+      const v = Number(localStorage.getItem(`wo_minutes_${todaysWorkout.id}`))
+      minutes = Number.isFinite(v) && v > 0 ? v : null
+    } catch {
+      /* ignore */
+    }
+    return (
+      <div className="space-y-4 pb-20">
+        <TabHeader overline={new Date(today + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} title="Training" />
+        <ViewSwitch options={TRAINING_VIEWS} />
+        <FinishedView
+          title={queuePlan?.name ?? 'Freies Training'}
+          minutes={minutes}
+          sets={workoutSets ?? []}
+          exById={exById}
+          prs={todayPrs}
+          busy={setFinished.isPending}
+          onResume={() => {
+            resumeWorkout(todaysWorkout.id)
+            setFinished.mutate({ id: todaysWorkout.id, finished: false })
+            bump()
+          }}
+          onShare={shareToday}
+        />
+        {shareContent && (
+          <ShareSheet
+            content={shareContent}
+            mood={todayPrs.length ? 'proud' : 'cheer'}
+            filename={`training-${today}`}
+            onClose={() => setShareContent(null)}
+          />
+        )}
       </div>
     )
   }
@@ -1442,13 +1505,6 @@ export default function Workout() {
           className="-mx-4 flex gap-2 overflow-x-auto scroll-smooth px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={enter(1)}
         >
-          <button
-            onClick={() => setSheet('picker')}
-            className="grid h-[60px] w-12 shrink-0 place-items-center rounded-2xl bg-cream text-cocoa transition active:scale-95"
-            aria-label="Übung hinzufügen"
-          >
-            <Plus size={20} strokeWidth={2.4} />
-          </button>
           {todayExIds.map((id) => {
             const ex = exById.get(id)
             const list = setsOf(id)
@@ -1506,6 +1562,24 @@ export default function Workout() {
               <span className="mt-1 text-[11px] text-cocoa-muted">geplant</span>
             </button>
           ))}
+        </div>
+      )}
+      {hasSets && (
+        <div className="flex gap-2" style={enter(1)}>
+          <button
+            className="press flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-cream text-sm font-semibold"
+            onClick={() => setSheet('picker')}
+          >
+            <Plus size={16} strokeWidth={2.4} /> Übung hinzufügen
+          </button>
+          {todayExIds.length + remainingPlanIds.length > 1 && (
+            <button
+              className="press flex h-11 items-center justify-center gap-1.5 rounded-full bg-cream px-4 text-sm font-semibold"
+              onClick={() => setSheet('order')}
+            >
+              <ArrowUpDown size={15} /> Reihenfolge
+            </button>
+          )}
         </div>
       )}
 
@@ -2179,7 +2253,7 @@ export default function Workout() {
             <>
               <button className="btn-primary h-[54px] w-full gap-2 text-base" onClick={finishNew}>
                 <Check size={18} strokeWidth={3} />
-                Speichern & zum Verlauf
+                Training beenden
               </button>
               <button
                 className="w-full py-1.5 text-center text-sm font-semibold text-cocoa-light"
@@ -2282,6 +2356,26 @@ export default function Workout() {
             </button>
           </div>
         </PremiumSheet>
+      )}
+      {sheet === 'order' && woId && (
+        <ExerciseOrderSheet
+          started={todayExIds}
+          planned={remainingPlanIds}
+          nameOf={(id) => exById.get(id)?.name ?? 'Übung'}
+          doneOf={(id) => {
+            const list = setsOf(id)
+            return list.length > 0 && list.every((x) => isSetDone(x, isUni(id)))
+          }}
+          activeId={exerciseId}
+          onChange={(started, planned) => {
+            setOrder(woId, started)
+            if (planQueue) setPlanQueue(woId, { ...planQueue, ids: [...started, ...planned] })
+            else if (planned.length) setPlanQueue(woId, { planId: '', ids: [...started, ...planned] })
+            bump()
+          }}
+          onStartNow={(id) => addExerciseToday(id)}
+          onClose={() => setSheet(null)}
+        />
       )}
       {shareContent && (
         <ShareSheet

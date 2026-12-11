@@ -142,6 +142,15 @@ export function useUserPrefs(): {
   const save = useCallback(
     async (patch: Partial<UserPrefs>) => {
       if (!uid) return
+      // Noch nichts vom Server geladen (nur Platzhalter aus dem Cache oder gar nichts)? Erst laden –
+      // sonst würde ein früher save() veraltete oder Standard-Werte über die echten Einstellungen schreiben.
+      if (!query.isFetched || query.isPlaceholderData) {
+        try {
+          await qc.fetchQuery({ queryKey: key, queryFn: () => loadPrefs(uid), staleTime: 0 })
+        } catch {
+          /* offline → mit dem arbeiten, was da ist */
+        }
+      }
       const cur = qc.getQueryData<PrefsData>(key) ?? query.data ?? { prefs: DEFAULT_PREFS, source: 'local' as const }
       const next = normalizePrefs({ ...cur.prefs, ...patch })
       qc.setQueryData<PrefsData>(key, { prefs: next, source: cur.source })
@@ -159,7 +168,7 @@ export function useUserPrefs(): {
       }
       writeStored(FALLBACK_KEY, uid, next)
     },
-    [uid, qc, key, query.data, query.isPlaceholderData],
+    [uid, qc, key, query.data, query.isPlaceholderData, query.isFetched],
   )
 
   // Zwischengespeicherte Daten älterer App-Versionen kennen neue Felder nicht → immer normalisieren
