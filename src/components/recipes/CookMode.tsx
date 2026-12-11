@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChefHat, ChevronLeft, Heart, Loader2, ShoppingBasket, Timer, X } from 'lucide-react'
+import { Label } from '../ui/f2'
 import { useBackClose } from '../../lib/backStack'
 import { cancelCookTimer, haptic, scheduleCookTimer } from '../../lib/native'
 import {
@@ -172,7 +173,7 @@ export function CookMode({
   }
 
   const kcal = recipeTotals(recipe, logPortions).kcal
-  const iconBtn = 'grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90'
+  const iconBtn = 'grid h-11 w-11 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90'
 
   return createPortal(
     <div
@@ -187,7 +188,7 @@ export function CookMode({
           <X size={18} strokeWidth={2.5} />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Nachkochen</p>
+          <Label>Nachkochen</Label>
           <h2 className="truncate font-semibold leading-tight">{recipe.title}</h2>
         </div>
       </div>
@@ -201,17 +202,17 @@ export function CookMode({
       {timer && (
         <div className="mx-auto w-full max-w-md px-4 pt-3">
           <div
-            className={`flex items-center gap-3 rounded-2xl px-4 py-2.5 ${ringing ? 'bg-brand text-on-brand' : 'bg-brand/10'}`}
+            className={`flex items-center gap-3 rounded-full py-2 pl-4 pr-2 ${ringing ? 'bg-brand text-on-brand' : 'bg-cocoa text-bg'}`}
             role="timer"
             aria-live={ringing ? 'assertive' : 'off'}
           >
-            <Timer size={18} className={ringing ? '' : 'text-brand'} />
+            <Timer size={18} />
             <span className="min-w-0 flex-1 text-sm font-semibold">
               {ringing ? 'Zeit ist um!' : `Schritt ${timer.step + 1}`}
             </span>
             {!ringing && <span className="tabular text-lg font-bold">{fmtTimer(left)}</span>}
             <button
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${ringing ? 'bg-white/20' : 'bg-bg text-cocoa'}`}
+              className={`h-9 rounded-full px-3.5 text-xs font-semibold ${ringing ? 'bg-white/20' : 'bg-bg text-cocoa'}`}
               onClick={stopTimer}
             >
               {ringing ? 'OK' : 'Stopp'}
@@ -231,8 +232,8 @@ export function CookMode({
                   role="radio"
                   aria-checked={people === p}
                   onClick={() => setPeople(p)}
-                  className={`tabular rounded-2xl py-5 text-2xl font-bold transition active:scale-95 ${
-                    people === p ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
+                  className={`tabular rounded-[24px] py-5 text-2xl font-bold transition active:scale-95 ${
+                    people === p ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                   }`}
                 >
                   {p}
@@ -267,7 +268,7 @@ export function CookMode({
                     >
                       <span
                         className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${
-                          ok ? 'bg-success text-white' : 'ring-2 ring-inset ring-sand-dark'
+                          ok ? 'bg-success text-on-brand' : 'ring-2 ring-inset ring-sand-dark'
                         }`}
                       >
                         {ok && <Check size={15} strokeWidth={3} className="anim-check" />}
@@ -283,7 +284,7 @@ export function CookMode({
                     ) : (
                       !ok && (
                         <button
-                          className="shrink-0 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand transition active:scale-95"
+                          className="h-8 shrink-0 rounded-full bg-sand px-3 text-xs font-semibold text-cocoa transition active:scale-95"
                           onClick={() => markMissing(i)}
                           aria-label={`${it}: fehlt mir, auf die Einkaufsliste`}
                         >
@@ -305,13 +306,13 @@ export function CookMode({
 
         {stage === 'steps' && (
           <div key={`step-${stepIdx}`} className="anim-fade space-y-6">
-            <p className="tabular text-sm font-semibold text-brand">
+            <p className="tabular text-sm font-semibold text-cocoa-muted">
               {stepIdx + 1} von {recipe.steps.length}
             </p>
             <p className="text-2xl font-semibold leading-snug">{stepText}</p>
             {stepIngredients.length > 0 && (
               <div>
-                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Dafür</p>
+                <Label className="mb-1.5 px-1">Dafür</Label>
                 <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
                   {stepIngredients.map((it) => (
                     <li key={it} className="px-4 py-2.5 text-[15px]">
@@ -322,10 +323,7 @@ export function CookMode({
               </div>
             )}
             {stepSec && !(timer && timer.step === stepIdx) && (
-              <button
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand/10 py-3.5 font-semibold text-brand transition active:scale-[0.98]"
-                onClick={() => startTimer(stepSec)}
-              >
+              <button className="btn w-full gap-2 bg-cream py-3.5 text-cocoa" onClick={() => startTimer(stepSec)}>
                 <Timer size={18} /> Timer {fmtDurationShort(stepSec)} starten
               </button>
             )}
@@ -348,8 +346,8 @@ export function CookMode({
                   role="radio"
                   aria-checked={logPortions === p}
                   onClick={() => setLogPortions(p)}
-                  className={`tabular rounded-2xl py-3 text-lg font-bold transition active:scale-95 ${
-                    logPortions === p ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
+                  className={`tabular rounded-full py-3 text-lg font-bold transition active:scale-95 ${
+                    logPortions === p ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                   }`}
                 >
                   {fmtPortions(p)}
@@ -363,8 +361,8 @@ export function CookMode({
                   role="radio"
                   aria-checked={meal === m}
                   onClick={() => setMeal(m)}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 ${
-                    meal === m ? 'bg-brand font-semibold text-on-brand' : 'bg-sand text-cocoa-light'
+                  className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                    meal === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                   }`}
                 >
                   {MEAL_LABEL[m]}
@@ -376,7 +374,7 @@ export function CookMode({
                 role="switch"
                 aria-checked={save}
                 onClick={() => setSave((v) => !v)}
-                className="flex w-full items-center gap-3 rounded-2xl bg-cream p-3.5 text-left"
+                className="card flex w-full items-center gap-3 p-3.5 text-left"
               >
                 <Heart size={18} className={save ? 'fill-brand text-brand' : 'text-cocoa-muted'} />
                 <span className="min-w-0 flex-1 text-sm font-semibold">In „Meine Rezepte“ speichern</span>
@@ -402,7 +400,7 @@ export function CookMode({
       <div className="mx-auto flex w-full max-w-md gap-2 border-t border-sand-dark/50 px-4 pb-4 pt-3">
         {(pos > 0 || (stage === 'steps' && stepIdx > 0)) && (
           <button
-            className="btn-ghost gap-1 px-4 py-3"
+            className="btn gap-1 bg-cream px-4 py-3 text-cocoa"
             disabled={busy}
             onClick={() => (stage === 'steps' && stepIdx > 0 ? setStepIdx((i) => i - 1) : back())}
           >

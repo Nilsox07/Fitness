@@ -1,20 +1,16 @@
 import type { CSSProperties } from 'react'
 import { fluidOf } from '../../lib/fluid'
-import { Bookmark, CalendarPlus, Coffee, Cookie, Moon, Plus, RotateCcw, Sun, type LucideIcon } from 'lucide-react'
+import { Bookmark, CalendarPlus, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { MEAL_LABEL, type FoodEntry, type Meal } from '../../types'
 import { fmtInt } from '../../lib/nutritionHome'
 import { type MealCopy, type RecentFood } from '../../lib/recentFoods'
 import { haptic } from '../../lib/native'
 
-const ICON: Record<Meal, LucideIcon> = {
-  breakfast: Coffee,
-  lunch: Sun,
-  dinner: Moon,
-  snack: Cookie,
-}
-
-/** Eine Mahlzeit als Karte: Summe, Einträge (Tipp → bearbeiten) und „+" zum Hinzufügen. */
+/**
+ * Eine Mahlzeit als ruhige Karte: Titel mit Summe, rundes „+“, Einträge als Liste (Tipp → bearbeiten).
+ * Leere Mahlzeit: Schnellauswahl als Chips. Nebenaktionen klein unter der Liste.
+ */
 export function MealCard({
   meal,
   entries,
@@ -49,76 +45,78 @@ export function MealCard({
   onPick?: (e: FoodEntry) => void
   style?: CSSProperties
 }) {
-  const Icon = ICON[meal]
   const kcal = entries.reduce((s, e) => s + e.kcal, 0)
   const protein = entries.reduce((s, e) => s + e.protein, 0)
   const empty = entries.length === 0
+  const share = recommended > 0 ? kcal / recommended : 0
 
   return (
     <section className="card overflow-hidden p-0" style={style}>
-      <div className="flex items-center gap-3 p-3 pl-4">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">
-          <Icon size={20} />
-        </div>
+      <div className="flex items-center gap-3 py-3 pl-4 pr-3">
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold leading-tight">{MEAL_LABEL[meal]}</h3>
+          <h3 className="text-[17px] font-bold leading-tight tracking-[-0.01em]">{MEAL_LABEL[meal]}</h3>
           <p className="tabular mt-0.5 truncate text-xs text-cocoa-light">
             {empty ? (
-              recommended > 0 ? (
-                <span className="text-cocoa-muted">~{fmtInt(recommended)} kcal empfohlen</span>
-              ) : (
-                <span className="text-cocoa-muted">Noch nichts — tippe +</span>
-              )
+              <span className="text-cocoa-muted">
+                {recommended > 0 ? `~${fmtInt(recommended)} kcal empfohlen` : 'Noch nichts eingetragen'}
+              </span>
             ) : (
               <>
                 <span className="font-semibold text-cocoa">{fmtInt(kcal)} kcal</span>
-                {` · E ${Math.round(protein)} g`}
+                {` · ${Math.round(protein)} g Eiweiß`}
                 {recommended > 0 && <span className="text-cocoa-muted">{` · von ~${fmtInt(recommended)}`}</span>}
               </>
             )}
           </p>
         </div>
         <button
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark transition active:scale-90"
+          className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sand text-cocoa"
           onClick={onAdd}
           aria-label={`${MEAL_LABEL[meal]}: Lebensmittel hinzufügen`}
         >
-          <Plus size={20} strokeWidth={2.5} />
+          <Plus size={20} strokeWidth={2.4} />
         </button>
       </div>
 
+      {!empty && recommended > 0 && (
+        <div className="mx-4 mb-1 h-1 overflow-hidden rounded-full bg-sand" aria-hidden>
+          <div
+            className={`anim-grow-x h-full rounded-full ${share > 1.1 ? 'bg-gold' : 'bg-brand'}`}
+            style={{ width: `${Math.min(100, share * 100)}%` }}
+          />
+        </div>
+      )}
+
       {empty ? (
-        (picks?.length ?? 0) > 0 || (copy && onCopy) ? (
+        ((picks?.length ?? 0) > 0 || (copy && onCopy)) && (
           <QuickChips picks={picks ?? []} onPick={onPick} copy={copy} onCopy={onCopy} copyBusy={copyBusy} />
-        ) : (
-          recommended > 0 && (
-            <p className="-mt-1 px-4 pb-3 pl-[4.25rem] text-xs text-cocoa-muted">Noch nichts — tippe +</p>
-          )
         )
       ) : (
-        <ul className="divide-y divide-sand-dark/30 border-t border-sand-dark/30">
-          {entries.map((e) => (
-            <li key={e.id}>
-              <button
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-200 hover:bg-sand-light"
-                onClick={() => onEdit(e)}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{e.name}</div>
-                  <div className="tabular text-[11px] text-cocoa-muted">
-                    {fluidOf(e) > 0 ? `💧 ${fmtInt(fluidOf(e))} ml · ` : e.amount_g ? `${fmtInt(e.amount_g)} g · ` : ''}
-                    E {Math.round(e.protein)} · K {Math.round(e.carbs)} · F {Math.round(e.fat)}
+        <>
+          <ul className="mt-1">
+            {entries.map((e, i) => (
+              <li key={e.id} className="anim-rise" style={{ animationDelay: `${Math.min(i, 6) * 35}ms` }}>
+                <button
+                  className="flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:bg-sand-light"
+                  onClick={() => onEdit(e)}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[15px] font-medium leading-tight">{e.name}</div>
+                    <div className="tabular mt-0.5 truncate text-xs text-cocoa-muted">
+                      {fluidOf(e) > 0 ? `${fmtInt(fluidOf(e))} ml · ` : e.amount_g ? `${fmtInt(e.amount_g)} g · ` : ''}E{' '}
+                      {Math.round(e.protein)} · K {Math.round(e.carbs)} · F {Math.round(e.fat)}
+                    </div>
                   </div>
-                </div>
-                <span className="tabular shrink-0 text-sm text-cocoa-light">{fmtInt(e.kcal)}</span>
-              </button>
-            </li>
-          ))}
+                  <span className="tabular shrink-0 text-[15px] font-semibold">{fmtInt(e.kcal)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
           {(onSaveMeal || onPrep) && (
-            <li className="flex">
+            <div className="flex items-center gap-1 border-t border-sand-dark/30 px-2">
               {onSaveMeal && (
                 <button
-                  className="flex flex-1 items-center gap-1.5 px-4 py-2 text-xs font-semibold text-cocoa-light transition-colors duration-200 hover:bg-sand-light"
+                  className="flex h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-cocoa-light active:text-cocoa"
                   onClick={onSaveMeal}
                 >
                   <Bookmark size={13} />
@@ -127,16 +125,16 @@ export function MealCard({
               )}
               {onPrep && (
                 <button
-                  className="flex flex-1 items-center justify-end gap-1.5 px-4 py-2 text-xs font-semibold text-cocoa-light transition-colors duration-200 hover:bg-sand-light"
+                  className="ml-auto flex h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-cocoa-light active:text-cocoa"
                   onClick={onPrep}
                 >
                   <CalendarPlus size={13} />
                   Für weitere Tage
                 </button>
               )}
-            </li>
+            </div>
           )}
-        </ul>
+        </>
       )}
     </section>
   )
@@ -158,9 +156,16 @@ function QuickChips({
 }) {
   const [added, setAdded] = useState<string | null>(null)
   const chip =
-    'flex shrink-0 items-center gap-1.5 rounded-full bg-sand py-1.5 pl-3 pr-2 text-sm font-medium text-cocoa transition active:scale-95 disabled:opacity-50'
+    'press flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-sand pl-3 pr-2.5 text-[13px] font-medium text-cocoa disabled:opacity-50'
   return (
-    <div className="-mt-1 flex gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex gap-1.5 overflow-x-auto px-4 pb-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {copy && onCopy && (
+        <button type="button" className={chip} onClick={onCopy} disabled={copyBusy} aria-label={`Wie ${copy.label}`}>
+          <RotateCcw size={13} className="text-cocoa-light" />
+          <span className="whitespace-nowrap">Wie {copy.label}</span>
+          <span className="tabular text-xs text-cocoa-muted">{fmtInt(copy.kcal)}</span>
+        </button>
+      )}
       {picks.slice(0, 5).map(({ entry: e }) => (
         <button
           key={e.id}
@@ -176,16 +181,9 @@ function QuickChips({
         >
           <span className="max-w-[9.5rem] truncate">{e.name}</span>
           <span className="tabular text-xs text-cocoa-muted">{fmtInt(e.kcal)}</span>
-          <Plus size={15} strokeWidth={2.5} className="text-brand" />
+          <Plus size={14} strokeWidth={2.5} className="text-cocoa-light" />
         </button>
       ))}
-      {copy && onCopy && (
-        <button type="button" className={chip} onClick={onCopy} disabled={copyBusy} aria-label={`Wie ${copy.label}`}>
-          <RotateCcw size={14} className="text-cocoa-muted" />
-          <span className="whitespace-nowrap">Wie {copy.label}</span>
-          <span className="tabular text-xs text-cocoa-muted">{fmtInt(copy.kcal)}</span>
-        </button>
-      )}
     </div>
   )
 }

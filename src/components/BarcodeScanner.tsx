@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { BrowserMultiFormatReader } from '@zxing/browser'
 import { BarcodeFormat, DecodeHintType } from '@zxing/library'
@@ -49,19 +50,30 @@ export function BarcodeScanner({ onDetected, onClose }: Props) {
   }, [])
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-black/90 p-4">
-      <div className="flex justify-end">
-        <button className="btn-ghost" onClick={onClose}>
-          Schließen
+    <div className="anim-fade fixed inset-0 z-40 flex flex-col bg-black px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] text-white">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[17px] font-bold">Barcode scannen</p>
+        <button
+          className="grid h-11 w-11 place-items-center rounded-full bg-white/15 transition active:scale-90"
+          onClick={onClose}
+          aria-label="Schließen"
+        >
+          <X size={20} strokeWidth={2.5} />
         </button>
       </div>
       <div className="flex flex-1 items-center justify-center">
         {error ? (
-          <p className="px-6 text-center text-sm text-red-400">{error}</p>
+          <p className="px-6 text-center text-sm text-white/80">{error}</p>
         ) : (
           <div className="w-full">
-            <video ref={videoRef} className="w-full rounded-xl ring-2 ring-white/30" autoPlay muted playsInline />
-            <p className="mt-3 text-center text-sm text-white/80">Barcode in den Rahmen halten…</p>
+            <div className="relative overflow-hidden rounded-[24px]">
+              <video ref={videoRef} className="block w-full" autoPlay muted playsInline />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-[12%] top-1/2 h-[38%] -translate-y-1/2 rounded-2xl border-2 border-white/80"
+              />
+            </div>
+            <p className="mt-4 text-center text-sm text-white/70">Barcode in den Rahmen halten</p>
           </div>
         )}
       </div>

@@ -4,6 +4,7 @@ import { useDietStyle } from '../../hooks/useNutrition'
 import { entriesOutsideWindow, fastingState, fastingWindow, fmtDuration } from '../../lib/dietStyle'
 import type { FoodEntry } from '../../types'
 import { Ring } from './Ring'
+import { Label } from '../ui/f2'
 
 /** Aktuelle Zeit, minütlich (auf die volle Minute ausgerichtet) aktualisiert. */
 function useMinuteClock(): Date {
@@ -11,10 +12,13 @@ function useMinuteClock(): Date {
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined
     const tick = () => setNow(new Date())
-    const align = setTimeout(() => {
-      tick()
-      interval = setInterval(tick, 60_000)
-    }, 60_000 - (Date.now() % 60_000) + 50)
+    const align = setTimeout(
+      () => {
+        tick()
+        interval = setInterval(tick, 60_000)
+      },
+      60_000 - (Date.now() % 60_000) + 50,
+    )
     const onVis = () => document.visibilityState === 'visible' && tick()
     document.addEventListener('visibilitychange', onVis)
     return () => {
@@ -47,8 +51,8 @@ export function FastingCard({ entries, style }: { entries: FoodEntry[]; style?: 
           <Hourglass size={20} />
         </div>
         <div className="min-w-0">
-          <h2 className="font-semibold">Intervallfasten 5:2</h2>
-          <p className="text-sm text-cocoa-light">An 2 Tagen pro Woche nur ~500–600 kcal, sonst normal.</p>
+          <Label>Intervallfasten 5:2</Label>
+          <p className="mt-1 text-sm text-cocoa-light">2 Tage pro Woche ~500–600 kcal, sonst normal.</p>
         </div>
       </section>
     )
@@ -65,28 +69,35 @@ export function FastingCard({ entries, style }: { entries: FoodEntry[]; style?: 
           size={60}
           stroke={6}
           progress={st.progress}
-          barClass={eating ? 'stroke-brand' : 'stroke-cocoa-light'}
-          trackClass="stroke-sand-dark/45"
+          barClass={eating ? 'stroke-brand' : 'stroke-cocoa'}
+          trackClass="stroke-sand"
         >
-          {eating ? <UtensilsCrossed size={18} className="text-brand" /> : <Hourglass size={18} className="text-cocoa" />}
+          {eating ? (
+            <UtensilsCrossed size={18} className="text-brand" />
+          ) : (
+            <Hourglass size={18} className="text-cocoa" />
+          )}
         </Ring>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-medium text-cocoa-light">Intervallfasten {diet.fasting}</div>
-          <h2 className="tabular truncate font-semibold text-cocoa">
+          <Label>Intervallfasten {diet.fasting}</Label>
+          <h2 className="tabular mt-1 truncate text-[17px] font-bold text-cocoa">
             {eating ? 'Essensfenster offen' : 'Fasten'} · noch {fmtDuration(st.minutesLeft)}
           </h2>
           <p className="tabular truncate text-sm text-cocoa-light">
             {eating ? `Fenster schließt um ${st.nextChange}` : `Essen ab ${st.nextChange}`}
-            <span className="text-cocoa-muted"> · {win.start}–{win.end}</span>
+            <span className="text-cocoa-muted">
+              {' '}
+              · {win.start}–{win.end}
+            </span>
           </p>
         </div>
       </div>
       {outside.length > 0 && (
-        <p className="flex items-start gap-1.5 rounded-xl bg-gold/15 px-2.5 py-1.5 text-xs text-cocoa">
+        <p className="flex items-start gap-1.5 rounded-xl bg-sand px-2.5 py-2 text-xs text-cocoa">
           <TriangleAlert size={14} className="mt-px shrink-0 text-gold" />
           <span>
-            {outside.length === 1 ? '1 Eintrag' : `${outside.length} Einträge`} heute außerhalb des
-            Essensfensters ({outside.slice(0, 3).map(clock).join(', ')}) — kein Drama, morgen wieder.
+            {outside.length === 1 ? '1 Eintrag' : `${outside.length} Einträge`} heute außerhalb des Essensfensters (
+            {outside.slice(0, 3).map(clock).join(', ')}) — kein Drama, morgen wieder.
           </span>
         </p>
       )}

@@ -40,7 +40,7 @@ export function ChainMenu({
     <div className="space-y-4">
       {groups.map(([cat, items]) => (
         <div key={cat}>
-          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-cocoa-muted">{cat}</div>
+          <div className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{cat}</div>
           <ul className="overflow-hidden rounded-2xl bg-cream">
             {items.map((i) => {
               const n = qty[i.name] ?? 0
@@ -54,19 +54,19 @@ export function ChainMenu({
                     </div>
                   </button>
                   {n > 0 ? (
-                    <div className="flex shrink-0 items-center gap-1 rounded-full bg-brand/10 p-0.5">
+                    <div className="flex shrink-0 items-center gap-1 rounded-full bg-cocoa p-0.5 text-bg">
                       <button
                         type="button"
-                        className="grid h-7 w-7 place-items-center rounded-full text-brand"
+                        className="grid h-8 w-8 place-items-center rounded-full"
                         onClick={() => onQty(i.name, n - 1)}
                         aria-label={`${i.name} weniger`}
                       >
                         <Minus size={14} strokeWidth={2.75} />
                       </button>
-                      <span className="tabular w-4 text-center text-sm font-bold text-brand">{n}</span>
+                      <span className="tabular w-4 text-center text-sm font-bold">{n}</span>
                       <button
                         type="button"
-                        className="grid h-7 w-7 place-items-center rounded-full text-brand"
+                        className="grid h-8 w-8 place-items-center rounded-full"
                         onClick={() => onQty(i.name, n + 1)}
                         aria-label={`${i.name} mehr`}
                       >
@@ -76,7 +76,7 @@ export function ChainMenu({
                   ) : (
                     <button
                       type="button"
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sand text-cocoa-light transition active:scale-90"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90"
                       onClick={() => onQty(i.name, 1)}
                       aria-label={`${i.name} hinzufügen`}
                     >

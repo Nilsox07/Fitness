@@ -14,6 +14,7 @@ import { NutrientList } from './NutrientList'
 import { IngredientRow } from './IngredientRow'
 import { effective, PORTIONS, toItems, totalsOf, type MealItem } from './mealItems'
 import { useCountUp } from './useCountUp'
+import { BigNum, Label } from '../ui/f2'
 
 export type AnalysisStatus = 'loading' | 'ready' | 'error'
 
@@ -86,11 +87,11 @@ export function MealAnalysisSheet(props: MealAnalysisSheetProps) {
         <div className="relative shrink-0 px-5 pb-2 pt-2.5">
           <div className="mx-auto h-1 w-10 rounded-full bg-sand-dark" />
           <div className="mt-2 flex items-center justify-between">
-            <h2 id={titleId} className="text-base font-semibold text-cocoa">
+            <h2 id={titleId} className="text-lg font-bold tracking-tight text-cocoa">
               Mahlzeit-Analyse
             </h2>
             <button
-              className="grid h-8 w-8 place-items-center rounded-full bg-sand text-cocoa-light transition-colors hover:bg-sand-dark/60 disabled:opacity-40"
+              className="grid h-9 w-9 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40"
               onClick={onClose}
               disabled={saving}
               aria-label="Schließen"
@@ -117,9 +118,9 @@ export function MealAnalysisSheet(props: MealAnalysisSheetProps) {
 
 function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
   return (
-    <section className="space-y-3">
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-[13px] font-semibold uppercase tracking-wide text-cocoa-muted">{title}</h3>
+    <section className="space-y-2">
+      <div className="flex items-baseline justify-between px-1">
+        <Label>{title}</Label>
         {right}
       </div>
       {children}
@@ -157,7 +158,7 @@ function Hero({
     )
   }
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-sand">
+    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[24px] bg-sand">
       <img src={photo} alt={title ? `Foto: ${title}` : 'Foto deiner Mahlzeit'} className="h-full w-full object-cover" />
       {loading && <div className="absolute inset-0 animate-pulse bg-white/25 dark:bg-black/25" />}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent px-4 pb-4 pt-16">
@@ -165,7 +166,7 @@ function Hero({
           <div className="anim-fade line-clamp-2 text-xl font-bold leading-snug text-white drop-shadow-sm">{title}</div>
         )}
         {kcal != null && (
-          <span className="tabular mt-2 inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+          <span className="tabular mt-2 inline-block rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-white">
             ≈ {shownKcal} kcal
           </span>
         )}
@@ -189,7 +190,7 @@ function PendingBody({ photo, status, error, onRetry, onClose }: MealAnalysisShe
           {!failed && (
             <div className="absolute inset-0 grid place-items-center">
               <div
-                className="flex items-center gap-2 rounded-full bg-black/45 px-4 py-2 text-sm font-medium text-white backdrop-blur-md"
+                className="flex items-center gap-2 rounded-full bg-black/55 px-4 py-2 text-sm font-medium text-white"
                 role="status"
               >
                 <Loader2 size={16} className="animate-spin" />
@@ -200,8 +201,8 @@ function PendingBody({ photo, status, error, onRetry, onClose }: MealAnalysisShe
         </div>
 
         {failed ? (
-          <div className="anim-fade space-y-3 rounded-2xl bg-cream p-5 text-center" role="alert">
-            <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-gold/15 text-gold">
+          <div className="card anim-fade space-y-3 p-5 text-center" role="alert">
+            <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-sand text-gold">
               <TriangleAlert size={20} />
             </div>
             <p className="text-sm text-cocoa">{error || 'Die Analyse hat nicht geklappt.'}</p>
@@ -224,7 +225,7 @@ function PendingBody({ photo, status, error, onRetry, onClose }: MealAnalysisShe
               <Skeleton className="h-8 w-28" />
               <Skeleton className="h-3 w-full" />
             </div>
-            <div className="space-y-px overflow-hidden rounded-2xl bg-cream">
+            <div className="space-y-px overflow-hidden rounded-[24px] bg-cream">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="flex justify-between px-4 py-3.5">
                   <Skeleton className="h-3 w-24" />
@@ -236,7 +237,7 @@ function PendingBody({ photo, status, error, onRetry, onClose }: MealAnalysisShe
         )}
       </div>
       <Footer>
-        <button className="btn-ghost w-full" onClick={onClose}>
+        <button className="btn w-full bg-cream text-cocoa" onClick={onClose}>
           Abbrechen
         </button>
       </Footer>
@@ -319,22 +320,22 @@ function ReadyBody({
 
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-5 pb-6 pt-1">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-6 pt-1">
         <Hero photo={photo} title={result.title} kcal={totals.kcal} />
 
         {/* Portion & Mahlzeit */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-cocoa-light">Portion</span>
-            <div className="flex rounded-full bg-sand p-0.5" role="radiogroup" aria-label="Portion">
+            <div className="flex rounded-full bg-cream p-1" role="radiogroup" aria-label="Portion">
               {PORTIONS.map((p) => (
                 <button
                   key={p.value}
                   role="radio"
                   aria-checked={portion === p.value}
                   onClick={() => setPortion(p.value)}
-                  className={`tabular h-8 min-w-[2.75rem] rounded-full px-2 text-sm font-semibold transition-all duration-200 ${
-                    portion === p.value ? 'bg-cocoa text-bg shadow-sm' : 'text-cocoa-light'
+                  className={`tabular h-9 min-w-[2.75rem] rounded-full px-2 text-sm font-semibold transition-colors duration-200 ${
+                    portion === p.value ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                   }`}
                 >
                   {p.label}
@@ -342,15 +343,15 @@ function ReadyBody({
               ))}
             </div>
           </div>
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5" role="radiogroup" aria-label="Mahlzeit">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5" role="radiogroup" aria-label="Mahlzeit">
             {MEALS.map((m) => (
               <button
                 key={m}
                 role="radio"
                 aria-checked={meal === m}
                 onClick={() => setMeal(m)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 ${
-                  meal === m ? 'bg-brand font-semibold text-on-brand' : 'bg-sand text-cocoa-light'
+                className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                  meal === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                 }`}
               >
                 {MEAL_LABEL[m]}
@@ -360,13 +361,13 @@ function ReadyBody({
         </div>
 
         {empty ? (
-          <div className="rounded-2xl bg-cream p-5 text-center text-sm text-cocoa-light">
+          <div className="card p-5 text-center text-sm text-cocoa-light">
             Keine Zutaten mehr übrig. Schließ die Analyse oder versuch ein neues Foto.
           </div>
         ) : (
           <>
             {/* Score */}
-            <div className="space-y-4">
+            <div className="card space-y-4">
               <div className="flex items-center gap-4">
                 <ScoreRing score={score.score} tone={score.tone} />
                 <div className="min-w-0 flex-1">
@@ -382,7 +383,7 @@ function ReadyBody({
                       key={h}
                       className="anim-fade inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-cocoa-light"
                     >
-                      <Sparkles size={12} className="text-brand/70" aria-hidden />
+                      <Sparkles size={12} className="text-cocoa-muted" aria-hidden />
                       {h}
                     </span>
                   ))}
@@ -394,11 +395,13 @@ function ReadyBody({
                   {score.highlights.map((h) => (
                     <span
                       key={h.text}
-                      className={`anim-fade inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-                        h.kind === 'good' ? 'bg-good/10 text-good' : 'bg-gold/15 text-gold'
-                      }`}
+                      className="anim-fade inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-cocoa"
                     >
-                      {h.kind === 'good' ? <Check size={13} strokeWidth={2.75} /> : <TriangleAlert size={13} />}
+                      {h.kind === 'good' ? (
+                        <Check size={13} strokeWidth={2.75} className="text-good" />
+                      ) : (
+                        <TriangleAlert size={13} className="text-gold" />
+                      )}
                       {h.text}
                     </span>
                   ))}
@@ -407,17 +410,16 @@ function ReadyBody({
             </div>
 
             <Section title="Kalorien & Makros">
-              <div className="flex items-baseline gap-1.5">
-                <span className="tabular text-4xl font-bold tracking-tight text-cocoa">{bigKcal}</span>
-                <span className="text-sm text-cocoa-light">kcal</span>
+              <div className="card space-y-4">
+                <BigNum value={bigKcal} unit="kcal" size="lg" />
+                <MacroBar protein={totals.protein} carbs={totals.carbs} fat={totals.fat} />
+                <FiberBar fiber={totals.fiber} target={fiberGoal} />
+                <MealMicros items={values} />
               </div>
-              <MacroBar protein={totals.protein} carbs={totals.carbs} fat={totals.fat} />
-              <FiberBar fiber={totals.fiber} target={fiberGoal} />
-              <MealMicros items={values} />
             </Section>
 
             <Section title="Für deinen Tag">
-              <div className="rounded-2xl bg-cream p-4">
+              <div className="card">
                 <DayFit
                   kcalTarget={day.kcalTarget}
                   proteinTarget={day.proteinTarget}
@@ -445,20 +447,18 @@ function ReadyBody({
 
         <section className="space-y-1">
           <button
-            className="flex w-full items-center justify-between py-1 text-left"
+            className="flex min-h-[44px] w-full items-center justify-between px-1 text-left"
             onClick={() => setShowItems((v) => !v)}
             aria-expanded={showItems}
           >
-            <h3 className="text-[13px] font-semibold uppercase tracking-wide text-cocoa-muted">
-              Erkannte Zutaten ({items.length})
-            </h3>
+            <Label>Erkannte Zutaten ({items.length})</Label>
             <ChevronDown
               size={18}
               className={`text-cocoa-muted transition-transform duration-200 ${showItems ? 'rotate-180' : ''}`}
             />
           </button>
           {showItems && items.length > 0 && (
-            <ul className="anim-fade divide-y divide-sand-dark/60 rounded-2xl bg-cream px-4">
+            <ul className="anim-fade divide-y divide-sand-dark/40 rounded-[24px] bg-cream px-4">
               {items.map((it, i) => (
                 <IngredientRow
                   key={it.key}

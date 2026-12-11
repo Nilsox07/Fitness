@@ -148,9 +148,9 @@ export function ImportRecipeForm({
             selbst.
           </p>
           <div className="relative">
-            <Link2 size={18} className="pointer-events-none absolute left-3 top-3 text-cocoa-muted" />
+            <Link2 size={18} className="pointer-events-none absolute left-3.5 top-3.5 text-cocoa-muted" />
             <textarea
-              className="input min-h-[5.5rem] resize-none pl-10"
+              className="input min-h-[5.5rem] resize-none rounded-2xl pl-10 text-base"
               placeholder="https://www.tiktok.com/@… oder Rezepttext"
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -158,11 +158,11 @@ export function ImportRecipeForm({
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <button className="btn-ghost gap-1.5" onClick={paste} disabled={busy}>
+            <button className="btn gap-1.5 bg-cream text-cocoa" onClick={paste} disabled={busy}>
               <ClipboardPaste size={16} /> Einfügen
             </button>
             <label
-              className={`btn-ghost cursor-pointer gap-1.5 ${busy ? 'pointer-events-none opacity-60' : ''}`}
+              className={`btn cursor-pointer gap-1.5 bg-cream text-cocoa ${busy ? 'pointer-events-none opacity-60' : ''}`}
               onClick={gate.guard}
             >
               <ImageIcon size={16} /> Screenshot
@@ -177,7 +177,11 @@ export function ImportRecipeForm({
               />
             </label>
           </div>
-          <button className="btn-primary w-full gap-1.5" onClick={() => run(text)} disabled={busy || !text.trim()}>
+          <button
+            className="btn-primary w-full gap-1.5 py-3.5"
+            onClick={() => run(text)}
+            disabled={busy || !text.trim()}
+          >
             {busy && <Loader2 size={16} className="animate-spin" />}
             {phase === 'loading-post' ? 'Lade Beitrag…' : phase === 'reading' ? 'Lese Rezept…' : 'Rezept übernehmen'}
             {gate.locked && <PlusBadge onDark />}
@@ -189,7 +193,7 @@ export function ImportRecipeForm({
 
       {recipe && (
         <div className="anim-fade space-y-3">
-          <div className="space-y-2 rounded-xl bg-sand-light p-3">
+          <div className="card space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="font-semibold">{recipe.title}</div>
               <span className="shrink-0 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa-light">
@@ -201,7 +205,7 @@ export function ImportRecipeForm({
               {recipe.nutrition.fat} g pro Portion · {recipe.servings} Portion(en)
             </div>
             {recipe.guessed && (
-              <p className="flex gap-1.5 rounded-lg bg-gold/10 p-2 text-xs text-cocoa">
+              <p className="flex gap-1.5 rounded-xl bg-sand p-2 text-xs text-cocoa">
                 <TriangleAlert size={14} className="mt-px shrink-0 text-gold" />
                 Im Beitrag standen keine vollständigen Mengen – Buddy hat ein typisches Rezept ergänzt. Bitte kurz
                 prüfen.
@@ -238,7 +242,7 @@ export function ImportRecipeForm({
               </a>
             )}
           </div>
-          <button className="btn-primary w-full" onClick={save} disabled={addRecipe.isPending}>
+          <button className="btn-primary w-full py-3.5" onClick={save} disabled={addRecipe.isPending}>
             {addRecipe.isPending ? 'Speichert…' : 'In meine Rezepte speichern'}
           </button>
           <button

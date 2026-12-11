@@ -38,18 +38,18 @@ export function PlanHero({
 }) {
   return (
     <section
-      className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+      className="hero relative overflow-hidden bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa"
       style={style}
     >
       <div className="relative">
         <div className="flex items-start justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-            <Sparkles size={13} className="text-brand" />
+          <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
+            <Sparkles size={13} />
             {hasPlan ? 'Neuer Plan' : 'KI-Planer'}
           </p>
           {onCancel && (
             <button
-              className="-mr-1 -mt-1 grid h-8 w-8 place-items-center rounded-full bg-bg/10 text-bg/80 transition active:scale-90 dark:bg-white/5 dark:text-cocoa-light"
+              className="-mr-1 -mt-1 grid h-10 w-10 place-items-center rounded-full bg-bg/10 text-bg/80 transition active:scale-90 dark:bg-white/5 dark:text-cocoa-light"
               onClick={onCancel}
               aria-label="Zurück zum aktuellen Plan"
             >
@@ -57,10 +57,8 @@ export function PlanHero({
             </button>
           )}
         </div>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight">Dein Ernährungsplan</h2>
-        <p className="mt-1 text-sm text-bg/70 dark:text-cocoa-light">
-          Mahlzeiten passend zu deinem Ziel — mit Rezepten und fertiger Einkaufsliste.
-        </p>
+        <h2 className="mt-1.5 text-[26px] font-bold leading-tight tracking-[-0.03em]">Dein Ernährungsplan</h2>
+        <p className="mt-1 text-sm text-bg/60 dark:text-cocoa-light">Passend zu deinem Ziel – mit Einkaufsliste.</p>
 
         <div
           className="mt-4 flex gap-1 rounded-full bg-bg/10 p-1 dark:bg-white/5"
@@ -73,8 +71,8 @@ export function PlanHero({
               role="radio"
               aria-checked={days === d}
               onClick={() => onDays(d)}
-              className={`tabular flex-1 rounded-full py-1.5 text-sm font-semibold transition-colors duration-200 ${
-                days === d ? 'bg-bg text-cocoa shadow-sm dark:bg-cream' : 'text-bg/70 dark:text-cocoa-light'
+              className={`tabular h-9 flex-1 rounded-full text-sm font-semibold transition-colors duration-200 ${
+                days === d ? 'bg-bg text-cocoa dark:bg-cocoa dark:text-bg' : 'text-bg/70 dark:text-cocoa-light'
               }`}
             >
               {d} Tage
@@ -84,7 +82,7 @@ export function PlanHero({
 
         <div className="mt-3 flex gap-2">
           <input
-            className="w-full rounded-xl bg-bg/10 px-3 py-2.5 text-sm text-bg outline-none ring-1 ring-bg/15 placeholder:text-bg/45 focus:ring-2 focus:ring-brand dark:bg-cream dark:text-cocoa dark:ring-sand-dark dark:placeholder:text-cocoa-muted"
+            className="h-12 w-full rounded-full bg-bg/10 px-4 text-sm text-bg outline-none placeholder:text-bg/45 focus:ring-2 focus:ring-brand dark:bg-cream dark:text-cocoa dark:placeholder:text-cocoa-muted"
             placeholder="Wünsche: proteinreich, vegetarisch, günstig …"
             value={wish}
             onChange={(e) => onWish(e.target.value)}

@@ -12,6 +12,7 @@ import { FriendChip, RecipeCover } from './RecipeCards'
 import { fmtPortions, recipeTotals } from './recipeUtils'
 import { useBackClose } from '../../lib/backStack'
 import { CookMode } from './CookMode'
+import { BigNum, Label } from '../ui/f2'
 
 /** Tageskontext für Score und Nährwert-Prozente. */
 export interface RecipeDayContext {
@@ -128,8 +129,7 @@ export function RecipeDetailSheet({
   }
 
   const step = (d: number) => setPortions((p) => Math.min(MAX_P, Math.max(MIN_P, p + d)))
-  const overlayBtn =
-    'grid h-9 w-9 place-items-center rounded-full bg-black/25 text-white backdrop-blur-md transition active:scale-90'
+  const overlayBtn = 'grid h-10 w-10 place-items-center rounded-full bg-black/35 text-white transition active:scale-90'
 
   return createPortal(
     <div
@@ -148,7 +148,7 @@ export function RecipeDetailSheet({
       >
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {/* Hero */}
-          <RecipeCover recipe={recipe} iconSize={64} iconClassName="-translate-y-5" className="h-56 w-full">
+          <RecipeCover recipe={recipe} iconSize={52} iconClassName="-translate-y-12" className="h-60 w-full">
             {heroImage && <img src={heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />}
             <div className="absolute inset-x-0 top-0 flex items-start justify-between px-4 pt-2.5">
               <div className="absolute left-1/2 top-2.5 h-1 w-10 -translate-x-1/2 rounded-full bg-white/60" />
@@ -183,7 +183,7 @@ export function RecipeDetailSheet({
                     {menu && (
                       <div
                         role="menu"
-                        className="anim-fade absolute right-0 top-11 z-10 w-56 overflow-hidden rounded-2xl bg-bg py-1 text-sm text-cocoa shadow-xl ring-1 ring-sand-dark/50"
+                        className="anim-fade absolute right-0 top-12 z-10 w-56 overflow-hidden rounded-2xl bg-cream py-1 text-sm text-cocoa shadow-xl ring-1 ring-sand-dark/50"
                       >
                         <button
                           role="menuitem"
@@ -194,7 +194,7 @@ export function RecipeDetailSheet({
                           }}
                         >
                           {recipe.shared ? (
-                            <Check size={16} className="text-success" />
+                            <Check size={16} className="text-cocoa" />
                           ) : (
                             <Share2 size={16} className="text-cocoa-light" />
                           )}
@@ -221,20 +221,15 @@ export function RecipeDetailSheet({
               <h2 id={titleId} className="line-clamp-2 text-2xl font-bold leading-tight text-white drop-shadow-sm">
                 {recipe.title}
               </h2>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="tabular rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+              <div className="-mx-5 mt-2 flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>span]:shrink-0">
+                <span className="tabular rounded-full bg-black/30 px-3 py-1 text-xs font-semibold text-white">
                   {bigKcal} kcal
                 </span>
                 {mine && recipe.shared && (
-                  <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
-                    geteilt
-                  </span>
+                  <span className="rounded-full bg-black/30 px-3 py-1 text-xs font-semibold text-white">geteilt</span>
                 )}
                 {badges.map((b) => (
-                  <span
-                    key={b}
-                    className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md"
-                  >
+                  <span key={b} className="rounded-full bg-black/30 px-3 py-1 text-xs font-semibold text-white">
                     {b}
                   </span>
                 ))}
@@ -242,11 +237,11 @@ export function RecipeDetailSheet({
             </div>
           </RecipeCover>
 
-          <div className="space-y-7 px-5 pb-6 pt-5">
+          <div className="space-y-3 px-4 pb-6 pt-4">
             {extra}
             {(recipe.steps.length > 0 || recipe.ingredients.length > 0) && (
               <button
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand/10 py-3.5 font-semibold text-brand transition active:scale-[0.98]"
+                className="btn w-full gap-2 bg-cream py-3.5 text-cocoa"
                 onClick={() => setCooking(true)}
                 disabled={saving || done}
               >
@@ -254,13 +249,13 @@ export function RecipeDetailSheet({
               </button>
             )}
             {!mine && recipe.author_name && (
-              <div className="-mt-1 flex items-center gap-1.5 text-xs text-cocoa-light">
+              <div className="flex items-center gap-1.5 px-1 text-xs text-cocoa-light">
                 Geteilt von <FriendChip name={recipe.author_name} className="text-xs font-semibold text-cocoa" />
               </div>
             )}
 
             {/* Portionen */}
-            <div className="flex items-center justify-between gap-3">
+            <div className="card flex items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-semibold text-cocoa">Portionen</div>
                 <div className="text-xs text-cocoa-muted">
@@ -269,7 +264,7 @@ export function RecipeDetailSheet({
               </div>
               <div className="flex items-center gap-1 rounded-full bg-sand p-1">
                 <button
-                  className="grid h-8 w-8 place-items-center rounded-full bg-bg text-cocoa shadow-sm transition active:scale-90 disabled:opacity-40"
+                  className="grid h-9 w-9 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40"
                   onClick={() => step(-0.5)}
                   disabled={portions <= MIN_P}
                   aria-label="Weniger Portionen"
@@ -280,7 +275,7 @@ export function RecipeDetailSheet({
                   {fmtPortions(portions)}
                 </span>
                 <button
-                  className="grid h-8 w-8 place-items-center rounded-full bg-bg text-cocoa shadow-sm transition active:scale-90 disabled:opacity-40"
+                  className="grid h-9 w-9 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40"
                   onClick={() => step(0.5)}
                   disabled={portions >= MAX_P}
                   aria-label="Mehr Portionen"
@@ -291,7 +286,7 @@ export function RecipeDetailSheet({
             </div>
 
             {/* Score */}
-            <div className="space-y-4">
+            <div className="card space-y-4">
               <div className="flex items-center gap-4">
                 <ScoreRing score={score.score} tone={score.tone} />
                 <div className="min-w-0 flex-1">
@@ -306,11 +301,13 @@ export function RecipeDetailSheet({
                   {score.highlights.map((h) => (
                     <span
                       key={h.text}
-                      className={`anim-fade inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-                        h.kind === 'good' ? 'bg-good/10 text-good' : 'bg-gold/15 text-gold'
-                      }`}
+                      className="anim-fade inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-cocoa"
                     >
-                      {h.kind === 'good' ? <Check size={13} strokeWidth={2.75} /> : <TriangleAlert size={13} />}
+                      {h.kind === 'good' ? (
+                        <Check size={13} strokeWidth={2.75} className="text-good" />
+                      ) : (
+                        <TriangleAlert size={13} className="text-gold" />
+                      )}
                       {h.text}
                     </span>
                   ))}
@@ -318,11 +315,8 @@ export function RecipeDetailSheet({
               )}
             </div>
 
-            <Section title="Kalorien & Makros">
-              <div className="flex items-baseline gap-1.5">
-                <span className="tabular text-4xl font-bold tracking-tight text-cocoa">{bigKcal}</span>
-                <span className="text-sm text-cocoa-light">kcal</span>
-              </div>
+            <Section title="Kalorien & Makros" card>
+              <BigNum value={bigKcal} unit="kcal" size="lg" />
               <MacroBar protein={totals.protein} carbs={totals.carbs} fat={totals.fat} />
               <FiberBar fiber={totals.fiber} target={DEFAULT_FIBER_TARGET} />
             </Section>
@@ -344,10 +338,10 @@ export function RecipeDetailSheet({
                   </span>
                 }
               >
-                <ul className="divide-y divide-sand-dark/60 rounded-2xl bg-cream px-4">
+                <ul className="divide-y divide-sand-dark/40 rounded-[24px] bg-cream px-4">
                   {recipe.ingredients.map((it, i) => (
                     <li key={i} className="flex items-start gap-3 py-3 text-sm text-cocoa">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cocoa-muted" />
                       <span className="min-w-0 flex-1">{it}</span>
                     </li>
                   ))}
@@ -356,11 +350,11 @@ export function RecipeDetailSheet({
             )}
 
             {recipe.steps.length > 0 && (
-              <Section title="Zubereitung">
+              <Section title="Zubereitung" card>
                 <ol className="space-y-4">
                   {recipe.steps.map((st, i) => (
                     <li key={i} className="flex gap-3">
-                      <span className="tabular grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand/10 text-sm font-bold text-brand">
+                      <span className="tabular grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sand text-sm font-bold text-cocoa">
                         {i + 1}
                       </span>
                       <p className="min-w-0 flex-1 pt-0.5 text-sm leading-relaxed text-cocoa">{st}</p>
@@ -381,8 +375,8 @@ export function RecipeDetailSheet({
                 role="radio"
                 aria-checked={meal === m}
                 onClick={() => setMeal(m)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 ${
-                  meal === m ? 'bg-brand font-semibold text-on-brand' : 'bg-sand text-cocoa-light'
+                className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                  meal === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                 }`}
               >
                 {MEAL_LABEL[m]}
@@ -441,13 +435,34 @@ export function RecipeDetailSheet({
   )
 }
 
-function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
+function Section({
+  title,
+  children,
+  right,
+  card = false,
+}: {
+  title: string
+  children: ReactNode
+  right?: ReactNode
+  /** Inhalt in einer weißen Karte (Beschriftung innen) */
+  card?: boolean
+}) {
+  const head = (
+    <div className="flex items-baseline justify-between gap-2">
+      <Label>{title}</Label>
+      {right}
+    </div>
+  )
+  if (card)
+    return (
+      <section className="card space-y-3">
+        {head}
+        {children}
+      </section>
+    )
   return (
-    <section className="space-y-3">
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-[13px] font-semibold uppercase tracking-wide text-cocoa-muted">{title}</h3>
-        {right}
-      </div>
+    <section className="space-y-2 pt-2">
+      <div className="px-1">{head}</div>
       {children}
     </section>
   )

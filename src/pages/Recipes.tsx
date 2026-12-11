@@ -190,21 +190,21 @@ function NewRecipes() {
   }
 
   const favs = useFavoriteRecipes()
-  const iconBtn = 'grid h-10 w-10 place-items-center rounded-full transition active:scale-90'
+  const iconBtn = 'grid h-11 w-11 place-items-center rounded-full transition active:scale-90'
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-start justify-between gap-2" style={stagger(0)}>
+    <div className="space-y-4">
+      <header className="flex items-end justify-between gap-2" style={stagger(0)}>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">Rezepte</h1>
-          <p className="text-sm text-cocoa-light">
+          <h1 className="text-[34px] font-bold leading-[1.1] tracking-[-0.035em]">Rezepte</h1>
+          <p className="mt-0.5 truncate text-sm text-cocoa-light">
             {tab === 'discover' ? 'Zum direkt Nachkochen' : isLoading ? 'Lädt…' : subtitle}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {(all.length > 0 || tab === 'discover') && (
             <button
-              className={`${iconBtn} ${searchOpen ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa'}`}
+              className={`${iconBtn} ${searchOpen ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'}`}
               onClick={() => {
                 if (searchOpen) setQuery('')
                 setSearchOpen((o) => !o)
@@ -216,7 +216,7 @@ function NewRecipes() {
             </button>
           )}
           <button
-            className={`${iconBtn} bg-brand text-on-brand shadow-sm`}
+            className={`${iconBtn} bg-brand text-on-brand`}
             onClick={() => setSheet('menu')}
             aria-label="Neues Rezept"
           >
@@ -225,7 +225,12 @@ function NewRecipes() {
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1" role="tablist" style={stagger(0)}>
+      <div className="relative grid grid-cols-2 rounded-full bg-cream p-1" role="tablist" style={stagger(0)}>
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+          style={{ transform: tab === 'mine' ? 'translateX(100%)' : undefined }}
+        />
         {(
           [
             ['discover', 'Entdecken'],
@@ -237,8 +242,8 @@ function NewRecipes() {
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`rounded-full py-2 text-sm font-semibold transition ${
-              tab === id ? 'bg-cocoa text-bg shadow-sm' : 'text-cocoa-light'
+            className={`relative h-10 rounded-full text-[15px] font-semibold transition-colors duration-300 ${
+              tab === id ? 'text-bg' : 'text-cocoa-light'
             }`}
           >
             {label}
@@ -248,9 +253,9 @@ function NewRecipes() {
 
       {tab === 'discover' && searchOpen && (
         <div className="anim-fade relative">
-          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-cocoa-muted" />
+          <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-cocoa-muted" />
           <input
-            className="input pl-10"
+            className="input h-12 rounded-full bg-cream pl-11 ring-0 focus:ring-2"
             type="search"
             autoFocus
             placeholder="Rezepte oder Zutaten suchen"
@@ -262,7 +267,7 @@ function NewRecipes() {
 
       {tab === 'discover' && aiOn && !query.trim() && (
         <button
-          className="flex w-full items-center gap-3 rounded-2xl bg-cream p-3 text-left transition active:scale-[0.99]"
+          className="card press flex w-full items-center gap-3 p-3 text-left"
           onClick={() => {
             if (!gate.requirePlus()) return
             setImportText('')
@@ -270,7 +275,7 @@ function NewRecipes() {
           }}
           style={stagger(1)}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
             <Link2 size={20} />
           </span>
           <span className="min-w-0 flex-1">
@@ -297,7 +302,7 @@ function NewRecipes() {
           {isLoading && (
             <div className="grid grid-cols-2 gap-3" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="overflow-hidden rounded-2xl bg-cream">
+                <div key={i} className="overflow-hidden rounded-[24px] bg-cream">
                   <div className="aspect-[4/3] animate-pulse bg-sand" />
                   <div className="space-y-2 p-3">
                     <div className="h-3 w-4/5 animate-pulse rounded-full bg-sand" />
@@ -322,10 +327,10 @@ function NewRecipes() {
                 <div className="anim-fade relative">
                   <Search
                     size={18}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-cocoa-muted"
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-cocoa-muted"
                   />
                   <input
-                    className="input pl-10"
+                    className="input h-12 rounded-full bg-cream pl-11 ring-0 focus:ring-2"
                     type="search"
                     autoFocus
                     placeholder="Rezepte oder Zutaten suchen"
@@ -343,8 +348,8 @@ function NewRecipes() {
 
               {forYou.length > 0 && !searching && activeFilter === 'all' && (
                 <section className="space-y-2.5" style={stagger(1)}>
-                  <div className="flex items-baseline justify-between">
-                    <h2 className="text-[13px] font-semibold uppercase tracking-wide text-cocoa-muted">Für dich</h2>
+                  <div className="flex items-baseline justify-between gap-2 px-1">
+                    <h2 className="text-[20px] font-bold tracking-[-0.02em]">Für dich</h2>
                     {day.remainingKcal != null && (
                       <span className="tabular text-xs text-cocoa-muted">noch {day.remainingKcal} kcal heute</span>
                     )}
@@ -363,8 +368,8 @@ function NewRecipes() {
                     key={c.id}
                     onClick={() => setFilter(c.id)}
                     aria-pressed={activeFilter === c.id}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 ${
-                      activeFilter === c.id ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'
+                    className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                      activeFilter === c.id ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                     }`}
                   >
                     {c.label}
@@ -389,7 +394,7 @@ function NewRecipes() {
                   ))}
                 </ul>
               ) : (
-                <div className="anim-fade flex flex-col items-center gap-2 rounded-2xl bg-cream px-5 py-8 text-center">
+                <div className="card anim-fade flex flex-col items-center gap-2 px-5 py-8 text-center">
                   <div className="grid h-12 w-12 place-items-center rounded-full bg-sand text-cocoa-light">
                     <Search size={22} />
                   </div>
@@ -469,15 +474,11 @@ function NewRecipes() {
 
 /** Leerer Zustand: großes Icon + zwei Kacheln (KI / selbst). */
 function EmptyState({ aiOn, locked, onCreate }: { aiOn: boolean; locked: boolean; onCreate: (m: CreateMode) => void }) {
-  const tile =
-    'flex flex-col items-center justify-center gap-1.5 rounded-2xl px-3 py-5 text-sm font-semibold transition active:scale-95'
+  const tile = 'press flex flex-col items-center justify-center gap-1.5 rounded-[24px] px-3 py-5 text-sm font-semibold'
   return (
     <div className="space-y-6 pt-6" style={stagger(1)}>
       <div className="flex flex-col items-center gap-3 text-center">
-        <div className="relative grid h-24 w-24 place-items-center">
-          <span className="absolute inset-0 rounded-full bg-brand/10 blur-xl" aria-hidden />
-          <MyBuddy size={96} mood="hungry" className="relative" />
-        </div>
+        <MyBuddy size={96} mood="hungry" />
         <div>
           <p className="text-lg font-bold text-cocoa">Noch keine Rezepte</p>
           <p className="mx-auto mt-1 max-w-[16rem] text-sm text-cocoa-light">
@@ -494,10 +495,10 @@ function EmptyState({ aiOn, locked, onCreate }: { aiOn: boolean; locked: boolean
           </button>
         )}
         <button
-          className={`${tile} ${aiOn ? 'bg-cream text-cocoa hover:bg-sand-light' : 'bg-brand text-on-brand'}`}
+          className={`${tile} ${aiOn ? 'bg-cream text-cocoa' : 'bg-brand text-on-brand'}`}
           onClick={() => onCreate('manual')}
         >
-          <PenLine size={24} className={aiOn ? 'text-brand' : ''} />
+          <PenLine size={24} />
           Selbst eintragen
         </button>
       </div>

@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { LoaderCircle, Plus, Repeat, Trash2 } from 'lucide-react'
 import { Sheet } from '../workout/Sheet'
+import { Label } from '../ui/f2'
 import { MicButton } from '../MicButton'
 import { MEALS, MEAL_LABEL, type Meal, type MealRoutine } from '../../types'
 import { MEAL_ICON } from './mealIcons'
@@ -24,15 +25,15 @@ export function RoutinesCard({
   return (
     <section className="card space-y-2.5" style={style}>
       <div className="flex items-center gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand text-cocoa-light">
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
           <Repeat size={19} />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold leading-tight">Feste Routinen</h2>
+          <h2 className="text-[17px] font-bold leading-tight">Feste Routinen</h2>
           <p className="mt-0.5 truncate text-xs text-cocoa-light">Kommt jeden Tag in den Plan</p>
         </div>
         <button
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-brand ring-1 ring-inset ring-sand-dark transition active:scale-90"
+          className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sand text-cocoa"
           onClick={() => setOpen(true)}
           aria-label="Routine hinzufügen"
         >
@@ -48,9 +49,9 @@ export function RoutinesCard({
               <button
                 key={r.id}
                 onClick={() => setOpen(true)}
-                className="flex max-w-full items-center gap-1.5 rounded-full bg-sand-light py-1 pl-1.5 pr-2.5 text-xs ring-1 ring-sand-dark/60 transition active:scale-95"
+                className="flex max-w-full items-center gap-1.5 rounded-full bg-sand py-1 pl-1.5 pr-2.5 text-xs transition active:scale-95"
               >
-                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-sand text-cocoa-light">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-cream text-cocoa-light">
                   <Icon size={11} />
                 </span>
                 <span className="truncate">
@@ -106,7 +107,7 @@ function RoutinesSheet({
       <p className="text-sm text-cocoa-light">Wird jeden Tag im Plan berücksichtigt — die KI schätzt die Nährwerte.</p>
 
       {routines.length > 0 && (
-        <ul className="divide-y divide-sand-dark/30 overflow-hidden rounded-2xl bg-sand-light ring-1 ring-sand-dark/60">
+        <ul className="divide-y divide-sand-dark/30 overflow-hidden rounded-2xl bg-sand">
           {routines.map((r) => {
             const Icon = MEAL_ICON[r.meal]
             return (
@@ -132,7 +133,7 @@ function RoutinesSheet({
       )}
 
       <div className="space-y-2">
-        <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Neue Routine</h3>
+        <Label className="px-1">Neue Routine</Label>
         <div className="flex gap-1 rounded-full bg-sand p-1" role="radiogroup" aria-label="Mahlzeit">
           {MEALS.map((m) => (
             <button
@@ -140,8 +141,8 @@ function RoutinesSheet({
               role="radio"
               aria-checked={meal === m}
               onClick={() => setMeal(m)}
-              className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition-colors duration-200 ${
-                meal === m ? 'bg-sand-light text-cocoa shadow-sm dark:bg-sand-dark' : 'text-cocoa-light'
+              className={`h-9 flex-1 rounded-full text-xs font-semibold transition-colors duration-200 ${
+                meal === m ? 'bg-cocoa text-bg' : 'text-cocoa-light'
               }`}
             >
               {MEAL_LABEL[m]}

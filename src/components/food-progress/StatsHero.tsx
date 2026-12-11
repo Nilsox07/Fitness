@@ -1,10 +1,11 @@
-import type { CSSProperties } from 'react'
-import { Check, Sparkles } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
+import { Check } from 'lucide-react'
 import { useCountUp } from '../food/useCountUp'
 import { fmtInt } from '../../lib/nutritionHome'
-import { Ring } from '../nutrition-home/Ring'
+import { Gauge } from '../ui/f2'
+import { InfoTip } from '../ui/InfoTip'
 
-/** Dunkle Hero-Karte: Ø kcal/Tag groß, Ziel, Treffer-Quote als Ring. */
+/** Dunkle Hauptkarte: Ø kcal/Tag als Tacho gegen das Ø-Ziel, darunter Treffer, Eiweiß und Abstand zum Ziel. */
 export function StatsHero({
   n,
   avgKcal,
@@ -25,81 +26,92 @@ export function StatsHero({
   style?: CSSProperties
 }) {
   const kcalAnim = useCountUp(avgKcal ?? 0, 800)
-  const rate = n > 0 ? inTarget / n : 0
-  const rateAnim = useCountUp(rate * 100, 800)
   const hasTarget = avgTarget > 0
-  const kcalOk = avgKcal !== null && hasTarget && Math.abs(avgKcal - avgTarget) <= avgTarget * 0.1
   const proteinOk = avgProtein !== null && proteinTarget > 0 && avgProtein >= proteinTarget
+  const diff = avgKcal !== null && hasTarget ? avgKcal - avgTarget : null
+
+  const center = (
+    <>
+      <p className="tabular text-[44px] font-bold leading-none tracking-[-0.045em]">
+        {avgKcal === null ? '–' : fmtInt(kcalAnim)}
+      </p>
+      <p className="mt-1.5 text-[13px] text-bg/60 dark:text-cocoa-light">
+        {hasTarget ? `Ø kcal · Ziel ${fmtInt(avgTarget)}` : 'Ø kcal pro Tag'}
+      </p>
+    </>
+  )
 
   return (
     <section
-      className="relative overflow-hidden hero rounded-3xl bg-cocoa p-5 text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none"
+      className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none"
       style={style}
     >
-      <div className="relative">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
-          <Sparkles size={13} className="text-brand" />Ø kcal / Tag
-        </p>
+      <InfoTip
+        className="text-bg/60 dark:text-cocoa-light"
+        info={
+          n > 0
+            ? `Durchschnitt über ${n} abgeschlossene ${n === 1 ? 'Tag' : 'Tage'} mit Einträgen – heute zählt erst morgen mit. „Im Ziel“ heißt ±10 % um dein Tagesziel.`
+            : 'Der Durchschnitt zählt nur abgeschlossene Tage mit Einträgen – heute zählt erst morgen mit.'
+        }
+      >
+        <span className="text-[12px] font-semibold uppercase tracking-[0.06em]">Ø pro Tag</span>
+      </InfoTip>
 
-        <div className="mt-1 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="tabular flex items-baseline gap-1">
-              <span className={`text-5xl font-bold tracking-tight ${kcalOk ? 'text-success' : ''}`}>
-                {avgKcal === null ? '–' : fmtInt(kcalAnim)}
-              </span>
-              <span className="text-sm font-semibold text-bg/60 dark:text-cocoa-light">kcal</span>
-            </div>
-            <p className="tabular mt-0.5 text-sm text-bg/70 dark:text-cocoa-light">
-              {hasTarget ? `${n > 0 ? 'Ø Ziel' : 'Ziel'} ${fmtInt(avgTarget)} kcal` : 'Noch kein Kalorienziel gesetzt'}
-            </p>
-          </div>
-
-          {hasTarget && n > 0 && (
-            <Ring
-              size={84}
-              stroke={8}
-              progress={rateAnim / 100}
-              transition={false}
-              trackClass="stroke-bg/15 dark:stroke-sand-dark/60"
-              barClass="stroke-success"
-            >
-              <div className="flex flex-col items-center leading-none">
-                <span className="tabular text-lg font-bold">{Math.round(rateAnim)} %</span>
-                <span className="mt-0.5 text-[10px] text-bg/60 dark:text-cocoa-light">im Ziel</span>
-              </div>
-            </Ring>
-          )}
-        </div>
-
-        <div className="tabular mt-4 flex flex-wrap items-center gap-1.5 text-xs">
-          {n === 0 ? (
-            <span className="text-bg/70 dark:text-cocoa-light">Noch kein abgeschlossener Tag in diesem Zeitraum.</span>
-          ) : (
-            <>
-              {hasTarget && (
-                <span className="rounded-full bg-bg/10 px-2.5 py-1 font-medium text-bg/85 dark:bg-white/5 dark:text-cocoa">
-                  Im Ziel an {inTarget} von {n} {n === 1 ? 'Tag' : 'Tagen'}
-                </span>
-              )}
-              {avgProtein !== null && (
-                <span
-                  className={`flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
-                    proteinOk ? 'bg-success/20 text-success' : 'bg-bg/10 text-bg/85 dark:bg-white/5 dark:text-cocoa'
-                  }`}
-                >
-                  Ø {fmtInt(avgProtein)} g Eiweiß
-                  {proteinOk && <Check size={12} strokeWidth={2.75} />}
-                </span>
-              )}
-            </>
-          )}
-        </div>
-        {n > 0 && (
-          <p className="mt-2 text-[11px] text-bg/50 dark:text-cocoa-muted">
-            Ø über {n} abgeschlossene {n === 1 ? 'Tag' : 'Tage'} mit Einträgen (ohne heute)
-          </p>
+      <div className="pt-3">
+        {hasTarget && avgKcal !== null ? (
+          <Gauge
+            pct={kcalAnim / avgTarget}
+            width={232}
+            stroke={15}
+            trackClass="stroke-bg/[0.14] dark:stroke-white/10"
+            barClass="stroke-brand"
+            overClass="stroke-gold"
+          >
+            {center}
+          </Gauge>
+        ) : (
+          <div className="py-2 text-center">{center}</div>
         )}
       </div>
+
+      <div className="mt-5 grid grid-cols-3 gap-3 border-t border-bg/10 pt-4 dark:border-sand-dark/40">
+        <Stat value={hasTarget && n > 0 ? `${inTarget}/${n}` : '–'} label={hasTarget ? 'Tage im Ziel' : 'Kein Ziel'} />
+        <Stat
+          value={
+            avgProtein === null ? (
+              '–'
+            ) : (
+              <span className="inline-flex items-center gap-1">
+                {fmtInt(avgProtein)} g{proteinOk && <Check size={14} strokeWidth={3} className="text-brand" />}
+              </span>
+            )
+          }
+          label="Ø Eiweiß"
+        />
+        <Stat
+          value={diff === null ? '–' : `${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${fmtInt(Math.abs(diff))}`}
+          label="kcal zum Ziel"
+          warn={diff !== null && diff > avgTarget * 0.1}
+        />
+      </div>
+      {n === 0 && (
+        <p className="mt-3 text-center text-xs text-bg/60 dark:text-cocoa-light">
+          Noch kein abgeschlossener Tag in diesem Zeitraum.
+        </p>
+      )}
     </section>
+  )
+}
+
+function Stat({ value, label, warn = false }: { value: ReactNode; label: string; warn?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <p
+        className={`tabular truncate text-[20px] font-bold leading-tight tracking-[-0.03em] ${warn ? 'text-gold' : ''}`}
+      >
+        {value}
+      </p>
+      <p className="truncate text-xs text-bg/60 dark:text-cocoa-light">{label}</p>
+    </div>
   )
 }
