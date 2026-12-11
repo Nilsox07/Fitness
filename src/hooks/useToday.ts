@@ -29,6 +29,7 @@ import { useTrainingRhythm, useUserPrefs } from './usePrefsSync'
 import { useHealthActivities, useHealthDaily, useHealthSleep } from './useHealth'
 import type { HealthActivity, HealthSleep } from '../types'
 import { useKcalTarget } from './useKcalTarget'
+import { recoveryBalance, typicalSetsPerSession, type RecoveryBalance } from '../lib/recovery'
 
 export interface TodaySummary {
   day: string
@@ -46,6 +47,8 @@ export interface TodaySummary {
   weekDone: number
   weekGoal: number
   readiness: Readiness | null
+  /** Erholungs-Regler (erschöpft … ausgeruht) – auch ohne Uhr aus den Sätzen */
+  recovery: RecoveryBalance
   /** Was die Uhr überhaupt liefert (null ohne Uhr-Modul) */
   caps: Capabilities | null
   sleep: HealthSleep | null
@@ -93,6 +96,26 @@ export function useToday(): TodaySummary {
     const sleep = hasWatch ? ((sleepList ?? []).find((s) => s.date === day) ?? null) : null
     const today = hasWatch ? ((daily ?? []).find((d) => d.date === day) ?? null) : null
     let ready: Readiness | null = null
+
+    // Erholung: harte Sätze gestern/vorgestern (Trainingstag), übliche Satzzahl der letzten 4 Wochen
+    const tYesterday = shiftDate(tday, -1)
+    const tBefore = shiftDate(tday, -2)
+    const hardOn = (d: string) =>
+      (allSets ?? []).filter((s) => s.date === d && s.set_type !== 'warmup' && (s.reps ?? 0) > 0).length
+    const since = shiftDate(tday, -28)
+    const cardioOn = (d: string) =>
+      hasWatch
+        ? (activities ?? []).filter((a) => a.started_at.slice(0, 10) === d).reduce((s, a) => s + activityLoad(a), 0)
+        : null
+    const lastNight = hasWatch ? ((sleepList ?? []).find((s) => s.date === day) ?? null) : null
+    const recovery = recoveryBalance({
+      setsYesterday: hardOn(tYesterday),
+      setsDayBefore: hardOn(tBefore),
+      typicalSets: typicalSetsPerSession((allSets ?? []).filter((s) => s.date >= since && s.date < tday)),
+      cardioYesterday: cardioOn(tYesterday),
+      cardioDayBefore: cardioOn(tBefore),
+      sleepRatio: lastNight?.asleep_min && sleepNeedMin ? lastNight.asleep_min / sleepNeedMin : null,
+    })
     if (hasWatch) {
       // Belastung der letzten zwei Tage: gestern voll, vorgestern halb
       const before = shiftDate(yesterday, -1)
@@ -144,6 +167,7 @@ export function useToday(): TodaySummary {
       weekDone: dates.filter((d) => week.includes(d)).length,
       weekGoal: rhythm.goal,
       readiness: ready,
+      recovery,
       caps: hasWatch ? capabilities(daily ?? [], sleepList ?? [], activities ?? []) : null,
       sleep,
       steps: today?.steps ?? null,

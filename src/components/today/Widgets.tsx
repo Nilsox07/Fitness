@@ -410,7 +410,7 @@ function StreakWidget({ t }: { t: TodaySummary }) {
   return (
     <button
       onClick={() => navigate('/?view=verlauf')}
-      className="press flex h-full w-full flex-col justify-between gap-3 rounded-[24px] bg-cocoa p-4 text-left text-bg"
+      className="ink press flex h-full w-full flex-col justify-between gap-3 rounded-[24px] bg-cocoa p-4 text-left text-bg"
     >
       <span className="text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">Serie</span>
       <BigNum value={t.streakWeeks} unit={t.streakWeeks === 1 ? 'Woche' : 'Wochen'} size="md" />
