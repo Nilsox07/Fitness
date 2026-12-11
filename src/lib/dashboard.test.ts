@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addableWidgets,
+  upgradeLayout,
   bentoLayout,
   widgetDef,
   mergeLayout,
@@ -20,7 +21,8 @@ describe('Dashboard', () => {
     const v = visibleLayout(null, NO_WATCH)
     expect(v).not.toContain('readiness')
     expect(v).not.toContain('sleep')
-    expect(v[0]).toBe('kcal')
+    expect(v[0]).toBe('recovery')
+    expect(v[1]).toBe('kcal')
   })
 
   it('ohne Ernährung keine Ernährungs-Widgets, auch nicht zum Hinzufügen', () => {
@@ -111,8 +113,11 @@ describe('Heute schlank', () => {
     expect(timeOk('kcal', 9)).toBe(true)
   })
 
-  it('Standard ohne Uhr und Ernährung: nur die Serie', () => {
-    expect(visibleLayout(null, { training: true, nutrition: false, social: true, watch: false })).toEqual(['streak'])
+  it('Standard ohne Uhr und Ernährung: Erholung und Serie', () => {
+    expect(visibleLayout(null, { training: true, nutrition: false, social: true, watch: false })).toEqual([
+      'recovery',
+      'streak',
+    ])
   })
 })
 
@@ -124,5 +129,14 @@ describe('bentoLayout', () => {
     expect(bentoLayout(['kcal', 'water'], widgetDef)).toEqual(['full', 'full'])
     expect(bentoLayout(['water', 'kcal', 'streak'], widgetDef)).toEqual(['full', 'full', 'full'])
     expect(bentoLayout(['water', 'streak', 'kcal'], widgetDef)).toEqual(['half', 'half', 'full'])
+  })
+})
+
+describe('upgradeLayout', () => {
+  it('ergänzt Erholung vorne, behält die eigene Reihenfolge', () => {
+    expect(upgradeLayout(['kcal', 'water'], 2)).toEqual(['recovery', 'kcal', 'water'])
+    expect(upgradeLayout(['water', 'recovery'], 2)).toEqual(['water', 'recovery'])
+    expect(upgradeLayout(null, 2)).toBeNull()
+    expect(upgradeLayout(['kcal'], 1)).toBeNull()
   })
 })

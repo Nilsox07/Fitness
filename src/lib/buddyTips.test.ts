@@ -54,6 +54,11 @@ describe('Buddy-Tipps', () => {
     expect(free.action?.to).toBe('/nutrition?add=search')
   })
 
+  it('ohne Uhr: wenig Erholung → leichter trainieren', () => {
+    expect(pageTip('training', { ...base, recovery: 20 })!.key).toBe('train-recover')
+    expect(pageTip('training', { ...base, recovery: 80 })!.key).not.toBe('train-recover')
+  })
+
   it('Ruhepuls deutlich erhöht → Hinweis', () => {
     expect(pageTip('vitals', { ...base, restingHr: 60, restingHrNormal: 54 })!.key).toBe('vitals-rhr')
   })

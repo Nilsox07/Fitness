@@ -380,6 +380,22 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     needs: 'watch',
   },
   {
+    id: 'recovery',
+    label: 'Erholung',
+    sub: 'Heute › Regler von erschöpft bis ausgeruht',
+    section: 'Heute',
+    to: '/today',
+    keywords: 'erholung erholt erschöpft ausgeruht müde belastung muskelkater regeneration pause',
+  },
+  {
+    id: 'workout-order',
+    label: 'Übungen umsortieren',
+    sub: 'Im Training: Reihenfolge ändern, Übung dazunehmen',
+    section: 'Training',
+    to: '/',
+    keywords: 'reihenfolge verschieben sortieren übung hinzufügen tauschen extra übung training',
+  },
+  {
     id: 'activities',
     label: 'Aktivität eintragen',
     sub: 'Radfahren, Volleyball, Schwimmen – auch ohne Uhr',

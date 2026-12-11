@@ -5,7 +5,7 @@ import { enter } from '../components/home/motion'
 import { ProgressHeader, SectionLabel } from '../components/progress/ProgressHeader'
 import { Capsules, Group, GroupRow, HERO_SUB, Hero, HeroChip, IconBox, Stat } from '../components/health/ui'
 import { Hypnogram, MetricCard, RangeBar, STAGE_BG, SeriesChart, StatusChip } from '../components/health/Charts'
-import { BigNum, Gauge, VFill } from '../components/ui/f2'
+import { BigNum, Gauge, RecoveryScale, VFill } from '../components/ui/f2'
 import { FactorChips, ReadinessFactors } from '../components/health/ReadinessFactors'
 import { WeekPicker } from '../components/ui/WeekPicker'
 import { InfoTip } from '../components/ui/InfoTip'
@@ -119,6 +119,16 @@ export default function Sleep() {
             <div className="flex justify-center">
               <FactorChips r={r} />
             </div>
+            {isToday && (
+              <div className="mt-4 space-y-2 border-t border-bg/10 pt-3 dark:border-white/10">
+                <span className="flex items-baseline justify-between text-[13px]">
+                  <span className="font-semibold">Erholung</span>
+                  <span className={HERO_SUB}>{t.recovery.label}</span>
+                </span>
+                <RecoveryScale value={t.recovery.value} dark />
+                <p className={`text-xs ${HERO_SUB}`}>{t.recovery.text}</p>
+              </div>
+            )}
           </>
         ) : (
           <p className="mt-2 text-[17px] font-semibold leading-snug">

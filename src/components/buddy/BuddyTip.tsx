@@ -157,6 +157,7 @@ export function usePageTip(page: TipPage | null): { tip: Tip | null; day: string
             hardShare: null,
             aiPlus: gate.canUse,
             bedAt: plan?.bedAt ?? null,
+            recovery: t.recovery?.value ?? null,
           })
         : null,
     [page, t, daily, board, user, showNutrition, showSocial, hasWatch, gate.canUse, plan],

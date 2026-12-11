@@ -225,3 +225,55 @@ export function VFill({
     </span>
   )
 }
+
+/**
+ * Erholungs-Regler: links erschöpft, rechts ausgeruht. Der Punkt gleitet beim Erscheinen an seine Stelle.
+ * `dark` = auf der dunklen Hauptkarte.
+ */
+export function RecoveryScale({ value, dark = false }: { value: number; dark?: boolean }) {
+  const mounted = useMounted()
+  const v = Math.max(0, Math.min(100, value))
+  return (
+    <div
+      className="space-y-1.5"
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(v)}
+      aria-label="Erholung"
+    >
+      <div className="relative h-7">
+        {/* Spur mit Teilstrichen */}
+        <div
+          className={`absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full ${dark ? 'bg-bg/[0.14] dark:bg-white/10' : 'bg-sand'}`}
+        >
+          <div
+            className="h-full rounded-full bg-brand/80 transition-[width] duration-1000 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+            style={{ width: `${mounted ? v : 0}%` }}
+          />
+        </div>
+        {[25, 50, 75].map((t) => (
+          <span
+            key={t}
+            aria-hidden
+            className={`absolute top-1/2 h-3.5 w-px -translate-y-1/2 ${dark ? 'bg-bg/25 dark:bg-white/20' : 'bg-cocoa/15'}`}
+            style={{ left: `${t}%` }}
+          />
+        ))}
+        <span
+          aria-hidden
+          className={`absolute top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-brand shadow-md transition-[left] duration-1000 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+            dark ? 'bg-cocoa dark:bg-sand-light' : 'bg-cream'
+          }`}
+          style={{ left: `${mounted ? Math.max(4, Math.min(96, v)) : 4}%` }}
+        />
+      </div>
+      <div
+        className={`flex justify-between text-[11px] font-semibold ${dark ? 'text-bg/50 dark:text-cocoa-muted' : 'text-cocoa-muted'}`}
+      >
+        <span>Erschöpft</span>
+        <span>Ausgeruht</span>
+      </div>
+    </div>
+  )
+}

@@ -33,7 +33,7 @@ import { SupplementCard } from '../nutrition-home/SupplementCard'
 import { FactorChips } from '../health/ReadinessFactors'
 import { BodyWeightCard } from '../BodyWeightCard'
 import type { Shape, WidgetId } from '../../lib/dashboard'
-import { BigNum, Gauge, Label, Segments } from '../ui/f2'
+import { BigNum, Gauge, Label, RecoveryScale, Segments } from '../ui/f2'
 import { CardioPlanCard } from './CardioPlanCard'
 import { useCycleState } from '../../hooks/useCycle'
 import { PHASE_LABEL, trainingHint } from '../../lib/cycle'
@@ -159,7 +159,17 @@ function ReadinessWidget({ t }: { t: TodaySummary }) {
               <FactorChips r={r} />
             </div>
           </div>
-        ) : (
+        ) : null}
+        {r && (
+          <div className="mt-4 space-y-2 border-t border-bg/10 pt-3 dark:border-white/10">
+            <span className="flex items-baseline justify-between text-[13px]">
+              <span className="font-semibold">Erholung</span>
+              <span className="text-bg/60 dark:text-cocoa-light">{t.recovery.label}</span>
+            </span>
+            <RecoveryScale value={t.recovery.value} dark />
+          </div>
+        )}
+        {!r && (
           <div className="mt-2">
             <p className="text-[15px] font-semibold">Noch keine Daten</p>
             <p className="text-xs text-bg/60 dark:text-cocoa-light">Uhr beim Schlafen tragen</p>
@@ -167,6 +177,23 @@ function ReadinessWidget({ t }: { t: TodaySummary }) {
         )}
       </button>
     </section>
+  )
+}
+
+/** Erholungs-Regler als eigene Kachel – ohne Uhr aus den Sätzen (mit Uhr steht er in der Tagesform-Karte). */
+function RecoveryWidget({ t }: { t: TodaySummary }) {
+  const navigate = useNavigate()
+  if (t.readiness) return null
+  const r = t.recovery
+  return (
+    <button onClick={() => navigate('/?view=verlauf')} className="card press block w-full space-y-3 text-left">
+      <span className="flex items-baseline justify-between gap-2">
+        <Label>Erholung</Label>
+        <span className="text-sm font-bold">{r.label}</span>
+      </span>
+      <RecoveryScale value={r.value} />
+      <span className="block text-[13px] text-cocoa-light">{r.text}</span>
+    </button>
   )
 }
 
@@ -610,6 +637,8 @@ export function renderWidget(id: WidgetId, t: TodaySummary, shape: Shape = 'full
   switch (id) {
     case 'readiness':
       return <ReadinessWidget t={t} />
+    case 'recovery':
+      return <RecoveryWidget t={t} />
     case 'cycle':
       return <CycleWidget />
     case 'cardioPlan':

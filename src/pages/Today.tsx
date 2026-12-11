@@ -15,6 +15,7 @@ import {
   addableWidgets,
   mergeLayout,
   bentoLayout,
+  upgradeLayout,
   timeOk,
   moveItem,
   visibleLayout,
@@ -65,7 +66,7 @@ export default function Today() {
   const { save } = useUserPrefs()
   useEffect(() => {
     if (!ready || prefs.dashboardVersion >= LAYOUT_VERSION) return
-    void save({ dashboardVersion: LAYOUT_VERSION, ...(prefs.dashboard ? { dashboard: null } : {}) })
+    void save({ dashboardVersion: LAYOUT_VERSION, dashboard: upgradeLayout(prefs.dashboard, prefs.dashboardVersion) })
   }, [ready, prefs.dashboardVersion, prefs.dashboard, save])
 
   const dateLabel = new Date(t.day + 'T00:00:00').toLocaleDateString('de-DE', {

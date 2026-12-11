@@ -8,6 +8,7 @@ export type Module = 'training' | 'nutrition' | 'social' | 'watch' | 'cycle' | '
 
 export type WidgetId =
   | 'readiness'
+  | 'recovery'
   | 'nextWorkout'
   | 'cardioPlan'
   | 'cycle'
@@ -42,6 +43,13 @@ export interface WidgetDef {
 }
 
 export const WIDGETS: WidgetDef[] = [
+  {
+    id: 'recovery',
+    label: 'Erholung',
+    hint: 'Erschöpft oder ausgeruht – aus deinem Training',
+    module: 'training',
+    size: 'full',
+  },
   {
     id: 'readiness',
     label: 'Tagesform',
@@ -133,10 +141,10 @@ export function widgetDef(id: WidgetId): WidgetDef {
  * Bewusst schlank: Was gerade ansteht, zeigt „Jetzt dran“ (Training, Essen, Trinken, Supplemente, Schlafenszeit).
  * Hier nur noch die Zahlen. Mehr gibt es über „Heute anpassen“.
  */
-export const DEFAULT_LAYOUT: WidgetId[] = ['cycle', 'kcal', 'water', 'steps', 'sleep', 'streak']
+export const DEFAULT_LAYOUT: WidgetId[] = ['recovery', 'cycle', 'kcal', 'water', 'steps', 'sleep', 'streak']
 
 /** Version des Standard-Layouts – bei Änderung wird eine alte, volle Reihenfolge einmal zurückgesetzt */
-export const LAYOUT_VERSION = 2
+export const LAYOUT_VERSION = 3
 
 /** Manche Widgets ergeben nur zu bestimmten Zeiten Sinn (Schlafenszeit erst ab dem Nachmittag). */
 export function timeOk(id: WidgetId, hour: number): boolean {
@@ -280,4 +288,15 @@ export function withWidget(saved: string[] | null, id: WidgetId, after: WidgetId
   if (!saved || saved.includes(id)) return saved
   const i = saved.indexOf(after)
   return i < 0 ? [id, ...saved] : [...saved.slice(0, i + 1), id, ...saved.slice(i + 1)]
+}
+
+/**
+ * Gespeicherte Reihenfolge auf die aktuelle Version bringen, ohne die eigene Anordnung zu verlieren.
+ * v<2: alte, volle Reihenfolge → Standard (null). v2→3: „Erholung“ vorne ergänzen.
+ */
+export function upgradeLayout(saved: readonly string[] | null | undefined, version: number): string[] | null {
+  if (!saved) return null
+  if (version < 2) return null
+  if (version < 3 && !saved.includes('recovery')) return ['recovery', ...saved]
+  return [...saved]
 }

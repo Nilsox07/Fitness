@@ -45,6 +45,8 @@ export interface TipContext {
   aiPlus?: boolean
   /** Empfohlene Zubettgehzeit heute (nur mit Uhr) */
   bedAt?: string | null
+  /** Erholung aus den letzten Tagen (0 = erschöpft, 100 = ausgeruht) */
+  recovery?: number | null
 }
 
 export interface Tip {
@@ -115,6 +117,13 @@ export function pageTip(page: TipPage, c: TipContext): Tip | null {
           mood: 'tired',
           text: 'Tagesform niedrig – heute etwas leichter.',
           ask: 'Meine Tagesform ist niedrig. Wie passe ich mein heutiges Training an?',
+        }
+      if (c.readiness == null && c.recovery != null && c.recovery < 30)
+        return {
+          key: 'train-recover',
+          mood: 'tired',
+          text: 'Die letzten Tage waren hart – heute leichter oder andere Muskeln.',
+          ask: 'Ich bin noch nicht erholt. Was trainiere ich heute am besten?',
         }
       if (c.restDay)
         return {
