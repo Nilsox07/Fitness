@@ -30,6 +30,29 @@ export function appendOrder(workoutId: string, ids: string[]) {
   write(`wo_order_${workoutId}`, next)
 }
 
+/** Reihenfolge der heutigen Übungen festlegen (z. B. nach dem Umsortieren). */
+export function setOrder(workoutId: string, ids: string[]) {
+  write(`wo_order_${workoutId}`, [...new Set(ids)])
+}
+
+/**
+ * Übung im laufenden Training verschieben: `started` = schon begonnene Übungen (Leiste),
+ * `planned` = laut Plan noch offene. Liefert die neue Reihenfolge beider Teile und der ganzen Liste.
+ */
+export function moveInSession(
+  started: readonly string[],
+  planned: readonly string[],
+  from: number,
+  to: number,
+): { started: string[]; planned: string[]; all: string[] } {
+  const all = [...started, ...planned.filter((id) => !started.includes(id))]
+  if (from < 0 || from >= all.length || to < 0 || to >= all.length || from === to)
+    return { started: [...started], planned: [...planned], all }
+  const [x] = all.splice(from, 1)
+  all.splice(to, 0, x)
+  return { started: all.filter((id) => started.includes(id)), planned: all.filter((id) => !started.includes(id)), all }
+}
+
 /** Sortiert die heutigen Übungs-IDs nach gespeicherter Reihenfolge (Rest hinten). */
 export function sortByOrder(workoutId: string, ids: string[]): string[] {
   const order = getOrder(workoutId)

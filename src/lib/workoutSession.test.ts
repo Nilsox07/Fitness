@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  moveInSession,
   dropIndex,
   placeForType,
   renumberedSets,
@@ -181,5 +182,20 @@ describe('Ziehen: Zielposition', () => {
   it('nicht über die Liste hinaus', () => {
     expect(dropIndex(0, -300, h)).toBe(0)
     expect(dropIndex(3, 300, h)).toBe(3)
+  })
+})
+
+describe('Übungen im laufenden Training verschieben', () => {
+  it('verschiebt eine geplante Übung nach vorn zu den begonnenen', () => {
+    const r = moveInSession(['a', 'b'], ['c', 'd'], 3, 1)
+    expect(r.all).toEqual(['a', 'd', 'b', 'c'])
+    expect(r.started).toEqual(['a', 'b'])
+    expect(r.planned).toEqual(['d', 'c'])
+  })
+  it('ändert die Reihenfolge der begonnenen', () => {
+    expect(moveInSession(['a', 'b', 'c'], [], 0, 2).started).toEqual(['b', 'c', 'a'])
+  })
+  it('ungültige Positionen ändern nichts', () => {
+    expect(moveInSession(['a'], ['b'], 0, 5).all).toEqual(['a', 'b'])
   })
 })

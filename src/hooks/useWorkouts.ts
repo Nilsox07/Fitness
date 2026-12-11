@@ -120,3 +120,27 @@ export function useDeleteWorkout() {
     },
   })
 }
+
+/**
+ * Training beenden bzw. fortsetzen: merkt es sofort auf dem Gerät (markWorkoutFinished/resumeWorkout)
+ * und – sobald Migration 0050 da ist – in workouts.finished_at. Fehlt die Spalte noch, bleibt es beim Gerät.
+ */
+export function useSetWorkoutFinished() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, finished }: { id: string; finished: boolean }) => {
+      const { error } = await supabase
+        .from('workouts')
+        .update({ finished_at: finished ? new Date().toISOString() : null })
+        .eq('id', id)
+      // Spalte fehlt (Migration noch nicht ausgeführt) → still auf dem Gerät weiter
+      if (error && !/finished_at|column/i.test(error.message)) throw error
+    },
+    onMutate: ({ id, finished }) => {
+      qc.setQueryData<Workout[]>(['workouts'], (list) =>
+        list?.map((w) => (w.id === id ? { ...w, finished_at: finished ? new Date().toISOString() : null } : w)),
+      )
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['workouts'] }),
+  })
+}
