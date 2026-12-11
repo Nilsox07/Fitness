@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { QuestStrip } from '../buddy/QuestStrip'
 import { useExercises } from '../../hooks/useExercises'
 import { usePlans } from '../../hooks/usePlans'
 import { useAllSets, useWorkouts } from '../../hooks/useWorkouts'
@@ -21,26 +20,20 @@ import {
 import { MUSCLE_GROUPS, type MuscleGroup, type PlanWithExercises } from '../../types'
 import { HomeHeader } from './HomeHeader'
 import { ViewSwitch } from '../ui/ViewSwitch'
-import { useHeroBuddy } from './useHeroBuddy'
 import { WeekStrip } from './WeekStrip'
 import { NextWorkoutCard } from './NextWorkoutCard'
 import { RecoveryCard, type MuscleState } from './RecoveryCard'
 import { LastWorkoutCard } from './LastWorkoutCard'
-import { ActivitiesCard } from '../activity/ActivitiesCard'
 import { useTrainingKcal } from '../../hooks/useTrainingKcal'
 import { NutritionRow } from './NutritionRow'
 import { ChallengeCard } from './ChallengeCard'
 import { RestDayCard } from './RestDayCard'
 import { RhythmPrompt } from './RhythmPrompt'
-import { enter } from './motion'
-import { ToolTiles } from './ToolTiles'
 import { CustomizeHome } from './CustomizeHome'
 import { useHomeCards } from '../../lib/homeCards'
 import { usePrefs } from '../../lib/prefs'
-import { ClipboardList, Dumbbell, Footprints, Timer } from 'lucide-react'
+import { Dumbbell, Footprints, Timer } from 'lucide-react'
 import { CardioPlanCard } from '../today/CardioPlanCard'
-import { BuddyBubble } from '../buddy/BuddyBubble'
-import { VolumeCard } from './VolumeCard'
 
 /** Training-Tab: Plan (Start) und Verlauf (früher Fortschritt). */
 export const TRAINING_VIEWS = [
@@ -84,7 +77,6 @@ export function HomeStart({
   const { data: plans } = usePlans()
   const { data: profile } = useMyProfile()
   const { data: streakState } = useStreakState()
-  const heroBuddy = useHeroBuddy('training', ['train-tip'])
   const rhythm = useTrainingRhythm(today)
 
   const dates = useMemo(() => sessionDates(allSets ?? []), [allSets])
@@ -196,22 +188,14 @@ export function HomeStart({
           onStartPlan={onStartPlan}
           onStartFree={onStartFree}
           index={++i}
+          extras={[
+            { to: '/exercises', label: 'Übungen', sub: 'Bibliothek', Icon: Dumbbell },
+            { to: '/quick', label: 'Home-Workout', sub: 'Ohne Geräte', Icon: Timer },
+            ...(hasHybrid ? [{ to: '/hybrid', label: 'Hybrid', sub: 'Laufen + Stationen', Icon: Footprints }] : []),
+          ]}
         />
       )}
-      {heroBuddy.fromTip && <BuddyBubble buddy={heroBuddy} style={enter(++i)} />}
-      <VolumeCard sets={allSets ?? []} today={today} style={enter(++i)} />
       <CardioPlanCard />
-      <ActivitiesCard style={enter(++i)} />
-      <QuestStrip area="training" style={enter(++i)} />
-      <ToolTiles
-        style={enter(++i)}
-        items={[
-          { to: '/plans', label: 'Pläne', sub: 'Rhythmus & Pläne', Icon: ClipboardList },
-          { to: '/exercises', label: 'Übungen', sub: 'Bibliothek', Icon: Dumbbell },
-          { to: '/quick', label: 'Home-Workout', sub: 'Ohne Geräte', Icon: Timer },
-          ...(hasHybrid ? [{ to: '/hybrid', label: 'Hybrid', sub: 'Laufen + Stationen', Icon: Footprints }] : []),
-        ]}
-      />
       {homeCards.recovery && <RecoveryCard items={muscleStates} index={++i} />}
       {homeCards.lastWorkout && last && (
         <LastWorkoutCard stats={last} today={today} names={lastNames} index={++i} kcal={kcal.strengthOn(last.date)} />

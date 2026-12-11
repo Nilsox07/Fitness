@@ -129,11 +129,15 @@ export function TodayBuddy({ style }: { style?: CSSProperties }) {
   const [open, setOpen] = useState(false)
   const full = brief.busy ? 'Ich schau mir deinen Tag an …' : hasBrief ? brief.text! : tip.line
   const { head, rest } = splitHeadline(full)
+  // Nur sprechen, wenn Buddy etwas Eigenes zu sagen hat (Briefing, Plus-Hinweis oder passender Tipp) –
+  // keine Wiederholung dessen, was die Trainingskarte schon zeigt.
+  const worth = hasBrief || brief.busy || brief.aiOn || brief.locked || tip.fromTip
   const onTap = rest
     ? () => setOpen((o) => !o)
     : !hasBrief && (brief.aiOn || brief.locked)
       ? () => void brief.load()
       : (tip.onLine ?? (() => openBuddySheet()))
+  if (!worth) return null
   return (
     <div className="flex items-end gap-2.5" style={style}>
       <button type="button" onClick={() => openBuddySheet()} aria-label="Buddy öffnen" className="press -mb-1 shrink-0">

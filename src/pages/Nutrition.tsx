@@ -129,7 +129,6 @@ const NUTRITION_VIEWS = [
   { id: 'tag', label: 'Tag' },
   { id: 'woche', label: 'Woche' },
 ]
-import { QuestStrip } from '../components/buddy/QuestStrip'
 import { CustomizeHome } from '../components/home/CustomizeHome'
 import { useHomeCards } from '../lib/homeCards'
 import { fluidOf } from '../lib/fluid'
@@ -1403,7 +1402,6 @@ export default function Nutrition() {
             ]}
           />
         )}
-        {isToday && <QuestStrip area="food" />}
       </>
 
       {saveMealFor && (

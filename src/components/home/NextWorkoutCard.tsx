@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarCheck, Dumbbell, Play, Plus, Sparkles } from 'lucide-react'
+import { CalendarCheck, Dumbbell, Play, Plus, Sparkles, type LucideIcon } from 'lucide-react'
 import { estimateMinutes, type RecoveryLevel } from '../../lib/home'
 import type { Exercise, MuscleGroup, PlanWithExercises } from '../../types'
 import { enter } from './motion'
@@ -29,6 +29,7 @@ export function NextWorkoutCard({
   index,
   fromRhythm = false,
   buddy,
+  extras = [],
 }: {
   plans: PlanWithExercises[]
   suggested: PlanWithExercises | null
@@ -45,6 +46,8 @@ export function NextWorkoutCard({
   fromRhythm?: boolean
   /** Buddy sitzt oben rechts auf der Karte, sein Spruch steht oben in der Karte. */
   buddy?: HeroBuddyData
+  /** Weitere Ziele am Ende der Plan-Reihe (Übungen, Home-Workout …) */
+  extras?: { to: string; label: string; sub: string; Icon: LucideIcon }[]
 }) {
   const navigate = useNavigate()
   const [pickOpen, setPickOpen] = useState(false)
@@ -162,9 +165,13 @@ export function NextWorkoutCard({
       </button>
       {errorLine}
 
-      {others.length > 0 && (
+      {(others.length > 0 || extras.length > 0) && (
         <div className="space-y-2.5 pt-2">
-          <SectionHead title="Weitere Pläne" action="Alle" onAction={() => navigate('/plans')} />
+          <SectionHead
+            title={others.length > 0 ? 'Weitere Pläne' : 'Mehr'}
+            action="Alle Pläne"
+            onAction={() => navigate('/plans')}
+          />
           <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {others.map((p, i) => {
               const n = exList(p).length
@@ -194,6 +201,23 @@ export function NextWorkoutCard({
                 </button>
               )
             })}
+            {extras.map(({ to, label, sub, Icon }, i) => (
+              <button
+                key={to}
+                type="button"
+                onClick={() => navigate(to)}
+                className="card press anim-rise flex h-[150px] w-[136px] shrink-0 flex-col justify-between text-left"
+                style={{ animationDelay: `${(others.length + i) * 50}ms` }}
+              >
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-sand text-cocoa">
+                  <Icon size={20} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold">{label}</span>
+                  <span className="block truncate text-xs text-cocoa-light">{sub}</span>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       )}

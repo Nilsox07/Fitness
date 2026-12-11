@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { QuickLog } from '../components/today/QuickLog'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { GripVertical, LayoutGrid, MinusCircle, PlusCircle, SlidersHorizontal } from 'lucide-react'
 import { TabHeader } from '../components/ui/TabHeader'
@@ -119,7 +118,6 @@ export default function Today() {
         )}
       </section>
       <NextUpCard t={t} skip={['workout']} style={enter(4)} />
-      <QuickLog t={t} style={enter(5)} />
       {editing && <EditSheet caps={t.caps} onClose={() => setEditing(false)} />}
     </div>
   )
