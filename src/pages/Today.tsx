@@ -18,6 +18,7 @@ import {
   visibleLayout,
   widgetEmpty,
   type Modules,
+  type SizeMap,
   type WidgetId,
 } from '../lib/dashboard'
 import { withShownOrder } from '../lib/dashboardDrag'
@@ -80,9 +81,12 @@ export default function Today() {
     void save({ dashboardVersion: LAYOUT_VERSION, dashboard: upgradeLayout(prefs.dashboard, prefs.dashboardVersion) })
   }, [ready, prefs.dashboardVersion, prefs.dashboard, save])
 
-  // Neue Reihenfolge der gezeigten Widgets speichern – gerade ausgeblendete behalten ihren Platz
-  function saveShown(next: WidgetId[]) {
-    void save({ dashboard: mergeLayout(prefs.dashboard, withShownOrder(all, layout, next), mods, t.caps) })
+  // Neue Reihenfolge (und Größen) der gezeigten Widgets speichern – gerade ausgeblendete behalten ihren Platz
+  function saveShown(next: WidgetId[], sizes?: SizeMap) {
+    void save({
+      dashboard: mergeLayout(prefs.dashboard, withShownOrder(all, layout, next), mods, t.caps),
+      ...(sizes ? { dashboardSizes: sizes } : {}),
+    })
   }
   const addable: AddableWidget[] = addableWidgets(prefs.dashboard, mods, t.caps).map((w) => ({
     id: w.id,
@@ -138,6 +142,7 @@ export default function Today() {
       <WidgetGrid
         style={enter(4)}
         layout={layout}
+        sizes={prefs.dashboardSizes ?? {}}
         t={t}
         editing={editing}
         onEditingChange={setEditing}

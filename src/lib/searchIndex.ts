@@ -38,11 +38,11 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   {
     id: 'today-edit',
     label: 'Heute anpassen',
-    sub: 'Widgets verschieben, hinzufügen, entfernen',
+    sub: 'Widgets verschieben, Größe ändern, hinzufügen, entfernen',
     section: 'Heute',
     to: '/today?edit=1',
     keywords:
-      'widgets anordnen reihenfolge karten dashboard bearbeiten verschieben position gedrückt halten ziehen sortieren entfernen hinzufügen',
+      'widgets anordnen reihenfolge karten dashboard bearbeiten verschieben position gedrückt halten ziehen sortieren entfernen hinzufügen größe größer kleiner breit hoch groß klein vergrößern verkleinern anpassen',
   },
 
   // Training

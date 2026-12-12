@@ -15,6 +15,7 @@ import { normalizeRuns, type HybridRun } from './hybridSessions'
 import type { BonusMode } from './trainingKcal'
 import type { TargetMode } from './energy'
 import { normalizeActivePlan, type ActivePlan } from './activePlan'
+import { normalizeSizes, type SizeMap } from './dashboard'
 
 /** Prozent je Mahlzeit (Summe = 100). */
 export type MealSplit = Record<Meal, number>
@@ -36,6 +37,8 @@ export interface UserPrefs {
   achievements: string[]
   /** Reihenfolge der Widgets auf „Heute“ (null = Standard je nach Modulen) */
   dashboard: string[] | null
+  /** Selbst gewählte Größen der Widgets auf „Heute“ (fehlt ein Widget = automatische Form) */
+  dashboardSizes: SizeMap
   /** Intro beim ersten Start durchlaufen (oder übersprungen) */
   onboarded: boolean
   /** Ziel aus dem Intro */
@@ -120,6 +123,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   prestige: { count: 0, xpOffset: 0 },
   achievements: [],
   dashboard: null,
+  dashboardSizes: {},
   onboarded: false,
   fitGoal: null,
   cardioPlan: null,
@@ -251,6 +255,7 @@ export function normalizePrefs(raw: unknown): UserPrefs {
     dashboard: Array.isArray(r.dashboard)
       ? [...new Set(r.dashboard.filter((a): a is string => typeof a === 'string' && a.length < 40))].slice(0, 40)
       : null,
+    dashboardSizes: normalizeSizes(r.dashboardSizes),
     onboarded: r.onboarded === true,
     fitGoal: FIT_GOALS.includes(r.fitGoal as FitGoal) ? (r.fitGoal as FitGoal) : null,
     cardioPlan: normalizeCardioPlan(r.cardioPlan),

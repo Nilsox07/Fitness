@@ -12,6 +12,7 @@
 //   paused = „Nur Oberkörper“ aktiv (Mein Plan mit Ganzkörper pausiert)
 // --file=PFAD: Datei ins Datei-Feld legen (z. B. Profil › Daten übernehmen), vor den Klicks; --filewait=ms
 // SLOW_WRITES=ms: Schreibzugriffe verzögert beantworten (z. B. Fortschritt eines Imports zeigen)
+// DASH='kcal:large,water:tall,steps': eigene Widgets auf „Heute“ mit Größen (siehe unten)
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -877,6 +878,17 @@ if (process.env.SOCIAL) {
       created_at: now,
     },
   ]
+}
+
+// DASH='kcal:large,water:tall,steps': Widgets auf „Heute“ (Reihenfolge) und ihre Größen (small|wide|tall|large)
+if (process.env.DASH) {
+  const prefs = tables.profiles[0].prefs
+  const items = process.env.DASH.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  prefs.dashboard = items.map((s) => s.split(':')[0])
+  prefs.dashboardVersion = 3
+  prefs.dashboardSizes = Object.fromEntries(items.filter((s) => s.includes(':')).map((s) => s.split(':').slice(0, 2)))
 }
 
 // ONBOARD=1: frischer Nutzer direkt nach der Registrierung – noch keine Daten, Einführung startet.

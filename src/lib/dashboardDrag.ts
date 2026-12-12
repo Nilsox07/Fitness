@@ -1,16 +1,29 @@
-// Widgets auf „Heute“ verschieben (Gedrückthalten → Ziehen) – reine Logik ohne DOM.
-// Das Raster hat zwei Spalten; Widgets sind ganz breit, halb oder hoch (links über zwei Zeilen, siehe
-// bentoLayout). Beim Ziehen wird für jede mögliche Einfügestelle das Raster nachgerechnet: Ziel ist die
-// Stelle, deren Platz der Mitte der gezogenen Karte am nächsten liegt. Weil das nur von der Fingerposition
-// abhängt (nicht von der gerade gezeigten Reihenfolge), springt nichts hin und her.
-// Getestet in dashboardDrag.test.ts.
+// Widgets auf „Heute“ verschieben (Gedrückthalten → Ziehen) und in der Größe ändern – reine Logik ohne DOM.
+// Das Raster hat zwei Spalten; Widgets sind klein, breit, hoch oder groß (siehe placeWidgets). Beim Ziehen wird
+// für jede mögliche Einfügestelle das Raster nachgerechnet: Ziel ist die Stelle, deren Platz der Mitte der
+// gezogenen Karte am nächsten liegt. Weil das nur von der Fingerposition abhängt (nicht von der gerade gezeigten
+// Reihenfolge), springt nichts hin und her. Beim Ändern der Größe rastet die gezogene Kontur auf die nächste
+// erlaubte Größe ein (snapSize). Getestet in dashboardDrag.test.ts.
 
-import { bentoLayout, moveItem, widgetDef, type WidgetDef, type WidgetId } from './dashboard'
+import {
+  SIZE_SPAN,
+  WIDGET_SIZES,
+  moveItem,
+  placeWidgets,
+  sizeFor,
+  sizesOf,
+  widgetDef,
+  type WidgetDef,
+  type WidgetId,
+  type WidgetSize,
+} from './dashboard'
 
 export interface DragItem {
   id: WidgetId
   /** Gemessene Höhe in px. 0 = ausgeblendet (Widget zeigt gerade nichts) – belegt keinen Platz. */
   h: number
+  /** Vom Nutzer gewählte Größe (fehlt = automatisch) */
+  size?: WidgetSize | null
 }
 
 export interface GridGeom {
@@ -27,7 +40,7 @@ export interface Slot {
   h: number
 }
 
-type DefOf = (id: WidgetId) => Pick<WidgetDef, 'size' | 'tall'>
+type DefOf = (id: WidgetId) => Pick<WidgetDef, 'size' | 'tall'> & { sizes?: readonly WidgetSize[] }
 
 /** Wie lange man drücken muss: auf „Heute“ bewusst lang (nichts passiert aus Versehen), im Bearbeiten-Modus kürzer. */
 export const HOLD_MS = 450
@@ -36,36 +49,23 @@ export const HOLD_EDIT_MS = 250
 export const MOVE_SLOP = 8
 
 /**
- * Platz jedes Widgets im Raster – wie CSS-Grid mit automatischer Platzierung (zwei Spalten, ohne „dense“).
+ * Platz jedes Widgets im Raster – wie das CSS-Raster auf „Heute“ (zwei Spalten, Plätze aus placeWidgets).
  * Zeilenhöhe = höchstes Widget der Zeile; hohe Widgets verteilen Überhang auf ihre zwei Zeilen.
  * null = ausgeblendet.
  */
 export function gridSlots(items: readonly DragItem[], geom: GridGeom, defOf: DefOf = widgetDef): (Slot | null)[] {
-  const shapes = bentoLayout(
-    items.map((i) => i.id),
+  const shown = items.filter((it) => it.h > 0)
+  const cells = placeWidgets(
+    shown.map((it) => it.id),
+    (id) => shown.find((it) => it.id === id)?.size,
     defOf,
   )
-  const occ: boolean[][] = []
-  const free = (r: number, c: number) => !occ[r]?.[c]
-  let row = 0
-  let col = 0
-  const placed = items.map((it, i) => {
+  let k = 0
+  const placed = items.map((it) => {
     if (it.h <= 0) return null
-    const cs = shapes[i] === 'full' ? 2 : 1
-    const rs = shapes[i] === 'tall' ? 2 : 1
-    for (;;) {
-      if (col + cs <= 2) {
-        let ok = true
-        for (let r = row; r < row + rs; r++) for (let c = col; c < col + cs; c++) if (!free(r, c)) ok = false
-        if (ok) break
-        col++
-      } else {
-        row++
-        col = 0
-      }
-    }
-    for (let r = row; r < row + rs; r++) for (let c = col; c < col + cs; c++) (occ[r] ??= [false, false])[c] = true
-    return { row, col, cs, rs, h: it.h }
+    const c = cells[k++]
+    const { cols, rows } = SIZE_SPAN[c.size]
+    return { row: c.row, col: c.col, cs: cols, rs: rows, h: it.h }
   })
 
   const rows: number[] = []
@@ -200,4 +200,107 @@ export function reconcileOrder(local: readonly WidgetId[], layout: readonly Widg
 
 export function sameOrder(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i])
+}
+
+// ---------- Größe ändern ----------
+
+/** Welche Richtung ein Griff verändert: nur Breite, nur Höhe oder beides (Ecke). */
+export type ResizeAxis = 'x' | 'y' | 'xy'
+
+export interface CellGeom {
+  /** Breite einer Spalte in px */
+  col: number
+  /** Höhe einer Zeile in px */
+  row: number
+  gap: number
+}
+
+/** Pixelmaße einer Größe im Raster. */
+export function sizePx(size: WidgetSize, g: CellGeom): { w: number; h: number } {
+  const { cols, rows } = SIZE_SPAN[size]
+  return { w: cols * g.col + (cols - 1) * g.gap, h: rows * g.row + (rows - 1) * g.gap }
+}
+
+/**
+ * Beste erlaubte Größe für den Wunsch (`cols`/`rows`): Was der Griff verändert, zählt am meisten;
+ * die andere Richtung soll möglichst bleiben, wie sie am Anfang war (`start`).
+ */
+function bestSize(
+  allowed: readonly WidgetSize[],
+  want: { cols: number; rows: number },
+  start: WidgetSize,
+  current: WidgetSize,
+  axis: ResizeAxis,
+): WidgetSize {
+  const s0 = SIZE_SPAN[start]
+  const score = (s: WidgetSize) => {
+    const { cols, rows } = SIZE_SPAN[s]
+    const dc = Math.abs(cols - want.cols)
+    const dr = Math.abs(rows - want.rows)
+    if (axis === 'x') return 4 * dc + Math.abs(rows - s0.rows)
+    if (axis === 'y') return 4 * dr + Math.abs(cols - s0.cols)
+    return dc + dr
+  }
+  let best = current
+  let bestScore = allowed.includes(current) ? score(current) : Infinity
+  for (const s of WIDGET_SIZES)
+    if (allowed.includes(s) && score(s) < bestScore) {
+      best = s
+      bestScore = score(s)
+    }
+  return best
+}
+
+/**
+ * Größe aus der gezogenen Kontur (Breite/Höhe in px): Eine Stufe größer erst über der Mitte zwischen zwei
+ * Stufen (plus `hysteresis` – so flackert nichts an der Grenze), dann die nächste erlaubte Größe.
+ */
+export function snapSize(
+  box: { w: number; h: number },
+  g: CellGeom,
+  allowed: readonly WidgetSize[],
+  start: WidgetSize,
+  current: WidgetSize,
+  axis: ResizeAxis = 'xy',
+  hysteresis = 14,
+): WidgetSize {
+  const cur = SIZE_SPAN[current]
+  const s0 = SIZE_SPAN[start]
+  const pick = (v: number, one: number, now: number) => {
+    const mid = one + (one + g.gap) / 2
+    return now >= 2 ? (v < mid - hysteresis ? 1 : 2) : v > mid + hysteresis ? 2 : 1
+  }
+  const want = {
+    cols: axis === 'y' ? s0.cols : pick(box.w, g.col, cur.cols),
+    rows: axis === 'x' ? s0.rows : pick(box.h, g.row, cur.rows),
+  }
+  const exact = sizeFor(want.cols, want.rows)
+  if (allowed.includes(exact)) return exact
+  return bestSize(allowed, want, start, current, axis)
+}
+
+/** Pfeiltasten (mit Umschalt): eine Stufe breiter/schmaler (x) oder höher/niedriger (y). */
+export function nudgeSize(
+  allowed: readonly WidgetSize[],
+  current: WidgetSize,
+  axis: 'x' | 'y',
+  dir: 1 | -1,
+): WidgetSize {
+  const cur = SIZE_SPAN[current]
+  const want = {
+    cols: axis === 'x' ? Math.max(1, Math.min(2, cur.cols + dir)) : cur.cols,
+    rows: axis === 'y' ? Math.max(1, Math.min(2, cur.rows + dir)) : cur.rows,
+  }
+  const exact = sizeFor(want.cols, want.rows)
+  if (allowed.includes(exact)) return exact
+  const best = bestSize(allowed, want, current, current, axis)
+  // Nur übernehmen, wenn es in die gewünschte Richtung geht
+  const b = SIZE_SPAN[best]
+  const moved = axis === 'x' ? Math.sign(b.cols - cur.cols) : Math.sign(b.rows - cur.rows)
+  return moved === dir ? best : current
+}
+
+/** Erlaubte Größen eines Widgets (Kurzform für die Oberfläche). */
+export function allowedSizes(id: WidgetId): readonly WidgetSize[] {
+  return sizesOf(widgetDef(id))
 }
