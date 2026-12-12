@@ -61,6 +61,7 @@ export function Gauge({
   overClass = 'stroke-gold',
   basePct,
   baseClass = 'stroke-cocoa/25',
+  fluid = false,
   children,
 }: {
   pct: number
@@ -72,6 +73,8 @@ export function Gauge({
   /** Schon vorhandener Teil (z. B. bisher gegessen): blasser Bogen bis hier, `pct` zeigt dann den Zuwachs. */
   basePct?: number
   baseClass?: string
+  /** Schmaler als `width`, wenn der Platz fehlt (z. B. schmale Widgets auf kleinen Handys) */
+  fluid?: boolean
   children?: ReactNode
 }) {
   const r = (width - stroke) / 2
@@ -82,8 +85,17 @@ export function Gauge({
   const base = basePct != null && Number.isFinite(basePct) ? Math.min(main, Math.max(0, basePct)) : 0
   const d = `M ${stroke / 2} ${r + stroke / 2} A ${r} ${r} 0 0 1 ${width - stroke / 2} ${r + stroke / 2}`
   return (
-    <div className="relative mx-auto" style={{ width, height: h }}>
-      <svg width={width} height={h} viewBox={`0 0 ${width} ${h}`} aria-hidden className="overflow-visible">
+    <div
+      className="relative mx-auto"
+      style={fluid ? { width: '100%', maxWidth: width, aspectRatio: `${width} / ${h}` } : { width, height: h }}
+    >
+      <svg
+        width={fluid ? '100%' : width}
+        height={fluid ? '100%' : h}
+        viewBox={`0 0 ${width} ${h}`}
+        aria-hidden
+        className="overflow-visible"
+      >
         <path d={d} fill="none" strokeWidth={stroke} strokeLinecap="round" className={trackClass} />
         {main > 0 && (
           <path
@@ -170,11 +182,14 @@ export function Segments({
   value,
   total,
   vertical = false,
+  thick = false,
   className = '',
 }: {
   value: number
   total: number
   vertical?: boolean
+  /** Kräftiger (große Widgets): senkrecht breiter, waagerecht höher */
+  thick?: boolean
   className?: string
 }) {
   const n = Math.max(1, Math.min(12, Math.round(total)))
@@ -183,12 +198,12 @@ export function Segments({
   return (
     <div
       aria-hidden
-      className={`${vertical ? 'flex w-3.5 flex-col-reverse gap-[3px]' : 'flex gap-[3px]'} ${className}`}
+      className={`${vertical ? `flex ${thick ? 'w-6 gap-1' : 'w-3.5 gap-[3px]'} flex-col-reverse` : `flex ${thick ? 'gap-1' : 'gap-[3px]'}`} ${className}`}
     >
       {Array.from({ length: n }, (_, i) => (
         <span
           key={i}
-          className={`${vertical ? 'h-full min-h-[6px] w-full flex-1' : 'h-1.5 flex-1'} rounded-full transition-colors duration-500 ${
+          className={`${vertical ? 'h-full min-h-[6px] w-full flex-1' : `${thick ? 'h-3' : 'h-1.5'} flex-1`} ${thick ? 'rounded-[6px]' : 'rounded-full'} transition-colors duration-500 ${
             mounted && i < filled ? 'bg-brand' : 'bg-sand'
           }`}
           style={{ transitionDelay: `${i * 40}ms` }}
