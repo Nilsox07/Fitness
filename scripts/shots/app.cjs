@@ -4,7 +4,9 @@
 // REVIEW=1: Wochenfazit-Popup erscheint (sonst als gesehen markiert)
 // RICH_FOOD=1: vier Wochen Mahlzeiten mit Vitaminen und Wasser (z. B. für /nutrition?view=woche)
 // BODY_PHOTOS=1 (+ BODY_PHOTOS_N=2): Körperfotos für /body und den Zeitraffer · SOCIAL=1: Freunde & Aktivitäten
-// AI=1: KI gilt als verfügbar
+// AI=1: KI gilt als verfügbar · OFF=1: Lebensmittel-Suche mit Beispieltreffern
+// --fill='selector||text' tippt Text ein (danach optional --press=Enter, --then='selector' klickt)
+// AI_MEAL=1: KI-Antwort für die Mahlzeit-Analyse
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -931,6 +933,66 @@ if (process.env.SOCIAL) {
         ? r.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true,"provider":"","model":""}' })
         : r.fallback(),
     )
+  // AI_MEAL=1 (mit AI=1): KI-Antworten für die Mahlzeit-Analyse (Foto/Beschreiben/Sprechen)
+  if (process.env.AI_MEAL)
+    await ctx.route('**/api/ai', (r) => {
+      if (r.request().method() !== 'POST') return r.fallback()
+      const item = (name, amount_g, kcal, protein, carbs, fat, fiber) => ({
+        name,
+        amount_g,
+        kcal,
+        protein,
+        carbs,
+        fat,
+        fiber,
+        sugar: 2,
+        sat_fat: 1,
+        salt: 0.4,
+      })
+      const meal = {
+        title: 'Rührei mit Vollkornbrot',
+        verdict: 'Solides Frühstück mit viel Eiweiß – dazu etwas Obst, dann passt es perfekt.',
+        flags: { animal: 'dairy_egg', processing: 2 },
+        highlights: ['Viel Eiweiß', 'Gute Eisenquelle'],
+        items: [item('Rührei (2 Eier)', 120, 180, 13, 1, 14, 0), item('Vollkornbrot', 80, 190, 7, 33, 2, 6)],
+      }
+      return r.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ text: JSON.stringify(meal) }),
+      })
+    })
+  // OFF=1: Lebensmittel-Datenbank (Open Food Facts) mit Beispieltreffern beantworten
+  if (process.env.OFF)
+    await ctx.route('**/world.openfoodfacts.org/**', (r) =>
+      r.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({
+          products: [
+            ['Haferflocken zart', 'Kölln', 372, 13.5, 58.7, 7, 10, 0.7, 1.2, 0.02],
+            ['Hafer Drink', 'Oatly', 46, 1, 6.6, 1.5, 0.8, 4, 0.2, 0.1],
+            ['Haferflocken kernig', 'Ja!', 368, 13, 59, 6.5, 10, 1, 1.2, 0.01],
+            ['Haferkeks', 'Leibniz', 470, 7, 66, 19, 4, 22, 8, 0.6],
+          ].map(([name, brand, kcal, p, c, f, fib, sug, sat, salt], i) => ({
+            code: '400000000000' + i,
+            product_name: name,
+            brands: brand,
+            nutriments: {
+              'energy-kcal_100g': kcal,
+              proteins_100g: p,
+              carbohydrates_100g: c,
+              fat_100g: f,
+              fiber_100g: fib,
+              sugars_100g: sug,
+              'saturated-fat_100g': sat,
+              salt_100g: salt,
+            },
+          })),
+        }),
+      }),
+    )
   const page = await ctx.newPage()
   page.on('pageerror', (e) =>
     console.error('pageerror:', e.message, (e.stack || '').split('\n').slice(1, 4).join(' | ')),
@@ -949,6 +1011,34 @@ if (process.env.SOCIAL) {
   for (const c of click ? click.split('||') : []) {
     await page.click(c)
     await page.waitForTimeout(1200)
+  }
+  // --fill='selector||text': Text eintippen (z. B. Suchfeld im Hinzufügen-Sheet), --press=Enter danach
+  const fill = val('fill')
+  if (fill) {
+    const [sel, txt] = fill.split('||')
+    await page.fill(sel, txt)
+    await page.waitForTimeout(600)
+    if (val('press')) await page.keyboard.press(val('press'))
+    await page.waitForTimeout(1200)
+  }
+  // --drag='selector||dy': an einem Element nach unten ziehen (z. B. Sheet-Kopf zum Schließen)
+  if (val('drag')) {
+    const [sel, dy] = val('drag').split('||')
+    const box = await page.locator(sel).first().boundingBox()
+    if (box) {
+      const x = box.x + box.width / 2
+      const y = box.y + 8
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      for (let i = 1; i <= 10; i++) await page.mouse.move(x, y + (Number(dy) * i) / 10)
+      await page.mouse.up()
+      await page.waitForTimeout(800)
+    }
+  }
+  // --then='selector': nach dem Eintippen noch klicken (z. B. „Schätzen“)
+  for (const c of val('then') ? val('then').split('||') : []) {
+    await page.click(c)
+    await page.waitForTimeout(1500)
   }
   const sc = val('scroll')
   if (sc) {

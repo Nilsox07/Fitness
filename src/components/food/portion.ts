@@ -32,3 +32,24 @@ export function portionPresets(def: number, isDrink = false): number[] {
   const far = all.reduce((f, n) => (Math.abs(n - def) > Math.abs(f - def) ? n : f), all[0])
   return all.filter((n) => n !== far)
 }
+
+/**
+ * Schrittweite für −/+ bei der Mengenwahl: kleine Mengen fein, große grob.
+ * Gramm: 5 bis 50 g, 10 bis 250 g, 25 bis 1000 g, sonst 50. Getränke (ml): 10 bis 100 ml, sonst 50.
+ * `dir` = Richtung (−1/+1), damit „−“ an einer Grenze den feineren Schritt nimmt (250 → 240, nicht 225).
+ */
+export function amountStep(amount: number, isDrink = false, dir: 1 | -1 = 1): number {
+  const a = Math.max(0, amount) + (dir < 0 ? -0.001 : 0)
+  if (isDrink) return a < 100 ? 10 : 50
+  if (a < 50) return 5
+  if (a < 250) return 10
+  if (a < 1000) return 25
+  return 50
+}
+
+/** Menge um einen Schritt ändern und auf das Raster runden (z. B. 83 g + → 90 g). */
+export function stepAmount(amount: number, dir: 1 | -1, isDrink = false): number {
+  const s = amountStep(amount, isDrink, dir)
+  const next = dir > 0 ? Math.floor(amount / s) * s + s : Math.ceil(amount / s) * s - s
+  return Math.max(0, next)
+}

@@ -59,6 +59,8 @@ export function Gauge({
   trackClass = 'stroke-sand',
   barClass = 'stroke-brand',
   overClass = 'stroke-gold',
+  basePct,
+  baseClass = 'stroke-cocoa/25',
   children,
 }: {
   pct: number
@@ -67,6 +69,9 @@ export function Gauge({
   trackClass?: string
   barClass?: string
   overClass?: string
+  /** Schon vorhandener Teil (z. B. bisher gegessen): blasser Bogen bis hier, `pct` zeigt dann den Zuwachs. */
+  basePct?: number
+  baseClass?: string
   children?: ReactNode
 }) {
   const r = (width - stroke) / 2
@@ -74,6 +79,7 @@ export function Gauge({
   const c = Math.PI * r
   const p = Number.isFinite(pct) ? Math.max(0, pct) : 0
   const main = Math.min(1, p)
+  const base = basePct != null && Number.isFinite(basePct) ? Math.min(main, Math.max(0, basePct)) : 0
   const d = `M ${stroke / 2} ${r + stroke / 2} A ${r} ${r} 0 0 1 ${width - stroke / 2} ${r + stroke / 2}`
   return (
     <div className="relative mx-auto" style={{ width, height: h }}>
@@ -89,6 +95,18 @@ export function Gauge({
             strokeDasharray={c}
             strokeDashoffset={c * (1 - main)}
             style={{ '--sweep-from': c, transition: 'stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)' } as CSSProperties}
+          />
+        )}
+        {base > 0 && (
+          <path
+            d={d}
+            fill="none"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            className={baseClass}
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - base)}
+            style={{ transition: 'stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)' }}
           />
         )}
       </svg>

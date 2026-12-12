@@ -232,3 +232,45 @@ export function repeatEntry(e: FoodEntry, date: string, meal: Meal) {
     ...(e.micros ? { micros: e.micros } : {}),
   }
 }
+
+/**
+ * Sofort-Treffer beim Tippen im Hinzufügen-Sheet: Gegessenes aus dem Verlauf, dessen Name alle
+ * Suchwörter enthält (Wortanfang zählt, Groß/Klein und Mengen egal). Oft Gegessenes zuerst, dann das Neueste.
+ * Vorlage ist jeweils der jüngste Eintrag; `why` sagt, wie oft bzw. wann.
+ */
+export function searchHistory(
+  entries: readonly FoodEntry[],
+  query: string,
+  today: string,
+  opts: { days?: number; limit?: number } = {},
+): RecentFood[] {
+  const words = foodKey(query).split(' ').filter(Boolean)
+  if (words.length === 0) return []
+  const days = opts.days ?? 180
+  const limit = opts.limit ?? 4
+  const acc = new Map<string, { entry: FoodEntry; count: number; last: string }>()
+  for (const e of entries) {
+    if (!e.name?.trim()) continue
+    const age = dayDiff(e.date, today)
+    if (age < 0 || age > days) continue
+    const k = foodKey(e.name) || keyOf(e)
+    const parts = k.split(' ')
+    if (!words.every((w) => parts.some((p) => p.startsWith(w)))) continue
+    const cur = acc.get(k)
+    if (!cur) acc.set(k, { entry: e, count: 1, last: e.date })
+    else {
+      cur.count += 1
+      if (e.date > cur.entry.date || (e.date === cur.entry.date && e.created_at >= cur.entry.created_at)) cur.entry = e
+      if (e.date > cur.last) cur.last = e.date
+    }
+  }
+  return [...acc.values()]
+    .sort((a, b) => b.count - a.count || b.last.localeCompare(a.last))
+    .slice(0, limit)
+    .map((x) => ({
+      entry: x.entry,
+      count: x.count,
+      today: x.last === today,
+      why: x.count > 1 ? `${x.count}× gegessen` : `${whenLabel(x.last, today)} gegessen`,
+    }))
+}

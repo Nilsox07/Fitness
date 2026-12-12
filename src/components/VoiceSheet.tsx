@@ -100,10 +100,10 @@ export function VoiceSheet({
     <div className="fixed inset-0 z-[80] flex flex-col justify-end" role="dialog" aria-label="Spracheingabe">
       <button className="anim-fade absolute inset-0 bg-black/45" aria-label="Schließen" onClick={cancel} />
       <div className="anim-sheet relative mx-auto w-full max-w-md rounded-t-[30px] bg-bg px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-cocoa/15" aria-hidden />
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-sand-dark" aria-hidden />
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-cocoa-light">
-            <span className={`h-2 w-2 rounded-full ${active ? 'animate-pulse bg-brand' : 'bg-cocoa-muted'}`} />
+            <span className={`h-2 w-2 rounded-full ${active ? 'bg-brand' : 'bg-cocoa-muted'}`} />
             {phase === 'error' ? 'Spracheingabe' : phase === 'listening' ? 'Hört zu' : 'Fertig gleich'}
           </p>
           <button
@@ -123,7 +123,7 @@ export function VoiceSheet({
             <p className="text-[26px] font-semibold leading-[1.2] tracking-[-0.025em] text-cocoa">
               {text}
               {active && (
-                <span className="ml-0.5 inline-block h-[0.9em] w-[3px] animate-pulse rounded-full bg-brand align-[-0.1em]" />
+                <span className="ml-0.5 inline-block h-[0.9em] w-[3px] rounded-full bg-brand align-[-0.1em]" />
               )}
             </p>
           ) : (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { foodKey, lastMealCopy, namesLine, quickPicks, recentFoods, repeatEntry } from './recentFoods'
+import { foodKey, lastMealCopy, namesLine, quickPicks, recentFoods, repeatEntry, searchHistory } from './recentFoods'
 import type { FoodEntry, Meal } from '../types'
 
 let n = 0
@@ -140,5 +140,27 @@ describe('Schnellauswahl als Mischung', () => {
     const r = quickPicks([e('Skyr (250 g)', d(1), 'breakfast'), e('Skyr, 250g', d(2), 'breakfast')], 'breakfast', T2)
     expect(r).toHaveLength(1)
     expect(r[0].count).toBe(2)
+  })
+})
+
+describe('searchHistory', () => {
+  const list = [
+    e('Haferflocken', '2026-11-01', 'breakfast'),
+    e('Haferflocken (80 g)', '2026-11-02', 'breakfast', { amount_g: 80 }),
+    e('Hafermilch', '2026-10-30', 'snack'),
+    e('Banane', '2026-11-02', 'snack'),
+    e('Alte Haferkekse', '2026-01-01', 'snack'),
+  ]
+  it('findet nach Wortanfang, oft Gegessenes zuerst, jüngster Eintrag als Vorlage', () => {
+    const r = searchHistory(list, 'hafer', T)
+    expect(r.map((x) => x.entry.name)).toEqual(['Haferflocken (80 g)', 'Hafermilch'])
+    expect(r[0].why).toBe('2× gegessen')
+    expect(r[1].why).toContain('gegessen')
+  })
+  it('alle Wörter müssen passen; leere Suche liefert nichts', () => {
+    expect(searchHistory(list, 'hafer milch', T)).toEqual([])
+    expect(searchHistory(list, 'milch', T)).toEqual([])
+    expect(searchHistory(list, '  ', T)).toEqual([])
+    expect(searchHistory(list, 'BAN', T).map((x) => x.entry.name)).toEqual(['Banane'])
   })
 })

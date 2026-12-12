@@ -503,7 +503,16 @@ function RefillSheet({ s, stockLog, onClose }: { s: StockSupplement; stockLog: S
   }
 
   return (
-    <Sheet title={`${s.name} nachfüllen`} onClose={onClose}>
+    <Sheet
+      title={`${s.name} nachfüllen`}
+      subtitle="Neue Packung zum Rest dazu"
+      onClose={onClose}
+      footer={
+        <button className="btn-primary w-full py-3.5 text-base" onClick={submit} disabled={!(n > 0) || set.isPending}>
+          Nachfüllen
+        </button>
+      }
+    >
       <label className="block">
         <span className="label">Neue Packung ({s.stock_unit ?? 'Stück'})</span>
         <input
@@ -519,9 +528,6 @@ function RefillSheet({ s, stockLog, onClose }: { s: StockSupplement; stockLog: S
         Vorrat danach: <span className="font-semibold text-cocoa">{fmtStock(refill(remaining, n), s.stock_unit)}</span>
       </p>
       {set.error && <p className="text-sm text-red-500">{(set.error as Error).message}</p>}
-      <button className="btn-primary w-full" onClick={submit} disabled={!(n > 0) || set.isPending}>
-        Nachfüllen
-      </button>
     </Sheet>
   )
 }

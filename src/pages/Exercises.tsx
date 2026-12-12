@@ -390,7 +390,20 @@ export default function Exercises() {
       )}
 
       {equipOpen && !equipDrafts && (
-        <Sheet title={'Geräte importieren'} onClose={() => setEquipOpen(false)}>
+        <Sheet
+          title="Geräte importieren"
+          onClose={() => setEquipOpen(false)}
+          footer={
+            <div className="flex gap-2">
+              <button className="btn-ghost h-[52px] flex-1 bg-cream" onClick={() => setEquipOpen(false)}>
+                Abbrechen
+              </button>
+              <button className="btn-primary h-[52px] flex-1" onClick={() => genEquip()} disabled={equipBusy}>
+                {equipBusy ? 'Erkenne…' : 'Erkennen'}
+              </button>
+            </div>
+          }
+        >
           <p className="text-xs text-cocoa-light">
             Zähl deine Geräte/Maschinen auf{speechSupported ? ' (Text/Sprache)' : ''} oder fotografiere die
             Geräteschilder — die KI legt daraus Übungen mit Muskeln an. Für Kabelzug, Multipresse &amp; Co. gibt es
@@ -427,19 +440,28 @@ export default function Exercises() {
               <TriangleAlert size={16} className="shrink-0" /> {equipErr}
             </p>
           )}
-          <div className="flex gap-2 pt-1">
-            <button className="btn-ghost flex-1" onClick={() => setEquipOpen(false)}>
-              Abbrechen
-            </button>
-            <button className="btn-primary flex-1" onClick={() => genEquip()} disabled={equipBusy}>
-              {equipBusy ? 'Erkenne…' : 'Erkennen'}
-            </button>
-          </div>
         </Sheet>
       )}
 
       {equipDrafts && (
-        <Sheet title={`${equipDrafts.length} Übungen vorgeschlagen`} onClose={() => setEquipDrafts(null)}>
+        <Sheet
+          title={`${equipDrafts.length} Übungen vorgeschlagen`}
+          onClose={() => setEquipDrafts(null)}
+          footer={
+            <div className="flex gap-2">
+              <button className="btn-ghost h-[52px] flex-1 bg-cream" onClick={() => setEquipDrafts(null)}>
+                Zurück
+              </button>
+              <button
+                className="btn-primary h-[52px] flex-1"
+                onClick={() => createAllDrafts(equipDrafts.filter((_, i) => equipSel.has(i)))}
+                disabled={createEx.isPending || selectedCount === 0}
+              >
+                {createEx.isPending ? 'Lege an…' : `${selectedCount} anlegen`}
+              </button>
+            </div>
+          }
+        >
           <p className="text-xs text-cocoa-light">
             Wähle aus, was du anlegen willst — Gewichtsstufen kannst du später je Übung ergänzen.
           </p>
@@ -487,18 +509,6 @@ export default function Exercises() {
               </div>
             ))}
           </div>
-          <div className="flex gap-2 pt-1">
-            <button className="btn-ghost flex-1" onClick={() => setEquipDrafts(null)}>
-              Zurück
-            </button>
-            <button
-              className="btn-primary flex-1"
-              onClick={() => createAllDrafts(equipDrafts.filter((_, i) => equipSel.has(i)))}
-              disabled={createEx.isPending || selectedCount === 0}
-            >
-              {createEx.isPending ? 'Lege an…' : `${selectedCount} anlegen`}
-            </button>
-          </div>
         </Sheet>
       )}
 
@@ -506,6 +516,16 @@ export default function Exercises() {
         <Sheet
           title={speechSupported ? 'Übung per Sprache anlegen' : 'Übung beschreiben'}
           onClose={() => setAssistOpen(false)}
+          footer={
+            <div className="flex gap-2">
+              <button className="btn-ghost h-[52px] flex-1 bg-cream" onClick={() => setAssistOpen(false)}>
+                Abbrechen
+              </button>
+              <button className="btn-primary h-[52px] flex-1" onClick={runAssistant} disabled={assistBusy}>
+                {assistBusy ? 'Erstelle…' : 'Entwurf erstellen'}
+              </button>
+            </div>
+          }
         >
           <p className="text-xs text-cocoa-light">
             Beschreib die Übung — Name und, wenn du magst, die Gewichtsstufen der Maschine. Die KI erkennt Muskeln &
@@ -527,14 +547,6 @@ export default function Exercises() {
               <TriangleAlert size={16} className="shrink-0" /> {assistErr}
             </p>
           )}
-          <div className="flex gap-2 pt-1">
-            <button className="btn-ghost flex-1" onClick={() => setAssistOpen(false)}>
-              Abbrechen
-            </button>
-            <button className="btn-primary flex-1" onClick={runAssistant} disabled={assistBusy}>
-              {assistBusy ? 'Erstelle…' : 'Entwurf erstellen'}
-            </button>
-          </div>
         </Sheet>
       )}
 
@@ -656,21 +668,26 @@ export default function Exercises() {
       )}
 
       {open && (
-        <Sheet title={editing ? 'Übung bearbeiten' : 'Neue Übung'} onClose={closeForm}>
+        <Sheet
+          title={editing ? 'Übung bearbeiten' : 'Neue Übung'}
+          onClose={closeForm}
+          footer={
+            <div className="flex gap-2">
+              <button className="btn-ghost h-[52px] flex-1 bg-cream" onClick={closeForm}>
+                Abbrechen
+              </button>
+              <button className="btn-primary h-[52px] flex-1" onClick={save} disabled={saving || !form.name.trim()}>
+                {saving ? 'Speichere…' : 'Speichern'}
+              </button>
+            </div>
+          }
+        >
           <ExerciseForm form={form} setForm={setForm} aiOn={aiOn} autoFocus />
           {saveErr && (
             <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
               <TriangleAlert size={16} className="shrink-0" /> {saveErr}
             </p>
           )}
-          <div className="flex gap-2 pt-2">
-            <button className="btn-ghost flex-1" onClick={closeForm}>
-              Abbrechen
-            </button>
-            <button className="btn-primary flex-1" onClick={save} disabled={saving || !form.name.trim()}>
-              {saving ? 'Speichere…' : 'Speichern'}
-            </button>
-          </div>
         </Sheet>
       )}
     </div>

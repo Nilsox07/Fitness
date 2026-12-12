@@ -18,22 +18,25 @@ export function RecentFoods({
   onOpen,
   disabled,
   label = 'Schnellauswahl',
+  limit = 5,
 }: {
   items: RecentFood[]
   onQuick: (e: FoodEntry) => void
   onOpen: (e: FoodEntry) => void
   disabled?: boolean
   label?: string
+  /** So viele Zeilen zeigen, Rest hinter „Alle … anzeigen“ */
+  limit?: number
 }) {
   const [all, setAll] = useState(false)
   const [added, setAdded] = useState<Record<string, number>>({})
   if (items.length === 0) return null
-  const shown = all ? items : items.slice(0, 5)
+  const shown = all ? items : items.slice(0, limit)
 
   return (
     <div>
-      <h3 className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{label}</h3>
-      <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
+      <h3 className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">{label}</h3>
+      <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
         {shown.map(({ entry: e, today, why }) => {
           const n = added[e.id] ?? 0
           const ml = fluidOf(e)
@@ -80,10 +83,10 @@ export function RecentFoods({
           )
         })}
       </ul>
-      {items.length > 5 && (
+      {items.length > limit && (
         <button
           type="button"
-          className="mt-1.5 w-full py-1.5 text-center text-xs font-semibold text-cocoa-light"
+          className="mt-1 h-9 w-full text-center text-xs font-semibold text-cocoa-light active:text-cocoa"
           onClick={() => setAll((v) => !v)}
         >
           {all ? 'Weniger' : `Alle ${items.length} anzeigen`}

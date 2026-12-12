@@ -103,9 +103,17 @@ function RoutinesSheet({
   }
 
   return (
-    <Sheet title="Feste Routinen" onClose={onClose}>
-      <p className="text-sm text-cocoa-light">Wird jeden Tag im Plan berücksichtigt — die KI schätzt die Nährwerte.</p>
-
+    <Sheet
+      title="Feste Routinen"
+      subtitle="Jeden Tag im Plan – die KI schätzt die Nährwerte"
+      onClose={onClose}
+      footer={
+        <button className="btn-primary w-full gap-2 py-3.5 text-base" onClick={submit} disabled={busy || !text.trim()}>
+          {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Plus size={18} strokeWidth={2.5} />}
+          {busy ? 'Analysiere…' : 'Routine hinzufügen'}
+        </button>
+      }
+    >
       {routines.length > 0 && (
         <ul className="divide-y divide-sand-dark/30 overflow-hidden rounded-2xl bg-sand">
           {routines.map((r) => {
@@ -160,10 +168,6 @@ function RoutinesSheet({
           <MicButton onResult={(t) => setText((v) => (v ? v + ' ' + t : t))} />
         </div>
         {err && <p className="text-sm text-red-500 dark:text-red-400">{err}</p>}
-        <button className="btn-primary w-full gap-1.5" onClick={submit} disabled={busy || !text.trim()}>
-          {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Plus size={16} strokeWidth={2.5} />}
-          {busy ? 'Analysiere…' : 'Routine hinzufügen'}
-        </button>
       </div>
     </Sheet>
   )

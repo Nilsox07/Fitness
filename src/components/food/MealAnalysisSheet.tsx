@@ -1,11 +1,10 @@
 import { MealMicros } from '../nutrition-home/MicroCard'
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { Check, ChevronDown, Loader2, RotateCcw, Sparkles, TriangleAlert, UtensilsCrossed, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, Loader2, RotateCcw, Sparkles, TriangleAlert, UtensilsCrossed } from 'lucide-react'
 import type { FoodEstimate, MealAnalysis } from '../../lib/ai'
 import { scoreMeal } from '../../lib/mealScore'
 import { useDietStyle } from '../../hooks/useNutrition'
-import { MEALS, MEAL_LABEL, type Meal, type NutritionGoal } from '../../types'
+import { MEAL_LABEL, type Meal, type NutritionGoal } from '../../types'
 import { ScoreRing, TONE_TEXT } from './ScoreRing'
 import { FiberBar, MacroBar } from './MacroBar'
 import { fiberTarget } from '../../lib/nutrition'
@@ -15,6 +14,8 @@ import { IngredientRow } from './IngredientRow'
 import { effective, PORTIONS, toItems, totalsOf, type MealItem } from './mealItems'
 import { useCountUp } from './useCountUp'
 import { BigNum, Label } from '../ui/f2'
+import { PremiumSheet, SheetActions } from '../ui/PremiumSheet'
+import { MealSwitch } from './AddFlow'
 
 export type AnalysisStatus = 'loading' | 'ready' | 'error'
 
@@ -56,60 +57,30 @@ export interface MealAnalysisSheetProps {
  */
 export function MealAnalysisSheet(props: MealAnalysisSheetProps) {
   const { onClose, status } = props
-  const titleId = useId()
   const [saving, setSaving] = useState(false)
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-  const savingRef = useRef(saving)
-  savingRef.current = saving
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !savingRef.current) closeRef.current()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  return createPortal(
-    <div
-      className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/50"
-      onClick={() => !saving && onClose()}
+  return (
+    <PremiumSheet
+      title="Mahlzeit-Analyse"
+      subtitle={
+        status === 'loading'
+          ? 'Buddy schaut sich dein Essen an…'
+          : status === 'ready'
+            ? 'KI-Schätzung – kurz prüfen'
+            : undefined
+      }
+      onClose={onClose}
+      busy={saving}
+      bodyClassName="space-y-5"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-busy={status === 'loading'}
-        className="anim-sheet flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-bg shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Kopfzeile */}
-        <div className="relative shrink-0 px-5 pb-2 pt-2.5">
-          <div className="mx-auto h-1 w-10 rounded-full bg-sand-dark" />
-          <div className="mt-2 flex items-center justify-between">
-            <h2 id={titleId} className="text-lg font-bold tracking-tight text-cocoa">
-              Mahlzeit-Analyse
-            </h2>
-            <button
-              className="grid h-9 w-9 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40"
-              onClick={onClose}
-              disabled={saving}
-              aria-label="Schließen"
-            >
-              <X size={16} strokeWidth={2.5} />
-            </button>
-          </div>
-        </div>
-
+      <div aria-busy={status === 'loading'} className="contents">
         {status === 'ready' && props.result ? (
           <ReadyBody key={props.resultId} {...props} result={props.result} saving={saving} setSaving={setSaving} />
         ) : (
           <PendingBody {...props} />
         )}
       </div>
-    </div>,
-    document.body,
+    </PremiumSheet>
   )
 }
 
@@ -143,15 +114,15 @@ function Hero({
   const shownKcal = Math.round(useCountUp(kcal ?? 0))
   if (!photo) {
     return (
-      <div className="relative flex aspect-[4/3] max-h-56 w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl bg-sand px-5 text-center">
+      <div className="ink relative flex min-h-[176px] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-[24px] bg-cocoa px-5 py-6 text-center text-bg dark:text-cocoa">
         <div
-          className={`grid h-16 w-16 place-items-center rounded-full bg-sand-light text-cocoa-light ${loading ? 'animate-pulse' : ''}`}
+          className={`grid h-14 w-14 place-items-center rounded-full bg-bg/[0.12] dark:bg-white/10 ${loading ? 'opacity-60' : ''}`}
         >
-          <UtensilsCrossed size={30} strokeWidth={1.75} />
+          <UtensilsCrossed size={26} strokeWidth={1.75} />
         </div>
-        {title && <div className="line-clamp-2 text-lg font-bold leading-snug text-cocoa">{title}</div>}
+        {title && <div className="line-clamp-2 text-lg font-bold leading-snug">{title}</div>}
         {kcal != null && (
-          <span className="tabular rounded-[8px] bg-cream px-3 py-1 text-xs font-semibold text-cocoa">
+          <span className="tabular rounded-[8px] bg-bg/[0.12] px-3 py-1 text-xs font-semibold dark:bg-white/10">
             ≈ {shownKcal} kcal
           </span>
         )}
@@ -185,7 +156,7 @@ function PendingBody({ photo, status, error, onRetry, onClose }: MealAnalysisShe
   const failed = status === 'error'
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 pb-6 pt-1">
+      <div className="space-y-6">
         <div className="relative">
           <Hero photo={photo} loading={!failed} />
           {!failed && (
@@ -237,20 +208,12 @@ function PendingBody({ photo, status, error, onRetry, onClose }: MealAnalysisShe
           </div>
         )}
       </div>
-      <Footer>
-        <button className="btn w-full bg-cream text-cocoa" onClick={onClose}>
+      <SheetActions>
+        <button className="btn w-full bg-cream py-3.5 text-base text-cocoa" onClick={onClose}>
           Abbrechen
         </button>
-      </Footer>
+      </SheetActions>
     </>
-  )
-}
-
-function Footer({ children }: { children: ReactNode }) {
-  return (
-    <div className="shrink-0 border-t border-sand-dark/50 bg-bg/95 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-      {children}
-    </div>
   )
 }
 
@@ -321,7 +284,7 @@ function ReadyBody({
 
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-6 pt-1">
+      <div className="space-y-5">
         <Hero photo={photo} title={result.title} kcal={totals.kcal} />
 
         {/* Portion & Mahlzeit */}
@@ -344,21 +307,7 @@ function ReadyBody({
               ))}
             </div>
           </div>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5" role="radiogroup" aria-label="Mahlzeit">
-            {MEALS.map((m) => (
-              <button
-                key={m}
-                role="radio"
-                aria-checked={meal === m}
-                onClick={() => setMeal(m)}
-                className={`h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
-                  meal === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
-                }`}
-              >
-                {MEAL_LABEL[m]}
-              </button>
-            ))}
-          </div>
+          <MealSwitch value={meal} onChange={setMeal} />
         </div>
 
         {empty ? (
@@ -480,14 +429,14 @@ function ReadyBody({
         </section>
       </div>
 
-      <Footer>
+      <SheetActions>
         {saveError && (
-          <p className="mb-2 text-sm text-red-500 dark:text-red-400" role="alert">
+          <p className="text-sm text-red-500 dark:text-red-400" role="alert">
             {saveError}
           </p>
         )}
         <button
-          className="btn-primary w-full gap-2 py-3 disabled:opacity-60"
+          className="btn-primary w-full gap-2 py-3.5 text-base disabled:opacity-60"
           onClick={save}
           disabled={saving || done || empty}
         >
@@ -502,10 +451,10 @@ function ReadyBody({
               Speichert…
             </>
           ) : (
-            'Zum Tagebuch hinzufügen'
+            `Zu ${MEAL_LABEL[meal]} hinzufügen`
           )}
         </button>
-      </Footer>
+      </SheetActions>
     </>
   )
 }

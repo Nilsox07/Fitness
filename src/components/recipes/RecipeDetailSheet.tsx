@@ -17,7 +17,7 @@ import {
   Heart,
 } from 'lucide-react'
 import { scoreMeal } from '../../lib/mealScore'
-import { MEALS, MEAL_LABEL, type Meal, type NutritionGoal, type PlanMeal, type SavedRecipe } from '../../types'
+import { MEAL_LABEL, type Meal, type NutritionGoal, type PlanMeal, type SavedRecipe } from '../../types'
 import { useActivePlan } from '../../hooks/useActivePlan'
 import { addToPlan, nextDays } from '../../lib/activePlan'
 import { addToShoppingList } from '../../lib/shoppingExtras'
@@ -33,6 +33,7 @@ import { fmtPortions, recipeTotals } from './recipeUtils'
 import { useBackClose } from '../../lib/backStack'
 import { CookMode } from './CookMode'
 import { BigNum, Label } from '../ui/f2'
+import { MealSwitch } from '../food/AddFlow'
 import { askConfirm } from '../ui/ConfirmHost'
 
 /** Tageskontext für Score und Nährwert-Prozente. */
@@ -188,7 +189,7 @@ export function RecipeDetailSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="anim-sheet flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-bg shadow-2xl"
+        className="anim-sheet flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[30px] bg-bg shadow-2xl"
         onClick={(e) => {
           e.stopPropagation()
           if (menu) setMenu(false)
@@ -432,22 +433,8 @@ export function RecipeDetailSheet({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 space-y-3 border-t border-sand-dark/50 bg-bg/95 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5" role="radiogroup" aria-label="Mahlzeit">
-            {MEALS.map((m) => (
-              <button
-                key={m}
-                role="radio"
-                aria-checked={meal === m}
-                onClick={() => setMeal(m)}
-                className={`h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
-                  meal === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
-                }`}
-              >
-                {MEAL_LABEL[m]}
-              </button>
-            ))}
-          </div>
+        <div className="relative shrink-0 space-y-3 bg-bg px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-gradient-to-t before:from-bg before:to-transparent">
+          <MealSwitch value={meal} onChange={setMeal} />
           {planOpen && (
             <div className="anim-fade -mx-5 flex gap-2 overflow-x-auto px-5" aria-label="Tag wählen">
               {nextDays(today).map((d) => (
@@ -473,7 +460,7 @@ export function RecipeDetailSheet({
           )}
           <div className="flex gap-2">
             <button
-              className={`grid h-12 w-12 shrink-0 place-items-center rounded-full transition active:scale-90 ${
+              className={`grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full transition active:scale-90 ${
                 planOpen ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
               }`}
               onClick={() => setPlanOpen((v) => !v)}
@@ -485,7 +472,7 @@ export function RecipeDetailSheet({
             </button>
             {footerAction}
             <button
-              className="btn-primary min-w-0 flex-1 gap-2 whitespace-nowrap py-3 disabled:opacity-60"
+              className="btn-primary min-w-0 flex-1 gap-2 whitespace-nowrap py-3.5 text-base disabled:opacity-60"
               onClick={log}
               disabled={saving || done}
             >
@@ -501,7 +488,7 @@ export function RecipeDetailSheet({
                 </>
               ) : (
                 <>
-                  {footerAction ? 'Eintragen' : 'Zum Tagebuch hinzufügen'}
+                  {footerAction ? 'Eintragen' : 'Hinzufügen'}
                   <span className="tabular font-normal opacity-80">· {totals.kcal} kcal</span>
                 </>
               )}
