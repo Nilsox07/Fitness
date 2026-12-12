@@ -200,6 +200,54 @@ describe('Figuren-Katalog', () => {
     for (const [id, fig] of cases) if (libIds.has(id)) expect(figureForLibraryId(id)?.id, id).toBe(fig)
   })
 
+  it('zeigt Varianten (Gerät, Griff, Stand) als eigene Figur', () => {
+    const cases: [string, string][] = [
+      ['Machine_Bench_Press', 'chest-press-machine'],
+      ['Incline_Dumbbell_Press', 'incline-db-press'],
+      ['Decline_Barbell_Bench_Press', 'decline-press'],
+      ['Close-Grip_Barbell_Bench_Press', 'close-grip-bench'],
+      ['Cable_Crossover', 'cable-crossover'],
+      ['Hack_Squat', 'hack-squat'],
+      ['Smith_Machine_Squat', 'smith-squat'],
+      ['Dumbbell_Rear_Lunge', 'reverse-lunge'],
+      ['Seated_Leg_Curl', 'seated-leg-curl'],
+      ['Sumo_Deadlift', 'sumo-deadlift'],
+      ['Trap_Bar_Deadlift', 'trap-bar-deadlift'],
+      ['Kettlebell_One-Legged_Deadlift', 'single-leg-rdl'],
+      ['T-Bar_Row_with_Handle', 't-bar-row'],
+      ['Chin-Up', 'chin-up'],
+      ['V-Bar_Pulldown', 'close-grip-pulldown'],
+      ['Arnold_Dumbbell_Press', 'arnold-press'],
+      ['X_Half_Kneeling_Landmine_Press', 'landmine-press'],
+      ['Standing_Biceps_Cable_Curl', 'cable-curl'],
+      ['X_Kneeling_Push_Up', 'knee-push-up'],
+      ['Incline_Push-Up', 'incline-push-up'],
+      ['Sit-Up', 'sit-up'],
+      ['Air_Bike', 'bicycle-crunch'],
+      ['X_Split_Squat', 'lunge'],
+      ['X_Cossack_Squat', 'side-lunge'],
+    ]
+    for (const [id, fig] of cases) expect(figureForLibraryId(id)?.id, id).toBe(fig)
+    // Grundformen bleiben bei ihrer Figur
+    expect(figureForLibraryId('Barbell_Bench_Press_-_Medium_Grip')?.id).toBe('bench-press')
+    expect(figureForLibraryId('Barbell_Deadlift')?.id).toBe('deadlift')
+    expect(figureForLibraryId('Pullups')?.id).toBe('pull-up')
+    expect(figureForName('Brustpresse')?.id).toBe('chest-press-machine')
+    expect(figureForName('Chin-ups')?.id).toBe('chin-up')
+    expect(figureForName('Sit-ups')?.id).toBe('sit-up')
+    expect(figureForName('Schrägbankdrücken')?.id).toBe('incline-press')
+  })
+
+  it('jede Bibliotheks-ID gehört zu genau einer Figur', () => {
+    const seen = new Map<string, string>()
+    for (const e of FIGURES) {
+      for (const id of e.libraryIds) {
+        expect(seen.get(id), `${id} in ${seen.get(id)} und ${e.id}`).toBeUndefined()
+        seen.set(id, e.id)
+      }
+    }
+  })
+
   it('deckt die kuratierten Schnell-Workout-Übungen gut ab', () => {
     const ids = [...PREFERRED]
     const covered = ids.filter((id) => figureForLibraryId(id))

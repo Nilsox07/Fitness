@@ -40,6 +40,11 @@ function rect(x: number, y: number, w: number, h: number, rx: number, fill: stri
   return `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}" fill="${fill}"${extra}/>`
 }
 
+function polyline(pts: P2[], w: number, color: string): string {
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${f(p[0])} ${f(p[1])}`).join('')
+  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${f(w)}" stroke-linecap="round" stroke-linejoin="round"/>`
+}
+
 /** Konisch zulaufende Kapsel von a (Radius r1) nach b (Radius r2). */
 function capsule(a: P2, b: P2, r1: number, r2: number, fill: string): string {
   const dx = b[0] - a[0]
@@ -426,6 +431,7 @@ function drawProp(p: PropSpec, s: Sk2, o: LayerOut) {
     case 'barbell': {
       const g = grip(s, p.hand ?? 'near')
       const r = p.plate ?? 34
+      if (p.trap) o.back += line(vadd(g, [-r - 12, 0]), vadd(g, [r + 12, 0]), 5, C.metal)
       o.back +=
         circle(g, r, C.equip, ' opacity=".95"') +
         `<circle cx="${f(g[0])}" cy="${f(g[1])}" r="${f(r * 0.78)}" fill="none" stroke="var(--xf-ring)" stroke-width="2"/>`
@@ -539,8 +545,9 @@ function drawProp(p: PropSpec, s: Sk2, o: LayerOut) {
     case 'legExtension': {
       const ank = s.legNear.end
       const shinD = unit(s.legNear.mid, s.legNear.end)
-      const front: P2 = [shinD[1], -shinD[0]]
+      const front: P2 = p.behind ? [-shinD[1], shinD[0]] : [shinD[1], -shinD[0]]
       const pad = vadd(vadd(ank, front, 10), shinD, -6)
+      if (p.thighPad) o.front += line(vadd(p.thighPad, [-14, 0]), vadd(p.thighPad, [14, 0]), 12, C.equip)
       o.back +=
         line([p.seat[0] - 20, p.seat[1] + 8], [p.seat[0] - 20, FLOOR], 8, C.frame) +
         line([p.seat[0] - 56, FLOOR - 1], [p.seat[0] + 16, FLOOR - 1], 6, C.frame) +
@@ -609,6 +616,50 @@ function drawProp(p: PropSpec, s: Sk2, o: LayerOut) {
     case 'ball': {
       const g = vlerp(grip(s, 'near'), grip(s, 'far'), 0.5)
       o.nearGrip += circle(vadd(g, [p.dx ?? 0, p.dy ?? 0]), p.r ?? 13, C.equip)
+      break
+    }
+    case 'barFront': {
+      const gy = (grip(s, 'near')[1] + grip(s, 'far')[1]) / 2
+      const cx = s.hip[0]
+      const half = p.half ?? 118
+      const r = p.plate ?? 34
+      o.mid += line([cx - half, gy], [cx + half, gy], 5, C.metal)
+      for (const k of [-1, 1]) {
+        const x = cx + k * (half - 16)
+        o.mid += rect(x - 7, gy - r, 14, 2 * r, 6, C.equip) + rect(x - k * 11 - 2.5, gy - 9, 5, 18, 2, C.metal)
+      }
+      break
+    }
+    case 'landmine': {
+      const g = grip(s, 'near')
+      const d = unit(p.anchor, g)
+      const end = vadd(g, d, p.ext ?? 14)
+      o.back += rect(p.anchor[0] - 9, FLOOR - 6, 18, 7, 3, C.frame)
+      o.far += line(p.anchor, end, 5, C.metal) + circle(vadd(g, d, p.plateAt ?? 0), p.plate ?? 20, C.equip)
+      if (p.handle) o.nearGrip += line(vadd(g, [-7, 0]), vadd(g, [7, 0]), 6, C.equip)
+      break
+    }
+    case 'lever': {
+      if (p.frame && p.frame.length > 1) o.back += polyline(p.frame, 8, C.frame)
+      o.back += circle(p.pivot, 7, C.equip) + circle(p.pivot, 2.5, C.metal)
+      const hands: ('near' | 'far')[] = p.hand === 'both' ? ['far', 'near'] : ['near']
+      for (const h of hands) {
+        const g = grip(s, h)
+        o[h === 'far' ? 'far' : 'mid'] += line(p.pivot, g, 6, C.frame)
+        o[h === 'far' ? 'farGrip' : 'nearGrip'] += line(vadd(g, [0, -7]), vadd(g, [0, 7]), 6, C.equip)
+      }
+      break
+    }
+    case 'frame': {
+      o.back += polyline(p.pts, p.w ?? 7, C.frame)
+      break
+    }
+    case 'backPad': {
+      const d = unit(s.hip, s.top)
+      const n: P2 = [-d[1], d[0]]
+      const off = p.off ?? 20
+      const [e0, e1] = p.ext ?? [10, 4]
+      o.back += line(vadd(vadd(s.hip, d, -e0), n, -off), vadd(vadd(s.top, d, e1), n, -off), 15, C.equip)
       break
     }
   }

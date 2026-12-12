@@ -2157,3 +2157,562 @@ export const reverseNordic: FigureDef = {
   peak: 'low',
   props: [{ kind: 'mat', x: 90, w: 240 }],
 }
+
+// ===========================================================================
+// Varianten: andere Geräte, Griffe und Stände der häufigsten Übungen
+// ===========================================================================
+
+/** Drehpunkt auf der Mittelsenkrechten zwischen zwei Griffpunkten (Hebel behält seine Länge). */
+function pivotAbove(a: Vec2, b: Vec2, dist: number): Vec2 {
+  const m: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1])
+  let n: Vec2 = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]
+  if (n[1] > 0) n = [-n[0], -n[1]]
+  return [m[0] + n[0] * dist, m[1] + n[1] * dist]
+}
+
+/** Oberer Schnittpunkt zweier Kreise (z. B. Hand auf dem Bogen um den Landmine-Anker). */
+function circleHit(c1: Vec2, r1: number, c2: Vec2, r2: number): Vec2 {
+  const d = Math.hypot(c2[0] - c1[0], c2[1] - c1[1])
+  const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d)
+  const h = Math.sqrt(Math.max(0, r1 * r1 - a * a))
+  const ux = (c2[0] - c1[0]) / d
+  const uy = (c2[1] - c1[1]) / d
+  const m: Vec2 = [c1[0] + ux * a, c1[1] + uy * a]
+  const p1: Vec2 = [m[0] - uy * h, m[1] + ux * h]
+  const p2: Vec2 = [m[0] + uy * h, m[1] - ux * h]
+  return p1[1] < p2[1] ? p1 : p2
+}
+
+// --- Brust ---------------------------------------------------------------------
+
+// Brustpresse (Maschine): sitzend an der Lehne, Griffe am Hebelarm von oben.
+const CPM_HIP: Vec2 = [176, 194]
+const CPM_T = -98
+const CPM_SH = shoulder(CPM_HIP, CPM_T)
+const CPM_IN = add(CPM_SH, 22, 10)
+const CPM_OUT = add(CPM_SH, 80, 4)
+const CPM_PIVOT = pivotAbove(CPM_IN, CPM_OUT, 112)
+const cpmPose = (arm: LimbSpec): PoseSpec => ({
+  hip: CPM_HIP,
+  torso: CPM_T,
+  head: -2,
+  arm,
+  leg: planted(236, -20),
+})
+export const chestPressMachine: FigureDef = {
+  poses: {
+    in: cpmPose({ to: CPM_IN, z: 28, pole: 170, splay: 55 }),
+    out: cpmPose({ to: CPM_OUT, z: 22, pole: 130, splay: 40 }),
+  },
+  timeline: loop('in', 'out', 'ab'),
+  peak: 'in',
+  props: [
+    { kind: 'seat', x: 150, w: 74, top: 206, back: 102 },
+    {
+      kind: 'lever',
+      pivot: CPM_PIVOT,
+      frame: [
+        [140, FLOOR],
+        [140, CPM_PIVOT[1] - 8],
+        [CPM_PIVOT[0], CPM_PIVOT[1] - 8],
+      ],
+      hand: 'both',
+    },
+  ],
+}
+
+// Schrägbankdrücken mit Kurzhanteln: tiefer Weg, Hände öffnen unten weiter.
+export const inclineDbPress: FigureDef = {
+  mirror: true,
+  poses: {
+    top: inclineBase({ to: add(INC_SH, 2, -79), z: 20, pole: 90, splay: 40 }),
+    bottom: inclineBase({ to: add(onTorso(INC_HIP, INC_T, 52, 16), 0, -2), z: 38, pole: 90, splay: 55 }),
+  },
+  timeline: loop('top', 'bottom', 'ba'),
+  peak: 'bottom',
+  props: [{ kind: 'incline', x: 250, angle: 35 }, { kind: 'dumbbell' }],
+}
+
+// Enges Bankdrücken: Hände schulterbreit, Ellbogen nah am Körper, Stange zur unteren Brust.
+export const closeGripBench: FigureDef = {
+  mirror: true,
+  poses: {
+    top: lying({ to: add(BENCH_SH, 6, -78), z: 13, pole: 90, splay: 12 }),
+    bottom: lying({ to: add(BENCH_SH, 25, -23), z: 13, pole: 90, splay: 12 }),
+  },
+  timeline: loop('top', 'bottom', 'ba'),
+  peak: 'bottom',
+  props: [{ kind: 'bench', x: 140, w: 160 }, { kind: 'rack', x: 150, y: 96 }, { kind: 'barbell' }],
+}
+
+// Negativ-Bankdrücken: Kopf tiefer als die Hüfte, Beine unter der Rolle.
+const DEC_HIP: Vec2 = [258, 172]
+const DEC_T = 166
+const decPose = (arm: LimbSpec): PoseSpec => ({
+  hip: DEC_HIP,
+  torso: DEC_T,
+  head: 4,
+  arm,
+  leg: { a: [-24, 76] },
+  legFar: { a: [-20, 80] },
+  foot: -8,
+})
+const DEC_PAD_A = onTorso(DEC_HIP, DEC_T, -14, -20)
+const DEC_PAD_B = onTorso(DEC_HIP, DEC_T, 98, -20)
+export const declinePress: FigureDef = {
+  mirror: true,
+  poses: {
+    top: decPose({ to: add(onTorso(DEC_HIP, DEC_T, 52, 0), 2, -80), z: 30, pole: 90, splay: 45 }),
+    bottom: decPose({ to: onTorso(DEC_HIP, DEC_T, 50, 23), z: 30, pole: 90, splay: 45 }),
+  },
+  timeline: loop('top', 'bottom', 'ba'),
+  peak: 'bottom',
+  props: [
+    {
+      kind: 'frame',
+      pts: [
+        [DEC_PAD_B[0] + 14, FLOOR],
+        [DEC_PAD_B[0] + 14, DEC_PAD_B[1]],
+      ],
+    },
+    {
+      kind: 'frame',
+      pts: [
+        [DEC_PAD_A[0] - 12, FLOOR],
+        [DEC_PAD_A[0] - 12, DEC_PAD_A[1] + 4],
+        [326, 196],
+      ],
+    },
+    { kind: 'pad', from: DEC_PAD_A, to: DEC_PAD_B, w: 16 },
+    { kind: 'pad', from: [330, 192], to: [331, 193], w: 17 },
+    { kind: 'barbell' },
+  ],
+}
+
+// Cable Crossover (Frontansicht): Kabel von oben außen, Hände treffen sich vor dem Körper.
+const CCO_HIP: Vec2 = [200, HIP + 2]
+const ccoPose = (arm: LimbSpec): PoseSpec => ({
+  hip: CCO_HIP,
+  torso: -80,
+  head: -4,
+  arm,
+  leg: { a: [90, 90], out: [5, 4] },
+})
+export const cableCrossover: FigureDef = {
+  view: 'front',
+  poses: {
+    open: ccoPose({ a: [-26, -8], out: [72, 66] }),
+    closed: ccoPose({ a: [52, 62], out: [9, 2] }),
+  },
+  timeline: loop('open', 'closed', 'ab'),
+  peak: 'closed',
+  props: [
+    { kind: 'cable', from: [334, 58], column: 354, handle: 'handle', hand: 'near' },
+    { kind: 'cable', from: [66, 58], column: 46, handle: 'handle', hand: 'far' },
+  ],
+}
+
+// --- Beine ---------------------------------------------------------------------
+
+// Hackenschmidt-Maschine: Rücken am Schlitten, der schräg auf der Schiene läuft.
+const HK_T = -118
+const HK_ANK: Vec2 = [228, 236]
+const HK_TOP: Vec2 = [182, 140]
+const hkHip = (d: number): Vec2 => at(HK_TOP, HK_T + 180, d)
+const hkPose = (d: number): PoseSpec => {
+  const hip = hkHip(d)
+  return {
+    hip,
+    torso: HK_T,
+    head: 6,
+    arm: { to: onTorso(hip, HK_T, 60, 14), z: 30, pole: HK_T + 200, splay: 30 },
+    leg: { to: HK_ANK, pole: -40 },
+    legFar: { to: add(HK_ANK, -4, 1), pole: -40 },
+    foot: -16,
+  }
+}
+const HK_RAIL_A = onTorso(hkHip(76), HK_T, -24, -36)
+const HK_RAIL_B = onTorso(HK_TOP, HK_T, 92, -36)
+export const hackSquat: FigureDef = {
+  zoom: 0.94,
+  poses: { top: hkPose(0), bottom: hkPose(56) },
+  timeline: loop('top', 'bottom', 'ba'),
+  peak: 'bottom',
+  props: [
+    {
+      kind: 'frame',
+      pts: [[HK_RAIL_A[0], FLOOR], HK_RAIL_A, HK_RAIL_B],
+      w: 8,
+    },
+    {
+      kind: 'frame',
+      pts: [
+        [HK_ANK[0] + 26, FLOOR],
+        [HK_ANK[0] + 26, 244],
+      ],
+      w: 8,
+    },
+    { kind: 'pad', from: [212, 250], to: [262, 236], w: 8 },
+    { kind: 'backPad', off: 19, ext: [12, 8] },
+  ],
+}
+
+// Kniebeuge an der Multipresse: Stange läuft senkrecht, Füße etwas weiter vorn.
+const SM_X = 200
+const smHip = (torso: number, y: number): Vec2 => [SM_X - backBar([0, 0], torso)[0], y]
+const SM_TOP = smHip(-88, HIP + 2)
+const SM_BOT = smHip(-62, 198)
+export const smithSquat: FigureDef = {
+  poses: {
+    top: { hip: SM_TOP, torso: -88, arm: { to: backBar(SM_TOP, -88) }, leg: planted(224) },
+    bottom: { hip: SM_BOT, torso: -62, head: -14, arm: { to: backBar(SM_BOT, -62) }, leg: planted(224) },
+  },
+  timeline: loop('top', 'bottom', 'ba'),
+  peak: 'bottom',
+  props: [
+    {
+      kind: 'frame',
+      pts: [
+        [SM_X - 64, FLOOR],
+        [SM_X - 64, 34],
+        [SM_X + 64, 34],
+        [SM_X + 64, FLOOR],
+      ],
+    },
+    {
+      kind: 'frame',
+      pts: [
+        [SM_X, 34],
+        [SM_X, FLOOR],
+      ],
+      w: 4,
+    },
+    { kind: 'barbell' },
+  ],
+}
+
+// Ausfallschritt rückwärts: aus dem Stand nach hinten absetzen und zurückdrücken.
+const RL_FRONT = 228
+const RL_STAND: Vec2 = [RL_FRONT - 6, HIP + 1]
+const RL_BOT: Vec2 = [RL_FRONT - 58, 205]
+const RL_BACK = ankleOnToes(RL_FRONT - 102, 42)
+const RL_ARM: LimbSpec = { a: [92, 90] }
+export const reverseLunge: FigureDef = {
+  duration: 3400,
+  poses: {
+    stand: {
+      hip: RL_STAND,
+      torso: -90,
+      arm: RL_ARM,
+      leg: planted(RL_FRONT),
+      legFar: { to: [RL_FRONT - 8, AY], pole: 0 },
+      footFar: 0,
+    },
+    step: {
+      hip: add(RL_STAND, -16, 10),
+      torso: -88,
+      arm: RL_ARM,
+      leg: planted(RL_FRONT),
+      legFar: { to: [RL_FRONT - 72, AY - 24], pole: 80 },
+      footFar: 30,
+    },
+    bottom: {
+      hip: RL_BOT,
+      torso: -86,
+      arm: RL_ARM,
+      leg: planted(RL_FRONT),
+      legFar: { to: RL_BACK, pole: 100 },
+      footFar: 42,
+    },
+  },
+  timeline: [
+    { at: 0, pose: 'stand' },
+    { at: 0.08, pose: 'stand' },
+    { at: 0.24, pose: 'step' },
+    { at: 0.42, pose: 'bottom' },
+    { at: 0.52, pose: 'bottom' },
+    { at: 0.7, pose: 'step', c: true },
+    { at: 0.9, pose: 'stand', c: true },
+    { at: 1, pose: 'stand' },
+  ],
+  peak: 'bottom',
+  props: [{ kind: 'dumbbell' }],
+}
+
+// Beinbeuger sitzend: Polster hinter der Ferse, Unterschenkel zieht unter den Sitz.
+const SLC_HIP: Vec2 = [180, 186]
+const SLC_KNEE = at(SLC_HIP, 3, LEN.thigh)
+const slcPose = (shin: number): PoseSpec => ({
+  hip: SLC_HIP,
+  torso: -100,
+  arm: { to: [204, 196], z: 26 },
+  leg: { a: [3, shin] },
+})
+export const seatedLegCurl: FigureDef = {
+  poses: { out: slcPose(14), in: slcPose(112) },
+  timeline: loop('out', 'in', 'ab'),
+  peak: 'in',
+  props: [{ kind: 'legExtension', seat: [228, 200], pivot: SLC_KNEE, behind: true, thighPad: add(SLC_KNEE, -14, -15) }],
+}
+
+// Sumo-Kreuzheben (Frontansicht): breiter Stand, Hände innen, Knie schieben nach außen.
+const SU_FOOT = 50
+const suLeg = (x: number): LimbSpec => ({ to: [x, AY], z: SU_FOOT, pole: 60, splay: 70 })
+export const sumoDeadlift: FigureDef = {
+  view: 'front',
+  poses: {
+    floor: { hip: [200, 202], torso: -58, head: -14, arm: { to: [233, FLOOR - 32], z: 23 }, leg: suLeg(214) },
+    top: { hip: [200, 155], torso: -90, arm: { to: [204, 174], z: 25 }, leg: suLeg(204) },
+  },
+  timeline: loop('floor', 'top', 'ab'),
+  peak: 'floor',
+  props: [{ kind: 'barFront', plate: 32 }],
+}
+
+// Trap-Bar-Kreuzheben: Griffe neben dem Körper → Hüfte tiefer, Oberkörper aufrechter.
+const TB_BAR0: Vec2 = [DL_ANKLE - 2, FLOOR - 30]
+const TB_T0 = -42
+const TB_HIP0 = at(add(TB_BAR0, 1, -80), TB_T0 + 180, SHOULDER_S)
+export const trapBarDeadlift: FigureDef = {
+  poses: {
+    floor: { hip: TB_HIP0, torso: TB_T0, head: -14, arm: { to: TB_BAR0, z: 30 }, leg: planted(DL_ANKLE) },
+    top: { hip: DL_HIP1, torso: -88, arm: { to: add(shoulder(DL_HIP1, -88), 2, 79), z: 30 }, leg: planted(DL_ANKLE) },
+  },
+  timeline: loop('floor', 'top', 'ab'),
+  peak: 'floor',
+  props: [{ kind: 'barbell', plate: 30, trap: true }],
+}
+
+// Einbeiniges Kreuzheben: Standbein leicht gebeugt, freies Bein bildet mit dem Rumpf eine Linie.
+const SLR_ANK = 210
+export const singleLegRdl: FigureDef = {
+  poses: {
+    top: {
+      hip: [204, HIP],
+      torso: -90,
+      arm: { a: [90, 90] },
+      leg: planted(SLR_ANK),
+      legFar: { a: [100, 82] },
+      footFar: 6,
+    },
+    hinge: {
+      hip: [188, 150],
+      torso: -6,
+      head: -14,
+      arm: { a: [90, 90] },
+      leg: planted(SLR_ANK, -30),
+      legFar: { a: [174, 174] },
+      footFar: 84,
+    },
+  },
+  timeline: loop('top', 'hinge', 'ba'),
+  peak: 'hinge',
+  props: [{ kind: 'kettlebell' }],
+}
+
+// --- Rücken ----------------------------------------------------------------------
+
+// T-Bar-Rudern: Stange im Bodenanker hinter dir, Scheiben vor den Händen.
+const TBR_HIP: Vec2 = [170, 160]
+const TBR_T = -36
+const TBR_SH = shoulder(TBR_HIP, TBR_T)
+const tbrPose = (arm: LimbSpec): PoseSpec => ({ hip: TBR_HIP, torso: TBR_T, head: -16, arm, leg: planted(208) })
+export const tBarRow: FigureDef = {
+  poses: {
+    down: tbrPose({ to: add(TBR_SH, 6, 76), z: 10 }),
+    up: tbrPose({ to: onTorso(TBR_HIP, TBR_T, 24, 22), z: 10, pole: -120, splay: 20 }),
+  },
+  timeline: loop('down', 'up', 'ab'),
+  peak: 'up',
+  props: [{ kind: 'landmine', anchor: [92, FLOOR - 4], ext: 34, plateAt: 22, plate: 20, handle: true }],
+}
+
+// Klimmzüge im Untergriff: Hände schulterbreit, Ellbogen ziehen nach vorn unten.
+const CHIN_ARM: LimbSpec = { to: BAR, z: 17, pole: 50, splay: 6 }
+export const chinUp: FigureDef = {
+  poses: {
+    hang: hangPose(add(BAR, -2, 79), -92, { a: [100, 162] }, { legFar: { a: [96, 166] }, arm: CHIN_ARM }),
+    top: hangPose(add(BAR, -12, 22), -98, { a: [104, 150] }, { legFar: { a: [100, 155] }, head: -10, arm: CHIN_ARM }),
+  },
+  timeline: loop('hang', 'top', 'ab'),
+  peak: 'top',
+  props: [{ kind: 'pullupBar', x: BAR[0], y: BAR[1] }],
+}
+
+// Latzug eng (V-Griff/Untergriff): Ellbogen eng am Körper zur Brust, Oberkörper etwas zurück.
+const cgLat = (torso: number, grip: Vec2): PoseSpec => ({
+  hip: LAT_HIP,
+  torso,
+  arm: { to: grip, z: 9, pole: 70, splay: 8 },
+  leg: planted(246, -10),
+})
+export const closeGripPulldown: FigureDef = {
+  poses: {
+    top: cgLat(-96, [206, 58]),
+    bottom: cgLat(-108, add(shoulder(LAT_HIP, -108), 27, 8)),
+  },
+  timeline: loop('top', 'bottom', 'ab'),
+  peak: 'bottom',
+  props: [{ kind: 'latMachine', x: 300, seat: [182, 204], pulley: [206, 36], pad: [240, 182] }],
+}
+
+// --- Schultern -------------------------------------------------------------------
+
+// Arnold Press (Frontansicht): Ellbogen vorn → zur Seite drehen → über Kopf drücken.
+const AP_HIP: Vec2 = [200, 196]
+const apPose = (a: Vec2, out: Vec2): PoseSpec => ({
+  hip: AP_HIP,
+  torso: -90,
+  arm: { a, out },
+  leg: { a: [12, 90], out: [14, 4] },
+})
+export const arnoldPress: FigureDef = {
+  view: 'front',
+  zoom: 0.92,
+  duration: 3600,
+  poses: {
+    bottom: apPose([50, -90], [6, 0]),
+    mid: apPose([28, -90], [72, 0]),
+    top: apPose([-82, -88], [16, 6]),
+  },
+  timeline: via('bottom', 'mid', 'top', 'ab'),
+  peak: 'mid',
+  props: [{ kind: 'seat', x: 172, w: 56, top: 206, back: 100 }, { kind: 'dumbbell' }],
+}
+
+// Landmine Press: Stange steckt vorn im Bodenanker, die Hand drückt auf dem Bogen nach vorn oben.
+const LM_ANCHOR: Vec2 = [372, FLOOR - 4]
+const LM_LOW = add(SP_SH, 16, 8)
+const LM_HIGH = circleHit(LM_ANCHOR, Math.hypot(LM_LOW[0] - LM_ANCHOR[0], LM_LOW[1] - LM_ANCHOR[1]), SP_SH, 78)
+const lmPose = (arm: LimbSpec): PoseSpec => ({ ...standPress(arm), torso: -84, armFar: { a: [96, 54] } })
+export const landminePress: FigureDef = {
+  poses: {
+    low: lmPose({ to: LM_LOW, z: 12, pole: 170, splay: 30 }),
+    high: lmPose({ to: LM_HIGH, z: 8, pole: 130, splay: 20 }),
+  },
+  timeline: loop('low', 'high', 'ab'),
+  peak: 'high',
+  props: [{ kind: 'landmine', anchor: LM_ANCHOR, ext: 10, plateAt: -26, plate: 18 }],
+}
+
+// --- Arme -----------------------------------------------------------------------
+
+// Bizepscurls am unteren Kabelzug: gleichmäßige Spannung über den ganzen Weg.
+export const cableCurl: FigureDef = {
+  ...dbCurl,
+  props: [
+    {
+      kind: 'frame',
+      pts: [
+        [258, 248],
+        [298, 248],
+        [298, 64],
+      ],
+    },
+    { kind: 'cable', from: [256, 246], handle: 'bar' },
+  ],
+}
+
+// --- Liegestütz-Stufen -----------------------------------------------------------
+
+// Liegestütze auf den Knien: Körperlinie von den Knien bis zum Kopf.
+const KP_KNEE: Vec2 = [146, FLOOR - 8]
+function kneeLine(ang: number) {
+  const hip = at(KP_KNEE, -ang, LEN.thigh)
+  return { hip, torso: -ang, shoulder: at(hip, -ang, SHOULDER_S), leg: { a: [180 - ang, 198] } as LimbSpec }
+}
+const KP_TOP = kneeLine(41)
+const KP_BOT = kneeLine(13)
+const KP_HAND: Vec2 = [242, HAND_FLOOR]
+export const kneePushUp: FigureDef = {
+  poses: {
+    top: { hip: KP_TOP.hip, torso: KP_TOP.torso, head: -6, arm: { to: KP_HAND, z: 26, splay: 25 }, leg: KP_TOP.leg },
+    bottom: {
+      hip: KP_BOT.hip,
+      torso: KP_BOT.torso,
+      head: -10,
+      arm: { to: KP_HAND, z: 26, splay: 25 },
+      leg: KP_BOT.leg,
+    },
+  },
+  timeline: loop('top', 'bottom', 'ba'),
+  peak: 'bottom',
+  props: [{ kind: 'mat', x: 70, w: 230 }],
+}
+
+// Schräge Liegestütze: Hände auf der Bank – leichter als am Boden.
+const IP_TOP = bodyLine(PU_ANKLE, 46)
+const IP_BOT = bodyLine(PU_ANKLE, 27)
+const IP_HAND: Vec2 = [242, 200 - 6.3]
+export const inclinePushUp: FigureDef = {
+  poses: {
+    top: { hip: IP_TOP.hip, torso: IP_TOP.torso, head: -6, arm: { to: IP_HAND, z: 26, splay: 25 }, leg: IP_TOP.legs },
+    bottom: {
+      hip: IP_BOT.hip,
+      torso: IP_BOT.torso,
+      head: -10,
+      arm: { to: IP_HAND, z: 26, splay: 25 },
+      leg: IP_BOT.legs,
+    },
+  },
+  timeline: loop('top', 'bottom', 'ba'),
+  peak: 'bottom',
+  props: [{ kind: 'bench', x: 214, w: 110, top: 200 }],
+}
+
+// --- Bauch -----------------------------------------------------------------------
+
+/** Rückenlage/Sitz auf der Matte mit Händen am Hinterkopf (Kopf links). */
+function handsBehindHead(torso: number, bend: number, head: number, extra: Partial<PoseSpec> = {}): PoseSpec {
+  const h = headOf(CR_FLOOR_HIP, torso, bend, head)
+  const hand = at(at(h.c, h.a - 90, 9), h.a, -3)
+  return {
+    hip: CR_FLOOR_HIP,
+    torso,
+    bend,
+    head,
+    arm: { to: hand, z: 12, pole: torso + bend + 90, splay: 70 },
+    leg: { to: [282, AY], pole: -80 },
+    legFar: { to: [274, AY], pole: -80 },
+    ...extra,
+  }
+}
+
+// Sit-ups: ganzer Oberkörper rollt bis zum Sitzen auf.
+export const sitUp: FigureDef = {
+  duration: 3400,
+  poses: {
+    down: handsBehindHead(180, 0, 6),
+    mid: handsBehindHead(212, 30, 14),
+    up: handsBehindHead(246, 10, 8),
+  },
+  timeline: via('down', 'mid', 'up', 'ab'),
+  peak: 'mid',
+  props: [{ kind: 'mat', x: 80, w: 240 }],
+}
+
+// Fahrrad-Crunch: Schultern angehoben, Ellbogen zum Gegenknie, Beine wechseln.
+const BIKE_BENT: LimbSpec = { a: [-120, -8] }
+const BIKE_EXT: LimbSpec = { a: [-16, -12] }
+const bikePose = (side: 1 | -1): PoseSpec =>
+  handsBehindHead(180, 30, 14, {
+    twist: side * 24,
+    leg: side > 0 ? BIKE_BENT : BIKE_EXT,
+    legFar: side > 0 ? BIKE_EXT : BIKE_BENT,
+    foot: side > 0 ? -20 : -6,
+    footFar: side > 0 ? -6 : -20,
+  })
+export const bicycleCrunch: FigureDef = {
+  duration: 1800,
+  poses: { a: bikePose(1), b: bikePose(-1) },
+  timeline: [
+    { at: 0, pose: 'a' },
+    { at: 0.1, pose: 'a' },
+    { at: 0.5, pose: 'b', c: true },
+    { at: 0.6, pose: 'b' },
+    { at: 1, pose: 'a', c: true },
+  ],
+  peak: 'a',
+  props: [{ kind: 'mat', x: 80, w: 240 }],
+}

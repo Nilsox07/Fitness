@@ -95,6 +95,15 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'bibliothek anleitung technik neue übung',
   },
   {
+    id: 'exercise-variants',
+    label: 'Varianten',
+    sub: 'Andere Ausführung: Gerät, Griff, Stufe',
+    section: 'Training',
+    to: '/exercises?view=library',
+    keywords:
+      'variante varianten ausführung griff eng breit untergriff kurzhantel langhantel multipresse kabel schrägbank negativbank sumo hackenschmidt leichter schwerer einstieg abwandlung',
+  },
+  {
     id: 'quick',
     label: 'Home-Workout',
     sub: 'Ohne Geräte, mit Timer',

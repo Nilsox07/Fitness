@@ -101,7 +101,22 @@ export type PropSpec =
       /** Lehne steigt nach vorn (+x) statt nach hinten. */ flip?: boolean
     }
   | { kind: 'rack'; x: number; y: number }
-  | { kind: 'barbell'; plate?: number; hand?: 'near' | 'far' }
+  | {
+      kind: 'barbell'
+      plate?: number
+      hand?: 'near' | 'far'
+      /** Trap Bar: Rahmen vor und hinter den Griffen. */ trap?: boolean
+    }
+  /** Langhantel in der Frontansicht: Stange quer durch beide Hände, Scheiben außen. */
+  | { kind: 'barFront'; plate?: number; half?: number }
+  /** Landmine/T-Bar: Stange vom Bodenanker durch die Hand, Scheibe `plateAt` px hinter (+) bzw. vor (−) der Hand. */
+  | { kind: 'landmine'; anchor: Vec2; ext?: number; plateAt?: number; plate?: number; handle?: boolean }
+  /** Hebelarm einer Maschine: fester Drehpunkt → Griff (mit Griffstück), dazu ein statischer Rahmen. */
+  | { kind: 'lever'; pivot: Vec2; frame?: Vec2[]; hand?: 'near' | 'both' }
+  /** Statisches Gestell als Linienzug (z. B. Führungsschienen der Multipresse). */
+  | { kind: 'frame'; pts: Vec2[]; w?: number }
+  /** Rückenpolster, das mit dem Rumpf mitfährt (Schlitten der Hackenschmidt-Maschine). */
+  | { kind: 'backPad'; off?: number; ext?: [number, number] }
   | { kind: 'dumbbell'; one?: boolean; style?: 'end' | 'hammer' }
   | { kind: 'kettlebell'; hand?: 'near' | 'far'; along?: boolean }
   | {
@@ -117,7 +132,13 @@ export type PropSpec =
   | { kind: 'dipBars'; y: number; x1: number; x2: number }
   | { kind: 'latMachine'; x: number; seat: Vec2; pulley: Vec2; pad?: Vec2 }
   | { kind: 'legPress'; angle: number; seat: Vec2; back: number }
-  | { kind: 'legExtension'; seat: Vec2; pivot: Vec2 }
+  | {
+      kind: 'legExtension'
+      seat: Vec2
+      pivot: Vec2
+      /** Polster hinter dem Unterschenkel (Beinbeuger sitzend) statt davor. */ behind?: boolean
+      /** Oberschenkelpolster (fest, über dem Knie). */ thighPad?: Vec2
+    }
   | { kind: 'legCurl'; top: number; x: number; w: number; pivot: Vec2 }
   | { kind: 'mat'; x: number; w: number }
   | { kind: 'box'; x: number; w: number; h: number }
