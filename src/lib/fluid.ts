@@ -37,7 +37,8 @@ export function fluidTotal(entries: readonly { id: string; fluid_ml?: number | n
 /** Fehlt die Spalte fluid_ml (Migration 0029 noch nicht ausgeführt)? */
 export function isMissingFluidColumn(e: { code?: string; message?: string } | null): boolean {
   if (!e) return false
-  return e.code === 'PGRST204' || e.code === '42703' || /fluid_ml/.test(e.message ?? '')
+  // Nur wenn es wirklich um fluid_ml geht – andere fehlende Spalten (z. B. parts) nicht verwechseln
+  return /fluid_ml/.test(e.message ?? '') && (e.code === 'PGRST204' || e.code === '42703' || !e.code)
 }
 
 const SIZES: Record<string, number> = { short: 236, tall: 354, grande: 473, venti: 591 }

@@ -96,7 +96,11 @@ export async function startSpeech(h: SpeechHandlers): Promise<SpeechSession> {
   return isNative() ? startNative(h) : startWeb(h)
 }
 
+/** Laufende Sitzung – ein spätes cancel() einer älteren Sitzung darf die neue nicht beenden. */
+let nativeToken = 0
+
 async function startNative(h: SpeechHandlers): Promise<SpeechSession> {
+  const token = ++nativeToken
   const handles: PluginListenerHandle[] = []
   let done = false
   const finish = () => {
@@ -137,10 +141,12 @@ async function startNative(h: SpeechHandlers): Promise<SpeechSession> {
     return { stop: () => {}, cancel: () => {} }
   }
   return {
-    stop: () => void Native.stop(),
+    stop: () => {
+      if (token === nativeToken) void Native.stop()
+    },
     cancel: () => {
       finish()
-      void Native.cancel()
+      if (token === nativeToken) void Native.cancel()
     },
   }
 }

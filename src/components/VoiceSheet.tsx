@@ -65,10 +65,16 @@ export function VoiceSheet({
         setPhase('error')
         setLevel(0)
       },
-    }).then((s) => {
-      if (alive) session.current = s
-      else s.cancel()
     })
+      .then((s) => {
+        if (alive) session.current = s
+        else s.cancel()
+      })
+      .catch(() => {
+        if (!alive) return
+        setError('Spracherkennung ließ sich nicht starten.')
+        setPhase('error')
+      })
     return () => {
       alive = false
       session.current?.cancel()

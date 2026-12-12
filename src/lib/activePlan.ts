@@ -13,13 +13,33 @@ export interface ActivePlan {
   shopping: ShoppingCat[]
   /** ID in meal_plans, falls gespeichert */
   savedId: string | null
+  /** Einzeln eingeplante Gerichte (z. B. Rezept für Samstag) – unabhängig vom Wochenplan, einmalig */
+  dated: DatedMeal[]
 }
 
-const WEEKDAY_LABELS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
+export interface DatedMeal {
+  date: string
+  item: PlanMeal
+}
+
 const MAX_DAYS = 14
 const MAX_MEALS = 10
 /** Wie lange ein Plan nach dem Start gilt (in Tagen; er wiederholt sich bis dahin). */
 const VALID_DAYS = 28
+
+const MAX_DATED = 40
+
+function normMeal(m: Record<string, unknown>): PlanMeal {
+  return {
+    meal: (MEALS as readonly string[]).includes(m.meal as string) ? (m.meal as Meal) : 'snack',
+    name: String(m.name).slice(0, 120),
+    kcal: num(m.kcal),
+    protein: num(m.protein),
+    carbs: num(m.carbs),
+    fat: num(m.fat),
+    ...(m.routine ? { routine: true } : {}),
+  }
+}
 
 const num = (v: unknown) => {
   const n = Number(v)
@@ -31,8 +51,22 @@ const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{
 export function normalizeActivePlan(raw: unknown): ActivePlan | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
-  if (!isDate(r.start) || !Array.isArray(r.days)) return null
-  const days: PlanDay[] = r.days.slice(0, MAX_DAYS).map((d, i) => {
+  if (!isDate(r.start)) return null
+  const dated: DatedMeal[] = Array.isArray(r.dated)
+    ? r.dated
+        .filter(
+          (x): x is { date: string; item: Record<string, unknown> } =>
+            !!x &&
+            typeof x === 'object' &&
+            isDate((x as Record<string, unknown>).date) &&
+            !!(x as Record<string, unknown>).item &&
+            typeof ((x as Record<string, unknown>).item as Record<string, unknown>).name === 'string',
+        )
+        .slice(-MAX_DATED)
+        .map((x) => ({ date: x.date, item: normMeal(x.item) }))
+    : []
+  const rawDays = Array.isArray(r.days) ? r.days : []
+  const days: PlanDay[] = rawDays.slice(0, MAX_DAYS).map((d, i) => {
     const o = (d && typeof d === 'object' ? d : {}) as Record<string, unknown>
     const meals = Array.isArray(o.meals) ? o.meals : []
     return {
@@ -40,18 +74,10 @@ export function normalizeActivePlan(raw: unknown): ActivePlan | null {
       meals: meals
         .filter((m): m is Record<string, unknown> => !!m && typeof m === 'object' && typeof m.name === 'string')
         .slice(0, MAX_MEALS)
-        .map((m) => ({
-          meal: (MEALS as readonly string[]).includes(m.meal as string) ? (m.meal as Meal) : 'snack',
-          name: String(m.name).slice(0, 120),
-          kcal: num(m.kcal),
-          protein: num(m.protein),
-          carbs: num(m.carbs),
-          fat: num(m.fat),
-          ...(m.routine ? { routine: true } : {}),
-        })),
+        .map(normMeal),
     }
   })
-  if (days.length === 0) return null
+  if (days.length === 0 && dated.length === 0) return null
   const shopping: ShoppingCat[] = Array.isArray(r.shopping)
     ? r.shopping
         .filter((c): c is Record<string, unknown> => !!c && typeof c === 'object' && typeof c.category === 'string')
@@ -70,6 +96,7 @@ export function normalizeActivePlan(raw: unknown): ActivePlan | null {
     days,
     shopping,
     savedId: typeof r.savedId === 'string' ? r.savedId : null,
+    dated,
   }
 }
 
@@ -78,6 +105,7 @@ const weekday = (date: string) => new Date(`${date}T12:00:00`).getDay()
 
 /** Welcher Plantag gilt an `date`? Wochentag-Labels haben Vorrang, sonst Zählung ab Start. */
 export function planDayIndex(plan: ActivePlan, date: string): number {
+  if (plan.days.length === 0) return -1
   const diff = dayDiff(plan.start, date)
   if (diff < 0 || diff >= VALID_DAYS) return -1
   const byWeekday = plan.days.findIndex((d) => weekdayOf(d.label) === weekday(date))
@@ -97,31 +125,36 @@ export function plannedOpen(
 ): PlanMeal[] {
   if (!plan) return []
   const i = planDayIndex(plan, date)
-  if (i < 0) return []
+  const weekly = i >= 0 ? plan.days[i].meals : []
+  const once = plan.dated.filter((d) => d.date === date).map((d) => d.item)
   const done = new Set(logged.filter((e) => (e.meal ?? 'snack') === meal).map((e) => norm(e.name)))
-  return plan.days[i].meals.filter((m) => m.meal === meal && !done.has(norm(m.name)))
+  const seen = new Set<string>()
+  return [...weekly, ...once].filter((m) => {
+    const k = norm(m.name)
+    if (m.meal !== meal || done.has(k) || seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
 }
 
-/** Leerer 7-Tage-Plan ab `start` (Wochentage als Labels) – für „Rezept in den Plan“ ohne KI-Plan. */
+/** Noch kein Plan: Hülle nur für einzeln eingeplante Gerichte. */
 export function emptyPlan(start: string): ActivePlan {
-  const first = weekday(start)
-  return {
-    name: 'Mein Wochenplan',
-    start,
-    days: Array.from({ length: 7 }, (_, k) => ({ label: WEEKDAY_LABELS[(first + k) % 7], meals: [] })),
-    shopping: [],
-    savedId: null,
-  }
+  return { name: 'Mein Wochenplan', start, days: [], shopping: [], savedId: null, dated: [] }
 }
 
-/** Gericht an einem Datum einplanen (Plan wird bei Bedarf angelegt). */
-export function addToPlan(plan: ActivePlan | null, date: string, item: PlanMeal): ActivePlan {
-  const base = plan && planDayIndex(plan, date) >= 0 ? plan : emptyPlan(date)
-  const i = planDayIndex(base, date)
-  return {
-    ...base,
-    days: base.days.map((d, k) => (k === i ? { ...d, meals: [...d.meals, item].slice(0, MAX_MEALS) } : d)),
-  }
+/**
+ * Gericht an einem Datum einplanen. Der Wochenplan selbst bleibt unangetastet – das Gericht
+ * kommt in die Liste der einzeln eingeplanten (Vergangenes fällt dabei heraus).
+ */
+export function addToPlan(plan: ActivePlan | null, date: string, item: PlanMeal, today: string): ActivePlan {
+  const base = plan ?? emptyPlan(today)
+  const keep = base.dated.filter((d) => d.date >= today)
+  return { ...base, dated: [...keep, { date, item }].slice(-MAX_DATED) }
+}
+
+/** Einzeln eingeplantes Gericht wieder entfernen. */
+export function removeDated(plan: ActivePlan, index: number): ActivePlan {
+  return { ...plan, dated: plan.dated.filter((_, k) => k !== index) }
 }
 
 /** Die nächsten 7 Tage ab heute als Auswahl (Heute, Morgen, Mo …). */

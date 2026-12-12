@@ -3,7 +3,7 @@
 // Reine Logik, getestet in insights.test.ts.
 
 import { activityLoad, baseline, hoursText, readiness, type Readiness } from './health'
-import { shiftDate } from './day'
+import { shiftDate, actDay } from './day'
 import type { HealthActivity, HealthDaily, HealthSleep } from '../types'
 
 export type InsightGroup = 'load' | 'heart' | 'sleep' | 'activity' | 'energy'
@@ -73,7 +73,7 @@ const signed = (v: number, d = 0) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${de(
 /** Wochentag 0 = Sonntag (unabhängig von der Zeitzone) */
 const weekday = (date: string) => new Date(dayNum(date) * DAY_MS).getUTCDay()
 const WEEKDAY = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
-const actDate = (a: Pick<HealthActivity, 'started_at'>) => a.started_at.slice(0, 10)
+const actDate = (a: Pick<HealthActivity, 'started_at'>) => actDay(a.started_at)
 const inWindow = (date: string, from: string, to: string) => date >= from && date <= to
 
 // ---------- Belastung (akut : chronisch) ----------

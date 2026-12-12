@@ -3,7 +3,7 @@ import { Check, HeartPulse, Info, Sparkles } from 'lucide-react'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { useHealthActivities } from '../../hooks/useHealth'
 import { usePrefs } from '../../lib/prefs'
-import { localDate, shiftDate } from '../../lib/day'
+import { localDate, shiftDate, actDay } from '../../lib/day'
 import { weekdayIndex } from '../../lib/schedule'
 import { WEEKDAYS, cardioHowTo, cardioTitle } from '../../lib/onboarding'
 import { useGymWeek } from '../../hooks/useGymWeek'
@@ -30,7 +30,7 @@ export function CardioPlanCard() {
   const wd = weekdayIndex(today)
   const monday = shiftDate(today, -wd)
   const watchDays = new Set([
-    ...(hasWatch ? (acts ?? []).map((a) => a.started_at.slice(0, 10)) : []),
+    ...(hasWatch ? (acts ?? []).map((a) => actDay(a.started_at)) : []),
     // manuell eingetragene Ausdauer (Radfahren, Laufen, Schwimmen …) zählt auch
     ...(manual ?? []).filter((a) => sportById(a.sport).cardio).map((a) => a.date),
   ])

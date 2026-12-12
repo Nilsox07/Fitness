@@ -44,6 +44,7 @@ import { useJournalImpacts } from '../hooks/useRecovery'
 import { habitLabel } from '../lib/journal'
 import { impactLine } from '../components/journal/HabitImpactList'
 import { count } from '../lib/plural'
+import { actDay } from '../lib/day'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('de-DE')
 const tons = (kg: number) =>
@@ -84,7 +85,7 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
     weeks,
   )
   const km = weeklySum(
-    (acts ?? []).map((a) => ({ date: a.started_at.slice(0, 10), value: (a.distance_m ?? 0) / 1000 })),
+    (acts ?? []).map((a) => ({ date: actDay(a.started_at), value: (a.distance_m ?? 0) / 1000 })),
     weeks,
   )
   const sleepSeries = dailySeries(

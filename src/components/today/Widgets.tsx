@@ -25,7 +25,7 @@ import { useLeaderboard } from '../../hooks/useSocial'
 import { useAuth } from '../../lib/auth'
 import { useAllSets } from '../../hooks/useWorkouts'
 import { lastSessionStats } from '../../lib/home'
-import { dayLabel } from '../../lib/day'
+import { dayLabel, actDay } from '../../lib/day'
 import { ACTIVITY_EMOJI, ACTIVITY_LABEL, durationText, hoursText, kmText, paceText, routePath } from '../../lib/health'
 import { shortName } from '../community/communityUtils'
 import { QuestStrip } from '../buddy/QuestStrip'
@@ -289,7 +289,7 @@ function LastActivityWidget({ t }: { t: TodaySummary }) {
     <Tile
       icon={<Activity size={15} />}
       tint="bg-sand text-cocoa-light"
-      title={`${ACTIVITY_EMOJI[a.type]} ${a.title || ACTIVITY_LABEL[a.type]} · ${dayLabel(a.started_at.slice(0, 10))}`}
+      title={`${ACTIVITY_EMOJI[a.type]} ${a.title || ACTIVITY_LABEL[a.type]} · ${dayLabel(actDay(a.started_at))}`}
       onClick={() => navigate(`/cardio/${a.id}`)}
     >
       <span className="flex w-full items-center gap-3">

@@ -17,7 +17,7 @@ import {
 } from '../components/health/ui'
 import { BigNum } from '../components/ui/f2'
 import { useHealthActivities } from '../hooks/useHealth'
-import { localDate, shiftDate, dayLabel } from '../lib/day'
+import { localDate, shiftDate, dayLabel, actDay } from '../lib/day'
 import { weekDates } from '../lib/home'
 import {
   ACTIVITY_EMOJI,
@@ -120,7 +120,7 @@ export default function Cardio() {
         <div className="grid grid-cols-2 gap-3" style={enter(3)}>
           <Tile label="Längste" onClick={() => navigate(`/cardio/${bests.longest.id}`)}>
             <BigNum value={kmText(bests.longest.distance_m).replace(' km', '')} unit="km" />
-            <span className="truncate text-xs text-cocoa-light">{dayLabel(bests.longest.started_at.slice(0, 10))}</span>
+            <span className="truncate text-xs text-cocoa-light">{dayLabel(actDay(bests.longest.started_at))}</span>
           </Tile>
           {bests.fastest ? (
             <Tile label="Schnellste" onClick={() => navigate(`/cardio/${bests.fastest!.id}`)}>
@@ -129,7 +129,7 @@ export default function Cardio() {
                 unit={paceText(bests.fastest)?.split(' ')[1]}
               />
               <span className="truncate text-xs text-cocoa-light">
-                {kmText(bests.fastest.distance_m)} · {dayLabel(bests.fastest.started_at.slice(0, 10))}
+                {kmText(bests.fastest.distance_m)} · {dayLabel(actDay(bests.fastest.started_at))}
               </span>
             </Tile>
           ) : (
@@ -183,7 +183,7 @@ function ActivityRow({ a, onOpen }: { a: HealthActivity; onOpen: () => void }) {
       title={a.title || ACTIVITY_LABEL[a.type]}
       sub={
         <span className="tabular">
-          {[dayLabel(a.started_at.slice(0, 10)), a.distance_m ? kmText(a.distance_m) : durationText(a.duration_s)]
+          {[dayLabel(actDay(a.started_at)), a.distance_m ? kmText(a.distance_m) : durationText(a.duration_s)]
             .filter(Boolean)
             .join(' · ')}
         </span>

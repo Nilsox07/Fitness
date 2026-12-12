@@ -44,6 +44,7 @@ import { AdjustSheet, MealEditSheet, PlanMenuSheet, RecipeSheet, SavedPlansSheet
 import { RoutinesCard } from './RoutinesCard'
 import { ShoppingListView } from './ShoppingListView'
 import { ExtraShoppingCard } from './ExtraShoppingCard'
+import { DatedCard } from './DatedCard'
 import {
   checkKeys,
   dayTotals,
@@ -139,7 +140,7 @@ export function MealPlanPage() {
     if (restored.current || !active.ready) return
     restored.current = true
     const a = active.plan
-    if (!a || plan) return
+    if (!a || plan || a.days.length === 0) return
     startRef.current = a.start
     setPlan({ note: '', days: a.days, shopping: a.shopping })
     setCurrentPlanId(a.savedId)
@@ -161,6 +162,8 @@ export function MealPlanPage() {
         days: plan.days,
         shopping: plan.shopping,
         savedId: currentPlanId,
+        // einzeln eingeplante Rezepte nicht verlieren
+        dated: active.plan?.dated ?? [],
       }
       if (JSON.stringify(next) !== JSON.stringify(active.plan)) void active.setPlan(next)
     }, 700)
@@ -598,6 +601,7 @@ export function MealPlanPage() {
         </p>
       )}
 
+      {tab === 'plan' && <DatedCard />}
       {tab === 'plan' ? (
         showCreate ? (
           <div key="create" className="space-y-3">

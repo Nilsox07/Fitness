@@ -113,7 +113,7 @@ export function RecipeDetailSheet({
       carbs: Math.round(totals.carbs),
       fat: Math.round(totals.fat),
     }
-    void active.setPlan(addToPlan(active.plan, date, item))
+    void active.setPlan(addToPlan(active.plan, date, item, today))
     setPlanOpen(false)
     setNote(`${label === 'Heute' || label === 'Morgen' ? label : `Am ${label}`} eingeplant · ${MEAL_LABEL[meal]}`)
     void haptic('success')

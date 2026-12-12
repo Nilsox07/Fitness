@@ -28,7 +28,8 @@ export function BuddyLevelUp() {
     }
     dismiss()
     // Gibt es mit diesem Level etwas Neues? Dann die Enthüllung statt des einfachen Moments.
-    const fresh = unlocksAtLevel(level)
+    // auch knapp übersprungene Level (zwei Level auf einmal) – schon Gezeigtes filtert revealUnlocks heraus
+    const fresh = [level - 2, level - 1, level].filter((l) => l > 1).flatMap(unlocksAtLevel)
     if (fresh.length) {
       revealUnlocks(fresh)
       return

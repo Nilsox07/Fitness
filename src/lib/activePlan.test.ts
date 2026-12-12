@@ -48,21 +48,43 @@ describe('Aktiver Essensplan', () => {
   })
 
   it('geplant, aber noch nicht eingetragen', () => {
-    const p = addToPlan(addToPlan(null, '2026-12-12', oats), '2026-12-12', bowl)
+    const p = normalizeActivePlan({
+      start: '2026-12-12',
+      days: [{ label: 'Samstag', meals: [oats, bowl] }],
+    })!
     expect(plannedOpen(p, '2026-12-12', 'breakfast', []).map((m) => m.name)).toEqual(['Overnight Oats'])
     expect(plannedOpen(p, '2026-12-12', 'breakfast', [{ name: 'overnight  oats', meal: 'breakfast' }])).toEqual([])
     expect(plannedOpen(p, '2026-12-12', 'lunch', [{ name: 'Overnight Oats', meal: 'breakfast' }])).toHaveLength(1)
     expect(plannedOpen(null, '2026-12-12', 'lunch', [])).toEqual([])
   })
 
-  it('Rezept einplanen legt bei Bedarf einen Wochenplan an', () => {
-    const p = addToPlan(null, '2026-12-12', oats) // Samstag
-    expect(p.days).toHaveLength(7)
-    expect(p.days[0].label).toBe('Samstag')
-    expect(p.days[0].meals).toEqual([oats])
-    const q = addToPlan(p, '2026-12-14', bowl) // Montag
-    expect(q.days[2].meals).toEqual([bowl])
-    expect(emptyPlan('2026-12-12').days.every((d) => d.meals.length === 0)).toBe(true)
+  it('Rezept einplanen lässt den Wochenplan unangetastet', () => {
+    const p = addToPlan(null, '2026-12-13', oats, '2026-12-12') // morgen
+    expect(p.days).toEqual([])
+    expect(p.dated).toEqual([{ date: '2026-12-13', item: oats }])
+    const q = addToPlan(p, '2026-12-12', bowl, '2026-12-12') // heute – morgen bleibt
+    expect(q.dated.map((d) => d.item.name)).toEqual(['Overnight Oats', 'Hähnchen-Bowl'])
+    // einmalig: nur an dem Tag, nicht an weiteren Samstagen
+    expect(plannedOpen(q, '2026-12-13', 'breakfast', [])).toHaveLength(1)
+    expect(plannedOpen(q, '2026-12-20', 'breakfast', [])).toHaveLength(0)
+    expect(emptyPlan('2026-12-12').days).toEqual([])
+  })
+
+  it('bestehender Wochenplan bleibt beim Einplanen erhalten', () => {
+    const week = normalizeActivePlan({
+      start: '2026-12-07',
+      name: 'KI-Plan',
+      savedId: 'p1',
+      days: [{ label: 'Montag', meals: [oats] }],
+      shopping: [{ category: 'Obst', items: ['Beeren'] }],
+    })!
+    const p = addToPlan(week, '2026-12-12', bowl, '2026-12-12') // Samstag, nicht im Plan
+    expect(p.days).toEqual(week.days)
+    expect(p.shopping).toEqual(week.shopping)
+    expect(p.savedId).toBe('p1')
+    expect(plannedOpen(p, '2026-12-12', 'lunch', []).map((m) => m.name)).toEqual(['Hähnchen-Bowl'])
+    // alte Pläne ohne `dated` lesen sich weiter
+    expect(week.dated).toEqual([])
   })
 
   it('Tagesauswahl', () => {

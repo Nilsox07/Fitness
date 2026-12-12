@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
+import { TRAINING_SCOPE } from '../lib/mutationDefaults'
 import { MK, withId, type SetInput, type SetPatch, type WorkoutInput } from '../lib/mutationDefaults'
 import type { SetWithDate, Workout, WorkoutSet } from '../types'
 import { track } from '../lib/track'
@@ -44,9 +45,7 @@ export function useAllSets() {
   return useQuery({
     queryKey: ['sets', 'all'],
     queryFn: async (): Promise<SetWithDate[]> => {
-      const { data, error } = await supabase
-        .from('workout_sets')
-        .select('*, workout:workouts!inner(date)')
+      const { data, error } = await supabase.from('workout_sets').select('*, workout:workouts!inner(date)')
       if (error) throw error
       return (data as (WorkoutSet & { workout: { date: string } })[]).map((s) => ({
         ...s,
@@ -94,8 +93,7 @@ export function useAddSets() {
   return {
     ...m,
     mutate: (v: SetInput[], o?: Parameters<typeof m.mutate>[1]) => m.mutate(v.map(withId), o),
-    mutateAsync: (v: SetInput[], o?: Parameters<typeof m.mutateAsync>[1]) =>
-      m.mutateAsync(v.map(withId), o),
+    mutateAsync: (v: SetInput[], o?: Parameters<typeof m.mutateAsync>[1]) => m.mutateAsync(v.map(withId), o),
   }
 }
 
@@ -128,6 +126,8 @@ export function useDeleteWorkout() {
 export function useSetWorkoutFinished() {
   const qc = useQueryClient()
   return useMutation({
+    // In derselben Warteschlange wie das Anlegen des Trainings (offline erst danach schreiben)
+    scope: TRAINING_SCOPE,
     mutationFn: async ({ id, finished }: { id: string; finished: boolean }) => {
       const { error } = await supabase
         .from('workouts')

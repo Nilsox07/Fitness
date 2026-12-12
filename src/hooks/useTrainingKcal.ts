@@ -24,6 +24,7 @@ import { useUserPrefs } from './usePrefsSync'
 import type { SetWithDate } from '../types'
 import { useManualActivities } from './useManualActivities'
 import { activityKcal, coveredByWatch } from '../lib/sports'
+import { actDay } from '../lib/day'
 
 /** Uhr-Typ → Sportart für die Schätzung, wenn die Uhr keine kcal liefert */
 const WATCH_SPORT: Record<string, string> = {
@@ -104,7 +105,7 @@ export function useTrainingKcal(): TrainingKcal {
       const start = Date.parse(a.started_at)
       const end = start + a.duration_s * 1000
       if (windows.some(([f, t]) => end >= f && start <= t)) continue
-      const date = a.started_at.slice(0, 10)
+      const date = actDay(a.started_at)
       const kg = weightOn(date, kgList, settings?.weight_kg)
       const est = activityKcal(WATCH_SPORT[a.type] ?? 'other', 'moderate', a.duration_s / 60, kg)
       const v = a.kcal && a.kcal > 0 && est > 0 ? Math.min(est * 1.6, Math.max(est * 0.6, a.kcal)) : est

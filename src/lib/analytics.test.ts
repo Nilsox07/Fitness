@@ -183,6 +183,13 @@ describe('frequencyStats', () => {
   it('ist leer ohne Daten', () => {
     expect(frequencyStats([]).totalSessions).toBe(0)
   })
+  it('Montag ohne Training: Serie der Vorwochen bleibt stehen', () => {
+    const monday = new Date('2026-01-19T08:00:00')
+    const dates = ['2026-01-14', '2026-01-07', '2025-12-31']
+    expect(frequencyStats(dates, monday).weekStreak).toBe(3)
+    // eine ganze Woche ausgelassen → vorbei
+    expect(frequencyStats(['2026-01-07'], monday).weekStreak).toBe(0)
+  })
 })
 
 describe('Satz-Typen', () => {

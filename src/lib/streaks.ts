@@ -21,15 +21,16 @@ function daysPerWeek(dates: string[]): Map<string, number> {
 }
 
 /** Streak in Wochen; eine Woche zählt, wenn trainiert ODER eingefroren. */
-export function weekStreakWithFreezes(
-  dates: string[],
-  frozen: string[],
-  today = new Date(),
-): number {
+export function weekStreakWithFreezes(dates: string[], frozen: string[], today = new Date()): number {
   const weeks = new Set(dates.map(isoWeekKey))
   const fset = new Set(frozen)
   let streak = 0
   const cursor = new Date(today)
+  // Laufende Woche noch ohne Training? Dann zählt die Serie bis letzte Woche weiter (nicht montags 0).
+  {
+    const key = isoWeekKey(localDate(cursor))
+    if (!(weeks.has(key) || fset.has(key))) cursor.setDate(cursor.getDate() - 7)
+  }
   for (;;) {
     const key = isoWeekKey(localDate(cursor))
     if (weeks.has(key) || fset.has(key)) {

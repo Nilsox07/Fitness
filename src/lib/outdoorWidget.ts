@@ -3,7 +3,7 @@
 
 import type { HealthActivity } from '../types'
 import { ACTIVITY_LABEL, kmText, paceText } from './health'
-import { dayLabel, shiftDate } from './day'
+import { dayLabel, shiftDate, actDay } from './day'
 import { cardioTitle, type CardioKind, type CardioPlan } from './onboarding'
 
 export interface WeatherLoc {
@@ -89,13 +89,13 @@ export function cardioSnapshot(i: {
 }): CardioSnap {
   const monday = shiftDate(i.today, -weekday(i.today))
   const week = i.acts.filter((a) => {
-    const d = a.started_at.slice(0, 10)
+    const d = actDay(a.started_at)
     return d >= monday && d <= i.today
   })
   const days = [0, 0, 0, 0, 0, 0, 0]
-  for (const a of week) days[weekday(a.started_at.slice(0, 10))] += (a.distance_m ?? 0) / 1000
+  for (const a of week) days[weekday(actDay(a.started_at))] += (a.distance_m ?? 0) / 1000
   const latest = [...i.acts].sort((a, b) => b.started_at.localeCompare(a.started_at))[0]
-  const doneToday = i.cardioDone.includes(i.today) || i.acts.some((a) => a.started_at.slice(0, 10) === i.today)
+  const doneToday = i.cardioDone.includes(i.today) || i.acts.some((a) => actDay(a.started_at) === i.today)
   const r1 = (n: number) => Math.round(n * 10) / 10
   return {
     kind: mainKind(i.plan, i.acts),
@@ -106,7 +106,7 @@ export function cardioSnapshot(i: {
     last: latest
       ? {
           label: ACTIVITY_LABEL[latest.type],
-          when: dayLabel(latest.started_at.slice(0, 10), i.today),
+          when: dayLabel(actDay(latest.started_at), i.today),
           dist: latest.distance_m ? kmText(latest.distance_m) : '',
           pace: paceText(latest) ?? '',
         }

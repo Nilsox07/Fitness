@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { useCreateExercise, useExercises } from './useExercises'
-import { nextPlanPosition, useAddPlanExercise, useCreatePlan, usePlans } from './usePlans'
+import { useQueryClient } from '@tanstack/react-query'
+import { nextPlanPosition, useCreatePlan, usePlans } from './usePlans'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/auth'
 import { getLinks, setLinks, type LibraryExercise } from '../lib/exerciseLibrary'
 import { planStarter } from '../lib/starterSets'
 import { uniquePlanName, type PlanPreset } from '../lib/planBuilder'
@@ -20,7 +23,8 @@ export function usePlanBuilder() {
   const { data: plans } = usePlans()
   const createEx = useCreateExercise()
   const createPlan = useCreatePlan()
-  const addPlanEx = useAddPlanExercise()
+  const qc = useQueryClient()
+  const { user } = useAuth()
   const [busy, setBusy] = useState<string | null>(null)
 
   const taken = () => (plans ?? []).map((p) => p.name)
@@ -28,8 +32,17 @@ export function usePlanBuilder() {
   async function fromExercises(wanted: string, ids: string[]): Promise<Built> {
     const name = uniquePlanName(wanted, taken())
     const plan = await createPlan.mutateAsync({ name, position: nextPlanPosition(plans) })
-    for (const [position, exercise_id] of ids.entries()) {
-      await addPlanEx.mutateAsync({ plan_id: plan.id, exercise_id, position })
+    if (ids.length) {
+      // Alle Übungen in einem Rutsch – klappt das nicht, den halben Plan wieder entfernen
+      const { error } = await supabase
+        .from('plan_exercises')
+        .insert(ids.map((exercise_id, position) => ({ user_id: user!.id, plan_id: plan.id, exercise_id, position })))
+      if (error) {
+        await supabase.from('plans').delete().eq('id', plan.id)
+        await qc.invalidateQueries({ queryKey: ['plans'] })
+        throw error
+      }
+      await qc.invalidateQueries({ queryKey: ['plans'] })
     }
     return { id: plan.id as string, name }
   }

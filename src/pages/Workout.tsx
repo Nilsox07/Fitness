@@ -1360,7 +1360,6 @@ export default function Workout() {
           sets={workoutSets ?? []}
           exById={exById}
           prs={todayPrs}
-          busy={setFinished.isPending}
           onResume={() => {
             resumeWorkout(todaysWorkout.id)
             setFinished.mutate({ id: todaysWorkout.id, finished: false })

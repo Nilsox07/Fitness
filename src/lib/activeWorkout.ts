@@ -60,7 +60,7 @@ export function markWorkoutFinished(workoutId: string): void {
   } catch {
     /* ignore */
   }
-  endWorkout()
+  // endWorkout() ruft der Aufrufer selbst (sonst doppelt gezählt)
 }
 
 /** Beendetes Training wieder aufnehmen. */

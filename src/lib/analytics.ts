@@ -370,6 +370,11 @@ export function frequencyStats(workoutDates: string[], today = new Date()): Freq
   // Streak: ab dieser Woche rückwärts zählen
   let streak = 0
   const cursor = new Date(today)
+  // Laufende Woche noch ohne Training? Dann zählt die Serie bis letzte Woche weiter (nicht montags 0).
+  {
+    const key = isoWeekKey(localDate(cursor))
+    if (!weeks.has(key)) cursor.setDate(cursor.getDate() - 7)
+  }
   // Auf Wochenbeginn-unabhängige Zählung: wir prüfen Wochenschlüssel je 7 Tage zurück
   // (lokales Datum, damit der Wochenwechsel nicht von der UTC-Verschiebung abhängt)
   for (;;) {

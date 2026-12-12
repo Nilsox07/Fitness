@@ -25,6 +25,10 @@ const USER_KEYS = [
   'buddy_look',
   'season_badges',
   'recent_places',
+  'unlocks_revealed',
+  'shopping_extras',
+  'fluid_fallback',
+  'workout_finished_ids',
 ]
 
 /** Nutzerbezogene Präfixe (pro Workout / Übung / Tag). */

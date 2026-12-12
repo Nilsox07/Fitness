@@ -3,6 +3,8 @@
 // (MET − 1) × kg × Stunden – gleiche Rechnung wie beim Krafttraining (src/lib/trainingKcal.ts).
 // Reine Logik – getestet in sports.test.ts.
 
+import { actDay } from './day'
+
 export type Intensity = 'easy' | 'moderate' | 'hard'
 
 export const INTENSITY_LABEL: Record<Intensity, string> = { easy: 'Locker', moderate: 'Mittel', hard: 'Hart' }
@@ -140,7 +142,7 @@ export function coveredByWatch(
   watch: readonly { started_at: string; duration_s: number; type: string }[],
 ): boolean {
   return watch.some((w) => {
-    if (w.started_at.slice(0, 10) !== a.date) return false
+    if (actDay(w.started_at) !== a.date) return false
     const match = WATCH_TO_SPORT[w.type]
     // Uhr „sonstiges“ passt zu allem, was keine Lauf-/Rad-/Geh-/Schwimm-/Ruder-Art ist (Ballsport, Kurse …)
     if (match ? !match.includes(a.sport) : MAPPED.has(a.sport)) return false

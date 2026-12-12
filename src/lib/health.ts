@@ -3,6 +3,7 @@
 
 import type { ActivityType, HealthActivity, HealthDaily, HealthSleep, RoutePoint } from '../types'
 import { count } from './plural'
+import { actDay } from './day'
 
 // ---------- Aktivitäten ----------
 
@@ -76,7 +77,7 @@ export interface CardioWeek {
 /** Summen für einen Zeitraum [from, to] (ISO-Daten, inklusive). */
 export function cardioSummary(list: readonly HealthActivity[], from: string, to: string): CardioWeek {
   const inRange = list.filter((a) => {
-    const d = a.started_at.slice(0, 10)
+    const d = actDay(a.started_at)
     return d >= from && d <= to
   })
   const by = new Map<ActivityType, { type: ActivityType; count: number; distance_m: number; duration_s: number }>()

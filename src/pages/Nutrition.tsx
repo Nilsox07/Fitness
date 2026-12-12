@@ -135,7 +135,7 @@ const NUTRITION_VIEWS = [
 ]
 import { CustomizeHome } from '../components/home/CustomizeHome'
 import { useHomeCards } from '../lib/homeCards'
-import { fluidOf } from '../lib/fluid'
+import { fluidOf, rememberFluid } from '../lib/fluid'
 import { ChainMenu } from '../components/food/ChainMenu'
 import {
   CHAIN_BADGE,
@@ -1359,7 +1359,7 @@ export default function Nutrition() {
         <div className="space-y-3">
           {MEALS.map((meal, i) => (
             <MealCard
-              key={meal}
+              key={`${today}-${meal}`}
               meal={meal}
               entries={(entries ?? []).filter((e) => (e.meal ?? 'snack') === meal)}
               recommended={hasTarget ? mealRecommendation(meal, kcalTarget, mealSplit) : 0}
@@ -2582,6 +2582,13 @@ function EditEntrySheet({
       for (const k of NUTRIENTS) patch[k] = k === 'kcal' ? kcal : r1(entry[k] * factor)
       if (hasGrams) patch.amount_g = Math.round(num)
       if (parts.length) patch.parts = scaleParts(parts, factor)
+      // Getränke: Trinkmenge mit anpassen (DB-Spalte oder lokaler Rückfall), Vitamine ebenso
+      const ml = fluidOf(entry)
+      if (ml > 0) {
+        if (entry.fluid_ml != null) patch.fluid_ml = Math.round(ml * factor)
+        else rememberFluid(entry.id, ml * factor)
+      }
+      if (entry.micros) patch.micros = scaleMicros(entry.micros, factor)
     }
     onSave(patch)
   }

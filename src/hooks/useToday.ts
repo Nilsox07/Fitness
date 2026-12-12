@@ -3,10 +3,10 @@
 
 import { useMemo } from 'react'
 import { usePrefs } from '../lib/prefs'
-import { localDate, shiftDate, trainingDay } from '../lib/day'
+import { localDate, shiftDate, trainingDay, actDay } from '../lib/day'
 import { sumEntries } from '../lib/nutrition'
 import { trainedOn } from '../lib/dayTarget'
-import { sessionDates } from '../lib/analytics'
+import { isPerformed, sessionDates } from '../lib/analytics'
 import { weekStreakWithFreezes } from '../lib/streaks'
 import { weekDates } from '../lib/home'
 import {
@@ -101,11 +101,11 @@ export function useToday(): TodaySummary {
     const tYesterday = shiftDate(tday, -1)
     const tBefore = shiftDate(tday, -2)
     const hardOn = (d: string) =>
-      (allSets ?? []).filter((s) => s.date === d && s.set_type !== 'warmup' && (s.reps ?? 0) > 0).length
+      (allSets ?? []).filter((s) => s.date === d && s.set_type !== 'warmup' && isPerformed(s)).length
     const since = shiftDate(tday, -28)
     const cardioOn = (d: string) =>
       hasWatch
-        ? (activities ?? []).filter((a) => a.started_at.slice(0, 10) === d).reduce((s, a) => s + activityLoad(a), 0)
+        ? (activities ?? []).filter((a) => actDay(a.started_at) === d).reduce((s, a) => s + activityLoad(a), 0)
         : null
     const lastNight = hasWatch ? ((sleepList ?? []).find((s) => s.date === day) ?? null) : null
     const recovery = recoveryBalance({
@@ -120,7 +120,7 @@ export function useToday(): TodaySummary {
       // Belastung der letzten zwei Tage: gestern voll, vorgestern halb
       const before = shiftDate(yesterday, -1)
       const loadOn = (d: string) =>
-        (activities ?? []).filter((a) => a.started_at.slice(0, 10) === d).reduce((s, a) => s + activityLoad(a), 0)
+        (activities ?? []).filter((a) => actDay(a.started_at) === d).reduce((s, a) => s + activityLoad(a), 0)
       const setsOn = (d: string) =>
         (allSets ?? []).filter((s) => s.date === d && s.set_type !== 'warmup' && (s.reps ?? 0) > 0).length
       const totY = sumEntries(entriesY ?? [])

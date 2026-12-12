@@ -67,3 +67,9 @@ export function trainingDay(now = new Date(), cutoffH = getDayCutoff()): string 
   d.setHours(d.getHours() - cutoffH)
   return localDate(d)
 }
+
+/** Lokales Datum (YYYY-MM-DD) eines Zeitstempels, z. B. Start einer Uhr-Aktivität (kommt als UTC). */
+export function actDay(iso: string): string {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : localDate(d)
+}
