@@ -104,8 +104,6 @@ import { QuickAddBar } from '../components/nutrition-home/QuickAddBar'
 import { RecentFoods } from '../components/nutrition-home/RecentFoods'
 import { lastMealCopy, quickPicks, repeatEntry, searchHistory } from '../lib/recentFoods'
 import { microDay, scaleMicros } from '../lib/micros'
-import { useHeroBuddy } from '../components/home/useHeroBuddy'
-import { BuddyBubble } from '../components/buddy/BuddyBubble'
 import { MealCard } from '../components/nutrition-home/MealCard'
 import { FavoritesHint, FavoritesStrip } from '../components/nutrition-home/FavoritesStrip'
 import { recipeLogEntry } from '../components/recipes/recipeUtils'
@@ -471,7 +469,6 @@ export default function Nutrition() {
   const diet = useDietStyle()
   const [homeCards] = useHomeCards()
   // Buddy auf der großen Karte, Seiten-Tipp in seiner Sprechblase (wie im Training)
-  const heroBuddy = useHeroBuddy('nutrition')
   const { data: supplements } = useSupplements()
   const dietLabel = dietShortLabel(diet)
   const { data: entries } = useFoodEntries(today)
@@ -1372,7 +1369,6 @@ export default function Nutrition() {
           style={stagger(1)}
         />
 
-        {isToday && heroBuddy.fromTip && <BuddyBubble buddy={heroBuddy} style={stagger(2)} />}
 
         {isToday && diet.fasting !== 'none' && <FastingCard entries={entries ?? []} style={stagger(2)} />}
 

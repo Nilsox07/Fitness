@@ -46,6 +46,9 @@ import { PremiumSheet } from '../ui/PremiumSheet'
 import { Buddy } from './Buddy'
 import { BuddyChatComposer, BuddyChatMessages, useBuddyChat } from './BuddyChat'
 import { useBuddy, useBuddyLevel } from './useBuddy'
+import { isTipHidden, usePageTips } from './BuddyTip'
+import { useBriefing } from './useBriefing'
+import { tipPageFor } from '../../lib/buddyNudge'
 
 /** Öffnet das Buddy-Sheet (Buddy-Gesicht oben rechts, Buddy auf der Hero-Karte …). */
 export const OPEN_BUDDY_EVENT = 'open-buddy'
@@ -183,6 +186,12 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask, aiOn])
 
+  // Hinweise zur Seite (dieselben wie im Popup über dem Buddy-Knopf) – das Wichtigste zuerst
+  const { tips: pageTipList, day: tipDay } = usePageTips(tipPageFor(pathname, search))
+  const forYou = pageTipList.filter((t) => !isTipHidden(t.key, tipDay)).slice(0, 2)
+  const brief = useBriefing()
+  const showBrief = area === 'today' && (brief.aiOn || brief.locked || !!brief.text)
+
   const tips = buddyTips({
     mood: buddy.mood,
     restDay: rhythm.today.kind === 'rest',
@@ -246,6 +255,45 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
     >
       {!chatting && (
         <>
+          {(forYou.length > 0 || showBrief) && (
+            <section aria-label="Für dich" className="space-y-2">
+              <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Für dich</h3>
+              {showBrief && (
+                <div className="rounded-[24px] bg-cream p-4">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Dein Tag</p>
+                  {brief.text ? (
+                    <p className="mt-1 text-[15px] leading-snug text-cocoa">{brief.text}</p>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={brief.busy}
+                      onClick={() => (brief.locked ? openPlusSheet() : void brief.load())}
+                      className="press mt-2 flex h-10 items-center gap-1.5 rounded-[12px] bg-cocoa px-4 text-[14px] font-semibold text-bg disabled:opacity-60"
+                    >
+                      {brief.busy ? 'Ich schau mir deinen Tag an …' : 'Tagesbriefing holen'}
+                      {brief.locked && <PlusBadge />}
+                    </button>
+                  )}
+                </div>
+              )}
+              {forYou.map((t) => (
+                <div key={t.key} className="rounded-[24px] bg-cream p-4">
+                  <p className="text-[16px] font-bold leading-snug tracking-[-0.01em] text-cocoa">{t.text}</p>
+                  {t.sub && <p className="mt-0.5 text-[14px] leading-snug text-cocoa-light">{t.sub}</p>}
+                  {t.action && (
+                    <button
+                      type="button"
+                      onClick={() => go(t.action!.to)}
+                      className="press mt-3 flex h-10 items-center rounded-[12px] bg-cocoa px-4 text-[14px] font-semibold text-bg"
+                    >
+                      {t.action.label}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
+
           {/* Häufigste Aktionen dieser Seite – ein Tipp, ohne KI */}
           <section aria-label="Schnell" className="grid grid-cols-4 gap-2">
             {actions.map((a, i) => {
@@ -306,7 +354,7 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
             )}
           </section>
 
-          {tips.length > 0 && (
+          {forYou.length === 0 && tips.length > 0 && (
             <section aria-label="Buddys Tipps" className="space-y-2">
               <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Tipps</h3>
               <ul className="overflow-hidden rounded-[24px] bg-cream">

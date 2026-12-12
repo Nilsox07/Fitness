@@ -21,7 +21,7 @@ import {
   type WidgetId,
 } from '../lib/dashboard'
 import { withShownOrder } from '../lib/dashboardDrag'
-import { TrainingHero, TodayBuddy } from '../components/today/TodayParts'
+import { TrainingHero } from '../components/today/TodayParts'
 import { NextUpCard } from '../components/today/NextUpCard'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
 import Progress from './Progress'
@@ -133,7 +133,6 @@ export default function Today() {
       />
       <ViewSwitch options={TODAY_VIEWS} />
       <TrainingHero t={t} style={enter(1)} />
-      <TodayBuddy style={enter(2)} />
       {/* Was jetzt ansteht (Check-in, Supplemente, Essen …) vor den Zahlen – erscheint nur, wenn etwas offen ist */}
       <NextUpCard t={t} skip={['workout']} style={enter(3)} />
       <WidgetGrid

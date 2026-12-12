@@ -31,8 +31,6 @@ import { fmtInt, fmtLiters } from '../../lib/nutritionHome'
 import { useProgressPeriod } from '../../lib/progressPeriod'
 import { periodRange, PERIOD_LABELS, type Period } from '../../lib/periods'
 import { stagger } from '../nutrition-home/motion'
-import { BuddyBubble } from '../buddy/BuddyBubble'
-import { useBuddy } from '../buddy/useBuddy'
 import { StatsHero } from '../food-progress/StatsHero'
 import { KcalChartCard } from '../food-progress/KcalChartCard'
 import { HabitsCard, type HabitRow } from '../food-progress/HabitsCard'
@@ -81,7 +79,6 @@ export function FoodStats({ embedded = false }: { embedded?: boolean } = {}) {
   const { data: settings } = useNutritionSettings()
   const { data: water } = useAllWater()
   const { prefs } = useUserPrefs()
-  const buddy = useBuddy()
   const today = localDate()
   const [period, setPeriod] = useProgressPeriod()
   const range = useMemo(() => periodRange(period, today), [period, today])
@@ -284,21 +281,19 @@ export function FoodStats({ embedded = false }: { embedded?: boolean } = {}) {
           />
 
           {takeaway && (
-            <BuddyBubble
-              buddy={{
-                ...buddy,
-                line: takeaway.line,
-                mood: takeaway.mood,
-                action: takeaway.to
-                  ? {
-                      label: takeaway.to === '/nutrition' ? 'Nachtragen' : 'Eintragen',
-                      run: () => navigate(takeaway.to!),
-                    }
-                  : undefined,
-                fromTip: true,
-              }}
-              style={stagger(i++)}
-            />
+            // Fazit der Auswertung als ruhige Zeile (Buddy meldet sich nur noch über seinen Knopf)
+            <section className="card flex items-center gap-3 py-3.5" style={stagger(i++)} aria-label="Fazit">
+              <p className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{takeaway.line}</p>
+              {takeaway.to && (
+                <button
+                  type="button"
+                  onClick={() => navigate(takeaway.to!)}
+                  className="press flex h-10 shrink-0 items-center rounded-[12px] bg-cocoa px-4 text-[14px] font-semibold text-bg"
+                >
+                  {takeaway.to === '/nutrition' ? 'Nachtragen' : 'Eintragen'}
+                </button>
+              )}
+            </section>
           )}
 
           {hasData && (

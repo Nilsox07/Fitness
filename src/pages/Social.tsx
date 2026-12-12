@@ -22,7 +22,6 @@ import { weekStartOf } from '../lib/stakes'
 import { InviteCard } from '../components/social/InviteCard'
 import { InviteTile } from '../components/social/InviteTile'
 import { SectionHead } from '../components/ui/f2'
-import { BuddyBubble } from '../components/buddy/BuddyBubble'
 import { TabHeader } from '../components/ui/TabHeader'
 import {
   buildDigest,
@@ -47,7 +46,6 @@ import { frequencyStats, isoWeekKey, monthlyPrCount, totalVolume, weeklyVolume }
 import { rankForSessions } from '../lib/gamification'
 import { buddyLevelInfo } from '../lib/buddyLevel'
 import { seasonId, seasonXp } from '../lib/season'
-import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { useUserPrefs } from '../hooks/usePrefsSync'
 
 export default function Social() {
@@ -182,7 +180,6 @@ export default function Social() {
   )
   const weekLeft = daysLeftInWeek(today)
   // Buddy nur mit echtem Seiten-Tipp – die allgemeinen Sprüche wiederholen nur die Karte
-  const heroBuddy = useHeroBuddy('social', ['social-invite', 'social-tip'])
   const ranked = [...standings.scores].sort((a, b) => b.total - a.total)
   const myRank = ranked.findIndex((x) => x.user_id === mePerson.user_id) + 1
   const activeToday = people.filter((u) => u.last_workout?.slice(0, 10) === today).length
@@ -238,7 +235,6 @@ export default function Social() {
         <InviteCard world="fitness" onAdd={() => setAddOpen(true)} style={enter(i++)} />
       )}
 
-      {heroBuddy.fromTip && <BuddyBubble buddy={heroBuddy} style={enter(i++)} />}
 
       {hasFriends && (
         <div style={enter(i++)}>

@@ -2,7 +2,7 @@
 
 Ein System für die ganze App: **eine Kartenform, eine Akzentfarbe, Abwechslung durch die Form der Daten.**
 Bausteine liegen in `src/components/ui/f2.tsx` (Gauge, WeekBars, Segments, CapsuleBars, VFill, Label, SectionHead,
-BigNum) und `src/components/buddy/BuddyBubble.tsx`.
+BigNum) und `src/components/buddy/BuddyCorner.tsx` (Buddy-Knopf mit Hinweis-Popup).
 
 ## Farben
 
@@ -83,7 +83,10 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 
 - Runder Buddy-Knopf rechts neben der schwebenden Menüleiste (nie über dem Inhalt). Öffnet Aktionen und Fragen
   passend zur Seite (`src/lib/buddyActions.ts`).
-- Auf Seiten spricht Buddy als `BuddyBubble` unter der Hauptkarte – nur mit seitenpassendem Tipp (`fromTip`).
+- Buddys Hinweise stehen **nicht fest in der Seite**: Passt ein konkreter Tipp zur Seite, meldet sich Buddy einmal
+  kurz als Sprechblase über seinem Knopf (`BuddyCorner`, höchstens 3× am Tag, jeder Hinweis nur einmal, nie im
+  Training) und verschwindet nach ein paar Sekunden. Danach zeigt ein Punkt am Knopf, dass im Buddy-Sheet unter
+  „Für dich“ ein Hinweis wartet. Seitenzuordnung in `src/lib/buddyNudge.ts`.
 
 ## Navigation
 

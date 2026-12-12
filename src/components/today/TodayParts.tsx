@@ -1,14 +1,7 @@
-// Bausteine der „Heute“-Seite (F2): dunkle Trainingskarte mit Wochen-Säulen, Buddy-Hinweis.
+// Bausteine der „Heute“-Seite (F2): dunkle Trainingskarte mit Wochen-Säulen.
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronRight, Dumbbell, Play, Plus, Sparkles } from 'lucide-react'
-import { useHeroBuddy } from '../home/useHeroBuddy'
-import { useBriefing } from '../buddy/useBriefing'
-import { openBuddySheet } from '../buddy/BuddySheet'
-import { BuddyBubble } from '../buddy/BuddyBubble'
-import { hideTip, isTipHidden } from '../buddy/BuddyTip'
-import { splitHeadline } from '../../lib/headline'
-import { useToday } from '../../hooks/useToday'
 import { useTodayPlan } from '../../hooks/useTodayPlan'
 import { usePlans } from '../../hooks/usePlans'
 import { PlanPickerSheet } from '../home/PlanPicker'
@@ -171,53 +164,3 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
     </section>
   )
 }
-
-/**
- * Buddy-Hinweis auf „Heute“: mit Buddy Plus das KI-Tagesbriefing (wenn geladen), sonst der wichtigste
- * konkrete Tipp mit Knopf. Ohne Tipp bietet Buddy mit KI das Briefing an – sonst schweigt er.
- */
-export function TodayBuddy({ style }: { style?: CSSProperties }) {
-  const brief = useBriefing()
-  const tip = useHeroBuddy('today')
-  const day = useToday().day
-  const [, setHidden] = useState(0)
-  // KI-Briefing geladen (oder lädt gerade): Überschrift = erster Satz, Rest als Unterzeile
-  if (brief.aiOn && (brief.busy || brief.text)) {
-    const { head, rest } = splitHeadline(brief.busy ? 'Ich schau mir deinen Tag an …' : brief.text!)
-    return (
-      <BuddyBubble
-        buddy={{
-          ...tip,
-          mood: brief.busy ? 'focus' : tip.mood,
-          line: head,
-          sub: rest,
-          action: undefined,
-          onLater: undefined,
-          onLine: () => openBuddySheet(),
-        }}
-        style={style}
-      />
-    )
-  }
-  if (tip.fromTip) return <BuddyBubble buddy={tip} style={style} />
-  // Kein Tipp: mit KI (oder gesperrt mit Plus-Schild) das Tagesbriefing anbieten – für heute wegtippbar
-  if (!(brief.aiOn || brief.locked) || isTipHidden(BRIEF_KEY, day)) return null
-  return (
-    <BuddyBubble
-      buddy={{
-        ...tip,
-        mood: 'happy',
-        line: 'Dein Tagesbriefing',
-        sub: 'Ich fasse deinen Tag in zwei Sätzen zusammen.',
-        action: { label: 'Holen', run: () => void brief.load(), plus: brief.locked },
-        onLine: () => void brief.load(),
-        onLater: () => {
-          hideTip(BRIEF_KEY, day)
-          setHidden((n) => n + 1)
-        },
-      }}
-      style={style}
-    />
-  )
-}
-const BRIEF_KEY = 'today-brief'

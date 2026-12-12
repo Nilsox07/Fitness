@@ -3,7 +3,7 @@ import { haptic } from '../lib/native'
 import type { ReactElement } from 'react'
 import { usePrefs } from '../lib/prefs'
 import { useOverlayOpen } from '../lib/backStack'
-import { BuddyButton } from './buddy/BuddyButton'
+import { BuddyCorner } from './buddy/BuddyCorner'
 
 type IconProps = { className?: string }
 const S = 'h-5 w-5'
@@ -156,7 +156,7 @@ function FloatingTabBar({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
             )
           })}
         </div>
-        <BuddyButton className={BAR_SURFACE} />
+        <BuddyCorner surface={BAR_SURFACE} />
       </div>
     </nav>
   )

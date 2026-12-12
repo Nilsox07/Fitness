@@ -17,8 +17,6 @@ import {
 } from 'lucide-react'
 import { useBuddyLevel } from '../components/buddy/useBuddy'
 import { TabHeader } from '../components/ui/TabHeader'
-import { useHeroBuddy } from '../components/home/useHeroBuddy'
-import { BuddyBubble } from '../components/buddy/BuddyBubble'
 import { Label } from '../components/ui/f2'
 import { enter } from '../components/home/motion'
 import { useToday } from '../hooks/useToday'
@@ -61,7 +59,6 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
   const journalTop = useJournalImpacts().impacts.find((h) => h.status === 'ready' && h.main)
   const cycle = useCycleState()
   const t = useToday()
-  const heroBuddy = useHeroBuddy('progress')
   const level = useBuddyLevel()
   const { data: weights } = useBodyWeights()
   const goalLine = goalPathLine(useGoalPath())
@@ -153,7 +150,6 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
           </div>
         </section>
       </div>
-      {heroBuddy.fromTip && <BuddyBubble buddy={heroBuddy} style={enter(i++)} />}
 
       {/* Kraft – große Kachel */}
       <Tile

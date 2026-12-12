@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { BuddyMood } from '../buddy/Buddy'
-import { BuddyBubble } from '../buddy/BuddyBubble'
 
 export interface HeroBuddyData {
   mood: BuddyMood
@@ -21,17 +20,12 @@ export interface HeroBuddyData {
 }
 
 /**
- * Hero-Karte mit Buddy (F2): Buddy lugt nicht mehr über die Kante, sondern spricht in einer
- * Sprechblase direkt unter der Karte – auf allen Seiten gleich. Ohne `buddy` nur `children`.
+ * Hero-Karte (früher mit Buddy-Sprechblase darunter). Buddys Hinweise erscheinen jetzt als kurzes Popup
+ * über dem Buddy-Knopf (BuddyCorner) – nicht mehr fest in der Seite. `buddy` bleibt für alte Aufrufer.
  */
 export function HeroWithBuddy({ buddy, children }: { buddy?: HeroBuddyData; children: ReactNode }) {
-  if (!buddy) return <>{children}</>
-  return (
-    <div className="space-y-3">
-      {children}
-      <BuddyBubble buddy={buddy} />
-    </div>
-  )
+  void buddy
+  return <>{children}</>
 }
 
 /**
