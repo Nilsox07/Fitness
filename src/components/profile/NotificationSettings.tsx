@@ -198,7 +198,7 @@ export function NotificationSettings() {
                             const days = on ? s.days!.filter((x) => x !== i) : [...s.days!, i]
                             if (days.length) update(item.kind, { days: days.sort() })
                           }}
-                          className={`h-9 flex-1 rounded-full text-xs font-semibold transition-colors duration-200 active:scale-95 ${
+                          className={`h-9 flex-1 rounded-[10px] text-xs font-semibold transition-colors duration-200 active:scale-95 ${
                             on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
                           }`}
                         >

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Dumbbell, Sparkles, Utensils } from 'lucide-react'
+import { Dumbbell, Sparkles, UserPlus, Utensils } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { usePrefs } from '../lib/prefs'
 import { dayLabel, localDate } from '../lib/day'
@@ -7,8 +7,12 @@ import { DigestList } from '../components/feed/ActivityCard'
 import { useAuthorLookup } from '../components/feed/useAuthorLookup'
 import { MyBuddy } from '../components/buddy/MyBuddy'
 import { FilterChips, PageHeader, SectionTitle } from '../components/community/ui'
-import { buildDigest, enter, matchesFilter, type FeedFilter } from '../components/community/communityUtils'
+import { buildDigest, enter, matchesFilter, shortName, type FeedFilter } from '../components/community/communityUtils'
 import { useActivities, type Activity } from '../hooks/useFeed'
+import { BigNum } from '../components/ui/f2'
+import { feedWeek } from '../lib/feedSummary'
+import { AddFriendSheet } from '../components/social/AddFriendSheet'
+import { InviteTile } from '../components/social/InviteTile'
 
 export default function Feed() {
   return <FeedNew />
@@ -37,6 +41,8 @@ function FeedNew() {
     return out
   }, [activities, active, user?.id])
   const count = groups.reduce((s, g) => s + g.items.length, 0)
+  const week = useMemo(() => feedWeek(activities ?? [], user?.id), [activities, user?.id])
+  const [addOpen, setAddOpen] = useState(false)
 
   const options: { value: FeedFilter; label: string; icon: ReactNode }[] = [
     { value: 'all', label: 'Alle', icon: <Sparkles size={14} /> },
@@ -48,12 +54,46 @@ function FeedNew() {
     <div className="space-y-5">
       <PageHeader title="Aktivitäten" subtitle={isLoading ? 'Lädt…' : 'Freunde & deine Höhepunkte'} style={enter(0)} />
 
-      <div style={enter(1)}>
+      {/* Hauptkarte: die Woche deiner Freunde auf einen Blick */}
+      {(activities?.length ?? 0) > 0 && (
+        <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa" style={enter(1)}>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Diese Woche</p>
+            {week.top && (
+              <p className="truncate text-[13px] text-bg/60 dark:text-cocoa-light">
+                Vorne: <span className="font-semibold text-bg dark:text-cocoa">{shortName(week.top)}</span>
+              </p>
+            )}
+          </div>
+          <BigNum
+            value={week.workouts}
+            unit={week.workouts === 1 ? 'Training von Freunden' : 'Trainings von Freunden'}
+            size="xl"
+            className="mt-1"
+          />
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div>
+              <BigNum value={week.prs} size="sm" />
+              <p className="mt-1 text-[12px] text-bg/60 dark:text-cocoa-light">
+                {week.prs === 1 ? 'neuer Rekord' : 'neue Rekorde'}
+              </p>
+            </div>
+            <div>
+              <BigNum value={week.activeFriends} size="sm" />
+              <p className="mt-1 text-[12px] text-bg/60 dark:text-cocoa-light">
+                {week.activeFriends === 1 ? 'Freund aktiv' : 'Freunde aktiv'}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div style={enter(2)}>
         <FilterChips value={active} options={options} onChange={setFilter} label="Aktivitäten filtern" />
       </div>
 
       {groups.map((g, i) => (
-        <section key={g.day} style={enter(Math.min(i, 4) + 2)}>
+        <section key={g.day} style={enter(Math.min(i, 4) + 3)}>
           <SectionTitle right={`${g.items.length}`}>{dayLabel(g.day)}</SectionTitle>
           <DigestList digests={g.items} authorOf={authorOf} />
         </section>
@@ -70,8 +110,16 @@ function FeedNew() {
                 : 'Schließ ein Training ab oder füg Freunde hinzu.'}
             </p>
           </div>
+          <button className="btn h-11 gap-2 bg-cocoa px-5 text-sm text-bg" onClick={() => setAddOpen(true)}>
+            <UserPlus size={16} /> Freund einladen
+          </button>
         </div>
       )}
+
+      {/* Selten gebraucht, ganz unten: weitere Freunde einladen */}
+      {count > 0 && <InviteTile onAdd={() => setAddOpen(true)} style={enter(7)} />}
+
+      {addOpen && <AddFriendSheet onClose={() => setAddOpen(false)} />}
     </div>
   )
 }

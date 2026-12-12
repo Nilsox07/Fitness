@@ -4,6 +4,7 @@ import { AppearanceSettings } from '../components/profile/AppearanceSettings'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
+  ChevronRight,
   Wand2,
   Apple,
   Bell,
@@ -50,7 +51,8 @@ import { WeeklyReviewView } from '../components/review/WeeklyReviewView'
 import { useNutritionSettings } from '../hooks/useNutrition'
 import { GOAL_LABEL } from '../lib/nutrition'
 import { Group, Row, SEG_TRACK, SubCard, SubHeader, Toggle, segBtn } from '../components/profile/ui'
-import { Label } from '../components/ui/f2'
+import { BigNum, Label } from '../components/ui/f2'
+import { MyBuddy } from '../components/buddy/MyBuddy'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { NameSheet } from '../components/profile/NameSheet'
 import { useMyProfile } from '../hooks/useSocial'
@@ -94,6 +96,13 @@ const SUB_SUBTITLE: Record<Sub, string> = {
   export: 'CSV-Download',
   modules: 'Ein- und ausblenden, Uhr verbinden',
   appearance: 'App-Farbe, Buddy & Hell/Dunkel',
+}
+
+/** Hörprobe je Buddy-Ton (fester Text, keine KI). */
+const TONE_SAMPLE: Record<CoachTone, string> = {
+  coach: 'Stark, dass du heute da bist – noch zwei Sätze, du schaffst das!',
+  sergeant: 'Keine Ausreden. Hantel hoch, zwei Sätze. Los!',
+  bro: 'Bro, heute wird’s legendär 💪 Noch zwei Sätze, dann Shake!',
 }
 
 const MODES: { v: ThemeMode; label: string }[] = [
@@ -187,25 +196,26 @@ export default function Profile() {
 
         {sub === 'appearance' && (
           <>
-            <SubCard style={enter(1)}>
-              <Label>Modus</Label>
-              <div className={`${SEG_TRACK} grid-cols-3`} role="radiogroup" aria-label="Hell oder dunkel">
-                {MODES.map((m) => (
-                  <button
-                    key={m.v}
-                    type="button"
-                    role="radio"
-                    onClick={() => setMode(m.v)}
-                    aria-checked={mode === m.v}
-                    className={segBtn(mode === m.v)}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </SubCard>
-            <AppearanceSettings />
-            <Group style={enter(4)}>
+            <AppearanceSettings>
+              <SubCard style={enter(2)}>
+                <Label>Modus</Label>
+                <div className={`${SEG_TRACK} grid-cols-3`} role="radiogroup" aria-label="Hell oder dunkel">
+                  {MODES.map((m) => (
+                    <button
+                      key={m.v}
+                      type="button"
+                      role="radio"
+                      onClick={() => setMode(m.v)}
+                      aria-checked={mode === m.v}
+                      className={segBtn(mode === m.v)}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </SubCard>
+            </AppearanceSettings>
+            <Group style={enter(5)}>
               <Row
                 icon={Volume2}
                 label="Sound-Effekte"
@@ -231,18 +241,33 @@ export default function Profile() {
             return r ? (
               <WeeklyReviewView review={r} />
             ) : (
-              <div className="card anim-rise flex flex-col items-center gap-2 px-6 py-8 text-center">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-sand">
+              <div className="hero anim-rise flex flex-col items-center gap-2 bg-cocoa px-6 py-8 text-center text-bg dark:bg-sand-light dark:text-cocoa">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-bg/10 dark:bg-white/10">
                   <ClipboardList size={20} />
                 </span>
-                <p className="text-[15px] font-semibold">Noch kein Wochenfazit</p>
-                <p className="text-sm text-cocoa-light">{reviewHint}</p>
+                <p className="text-[17px] font-semibold">Noch kein Wochenfazit</p>
+                <p className="text-sm text-bg/60 dark:text-cocoa-light">{reviewHint}</p>
               </div>
             )
           })()}
 
         {sub === 'coach' && (
-          <SubCard style={enter(1)}>
+          <section
+            className="hero flex items-center gap-4 bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa"
+            style={enter(1)}
+          >
+            <MyBuddy size={76} mood="happy" className="-my-1 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">{COACH_TONE_LABEL[tone]}</p>
+              <p key={tone} className="anim-fade mt-1 text-[17px] font-semibold leading-snug">
+                „{TONE_SAMPLE[tone]}“
+              </p>
+            </div>
+          </section>
+        )}
+
+        {sub === 'coach' && (
+          <SubCard style={enter(2)}>
             <Label>So spricht dein Buddy</Label>
             <div className={`${SEG_TRACK} grid-cols-3`} role="radiogroup" aria-label="Buddy-Ton">
               {tones.map((t) => (
@@ -267,7 +292,28 @@ export default function Profile() {
         {sub === 'push' && <NotificationSettings />}
 
         {sub === 'export' && (
-          <Group style={enter(1)} footer="Jede Zeile ein Eintrag – öffnet sich in Excel oder Numbers.">
+          <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa" style={enter(1)}>
+            <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Deine Daten</p>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              <div>
+                <BigNum value={(allSets?.length ?? 0).toLocaleString('de-DE')} size="lg" />
+                <p className="mt-1 text-[13px] text-bg/60 dark:text-cocoa-light">Sätze</p>
+              </div>
+              {showNutrition && (
+                <div>
+                  <BigNum value={(foodEntries?.length ?? 0).toLocaleString('de-DE')} size="lg" />
+                  <p className="mt-1 text-[13px] text-bg/60 dark:text-cocoa-light">Essens-Einträge</p>
+                </div>
+              )}
+            </div>
+            <p className="mt-4 text-[13px] text-bg/60 dark:text-cocoa-light">
+              Gehören dir – als CSV jederzeit mitnehmen.
+            </p>
+          </section>
+        )}
+
+        {sub === 'export' && (
+          <Group style={enter(2)} footer="Jede Zeile ein Eintrag – öffnet sich in Excel oder Numbers.">
             <Row
               icon={Dumbbell}
               label="Training"
@@ -341,6 +387,27 @@ export default function Profile() {
         />
       </Group>
 
+      {/* Wochenfazit als kleine dunkle Kachel – das Neue der Woche, mitten in der langen Liste */}
+      <button
+        type="button"
+        onClick={() => openSub('review')}
+        style={enter(gi++)}
+        className="ink press flex w-full items-center gap-3 rounded-[24px] bg-cocoa p-4 text-left text-bg dark:text-cocoa"
+      >
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-bg/10 dark:bg-white/10">
+          <ClipboardList size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">
+            Wochenfazit{review ? ` · ${review.weekId.replace(/^\d{4}-W/, 'KW ')}` : ''}
+          </span>
+          <span className="mt-0.5 block truncate text-[15px] font-semibold">
+            {review?.data?.headline || (review ? 'Deine Woche im Rückblick' : 'Kommt jeden Montag')}
+          </span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 opacity-50" />
+      </button>
+
       <Group title="App" style={enter(gi++)}>
         <Row
           icon={Palette}
@@ -362,8 +429,8 @@ export default function Profile() {
         <Row icon={Watch} label="Smartwatch" value={hasWatch ? 'An' : 'Aus'} onClick={() => openSub('modules')} />
       </Group>
 
-      <Group title="Buddy" style={enter(gi++)}>
-        {ai?.enabled && (
+      {ai?.enabled && (
+        <Group title="Buddy" style={enter(gi++)}>
           <Row
             icon={Sparkles}
             label="Buddy Plus"
@@ -371,20 +438,10 @@ export default function Profile() {
             value={premium ? 'Aktiv' : 'Kostenlos'}
             onClick={openPlusSheet}
           />
-        )}
-        {ai?.enabled && (
           <Row icon={MessageSquare} label="Buddy fragen" hint="Dein KI-Coach" onClick={() => openBuddySheet()} />
-        )}
-        {ai?.enabled && (
           <Row icon={Smile} label="Buddy-Ton" value={COACH_TONE_LABEL[tone]} onClick={() => openSub('coach')} />
-        )}
-        <Row
-          icon={ClipboardList}
-          label="Wochenfazit"
-          value={review ? review.weekId.replace(/^\d{4}-W/, 'KW ') : undefined}
-          onClick={() => openSub('review')}
-        />
-      </Group>
+        </Group>
+      )}
 
       <Group title="Konto & Daten" style={enter(gi++)}>
         <Row

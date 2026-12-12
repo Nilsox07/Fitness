@@ -20,7 +20,7 @@ import {
 } from '../../lib/native'
 import { errText } from '../../lib/errorText'
 import { Toggle } from './ui'
-import { Label } from '../ui/f2'
+import { BigNum, Label } from '../ui/f2'
 
 function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return <Toggle checked={on} onChange={onChange} label={label} />
@@ -112,8 +112,44 @@ export function ModuleSettings() {
     }
   }
 
+  // Hauptkarte: welche Bereiche gerade an sind (Krafttraining immer)
+  const showCycleRow = settings?.sex !== 'm' || hasCycle
+  const areas: { on: boolean; icon: ReactNode; label: string }[] = [
+    { on: true, icon: <Dumbbell size={17} />, label: 'Krafttraining' },
+    { on: showNutrition, icon: <Utensils size={17} />, label: 'Ernährung' },
+    { on: hasHybrid, icon: <HeartPulse size={17} />, label: 'Hybrid' },
+    { on: showSocial, icon: <Users size={17} />, label: 'Community' },
+    { on: hasWatch, icon: <Watch size={17} />, label: 'Uhr' },
+    ...(showCycleRow ? [{ on: hasCycle, icon: <Droplet size={17} />, label: 'Zyklus' }] : []),
+  ]
+  const onCount = areas.filter((a) => a.on).length
+
   return (
     <div className="space-y-5">
+      <section className="hero anim-rise bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+        <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Deine App</p>
+        <BigNum value={onCount} unit={`von ${areas.length} Bereichen an`} size="xl" className="mt-1" />
+        <div
+          className="mt-4 flex gap-2"
+          aria-label={areas
+            .filter((a) => a.on)
+            .map((a) => a.label)
+            .join(', ')}
+        >
+          {areas.map((a) => (
+            <span
+              key={a.label}
+              aria-hidden
+              className={`grid h-10 w-10 place-items-center rounded-[12px] transition-colors ${
+                a.on ? 'bg-bg/15 dark:bg-white/15' : 'opacity-30 ring-1 ring-inset ring-bg/20 dark:ring-white/20'
+              }`}
+            >
+              {a.icon}
+            </span>
+          ))}
+        </div>
+      </section>
+
       <section className="anim-rise space-y-2">
         <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
           <ModuleRow icon={<Dumbbell size={18} />} title="Krafttraining" hint="Pläne, Sätze, Fortschritt">
@@ -143,7 +179,7 @@ export function ModuleSettings() {
           <ModuleRow icon={<Watch size={18} />} title="Uhr & Health Connect" hint="Schlaf, Puls, Schritte, Tagesform">
             <Switch on={hasWatch} label="Smartwatch" onChange={(v) => (v ? enableWatch() : setHasWatch(false))} />
           </ModuleRow>
-          {(settings?.sex !== 'm' || hasCycle) && (
+          {showCycleRow && (
             <ModuleRow icon={<Droplet size={18} />} title="Zyklus" hint="Periode & Phase für Tagesform und Gewicht">
               <Switch on={hasCycle} label="Zyklus" onChange={(v) => (v ? setCycleConsent(true) : setHasCycle(false))} />
             </ModuleRow>

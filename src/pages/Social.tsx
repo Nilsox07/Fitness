@@ -20,6 +20,7 @@ import { LeaderboardHero } from '../components/social/LeaderboardHero'
 import { useChallenges } from '../hooks/useChallenges'
 import { weekStartOf } from '../lib/stakes'
 import { InviteCard } from '../components/social/InviteCard'
+import { InviteTile } from '../components/social/InviteTile'
 import { SectionHead } from '../components/ui/f2'
 import { BuddyBubble } from '../components/buddy/BuddyBubble'
 import { TabHeader } from '../components/ui/TabHeader'
@@ -332,6 +333,9 @@ export default function Social() {
           </p>
         )}
       </section>
+
+      {/* Selten gebraucht, ganz unten: weitere Freunde einladen (kleine dunkle Kachel) */}
+      {hasFriends && <InviteTile onAdd={() => setAddOpen(true)} style={enter(i++)} />}
 
       {gymOpen && (
         <PremiumSheet title="Gym-Treff" subtitle="Sag, wann du gehst" onClose={() => setGymOpen(false)}>

@@ -1,6 +1,6 @@
-import { useLocation } from 'react-router-dom'
-import { useMemo, useState } from 'react'
-import { Camera, Check, Lock, ScanLine, Trash2 } from 'lucide-react'
+import { useLocation, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Camera, Check, Film, Lock, Play, ScanLine, Trash2 } from 'lucide-react'
 import { useBodyScans, useDeleteBodyScan, usePhotoUrls } from '../hooks/useBodyScans'
 import { useBodyWeights } from '../hooks/useBodyWeight'
 import { useNutritionSettings, useUpsertNutritionSettings } from '../hooks/useNutrition'
@@ -11,7 +11,7 @@ import { GoalPathCard } from '../components/body/GoalPathCard'
 import { MeasurementsSection } from '../components/body/MeasurementsSection'
 import { ProgressHeader, SectionLabel } from '../components/progress/ProgressHeader'
 import { enter } from '../components/home/motion'
-import { BigNum, Label } from '../components/ui/f2'
+import { BigNum, Label, Segments } from '../components/ui/f2'
 import { localDate } from '../lib/day'
 import { daysBetween } from '../components/social/format'
 import { InfoTip } from '../components/ui/InfoTip'
@@ -28,6 +28,8 @@ import {
   proteinFromLean,
   type BodyScan,
 } from '../lib/bodyScan'
+import { MIN_TIMELAPSE_PHOTOS, deltaLabel, spanLabel, timelapseFrames } from '../lib/timelapse'
+import { TimelapsePlayer } from '../components/body/TimelapsePlayer'
 
 const dateLong = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -79,6 +81,19 @@ export default function Body() {
   ]
   const a = withPhoto.find((s) => s.id === pair.a) ?? withPhoto[0]
   const b = withPhoto.find((s) => s.id === pair.b) ?? withPhoto[withPhoto.length - 1]
+
+  // Zeitraffer: alle Fotos mit Gewicht zum Aufnahmetag; Direktlink /body?timelapse=1 (Suche)
+  const frames = useMemo(() => timelapseFrames(scans, weights ?? []), [scans, weights])
+  const canPlay = frames.length >= MIN_TIMELAPSE_PHOTOS
+  const [params, setParams] = useSearchParams()
+  const [player, setPlayer] = useState(false)
+  const wantPlayer = params.has('timelapse')
+  useEffect(() => {
+    if (!wantPlayer || isLoading) return
+    if (canPlay) setPlayer(true)
+    setParams({}, { replace: true })
+  }, [wantPlayer, isLoading, canPlay, setParams])
+  const lastFrame = frames[frames.length - 1]
 
   function adoptProtein() {
     if (!settings || proteinSuggest === null) return
@@ -142,39 +157,137 @@ export default function Body() {
           </button>
           {since !== null && !due && (
             <p className="text-center text-[11px] text-cocoa-muted">
-              Sichtbare Unterschiede meist nach 8–12 Wochen · noch ca.{' '}
-              {Math.max(1, Math.ceil((PHOTO_INTERVAL_DAYS - since) / 7))} Wochen
+              Nächstes Vergleichsfoto in ca. {Math.max(1, Math.ceil((PHOTO_INTERVAL_DAYS - since) / 7))} Wochen
             </p>
           )}
         </section>
       ) : (
-        <section className="card space-y-3" style={enter(3)}>
-          <Label>Körperfett</Label>
+        /* Noch keine Messung: eine klare Aktion als dunkle Kachel */
+        <section className="ink space-y-3 rounded-[24px] bg-cocoa p-4 text-bg dark:text-cocoa" style={enter(3)}>
           <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa-light">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-bg/10 dark:bg-white/10">
               <ScanLine size={22} />
             </span>
             <div className="min-w-0">
               <p className="font-semibold">Dein Startfoto</p>
-              <p className="text-xs text-cocoa-light">
-                Die KI schätzt deinen Körperfettanteil – später vergleichst du.
-              </p>
+              <p className="text-xs opacity-60">Körperfett schätzen – später vergleichst du.</p>
             </div>
           </div>
-          <button className="btn h-11 w-full gap-2 bg-cocoa text-sm text-bg" onClick={() => setFlow(true)}>
+          <button className="btn-primary h-11 w-full gap-2 text-sm" onClick={() => setFlow(true)}>
             <Camera size={17} /> Startfoto aufnehmen
           </button>
         </section>
       )}
 
-      <div style={enter(4)}>
+      {/* Zeitraffer: kleine dunkle Kachel direkt unter dem Foto-Bereich */}
+      {canPlay && lastFrame && (
+        <button
+          type="button"
+          onClick={() => setPlayer(true)}
+          style={enter(4)}
+          className="ink press flex w-full items-center gap-4 rounded-[24px] bg-cocoa p-4 text-left text-bg dark:text-cocoa"
+          aria-label={`Zeitraffer abspielen, ${frames.length} Fotos`}
+        >
+          <span className="relative h-[68px] w-[76px] shrink-0" aria-hidden>
+            {[frames[0], frames[Math.floor(frames.length / 2)], lastFrame].map((f, i) =>
+              urls[f.path] ? (
+                <img
+                  key={f.id + i}
+                  src={urls[f.path]}
+                  alt=""
+                  className="absolute top-0 h-[68px] w-[51px] rounded-[12px] object-cover ring-2 ring-cocoa dark:ring-[rgb(var(--c-raised))]"
+                  style={{ left: i * 12.5, zIndex: i }}
+                />
+              ) : (
+                <span
+                  key={f.id + i}
+                  className="absolute top-0 h-[68px] w-[51px] rounded-[12px] bg-bg/15 ring-2 ring-cocoa dark:bg-white/10 dark:ring-[rgb(var(--c-raised))]"
+                  style={{ left: i * 12.5, zIndex: i }}
+                />
+              ),
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">Zeitraffer</span>
+            <span className="mt-0.5 block truncate text-[17px] font-bold leading-tight">
+              {frames.length} Fotos · {spanLabel(lastFrame.day)}
+            </span>
+            <span className="tabular mt-0.5 block truncate text-xs opacity-60">
+              {lastFrame.deltaKg !== null && lastFrame.day > 0
+                ? `${deltaLabel(lastFrame.deltaKg)} seit dem ersten Foto`
+                : 'Dein Weg als kurzer Film'}
+            </span>
+          </span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-on-brand">
+            <Play size={18} className="ml-0.5 fill-current" />
+          </span>
+        </button>
+      )}
+
+      <div style={enter(5)}>
         <MeasurementsSection />
       </div>
+
+      {withPhoto.length >= 2 && a && b && (
+        <section style={enter(6)}>
+          <SectionLabel
+            right={<span className="text-xs text-cocoa-muted">{daysBetween(a.date, b.date)} Tage dazwischen</span>}
+          >
+            Vorher / Nachher
+          </SectionLabel>
+          <div className="space-y-2">
+            {urls[a.photo_path!] && urls[b.photo_path!] ? (
+              <CompareSlider
+                before={urls[a.photo_path!]}
+                after={urls[b.photo_path!]}
+                beforeLabel={dateLong(a.date)}
+                afterLabel={dateLong(b.date)}
+              />
+            ) : (
+              <div className="aspect-[3/4] w-full animate-pulse rounded-[24px] bg-sand" />
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              {(['a', 'b'] as const).map((k) => (
+                <select
+                  key={k}
+                  aria-label={k === 'a' ? 'Vorher-Foto' : 'Nachher-Foto'}
+                  className="h-11 w-full rounded-full bg-cream px-4 text-sm font-semibold text-cocoa outline-none"
+                  value={(k === 'a' ? a : b).id}
+                  onChange={(e) => setPair((p) => ({ ...p, [k]: e.target.value }))}
+                >
+                  {withPhoto.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {k === 'a' ? 'Vorher: ' : 'Nachher: '}
+                      {dateShort(s.date)}
+                    </option>
+                  ))}
+                </select>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Weniger als 3 Fotos: kurz erklären, wie der Zeitraffer entsteht (kein leerer Player) */}
+      {frames.length > 0 && !canPlay && (
+        <section className="card flex items-center gap-3" style={enter(6)}>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa-light">
+            <Film size={20} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">
+              Zeitraffer ab {MIN_TIMELAPSE_PHOTOS} Fotos · noch {MIN_TIMELAPSE_PHOTOS - frames.length}
+            </span>
+            <span className="block truncate text-xs text-cocoa-light">Alle 4–8 Wochen, gleiche Pose & Licht</span>
+            <Segments value={frames.length} total={MIN_TIMELAPSE_PHOTOS} className="mt-2" />
+          </span>
+        </section>
+      )}
 
       {comp && (
         <MetricCard
           title="Zusammensetzung"
-          index={5}
+          index={7}
           right={
             latestWeight ? (
               <span className="tabular text-xs text-cocoa-muted">bei {latestWeight.toLocaleString('de-DE')} kg</span>
@@ -222,48 +335,8 @@ export default function Body() {
         </MetricCard>
       )}
 
-      {withPhoto.length >= 2 && a && b && (
-        <section style={enter(6)}>
-          <SectionLabel
-            right={<span className="text-xs text-cocoa-muted">{daysBetween(a.date, b.date)} Tage dazwischen</span>}
-          >
-            Vorher / Nachher
-          </SectionLabel>
-          <div className="space-y-2">
-            {urls[a.photo_path!] && urls[b.photo_path!] ? (
-              <CompareSlider
-                before={urls[a.photo_path!]}
-                after={urls[b.photo_path!]}
-                beforeLabel={dateLong(a.date)}
-                afterLabel={dateLong(b.date)}
-              />
-            ) : (
-              <div className="aspect-[3/4] w-full animate-pulse rounded-[24px] bg-sand" />
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              {(['a', 'b'] as const).map((k) => (
-                <select
-                  key={k}
-                  aria-label={k === 'a' ? 'Vorher-Foto' : 'Nachher-Foto'}
-                  className="h-11 w-full rounded-full bg-cream px-4 text-sm font-semibold text-cocoa outline-none"
-                  value={(k === 'a' ? a : b).id}
-                  onChange={(e) => setPair((p) => ({ ...p, [k]: e.target.value }))}
-                >
-                  {withPhoto.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {k === 'a' ? 'Vorher: ' : 'Nachher: '}
-                      {dateShort(s.date)}
-                    </option>
-                  ))}
-                </select>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
       {sorted.length > 0 && (
-        <section style={enter(7)}>
+        <section style={enter(8)}>
           <SectionLabel
             right={
               <span className="text-xs text-cocoa-muted">
@@ -329,6 +402,7 @@ export default function Body() {
       </InfoTip>
 
       {flow && <BodyScanFlow settings={settings} weightKg={latestWeight} onClose={() => setFlow(false)} />}
+      {player && canPlay && <TimelapsePlayer frames={frames} urls={urls} onClose={() => setPlayer(false)} />}
     </div>
   )
 }

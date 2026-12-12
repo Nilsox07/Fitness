@@ -61,7 +61,7 @@ export function FriendsRow({
               )}
               {combined && !isMe && jointStreak(me, u) >= 2 && (
                 <span
-                  className="tabular absolute -left-1 -top-1 flex items-center rounded-full bg-cream px-1 text-[11px] font-bold ring-1 ring-sand-dark/50"
+                  className="tabular absolute -left-1 -top-1 flex items-center rounded-[8px] bg-cream px-1 text-[11px] font-bold ring-1 ring-sand-dark/50"
                   title="Gemeinsame Serie (Wochen)"
                 >
                   🔥{jointStreak(me, u)}
