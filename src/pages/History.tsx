@@ -438,7 +438,6 @@ function NewHistory({
 
       {embedded && (
         <>
-          {extra}
           <button
             type="button"
             className={`flex h-11 w-full items-center justify-center gap-2 rounded-[14px] text-[14px] font-semibold transition active:scale-[0.98] ${
@@ -470,11 +469,14 @@ function NewHistory({
         </>
       )}
 
+      {/* Reihenfolge: Eintragen (Aktion) → Kalender → Auswertungen (dunkle Kachel) → alle Trainings */}
+      <ActivitiesCard days={30} style={enter(1)} />
+
       {volumeByDate.size > 0 && <MonthHeatmap today={today} volumeByDate={volumeByDate} onPick={pickDay} index={1} />}
 
-      {isLoading && <p className="text-cocoa-light">Lädt…</p>}
+      {embedded && extra}
 
-      <ActivitiesCard days={30} style={enter(1)} />
+      {isLoading && <p className="text-cocoa-light">Lädt…</p>}
 
       {groups.map((g) => {
         const groupVolume = g.items.reduce((s, w) => s + (metas.get(w.id)?.volume ?? 0), 0)

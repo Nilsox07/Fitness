@@ -27,6 +27,7 @@ import { LibraryBrowser } from '../components/library/LibraryBrowser'
 import { useLibrary, useLibraryLinks } from '../components/library/useLibrary'
 import { AutoLinkSheet, UnlinkedCard } from '../components/exercises/AutoLink'
 import { StarterSetCard } from '../components/exercises/StarterSet'
+import { ExercisesHero } from '../components/exercises/ExercisesHero'
 import { enter } from '../components/exercises/muscle'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type SetWithDate } from '../types'
 import { errText } from '../lib/errorText'
@@ -297,12 +298,8 @@ export default function Exercises() {
       <header className="flex items-start justify-between gap-3" style={enter(0)}>
         <div className="min-w-0">
           <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em]">Übungen</h1>
-          <p className="tabular truncate text-sm text-cocoa-light">
-            {exercises
-              ? `${exercises.length} ${exercises.length === 1 ? 'Übung' : 'Übungen'} · ${usedGroups.length} ${
-                  usedGroups.length === 1 ? 'Muskelgruppe' : 'Muskelgruppen'
-                }`
-              : 'Lädt…'}
+          <p className="truncate text-sm text-cocoa-light">
+            {exercises ? 'Verlauf, Ausführung & Bibliothek' : 'Lädt…'}
           </p>
         </div>
         <div className="mt-1.5 flex shrink-0 gap-2">
@@ -577,10 +574,11 @@ export default function Exercises() {
         </div>
       ) : (
         <>
-          {exercises && exercises.length < 5 && <StarterSetCard style={enter(1)} tone="brand" />}
-          {library && unlinked.length > 0 && (
-            <UnlinkedCard count={unlinked.length} onOpen={() => setAutoLinkOpen(true)} style={enter(1)} />
+          {/* Reihenfolge: Hauptkarte → Suche & Liste → Hinweise (selten) ganz unten */}
+          {!!exercises?.length && (
+            <ExercisesHero exercises={exercises} setsByExercise={setsByExercise} style={enter(1)} />
           )}
+          {exercises && exercises.length < 5 && <StarterSetCard style={enter(1)} tone="brand" />}
 
           <div className="relative" style={enter(1)}>
             <Search
@@ -640,6 +638,10 @@ export default function Exercises() {
               onOpen={(ex) => navigate(`/exercises/${ex.id}`)}
               thumbs={thumbs}
             />
+          )}
+
+          {library && unlinked.length > 0 && (
+            <UnlinkedCard count={unlinked.length} onOpen={() => setAutoLinkOpen(true)} style={enter(3)} />
           )}
 
           {autoLinkOpen && library && (

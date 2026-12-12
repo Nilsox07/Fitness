@@ -51,8 +51,8 @@ function whenLabel(offset: number, date: string): string {
 }
 
 /**
- * „Heute"-Start-Screen (noch kein Training heute):
- * Begrüßung, Wochenleiste, nächstes Training, Erholung, letztes Training.
+ * Training › Plan (noch kein Training heute): nächstes Training als Hauptkarte,
+ * darunter Wochenleiste, optionale Karten und ganz unten der Rhythmus-Hinweis.
  */
 export function HomeStart({
   today,
@@ -156,8 +156,7 @@ export function HomeStart({
         <ViewSwitch options={TRAINING_VIEWS} />
         <CustomizeHome area="training" />
       </div>
-      <WeekStrip today={today} trainedDates={trainedDates} goal={rhythm.goal} planned={planned} index={++i} />
-      {showPrompt && <RhythmPrompt index={++i} />}
+      {/* Reihenfolge: Hauptkarte (nächstes Training) → Woche → Optionales → Rhythmus-Hinweis */}
       {plans === undefined ? (
         <div className="h-72 animate-pulse rounded-3xl bg-sand" aria-hidden />
       ) : isRest && plans.length > 0 ? (
@@ -195,6 +194,7 @@ export function HomeStart({
           ]}
         />
       )}
+      <WeekStrip today={today} trainedDates={trainedDates} goal={rhythm.goal} planned={planned} index={++i} />
       <CardioPlanCard />
       {homeCards.recovery && <RecoveryCard items={muscleStates} index={++i} />}
       {homeCards.lastWorkout && last && (
@@ -202,6 +202,7 @@ export function HomeStart({
       )}
       {homeCards.nutrition && showNutrition && <NutritionRow allSets={allSets} index={++i} />}
       {homeCards.challenge && <ChallengeCard index={++i} />}
+      {showPrompt && <RhythmPrompt index={++i} />}
     </div>
   )
 }

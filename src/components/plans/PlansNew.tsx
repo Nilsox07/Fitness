@@ -25,7 +25,7 @@ import { NewPlanSheet } from './NewPlanSheet'
 
 /**
  * Pläne im Routine-Stil (Neu-Modus): Liste mit Play-Knopf, Editor per ?edit=<id>,
- * Trainingsrhythmus oben als Karte, Editor per ?rhythm=1.
+ * „Neuer Plan“ als dunkle Kachel, Trainingsrhythmus ganz unten als Karte, Editor per ?rhythm=1.
  */
 export default function PlansNew() {
   const navigate = useNavigate()
@@ -217,24 +217,25 @@ export default function PlansNew() {
         </section>
       )}
 
-      {!isLoading && hasPlans && <RhythmCard onOpen={openRhythm} style={enter(idx++)} />}
-
+      {/* Aktion als kleine dunkle Kachel, Einstellung (Rhythmus) ganz unten */}
       {hasPlans && (
         <button
-          className="press flex w-full items-center gap-3 rounded-[24px] bg-cream px-4 py-3.5 text-left"
+          className="ink press flex w-full items-center gap-3 rounded-[24px] bg-cocoa px-4 py-3.5 text-left text-bg dark:text-cocoa"
           onClick={() => setSheet('create')}
           style={enter(idx++)}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-cocoa text-bg">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bg/10 dark:bg-white/10">
             <Plus size={18} strokeWidth={2.4} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold">Neuer Plan</span>
-            <span className="block truncate text-xs text-cocoa-light">Vorlage, aus einem Training oder selbst</span>
+            <span className="block truncate text-xs opacity-60">Vorlage, aus einem Training oder selbst</span>
           </span>
-          <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
+          <ChevronRight size={16} className="shrink-0 opacity-60" />
         </button>
       )}
+
+      {!isLoading && hasPlans && <RhythmCard onOpen={openRhythm} style={enter(idx++)} />}
 
       {!isLoading && plans && !hasPlans && (
         <section className="space-y-4 pt-2" style={enter(1)}>
@@ -390,7 +391,7 @@ function EmptyTile({
   return (
     <button
       className={`press relative flex h-36 flex-col justify-between overflow-hidden rounded-[24px] p-4 text-left ${
-        primary ? 'bg-cocoa text-bg dark:bg-sand-light dark:text-cocoa' : 'bg-cream text-cocoa'
+        primary ? 'ink bg-cocoa text-bg dark:text-cocoa' : 'bg-cream text-cocoa'
       }`}
       onClick={onClick}
     >

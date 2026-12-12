@@ -197,7 +197,7 @@ export function ActivitySheet({
                   key={i}
                   onClick={() => setIntensity(i)}
                   aria-pressed={intensity === i}
-                  className={`h-11 rounded-full text-sm font-semibold transition-colors ${intensity === i ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'}`}
+                  className={`h-11 rounded-[12px] text-sm font-semibold transition-colors ${intensity === i ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'}`}
                 >
                   {INTENSITY_LABEL[i]}
                 </button>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { BookmarkPlus, Check, CheckCircle2, Play, Share2, Trophy } from 'lucide-react'
 import type { Exercise, WorkoutSet } from '../../types'
 import { isPerformed, totalVolume } from '../../lib/analytics'
-import { BigNum, Label, SectionHead } from '../ui/f2'
+import { BigNum, SectionHead } from '../ui/f2'
 import { count } from '../../lib/plural'
 
 /**
@@ -119,9 +119,15 @@ export function FinishedView({
         </section>
       )}
 
+      {/* Rekorde als kleine dunkle Kachel – das Highlight des Trainings */}
       {prs.length > 0 && (
-        <section className="card anim-rise space-y-2" style={{ animationDelay: '80ms' }}>
-          <Label>{prs.length === 1 ? 'Neuer Rekord' : `${prs.length} neue Rekorde`}</Label>
+        <section
+          className="ink anim-rise space-y-2 rounded-[24px] bg-cocoa p-4 text-bg dark:text-cocoa"
+          style={{ animationDelay: '80ms' }}
+        >
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">
+            {prs.length === 1 ? 'Neuer Rekord' : `${prs.length} neue Rekorde`}
+          </p>
           {prs.map((p) => (
             <p key={p.id} className="flex items-center gap-2.5 text-[15px] font-semibold">
               <Trophy size={16} className="shrink-0 text-brand" />

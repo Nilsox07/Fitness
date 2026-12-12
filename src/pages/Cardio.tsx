@@ -1,6 +1,7 @@
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
 import { enter } from '../components/home/motion'
 import { ProgressHeader, SectionLabel } from '../components/progress/ProgressHeader'
 import {
@@ -47,7 +48,12 @@ export default function Cardio() {
   const thisWeek = cardioSummary(shown, week[0], week[6])
   const lastWeek = cardioSummary(shown, shiftDate(week[0], -7), shiftDate(week[6], -7))
   const month = cardioSummary(shown, shiftDate(today, -29), today)
-  const bests = type !== 'all' ? activityBests(list, type) : null
+  // Bestwerte: gewählte Sportart, bei „Alle" die häufigste
+  const bestType =
+    type !== 'all'
+      ? type
+      : (types.map((t) => ({ t, n: list.filter((x) => x.type === t).length })).sort((x, y) => y.n - x.n)[0]?.t ?? null)
+  const bests = bestType ? activityBests(list, bestType) : null
 
   // Kilometer der letzten 8 Wochen
   const weeks = Array.from({ length: 8 }, (_, i) => {
@@ -116,12 +122,24 @@ export default function Cardio() {
         </HeroStats>
       </Hero>
 
-      {bests && (
+      {/* Bestwerte: „Längste" als kleine dunkle Kachel */}
+      {bests && bestType && (
         <div className="grid grid-cols-2 gap-3" style={enter(3)}>
-          <Tile label="Längste" onClick={() => navigate(`/cardio/${bests.longest.id}`)}>
+          <button
+            type="button"
+            onClick={() => navigate(`/cardio/${bests.longest.id}`)}
+            className="ink press flex w-full flex-col gap-2.5 rounded-[24px] bg-cocoa p-4 text-left text-bg dark:text-cocoa"
+          >
+            <span className="flex min-h-[20px] w-full items-center justify-between gap-2">
+              <span className="truncate text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">Längste</span>
+              <ChevronRight size={15} className="shrink-0 opacity-60" />
+            </span>
             <BigNum value={kmText(bests.longest.distance_m).replace(' km', '')} unit="km" />
-            <span className="truncate text-xs text-cocoa-light">{dayLabel(actDay(bests.longest.started_at))}</span>
-          </Tile>
+            <span className="truncate text-xs opacity-60">
+              {type === 'all' && `${ACTIVITY_LABEL[bestType]} · `}
+              {dayLabel(actDay(bests.longest.started_at))}
+            </span>
+          </button>
           {bests.fastest ? (
             <Tile label="Schnellste" onClick={() => navigate(`/cardio/${bests.fastest!.id}`)}>
               <BigNum

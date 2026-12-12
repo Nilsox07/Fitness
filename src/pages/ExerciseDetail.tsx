@@ -363,7 +363,7 @@ export default function ExerciseDetail() {
                   type="button"
                   onClick={() => setPeriod(p.key)}
                   aria-pressed={period === p.key}
-                  className={`tabular h-8 rounded-full px-2.5 text-[11px] font-semibold transition-colors duration-200 ${
+                  className={`tabular h-8 rounded-[10px] px-2.5 text-[11px] font-semibold transition-colors duration-200 ${
                     period === p.key ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                   }`}
                 >
@@ -380,7 +380,7 @@ export default function ExerciseDetail() {
                 role="tab"
                 aria-selected={metric === m.key}
                 onClick={() => setMetric(m.key)}
-                className={`h-9 truncate rounded-full px-2 text-xs font-semibold transition-colors duration-200 ${
+                className={`h-9 truncate rounded-[12px] px-2 text-xs font-semibold transition-colors duration-200 ${
                   metric === m.key ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                 }`}
               >
@@ -464,8 +464,8 @@ export default function ExerciseDetail() {
               <CapsuleBars values={volumes} height={56} className="flex-1" />
             </span>
           </div>
-          <div className="card">
-            <Label>Schwerstes</Label>
+          <div className="ink rounded-[24px] bg-cocoa p-4 text-bg dark:text-cocoa">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">Schwerstes</p>
             <BigNum className="mt-2" value={num(prs.maxWeight, 2)} unit="kg" />
           </div>
           <div className="card">
@@ -473,6 +473,86 @@ export default function ExerciseDetail() {
             <BigNum className="mt-2" value={sessions.length} />
           </div>
         </div>
+      )}
+
+      {/* Verlauf */}
+      {history.length > 0 && (
+        <section>
+          <div className="mb-2.5">
+            <SectionHead title="Verlauf" />
+          </div>
+          <GroupList>
+            {shownHistory.map((h) => (
+              <div key={h.date} className="flex gap-3 px-4 py-3">
+                <span
+                  className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-[14px] ${
+                    h.isPr ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
+                  }`}
+                  aria-hidden
+                >
+                  {h.isPr ? (
+                    <Trophy size={16} strokeWidth={2.5} />
+                  ) : (
+                    <span className="tabular text-[11px] font-bold">{shortDate(h.date)}</span>
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-[15px] font-semibold text-cocoa">
+                      {dayLabel(h.date)}
+                      {h.isPr && (
+                        <span className="rounded-[6px] bg-brand px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-on-brand">
+                          Rekord
+                        </span>
+                      )}
+                      {(fatigue.get(h.date) ?? 0) >= 3 && (
+                        <span
+                          className="rounded-[6px] bg-sand px-1.5 py-px text-[10px] font-semibold text-cocoa-muted"
+                          title="Vorher schon Sätze für denselben Muskel – weniger Wdh. sind normal und zählen fair"
+                        >
+                          vorbelastet
+                        </span>
+                      )}
+                    </span>
+                    {h.volume > 0 && (
+                      <span className="tabular shrink-0 text-[13px] font-semibold text-cocoa">
+                        {num(h.volume, 0)}
+                        <span className="ml-0.5 text-[11px] font-medium text-cocoa-muted">kg</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="tabular mt-0.5 text-sm leading-snug text-cocoa-light">
+                    {h.sets.map((s, i) => (
+                      <span key={s.id}>
+                        {i > 0 && ' · '}
+                        {s.set_type === 'warmup' ? (
+                          <span className="text-cocoa-muted" title="Aufwärmsatz">
+                            A {setLabel(s)}
+                          </span>
+                        ) : (
+                          <>
+                            {setLabel(s)}
+                            {s.set_type === 'drop' && <span className="text-cocoa-muted"> (Drop)</span>}
+                          </>
+                        )}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+              </div>
+            ))}
+            {history.length > shownHistory.length && (
+              <button
+                type="button"
+                className="flex min-h-[3rem] w-full items-center justify-center gap-1 text-sm font-semibold text-brand active:bg-sand-light"
+                onClick={() => setHistoryAll(true)}
+              >
+                Alle {history.length} Trainings anzeigen
+                <ChevronRight size={15} />
+              </button>
+            )}
+          </GroupList>
+        </section>
       )}
 
       {/* Ausführung: Animation, Schritte aufklappbar, Verknüpfung ändern */}
@@ -540,86 +620,6 @@ export default function ExerciseDetail() {
             <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
           </button>
         )
-      )}
-
-      {/* Verlauf */}
-      {history.length > 0 && (
-        <section>
-          <div className="mb-2.5">
-            <SectionHead title="Verlauf" />
-          </div>
-          <GroupList>
-            {shownHistory.map((h) => (
-              <div key={h.date} className="flex gap-3 px-4 py-3">
-                <span
-                  className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-[14px] ${
-                    h.isPr ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
-                  }`}
-                  aria-hidden
-                >
-                  {h.isPr ? (
-                    <Trophy size={16} strokeWidth={2.5} />
-                  ) : (
-                    <span className="tabular text-[11px] font-bold">{shortDate(h.date)}</span>
-                  )}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-[15px] font-semibold text-cocoa">
-                      {dayLabel(h.date)}
-                      {h.isPr && (
-                        <span className="rounded-full bg-brand px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-on-brand">
-                          Rekord
-                        </span>
-                      )}
-                      {(fatigue.get(h.date) ?? 0) >= 3 && (
-                        <span
-                          className="rounded-full bg-sand px-1.5 py-px text-[10px] font-semibold text-cocoa-muted"
-                          title="Vorher schon Sätze für denselben Muskel – weniger Wdh. sind normal und zählen fair"
-                        >
-                          vorbelastet
-                        </span>
-                      )}
-                    </span>
-                    {h.volume > 0 && (
-                      <span className="tabular shrink-0 text-[13px] font-semibold text-cocoa">
-                        {num(h.volume, 0)}
-                        <span className="ml-0.5 text-[11px] font-medium text-cocoa-muted">kg</span>
-                      </span>
-                    )}
-                  </div>
-                  <p className="tabular mt-0.5 text-sm leading-snug text-cocoa-light">
-                    {h.sets.map((s, i) => (
-                      <span key={s.id}>
-                        {i > 0 && ' · '}
-                        {s.set_type === 'warmup' ? (
-                          <span className="text-cocoa-muted" title="Aufwärmsatz">
-                            A {setLabel(s)}
-                          </span>
-                        ) : (
-                          <>
-                            {setLabel(s)}
-                            {s.set_type === 'drop' && <span className="text-cocoa-muted"> (Drop)</span>}
-                          </>
-                        )}
-                      </span>
-                    ))}
-                  </p>
-                </div>
-              </div>
-            ))}
-            {history.length > shownHistory.length && (
-              <button
-                type="button"
-                className="flex min-h-[3rem] w-full items-center justify-center gap-1 text-sm font-semibold text-brand active:bg-sand-light"
-                onClick={() => setHistoryAll(true)}
-              >
-                Alle {history.length} Trainings anzeigen
-                <ChevronRight size={15} />
-              </button>
-            )}
-          </GroupList>
-        </section>
       )}
 
       {/* Einstellungen (eingeklappt) */}
