@@ -3,7 +3,7 @@
 // Reine Logik (Kennzahlen, Uhr-Werte, Vergleich zur Vorwoche) – getestet in weeklyReview.test.ts.
 
 import { estimate1RM, onlyWorking, sessionDates, totalVolume } from './analytics'
-import { cardioSummary, hoursText } from './health'
+import { STEP_GOAL, cardioSummary, hoursText } from './health'
 import { shiftDate } from './day'
 import type { HealthActivity, HealthDaily, HealthSleep, SetWithDate } from '../types'
 
@@ -13,8 +13,7 @@ const SEEN_KEY = 'weekly_review_seen'
 /** Version der Kennzahlen: 2 = mit Tagen, Vorwoche und Uhr-Werten. */
 export const REVIEW_VERSION = 2
 
-/** Schritt-Ziel pro Tag (wie auf der Vitalwerte-Seite). */
-export const STEP_GOAL = 10000
+export { STEP_GOAL }
 
 /** Strukturiertes Fazit von der KI (statt Fließtext mit Markdown). */
 export interface ReviewData {

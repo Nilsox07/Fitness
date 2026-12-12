@@ -26,7 +26,16 @@ import { useAuth } from '../../lib/auth'
 import { useAllSets } from '../../hooks/useWorkouts'
 import { lastSessionStats } from '../../lib/home'
 import { dayLabel, actDay } from '../../lib/day'
-import { ACTIVITY_EMOJI, ACTIVITY_LABEL, durationText, hoursText, kmText, paceText, routePath } from '../../lib/health'
+import {
+  ACTIVITY_EMOJI,
+  ACTIVITY_LABEL,
+  STEP_GOAL,
+  durationText,
+  hoursText,
+  kmText,
+  paceText,
+  routePath,
+} from '../../lib/health'
 import { shortName } from '../community/communityUtils'
 import { QuestStrip } from '../buddy/QuestStrip'
 import { SupplementCard } from '../nutrition-home/SupplementCard'
@@ -259,7 +268,7 @@ function JournalWidget() {
 }
 
 function StepsWidget({ t }: { t: TodaySummary }) {
-  const goal = 8000
+  const goal = STEP_GOAL
   return (
     <Tile icon={<Footprints size={15} />} tint="bg-sand text-cocoa-light" title="Schritte">
       {t.steps != null ? (

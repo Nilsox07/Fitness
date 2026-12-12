@@ -8,7 +8,7 @@ import { Ink, INK_SUB } from '../components/health/Ink'
 import { InfoTip } from '../components/ui/InfoTip'
 import { useHealthDaily } from '../hooks/useHealth'
 import { useNutritionSettings } from '../hooks/useNutrition'
-import { bpCategory, personalNormal, vo2Category, type FactorStatus, type ScaleRange } from '../lib/health'
+import { STEP_GOAL, bpCategory, personalNormal, vo2Category, type FactorStatus, type ScaleRange } from '../lib/health'
 import { localDate } from '../lib/day'
 import type { HealthDaily } from '../types'
 
@@ -105,7 +105,6 @@ export default function Vitals() {
 
   const stepsToday = td?.steps ?? null
   const stepsAvg = week.some((d) => d.steps) ? Math.round(sum('steps') / week.length) : null
-  const STEP_GOAL = 10000
   const vo2Series = series('vo2max', 60)
   const vo2Delta =
     vo2Series.length > 1 ? Math.round((vo2Series[vo2Series.length - 1][1] - vo2Series[0][1]) * 10) / 10 : null

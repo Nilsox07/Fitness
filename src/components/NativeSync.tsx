@@ -22,7 +22,7 @@ import {
 import { REMINDER_ID_MAX, REMINDER_ID_MIN, planReminders } from '../lib/localReminders'
 import { useSleepPlan } from '../hooks/useRecovery'
 import { useJournal } from '../hooks/useJournal'
-import { hoursText } from '../lib/health'
+import { STEP_GOAL, hoursText } from '../lib/health'
 import { useTrainingRhythm, useUserPrefs } from '../hooks/usePrefsSync'
 import { useFoodEntries } from '../hooks/useNutrition'
 import { useAllSets } from '../hooks/useWorkouts'
@@ -203,7 +203,7 @@ function NativeSyncInner() {
       readinessLabel: t.readiness?.advice ?? null,
       sleepMin: t.sleep?.asleep_min ?? null,
       steps: t.steps,
-      stepsGoal: 8000,
+      stepsGoal: STEP_GOAL,
       restingHr: t.restingHr,
       hrv: t.hrv,
       cardioWeekKm: t.cardioWeek ? Math.round(t.cardioWeek.distance_m / 100) / 10 : null,

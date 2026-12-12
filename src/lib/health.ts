@@ -7,6 +7,9 @@ import { actDay } from './day'
 
 // ---------- Aktivitäten ----------
 
+/** Schritt-Ziel pro Tag – überall gleich (Heute, Herz & Körper, Wochenbericht, Handy-Widget). */
+export const STEP_GOAL = 8000
+
 export const ACTIVITY_LABEL: Record<ActivityType, string> = {
   run: 'Laufen',
   ride: 'Radfahren',

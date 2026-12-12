@@ -62,29 +62,21 @@ const NUTRITION_TAB: Tab = {
   end: true,
   also: ['/recipes', '/shopping'],
 }
-const TODAY_TAB: Tab = { to: '/today', label: 'Heute', Icon: IconToday, end: true }
+// Fortschritt-Unterseiten (Körper, Schlaf, Herz …) gehören zu Heute › Fortschritt
+const TODAY_TAB: Tab = {
+  to: '/today',
+  label: 'Heute',
+  Icon: IconToday,
+  end: true,
+  also: ['/badges', '/insights', '/body', '/sleep', '/vitals', '/cycle', '/journal'],
+}
 const TRAINING_TAB: Tab = {
   to: '/',
   label: 'Training',
   Icon: IconTrain,
   end: true,
-  // Verlauf (früher Fortschritt) gehört zum Training
-  also: [
-    '/plans',
-    '/exercises',
-    '/quick',
-    '/analytics',
-    '/history',
-    '/badges',
-    '/cardio',
-    '/insights',
-    '/hybrid',
-    '/body',
-    '/sleep',
-    '/vitals',
-    '/cycle',
-    '/journal',
-  ],
+  // Verlauf und Trainings-Auswertungen gehören zum Training
+  also: ['/plans', '/exercises', '/quick', '/analytics', '/history', '/cardio', '/hybrid'],
 }
 const SOCIAL_TAB: Tab = { to: '/social', label: 'Community', Icon: IconPeople, also: ['/feed'] }
 
