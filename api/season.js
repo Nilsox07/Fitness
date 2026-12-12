@@ -23,6 +23,12 @@ function berlinMonth(now = new Date()) {
   return p.slice(0, 7)
 }
 
+/** Monat danach als 'YYYY-MM'. */
+function nextMonth(m) {
+  const [y, mo] = m.split('-').map(Number)
+  return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`
+}
+
 async function generate(month) {
   const key = process.env.GEMINI_API_KEY
   if (!key) return null
@@ -71,8 +77,10 @@ export default async function handler(req, res) {
       res.status(200).json(normalizeTheme(data.data, month))
       return
     }
-    // Nur den aktuellen oder nächsten Monat neu erfinden (keine Rückwirkung)
-    if (!error && month >= berlinMonth()) {
+    // Nur den aktuellen oder nächsten Monat neu erfinden (keine Rückwirkung, keine ferne Zukunft –
+    // sonst ließe sich ohne Anmeldung für jeden beliebigen Monat ein bezahlter KI-Aufruf auslösen)
+    const now = berlinMonth()
+    if (!error && (month === now || month === nextMonth(now))) {
       const theme = await generate(month)
       if (theme) {
         await db.from('season_themes').upsert({ id: month, data: theme }, { onConflict: 'id', ignoreDuplicates: true })

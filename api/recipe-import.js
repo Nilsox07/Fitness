@@ -21,7 +21,31 @@ function sourceOf(host) {
   return host.replace(/^www\./, '')
 }
 
-async function get(url, accept = 'text/html', ua = UA) {
+/** Body lesen, höchstens `max` Bytes (Rest wird abgebrochen) – kein Speicher-Überlauf bei Riesen-Antworten. */
+async function readCapped(r, max, ctrl) {
+  const reader = r.body?.getReader()
+  if (!reader) return { buf: Buffer.alloc(0), truncated: false }
+  const chunks = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > max) {
+      chunks.push(Buffer.from(value).subarray(0, value.byteLength - (total - max)))
+      ctrl.abort()
+      return { buf: Buffer.concat(chunks), truncated: true }
+    }
+    chunks.push(Buffer.from(value))
+  }
+  return { buf: Buffer.concat(chunks), truncated: false }
+}
+
+/**
+ * Link laden: Zeitlimit gilt bis der Inhalt gelesen ist, Größe begrenzt.
+ * Gibt ein kleines Response-ähnliches Objekt zurück (ok, status, headers, text(), json(), arrayBuffer()).
+ */
+async function get(url, accept = 'text/html', ua = UA, max = 2_000_000) {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), 8000)
   try {
@@ -31,7 +55,16 @@ async function get(url, accept = 'text/html', ua = UA) {
       signal: ctrl.signal,
     })
     if (!r) throw new Error('Link nicht erlaubt')
-    return r
+    const { buf, truncated } = await readCapped(r, max, ctrl)
+    return {
+      ok: r.ok,
+      status: r.status,
+      headers: r.headers,
+      truncated,
+      text: async () => buf.toString('utf8'),
+      json: async () => JSON.parse(buf.toString('utf8')),
+      arrayBuffer: async () => buf,
+    }
   } finally {
     clearTimeout(t)
   }
@@ -105,7 +138,10 @@ function jsonLdRecipe(html) {
       return {
         name: decode(r.name || ''),
         yield: decode([].concat(r.recipeYield || [])[0] || ''),
-        ingredients: [].concat(r.recipeIngredient || []).map(decode).slice(0, 40),
+        ingredients: []
+          .concat(r.recipeIngredient || [])
+          .map(decode)
+          .slice(0, 40),
         steps: steps.map(decode).filter(Boolean).slice(0, 20),
         nutrition: r.nutrition || null,
       }
@@ -120,8 +156,8 @@ async function imageAsDataUrl(src) {
   const u = safeUrl(src)
   if (!u) return null
   try {
-    const r = await get(u.href, 'image/*')
-    if (!r.ok) return null
+    const r = await get(u.href, 'image/*', UA, MAX_IMAGE_BYTES)
+    if (!r.ok || r.truncated) return null
     const type = r.headers.get('content-type') || 'image/jpeg'
     if (!type.startsWith('image/')) return null
     const buf = Buffer.from(await r.arrayBuffer())
@@ -159,7 +195,15 @@ async function importHandler(req, res) {
     return
   }
 
-  const out = { source: sourceOf(u.hostname), url: u.href, title: '', caption: '', author: '', image: null, recipe: null }
+  const out = {
+    source: sourceOf(u.hostname),
+    url: u.href,
+    title: '',
+    caption: '',
+    author: '',
+    image: null,
+    recipe: null,
+  }
   let thumb = ''
 
   try {

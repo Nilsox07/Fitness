@@ -114,6 +114,9 @@ async function loadPrefs(userId: string): Promise<PrefsData> {
  * Eigene Einstellungen lesen + speichern. `save(patch)` aktualisiert sofort
  * (optimistisch) und schreibt in die DB bzw. lokal, solange die Spalte fehlt.
  */
+/** Kette aller Einstellungs-Speicherungen (siehe save). */
+let saveChain: Promise<void> = Promise.resolve()
+
 export function useUserPrefs(): {
   prefs: UserPrefs
   save: (patch: Partial<UserPrefs>) => Promise<void>
@@ -132,6 +135,9 @@ export function useUserPrefs(): {
     enabled: Boolean(uid),
     queryFn: () => loadPrefs(uid!),
     staleTime: 5 * 60 * 1000,
+    // Nicht im großen Offline-Cache: sonst gelten bis zu 14 Tage alte Einstellungen als „frisch vom Server“
+    // (der eigene Spiegel in localStorage dient weiter als Platzhalter bis zum ersten Abruf).
+    meta: { persist: false },
     placeholderData: () => {
       if (!uid) return undefined
       const cached = readStored(FALLBACK_KEY, uid) ?? readStored(CACHE_KEY, uid)
@@ -140,6 +146,18 @@ export function useUserPrefs(): {
   })
 
   const save = useCallback(
+    (patch: Partial<UserPrefs>) => {
+      // Nacheinander speichern: jedes Speichern baut auf dem vorigen auf (sonst kann ein
+      // gleichzeitiges zweites Speichern die Änderung des ersten überschreiben).
+      const run = saveChain.then(() => saveNow(patch))
+      saveChain = run.catch(() => {})
+      return run
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [uid, qc, key, query.data, query.isPlaceholderData, query.isFetched],
+  )
+
+  const saveNow = useCallback(
     async (patch: Partial<UserPrefs>) => {
       if (!uid) return
       // Noch nichts vom Server geladen (nur Platzhalter aus dem Cache oder gar nichts)? Erst laden –
@@ -160,7 +178,8 @@ export function useUserPrefs(): {
         const res = await writeDb(uid, next)
         if (!res.error) {
           writeStored(FALLBACK_KEY, uid, null)
-          qc.setQueryData<PrefsData>(key, { prefs: next, source: 'db' })
+          // Nur die Quelle umstellen – die Werte im Cache können inzwischen schon neuer sein
+          qc.setQueryData<PrefsData>(key, (old) => ({ prefs: old?.prefs ?? next, source: 'db' }))
           return
         }
         // Spalte fehlt oder offline → lokal merken; wird später übernommen

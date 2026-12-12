@@ -210,12 +210,16 @@ async function checkQuota(user) {
       if (error) throw error
       return n || 0
     }
+    // Erst vermerken, dann zählen (inkl. diesem Aufruf): so können parallele Anfragen das Limit nicht
+    // gemeinsam unterlaufen. Lässt sich der Aufruf nicht vermerken → Limit im Speicher statt offen.
+    const { error: insErr } = await db.from('ai_calls').insert({ user_id: user.id })
+    if (insErr) throw insErr
     if (!unlimited) {
       const [lastMinute, today] = await Promise.all([count(60_000), count(86_400_000)])
-      const err = quotaError({ lastMinute, today, unlimited })
+      // der eigene, gerade vermerkte Aufruf zählt mit → „davor“ = Zahl − 1
+      const err = quotaError({ lastMinute: lastMinute - 1, today: today - 1, unlimited })
       if (err) return err
     }
-    await db.from('ai_calls').insert({ user_id: user.id })
   } catch (e) {
     console.error('ai quota', e?.message)
     return unlimited ? null : memoryQuota(user.id)

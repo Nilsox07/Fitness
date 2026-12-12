@@ -224,10 +224,22 @@ export function localRestSettings(): { seconds: number | null; perExercise: Reco
   return { seconds, perExercise: per }
 }
 
-/** Gespeicherte Konto-Einstellungen auf dieses Gerät übernehmen (Konto gewinnt). */
-export function applyRestSettings(r: { seconds: number | null; perExercise: Record<string, number> }) {
+/**
+ * Gespeicherte Konto-Einstellungen auf dieses Gerät übernehmen (Konto gewinnt).
+ * `exact`: was im Konto fehlt, wird auch hier entfernt (z. B. „Standard“ auf einem anderen Gerät gewählt).
+ */
+export function applyRestSettings(r: { seconds: number | null; perExercise: Record<string, number> }, exact = false) {
   try {
     if (r.seconds) localStorage.setItem('rest_seconds', String(r.seconds))
+    else if (exact) localStorage.removeItem('rest_seconds')
+    if (exact) {
+      const stale: string[] = []
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)
+        if (k?.startsWith('rest_ex_') && !(k.slice(8) in r.perExercise)) stale.push(k)
+      }
+      for (const k of stale) localStorage.removeItem(k)
+    }
     for (const [id, sec] of Object.entries(r.perExercise)) localStorage.setItem(`rest_ex_${id}`, String(sec))
   } catch {
     /* ignore */

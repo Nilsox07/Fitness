@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { LIMITS, TOPIC_GUARD, TOPIC_GUARD_END, envList, memoryQuota, quotaError, sanitizeRequest } from '../../api/_aiguard.js'
+import {
+  LIMITS,
+  TOPIC_GUARD,
+  TOPIC_GUARD_END,
+  envList,
+  memoryQuota,
+  quotaError,
+  sanitizeRequest,
+} from '../../api/_aiguard.js'
 import { isPrivateIp, safeUrl } from '../../api/_net.js'
 
 describe('KI-Schutz', () => {
@@ -58,13 +66,33 @@ describe('KI-Schutz (gehärtet)', () => {
 
 describe('Sichere Links (Rezept-Import)', () => {
   it('erkennt private Adressen', () => {
-    for (const ip of ['127.0.0.1', '10.1.2.3', '192.168.0.5', '172.20.1.1', '169.254.169.254', '::1', 'fd00::1', '::ffff:10.0.0.1'])
+    for (const ip of [
+      '127.0.0.1',
+      '10.1.2.3',
+      '192.168.0.5',
+      '172.20.1.1',
+      '169.254.169.254',
+      '::1',
+      'fd00::1',
+      '::ffff:10.0.0.1',
+    ])
       expect(isPrivateIp(ip)).toBe(true)
     for (const ip of ['8.8.8.8', '142.250.185.78', '2a00:1450:4001::200e']) expect(isPrivateIp(ip)).toBe(false)
+
+    // NAT64 und IPv4-gemappte Hex-Schreibweise
+    for (const ip of ['64:ff9b::7f00:1', '::ffff:7f00:1', '::ffff:a9fe:a9fe']) expect(isPrivateIp(ip)).toBe(true)
+    expect(isPrivateIp('::ffff:808:808')).toBe(false)
   })
   it('lässt nur öffentliche http(s)-Links zu', () => {
     expect(safeUrl('https://www.chefkoch.de/rezepte/1')).toBeTruthy()
-    for (const u of ['http://localhost/x', 'http://127.0.0.1/', 'ftp://a.de/', 'https://user:pw@a.de/', 'http://[::1]/', 'http://intranet.local/'])
+    for (const u of [
+      'http://localhost/x',
+      'http://127.0.0.1/',
+      'ftp://a.de/',
+      'https://user:pw@a.de/',
+      'http://[::1]/',
+      'http://intranet.local/',
+    ])
       expect(safeUrl(u)).toBeNull()
   })
 })

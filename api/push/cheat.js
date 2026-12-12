@@ -3,6 +3,15 @@ import { admin, userFromAuth } from '../_fitbit.js'
 import { cors } from '../_cors.js'
 import { deliver, pushConfig } from '../_push.js'
 
+// Höchstens 3 Freundes-Pushes pro Stunde und Nutzer (je Server-Instanz, gegen Spam)
+const recent = new Map()
+function limited(userId, now = Date.now()) {
+  const list = (recent.get(userId) || []).filter((t) => now - t < 3_600_000)
+  if (list.length >= 3) return true
+  recent.set(userId, [...list, now])
+  return false
+}
+
 export default async function handler(req, res) {
   if (cors(req, res)) return
   if (req.method !== 'POST') {
@@ -19,7 +28,16 @@ export default async function handler(req, res) {
     res.status(401).json({ error: 'unauthorized' })
     return
   }
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
+  if (limited(user.id)) {
+    res.status(200).json({ ok: true, sent: 0, reason: 'rate_limited' })
+    return
+  }
+  let body = {}
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
+  } catch {
+    body = {}
+  }
   const title = String(body.title || 'Fitness').slice(0, 80)
   const text = String(body.body || '').slice(0, 160)
 
@@ -31,8 +49,11 @@ export default async function handler(req, res) {
     return
   }
 
-  const { data: friends } = await db.from('friendships').select('friend_id').eq('user_id', user.id)
-  const friendIds = (friends || []).map((f) => f.friend_id)
+  // Nur echte (gegenseitige) Freundschaften
+  const { data: mine } = await db.from('friendships').select('friend_id').eq('user_id', user.id)
+  const { data: back } = await db.from('friendships').select('user_id').eq('friend_id', user.id)
+  const mutual = new Set((back || []).map((f) => f.user_id))
+  const friendIds = (mine || []).map((f) => f.friend_id).filter((id) => mutual.has(id))
   if (friendIds.length === 0) {
     res.status(200).json({ ok: true, sent: 0 })
     return

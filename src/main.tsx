@@ -89,7 +89,8 @@ createRoot(document.getElementById('root')!).render(
           buster: 'v1',
           dehydrateOptions: {
             // Pausierte (offline) Mutationen mitsichern, damit sie fortgesetzt werden.
-            shouldDehydrateMutation: (m) => m.state.isPaused,
+            // Nur solche mit hinterlegter Funktion (Training) – andere ließen sich nach dem Neustart nicht fortsetzen.
+            shouldDehydrateMutation: (m) => m.state.isPaused && !!m.options.mutationKey,
             // Kurzlebige Daten (z. B. ablaufende Foto-Links) nicht auf die Platte
             shouldDehydrateQuery: (q) => defaultShouldDehydrateQuery(q) && q.meta?.persist !== false,
           },
