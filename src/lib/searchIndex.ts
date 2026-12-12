@@ -528,6 +528,14 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'körpermaße maße taille bauchumfang brust oberarm bizeps hüfte oberschenkel maßband umfang cm',
   },
   {
+    id: 'timelapse',
+    label: 'Fortschritts-Zeitraffer',
+    sub: 'Deine Körperfotos als kurzer Film',
+    section: 'Fortschritt',
+    to: '/body?timelapse=1',
+    keywords: 'zeitraffer timelapse video film fotos verlauf transformation abspielen teilen',
+  },
+  {
     id: 'insights',
     label: 'Erkenntnisse',
     sub: 'Muster in deinen Daten',

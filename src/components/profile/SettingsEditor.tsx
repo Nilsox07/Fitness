@@ -10,10 +10,14 @@ import { DAY_CUTOFF_H } from '../../lib/day'
 import { fmtLiters } from '../../lib/nutritionHome'
 import { MEALS, MEAL_LABEL } from '../../types'
 import { Toggle } from './ui'
+import { BigNum } from '../ui/f2'
+import { enter } from '../home/motion'
 import { WeatherLocation } from './WeatherLocation'
 import type { DropMode, SetScheme, WarmupMode } from '../../lib/setScheme'
 
 const REST_DEFAULT = 120
+const HERO_BTN =
+  'grid h-11 w-11 place-items-center rounded-full bg-bg/10 transition active:scale-90 disabled:opacity-30 dark:bg-white/10'
 
 function fmtRest(sec: number): string {
   const m = Math.floor(sec / 60)
@@ -110,36 +114,50 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
 
   return (
     <div className="space-y-5">
+      {/* Hauptkarte: das Wochenziel – die Zahl, an der sich Serie, Heute und Erinnerungen ausrichten */}
+      <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa" style={enter(1)}>
+        <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Wochenziel</p>
+        <div className="mt-1 flex items-end justify-between gap-3">
+          <BigNum value={`${flexible ? perWeek : weeklyGoal(prefs.schedule)}×`} unit="Trainings pro Woche" size="xl" />
+          {flexible ? (
+            <div className="flex shrink-0 gap-2 pb-0.5">
+              <button
+                type="button"
+                className={HERO_BTN}
+                aria-label="Wochenziel verringern"
+                disabled={perWeek <= 1}
+                onClick={() => change(setPerWeek)(Math.max(1, perWeek - 1))}
+              >
+                <Minus size={18} />
+              </button>
+              <button
+                type="button"
+                className={HERO_BTN}
+                aria-label="Wochenziel erhöhen"
+                disabled={perWeek >= 7}
+                onClick={() => change(setPerWeek)(Math.min(7, perWeek + 1))}
+              >
+                <Plus size={18} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenRhythm}
+              className="flex h-11 shrink-0 items-center gap-1 rounded-[12px] bg-bg/10 px-3.5 text-sm font-semibold dark:bg-white/10"
+            >
+              Rhythmus <ChevronRight size={16} />
+            </button>
+          )}
+        </div>
+        <p className="mt-3 truncate text-[13px] text-bg/60 dark:text-cocoa-light">
+          {flexible
+            ? 'Ohne feste Tage – trainier, wann es passt'
+            : `Aus deinem Rhythmus · ${describeSchedule(prefs.schedule)}`}
+        </p>
+      </section>
+
       <Section title="Training">
-        {flexible ? (
-          <Line
-            label="Wochenziel"
-            hint="Trainings pro Woche"
-            trailing={
-              <Counter
-                value={perWeek}
-                min={1}
-                max={7}
-                label="Wochenziel"
-                format={(v) => `${v}×`}
-                onChange={change(setPerWeek)}
-              />
-            }
-          />
-        ) : (
-          <button type="button" className="w-full text-left active:bg-sand/60" onClick={onOpenRhythm}>
-            <Line
-              label="Wochenziel"
-              hint={`Aus deinem Rhythmus · ${describeSchedule(prefs.schedule)}`}
-              trailing={
-                <span className="flex shrink-0 items-center gap-1 text-sm text-cocoa-light">
-                  <span className="tabular font-semibold text-cocoa">{weeklyGoal(prefs.schedule)}×</span>
-                  <ChevronRight size={18} className="text-cocoa-muted" />
-                </span>
-              }
-            />
-          </button>
-        )}
         <Line
           label="Standard-Pause"
           hint="Zwischen Arbeitssätzen"
@@ -284,7 +302,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
                     key={m}
                     onClick={() => change(setBonusMode)(m)}
                     aria-pressed={bonusMode === m}
-                    className={`min-h-[40px] rounded-full py-1.5 transition-colors duration-200 ${bonusMode === m ? 'bg-cocoa text-bg' : 'text-cocoa-light'}`}
+                    className={`min-h-[40px] rounded-[10px] py-1.5 transition-colors duration-200 ${bonusMode === m ? 'bg-cocoa text-bg' : 'text-cocoa-light'}`}
                   >
                     {l}
                   </button>
@@ -511,7 +529,7 @@ function ModePick<T extends 'auto' | 'always' | 'never'>({ value, onChange }: { 
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
-          className={`min-h-[32px] rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 ${
+          className={`min-h-[32px] rounded-[10px] px-2.5 py-1 text-xs font-semibold transition-colors duration-200 ${
             value === id ? 'bg-cocoa text-bg' : 'text-cocoa-light'
           }`}
         >

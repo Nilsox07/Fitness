@@ -3,6 +3,8 @@
 // Aufruf: NODE_PATH=$(npm root -g) node scripts/shots/app.cjs /today out.png [--dark] [--full] [--click=CSS] [--wait=ms] [--scroll=px]
 // REVIEW=1: Wochenfazit-Popup erscheint (sonst als gesehen markiert)
 // RICH_FOOD=1: vier Wochen Mahlzeiten mit Vitaminen und Wasser (z. B. für /nutrition?view=woche)
+// BODY_PHOTOS=1 (+ BODY_PHOTOS_N=2): Körperfotos für /body und den Zeitraffer · SOCIAL=1: Freunde & Aktivitäten
+// AI=1: KI gilt als verfügbar
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -707,6 +709,141 @@ if (MODS.has('body')) {
   tables.body_weights = [...tables.body_weights].sort((a, b) => a.date.localeCompare(b.date))
 }
 
+// BODY_PHOTOS=1: fünf Körperfotos (gezeichnete SVG-Bilder) über vier Monate + Gewicht alle 4 Tage.
+// Die Fotos kommen über die abgefangene Storage-Schnittstelle (signierte Links → SVG).
+// BODY_PHOTOS_N=2: nur die letzten N Fotos (z. B. Hinweis „Zeitraffer ab 3 Fotos“).
+const bodyPhotos = {}
+if (process.env.BODY_PHOTOS) {
+  const offs = [118, 90, 62, 34, 5].slice(-Number(process.env.BODY_PHOTOS_N || 5))
+  tables.body_scans = offs.map((o, i) => {
+    const path = `${U}/${day(-o)}-p${i}.jpg`
+    bodyPhotos[path] = photoSvg(i / (offs.length - 1), i)
+    return {
+      id: 'bp' + i,
+      user_id: U,
+      date: day(-o),
+      photo_path: path,
+      bf_low: 21 - i * 1.2,
+      bf_high: 24 - i * 1.2,
+      weight_kg: i === 2 ? null : Math.round((86.8 - i * 1.1) * 10) / 10,
+      confidence: 'mittel',
+      source: 'ai',
+      created_at: day(-o) + 'T07:30:00Z',
+    }
+  })
+  // Gewicht alle 4 Tage, aufsteigend (wie aus der Datenbank)
+  tables.body_weights = Array.from({ length: 31 }, (_, k) => {
+    const o = 120 - k * 4
+    return {
+      id: 'bwp' + k,
+      user_id: U,
+      date: day(-o),
+      weight_kg: Math.round((82.3 + o * 0.038 + wob(k, 21) * 0.35) * 10) / 10,
+      source: null,
+      created_at: now,
+    }
+  })
+}
+
+/** Gezeichnetes „Foto“: Wand, Boden, Silhouette – mit k (0…1) etwas schmalere Taille. */
+function photoSvg(k, seed) {
+  const waist = 118 - k * 26
+  const hip = 128 - k * 18
+  const light = 82 - seed * 2 + (seed % 2) * 3
+  const sx = 300
+  const torso = `M${sx - 128},250 C${sx - 150},300 ${sx - waist - 6},420 ${sx - waist},470 C${sx - hip},540 ${sx - hip + 4},600 ${sx - hip + 10},640 L${sx + hip - 10},640 C${sx + hip - 4},600 ${sx + hip},540 ${sx + waist},470 C${sx + waist + 6},420 ${sx + 150},300 ${sx + 128},250 Z`
+  const lines =
+    k > 0.4
+      ? `<path d="M300,330 L300,${470 + k * 30}" stroke="#000" stroke-opacity="${0.06 + k * 0.08}" stroke-width="3"/>`
+      : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+<defs><radialGradient id="v" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="hsl(30,12%,${light}%)"/><stop offset="1" stop-color="hsl(30,10%,${light - 22}%)"/></radialGradient>
+<linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#b98a6c"/><stop offset=".5" stop-color="#d7a98a"/><stop offset="1" stop-color="#a87a5e"/></linearGradient></defs>
+<rect width="600" height="800" fill="url(#v)"/><rect y="690" width="600" height="110" fill="hsl(28,14%,${light - 34}%)"/>
+<rect x="${sx - 26}" y="150" width="52" height="80" rx="20" fill="url(#s)"/><ellipse cx="${sx}" cy="110" rx="56" ry="68" fill="url(#s)"/>
+<path d="M${sx - 128},250 C${sx - 175},270 ${sx - 190},330 ${sx - 196},460 L${sx - 166},470 C${sx - 158},360 ${sx - 150},320 ${sx - 140},300 Z" fill="url(#s)"/>
+<path d="M${sx + 128},250 C${sx + 175},270 ${sx + 190},330 ${sx + 196},460 L${sx + 166},470 C${sx + 158},360 ${sx + 150},320 ${sx + 140},300 Z" fill="url(#s)"/>
+<path d="${torso}" fill="url(#s)"/>${lines}
+<path d="M${sx - hip + 10},630 L${sx + hip - 10},630 L${sx + hip + 4},760 L${sx - hip - 4},760 Z" fill="#2b2f36"/></svg>`
+}
+
+// SOCIAL=1: drei Freunde mit Statistik, Aktivitäten, eine laufende Wette.
+if (process.env.SOCIAL) {
+  const friend = (id, name, sessions, week, lw, extra = {}) => ({
+    user_id: id,
+    display_name: name,
+    total_sessions: sessions,
+    week_streak: Math.round(sessions / 6),
+    tonnage: sessions * 4200,
+    weekly_volume: week * 5200,
+    last_workout: lw,
+    rank_title: 'Eisen-Fan',
+    level: Math.round(sessions / 4),
+    xp: sessions * 140,
+    weekly_sessions: week,
+    gym_status: null,
+    season_id: null,
+    season_xp: week * 300,
+    monthly_prs: Math.round(week * 1.5),
+    protein_today: 120,
+    kcal_today: 2100,
+    protein_week: Math.min(5, week + 1),
+    look: null,
+    updated_at: now,
+    ...extra,
+  })
+  tables.user_stats = [
+    friend(U, 'Test', 27, 2, day(-2)),
+    friend('f1', 'Lena', 64, 3, day(0), { gym_status: `${day(0)}|18:30 Push` }),
+    friend('f2', 'Jonas', 41, 1, day(-1)),
+    friend('f3', 'Mia', 18, 2, day(-3)),
+  ]
+  const at = (off, h) => `${day(off)}T${String(h).padStart(2, '0')}:15:00Z`
+  tables.activities = [
+    ['a1', 'f1', 'Lena', 'workout', 'Push-Tag', '6 Übungen · 22 Sätze · 54 Min', at(0, 9)],
+    ['a2', 'f1', 'Lena', 'pr', '🏆 Neuer Rekord: Bankdrücken', '~62 kg geschätztes 1RM', at(0, 9)],
+    ['a3', 'f2', 'Jonas', 'workout', 'Beine', '5 Übungen · 18 Sätze · 61 Min', at(-1, 17)],
+    ['a4', U, 'Test', 'pr', '🏆 Neuer Rekord: Kniebeuge', '~118 kg geschätztes 1RM', at(-2, 18)],
+    ['a5', 'f3', 'Mia', 'streak', '4 Wochen Serie', 'Jede Woche mindestens 2 Trainings', at(-3, 8)],
+    ['a6', 'f2', 'Jonas', 'level', 'Level 10 erreicht', null, at(-4, 19)],
+  ].map(([id, user_id, author_name, kind, title, detail, created_at]) => ({
+    id,
+    user_id,
+    author_name,
+    kind,
+    title,
+    detail,
+    created_at,
+    meta: null,
+  }))
+  tables.activity_likes = [
+    { activity_id: 'a1', user_id: 'f2', emoji: '💪', created_at: now },
+    { activity_id: 'a2', user_id: U, emoji: '🔥', created_at: now },
+  ]
+  tables.activity_comments = [
+    { id: 'c1', activity_id: 'a2', user_id: 'f2', author_name: 'Jonas', text: 'Stark!', created_at: now },
+  ]
+  tables.kudos = []
+  tables.pokes = []
+  const mon = new Date(today)
+  mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7))
+  tables.challenges = [
+    {
+      id: 'ch1',
+      creator: U,
+      opponent: 'f1',
+      kind: 'sessions',
+      target: 3,
+      stake: '☕ Kaffee',
+      week_start: iso(mon),
+      status: 'active',
+      creator_value: 2,
+      opponent_value: 3,
+      created_at: now,
+    },
+  ]
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   const ctx = await browser.newContext({
@@ -739,6 +876,17 @@ if (MODS.has('body')) {
     const m = u.pathname.match(/\/rest\/v1\/([a-z_]+)/)
     const accept = r.request().headers()['accept'] || ''
     const method = r.request().method()
+    // BODY_PHOTOS: signierte Links und die Bilder selbst
+    if (process.env.BODY_PHOTOS && u.pathname.startsWith('/storage/v1/object/sign/body-photos')) {
+      const cors = { 'access-control-allow-origin': '*' }
+      if (method === 'POST') {
+        const { paths = [] } = JSON.parse(r.request().postData() || '{}')
+        const body = paths.map((p) => ({ path: p, signedURL: `/object/sign/body-photos/${p}?token=t`, error: null }))
+        return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) })
+      }
+      const p = decodeURIComponent(u.pathname.replace('/storage/v1/object/sign/body-photos/', ''))
+      return r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: cors, body: bodyPhotos[p] ?? '' })
+    }
     if (!m || m[1] === 'rpc' || u.pathname.includes('/rpc/'))
       return r.fulfill({ status: 200, contentType: 'application/json', body: 'null' })
     // PATCH: Änderung in den Beispieldaten übernehmen und die Zeile zurückgeben
@@ -776,6 +924,13 @@ if (MODS.has('body')) {
       body: JSON.stringify(rows),
     })
   })
+  // AI=1: KI gilt als verfügbar (z. B. Profil › Buddy-Ton)
+  if (process.env.AI)
+    await ctx.route('**/api/ai', (r) =>
+      r.request().method() === 'GET'
+        ? r.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true,"provider":"","model":""}' })
+        : r.fallback(),
+    )
   const page = await ctx.newPage()
   page.on('pageerror', (e) =>
     console.error('pageerror:', e.message, (e.stack || '').split('\n').slice(1, 4).join(' | ')),

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { MyBuddy } from '../buddy/MyBuddy'
 import { WardrobePart, type LookPart } from '../buddy/Wardrobe'
 import { useBuddy, useBuddyLevel, useLookPrefs } from '../buddy/useBuddy'
 import { useAchievements } from '../../hooks/useAchievements'
-import { SKINS } from '../../lib/cosmetics'
+import { ACCENTS, SKINS, getAccentId } from '../../lib/cosmetics'
+import { useTheme } from '../../lib/theme'
 import { UNLOCKS, titleLabel } from '../../lib/unlocks'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { Label } from '../ui/f2'
@@ -22,8 +23,14 @@ const PARTS: { part: LookPart; label: string }[] = [
 const unlockLabel = (kind: string, id: string | undefined, none: string) =>
   !id || id === 'none' || id === 'normal' ? none : (UNLOCKS.find((u) => u.kind === kind && u.id === id)?.label ?? id)
 
-/** Profil → Aussehen: App-Farbe und Buddy an einem Ort (statt Umweg über „Erfolge“). Hell/Dunkel steht darüber. */
-export function AppearanceSettings() {
+const MODE_LABEL = { system: 'wie das Handy', light: 'Hell', dark: 'Dunkel' } as const
+
+/**
+ * Profil → Aussehen: App-Farbe und Buddy an einem Ort (statt Umweg über „Erfolge“).
+ * Oben die Hauptkarte als Vorschau (Buddy, Farbe, Modus); `children` (Hell/Dunkel) steht direkt darunter.
+ */
+export function AppearanceSettings({ children }: { children?: ReactNode }) {
+  const { mode } = useTheme()
   const buddy = useBuddy()
   const level = useBuddyLevel()
   const look = useLookPrefs()
@@ -43,19 +50,37 @@ export function AppearanceSettings() {
     theme: '',
   }
 
+  const accent = ACCENTS.find((a) => a.id === getAccentId()) ?? ACCENTS[0]
+
   return (
     <>
-      <section className="space-y-2" style={enter(2)}>
+      <section
+        className="hero flex items-center gap-4 bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa"
+        style={enter(1)}
+      >
+        <MyBuddy size={92} mood="happy" className="-my-2 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Dein Look</p>
+          <p className="mt-0.5 flex items-center gap-2 text-[26px] font-bold leading-tight tracking-[-0.035em]">
+            <span className="h-4 w-4 shrink-0 rounded-full bg-brand" aria-hidden />
+            <span className="truncate">{accent.label}</span>
+          </p>
+          <p className="mt-1 truncate text-[13px] text-bg/60 dark:text-cocoa-light">
+            {value.skin} · {MODE_LABEL[mode]}
+          </p>
+        </div>
+      </section>
+
+      {children}
+
+      <section className="space-y-2" style={enter(3)}>
         <Label className="px-1">App-Farbe</Label>
         <WardrobePart part="accent" ctx={ctx} stage={buddy.stage} onChange={() => rerender((n) => n + 1)} />
       </section>
 
-      <section className="space-y-2" style={enter(3)}>
+      <section className="space-y-2" style={enter(4)}>
         <Label className="px-1">Dein Buddy</Label>
         <div className="overflow-hidden rounded-[24px] bg-cream">
-          <div className="flex justify-center pb-2 pt-5">
-            <MyBuddy size={104} mood="happy" />
-          </div>
           <div className="divide-y divide-sand-dark/40">
             {PARTS.map((p) => (
               <button
