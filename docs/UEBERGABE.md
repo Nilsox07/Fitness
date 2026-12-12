@@ -27,6 +27,8 @@ Die festen Regeln stehen in [`CLAUDE.md`](../CLAUDE.md).
 `0001`–`0035` und `0037`, `0039`–`0045` sind ausgeführt (Stand 04.11.2026). Nicht bestätigt: `0036_ai_calls.sql`
 (KI-Limits) und `0038_health_details.sql` (Verläufe, Schlafphasen, Vitalwerte) – ggf. nachholen, danach `0044_grants.sql`
 erneut ausführen. Regel für neue Migrationen: Tabellen immer mit GRANTs anlegen (siehe CLAUDE.md).
+Neu (Dezember 2026): `0050_finished_and_parts.sql` (`workouts.finished_at`, `food_entries.parts`) – ohne sie läuft die
+App weiter (Training-Ende lokal gemerkt, Mahlzeiten mit Bestandteilen werden einzeln gespeichert).
 
 ### Umgebungsvariablen (Vercel, nie ins Git)
 
@@ -341,6 +343,28 @@ einer App, aber nur das sichtbar, was man nutzt.
 - Teilen-Menü (Rezept-Links) in der App: braucht ein Plugin für eingehende `SEND`-Intents.
 - Paketname `de.fitnessbuddy.app` vor dem ersten Play-Upload final festlegen (danach unveränderbar).
 - Eigenes GPS-Tracking (Lauf/Rad ohne Uhr) und Wear-OS-Kachel: später.
+
+---
+
+## 1d. Stand Dezember 2026 (F2-Design und Verknüpfungen)
+
+- **Aktiver Essensplan** `profiles.prefs.activeMealPlan` (`src/lib/activePlan.ts`, `useActivePlan`): der Wochenplan
+  bleibt erhalten, das Tagebuch zeigt je Mahlzeit „Geplant“ (ein Tipp trägt ein), Rezepte lassen sich per
+  Kalender-Knopf einplanen und ihre Zutaten auf „Fehlt mir“ legen. Plan gilt 4 Wochen ab Start.
+- **Zusammengesetzte Einträge** (`src/lib/foodParts.ts`): KI-Mahlzeiten ab zwei Bestandteilen = ein Eintrag mit
+  `parts`; Portion ändern skaliert die Teile; gespeicherte Mahlzeiten kommen als ein Eintrag zurück.
+- **Plan anlegen**: `NewPlanSheet` (Vorlage = fertiger Plan, aus einem Training, selbst) + „Als Plan speichern“ nach
+  freiem Training (`usePlanBuilder`, `src/lib/planBuilder.ts`).
+- **Training beenden**: `finished_at` bzw. lokal; `FinishedView` mit „Fortsetzen“. Pausen geräteübergreifend
+  (`prefs.rest`, `RestSync`), Pause richtet sich nach der gerade beendeten Übung.
+- **Kamera/Sprache**: eigene Kamera (`components/camera/*`, Barcode mit `BarcodeDetector` oder zxing), Spracheingabe im
+  eigenen Fenster (`VoiceSheet`, Kotlin `SpeechPlugin.start` mit Live-Text, braucht `RECORD_AUDIO`; alte Apps fallen auf
+  den Google-Dialog zurück). Play-Datensicherheit: Mikrofon nur für Spracheingabe, Audio geht an die
+  System-Spracherkennung.
+- **Buddy**: feste Figur (`BUDDY_STAGE`, keine Ei/Küken-Stufen); Fortschritt über Freischaltungen mit Enthüllung
+  (`UnlockReveal`, jede nur einmal, `unlocks_revealed`).
+- **Erholung** (`src/lib/recovery.ts`): Regler erschöpft ↔ ausgeruht aus harten Sätzen der letzten zwei Tage,
+  Ausdauer (nur mit Uhr) und Schlaf; Widget „Erholung“ auf Heute.
 
 ---
 
