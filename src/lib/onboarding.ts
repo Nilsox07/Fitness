@@ -579,6 +579,17 @@ export function weekPlanNames(planNames: string[], gymDays: number[]): (string |
   return days
 }
 
+const PROGRAM_LABEL: Record<Split, string> = {
+  fullbody: 'Ganzkörper',
+  upperlower: 'Ober/Unter',
+  ppl: 'Push Pull Beine',
+}
+
+/** Name des Trainingsplans aus der Einführung, z. B. „Ganzkörper 3×“, „Ober/Unter 4×“, „Push Pull Beine 5×“. */
+export function starterProgramName(split: Split, gymDays: number): string {
+  return `${PROGRAM_LABEL[split]} ${Math.max(1, Math.min(7, Math.round(gymDays) || 1))}×`
+}
+
 /** Fester Wochen-Rhythmus aus Plan-IDs (Name → ID). */
 export function buildSchedule(planIds: Map<string, string>, planNames: string[], gymDays: number[]): Schedule {
   return {

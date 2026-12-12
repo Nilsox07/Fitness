@@ -37,6 +37,7 @@ import { useNutritionSettings, useUpsertNutritionSettings } from '../../hooks/us
 import { useLibrary } from '../library/useLibrary'
 import { getLinks, normalize, setLinks } from '../../lib/exerciseLibrary'
 import { planStarter } from '../../lib/starterSets'
+import { addAndActivate, newProgramId } from '../../lib/programs'
 import { withWidget } from '../../lib/dashboard'
 import { markSeen } from '../../lib/whatsnew'
 import { isNative, requestNotifyPermission } from '../../lib/native'
@@ -58,6 +59,7 @@ import {
   cardioHowTo,
   cardioTitle,
   nutritionGoalFor,
+  starterProgramName,
   suggestCardioPerWeek,
   suggestDays,
   toggleEquip,
@@ -320,7 +322,18 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
       // Ausdauer gewählt → Hybrid-Bereich an (lässt sich im Profil wieder abschalten)
       if (cardio) mods.setHasHybrid(true)
       else if (!planOnly) mods.setHasHybrid(false)
-      await save({
+      // Aus den Trainingstagen wird ein aktiver Trainingsplan (ein bisheriger bleibt pausiert erhalten)
+      const program = {
+        id: newProgramId(),
+        name: starterProgramName(template.split, a.gymDays.length),
+        dayIds: [...new Set(planIds.values())],
+        schedule: buildSchedule(
+          planIds,
+          template.plans.map((p) => p.name),
+          a.gymDays,
+        ),
+      }
+      await save((cur) => ({
         onboarded: true,
         fitGoal: a.goal,
         cardioPlan: cardio,
@@ -329,12 +342,8 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
           if (!planOnly && useCycle) d = withWidget(d, 'cycle', 'nextWorkout')
           return d
         })(),
-        schedule: buildSchedule(
-          planIds,
-          template.plans.map((p) => p.name),
-          a.gymDays,
-        ),
-      })
+        ...addAndActivate(cur, plans, program),
+      }))
       markSeen()
       setBusy(null)
       setStep('done')

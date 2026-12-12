@@ -4,7 +4,8 @@
 
 import type { Meal } from '../types'
 import { DAY_CUTOFF_H } from './day'
-import type { Schedule } from './schedule'
+import { normalizeSchedule, type Schedule } from './schedule'
+import { normalizePrograms, type Program } from './programs'
 import { NOTIFY_DEFAULTS, normalizeNotify, type NotifyPrefs } from './notify'
 import { normalizePrestige, type PrestigeState } from './unlocks'
 import { DEFAULT_SET_SCHEME, normalizeSetScheme, type SetScheme } from './setScheme'
@@ -87,6 +88,13 @@ export interface UserPrefs {
   dashboardVersion: number
   /** Aktiver Essensplan (Wochenplan ↔ Tagebuch ↔ Rezepte ↔ Einkauf); null = keiner */
   activeMealPlan: ActivePlan | null
+  /**
+   * Trainingspläne (Name + Trainingstage + Rhythmus). null = noch nie gespeichert → zur Laufzeit
+   * aus allen Trainingstagen und `schedule` abgeleitet („Mein Plan“), siehe `resolvePrograms`.
+   */
+  programs: Program[] | null
+  /** Der eine aktive Trainingsplan; `schedule` spiegelt dessen Rhythmus (für ältere App-Versionen und den Server). */
+  activeProgramId: string | null
 }
 
 export interface Modules {
@@ -138,6 +146,8 @@ export const DEFAULT_PREFS: UserPrefs = {
   kcalTargetMode: 'fixed',
   dashboardVersion: 0,
   activeMealPlan: null,
+  programs: null,
+  activeProgramId: null,
 }
 
 /** Zielgewicht: 30–300 kg, auf 0,1 kg gerundet; sonst null. */
@@ -155,26 +165,6 @@ const num = (v: unknown, lo: number, hi: number, fallback: number): number => {
 /** Summe der Mahlzeiten-Anteile in Prozent. */
 export function mealSplitSum(m: MealSplit): number {
   return m.breakfast + m.lunch + m.dinner + m.snack
-}
-
-function normalizeSchedule(v: unknown): Schedule | null {
-  if (!v || typeof v !== 'object') return null
-  const s = v as Record<string, unknown>
-  const id = (x: unknown) => (typeof x === 'string' && x ? x : null)
-  if (s.type === 'weekdays' && Array.isArray(s.days)) {
-    return { type: 'weekdays', days: Array.from({ length: 7 }, (_, i) => id((s.days as unknown[])[i])) }
-  }
-  if (s.type === 'rotation' && Array.isArray(s.steps)) {
-    const steps = (s.steps as unknown[]).slice(0, 14).map(id)
-    const a = s.anchor as Record<string, unknown> | null | undefined
-    const anchor =
-      a && typeof a.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && steps.length > 0
-        ? { stepIndex: num(a.stepIndex, 0, steps.length - 1, 0), date: a.date }
-        : null
-    return { type: 'rotation', steps, anchor }
-  }
-  if (s.type === 'flexible') return { type: 'flexible', perWeek: num(s.perWeek, 1, 7, 3) }
-  return null
 }
 
 const FIT_GOALS: FitGoal[] = ['muscle', 'lose', 'fit', 'strength', 'endurance']
@@ -298,6 +288,11 @@ export function normalizePrefs(raw: unknown): UserPrefs {
     kcalTargetMode: r.kcalTargetMode === 'activity' ? 'activity' : 'fixed',
     dashboardVersion: num(r.dashboardVersion, 0, 99, 0),
     activeMealPlan: normalizeActivePlan(r.activeMealPlan),
+    programs: normalizePrograms(r.programs),
+    activeProgramId:
+      typeof r.activeProgramId === 'string' && r.activeProgramId && r.activeProgramId.length < 64
+        ? r.activeProgramId
+        : null,
   }
 }
 

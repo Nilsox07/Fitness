@@ -1,22 +1,14 @@
 import { useMemo } from 'react'
 import { useExercises } from '../../hooks/useExercises'
 import { usePlans } from '../../hooks/usePlans'
-import { useAllSets, useWorkouts } from '../../hooks/useWorkouts'
+import { useAllSets } from '../../hooks/useWorkouts'
 import { useMyProfile } from '../../hooks/useSocial'
 import { useStreakState } from '../../hooks/useStreak'
 import { lastTrainedPerMuscle, sessionDates } from '../../lib/analytics'
 import { weekStreakWithFreezes } from '../../lib/streaks'
-import { getPlanQueue } from '../../lib/workoutSession'
 import { useTrainingRhythm } from '../../hooks/usePrefsSync'
 import { isConfigured, plannedTrainingDates, upcoming } from '../../lib/schedule'
-import {
-  lastDoneByPlan,
-  lastSessionStats,
-  recoveryLevel,
-  suggestNextPlan,
-  weekDates,
-  type RecoveryLevel,
-} from '../../lib/home'
+import { lastSessionStats, recoveryLevel, weekDates, type RecoveryLevel } from '../../lib/home'
 import { MUSCLE_GROUPS, type MuscleGroup, type PlanWithExercises } from '../../types'
 import { HomeHeader } from './HomeHeader'
 import { ViewSwitch } from '../ui/ViewSwitch'
@@ -71,7 +63,6 @@ export function HomeStart({
   const [homeCards] = useHomeCards()
   const { showNutrition, hasHybrid } = usePrefs()
   const kcal = useTrainingKcal()
-  const { data: workouts } = useWorkouts()
   const { data: allSets } = useAllSets()
   const { data: exercises } = useExercises()
   const { data: plans } = usePlans()
@@ -101,21 +92,9 @@ export function HomeStart({
     [muscleStates],
   )
 
-  // Wann lief welcher Plan zuletzt? (gemerkte Plan-Zuordnung + Übungs-Überschneidung)
-  const { suggested, lastDone } = useMemo(() => {
-    const list = plans ?? []
-    const queueDates = new Map<string, string>()
-    for (const w of workouts ?? []) {
-      if (w.date >= today) continue
-      const q = getPlanQueue(w.id)
-      if (q && (queueDates.get(q.planId) ?? '') < w.date) queueDates.set(q.planId, w.date)
-    }
-    const sets = allSets ?? []
-    return {
-      suggested: suggestNextPlan(list, sets, queueDates),
-      lastDone: lastDoneByPlan(list, sets, queueDates),
-    }
-  }, [plans, workouts, allSets, today])
+  // Was ist heute dran? Rhythmus oder Vorschlag – nur aus dem aktiven Trainingsplan (zentral in useTrainingRhythm)
+  const { lastDone } = rhythm
+  const inPlan = useMemo(() => new Set(rhythm.dayIds), [rhythm.dayIds])
 
   // Trainingsrhythmus: was steht heute an, welche Tage sind diese Woche geplant?
   const planById = useMemo(() => new Map((plans ?? []).map((p) => [p.id, p])), [plans])
@@ -123,8 +102,8 @@ export function HomeStart({
     () => plannedTrainingDates(rhythm.schedule, rhythm.history, today, weekDates(today)),
     [rhythm.schedule, rhythm.history, today],
   )
-  const rhythmPlan = rhythm.today.kind === 'train' ? (planById.get(rhythm.today.planId) ?? null) : null
-  const isRest = rhythm.today.kind === 'rest'
+  const suggested = rhythm.pick.planId ? (planById.get(rhythm.pick.planId) ?? null) : null
+  const isRest = rhythm.pick.rest
   const nextUp = useMemo(() => {
     if (!isRest) return null
     const days = upcoming(rhythm.schedule, rhythm.history, today, 8)
@@ -172,12 +151,16 @@ export function HomeStart({
           onStartPlan={onStartPlan}
           onStartFree={onStartFree}
           index={++i}
+          inPlan={inPlan}
+          programName={rhythm.program?.name ?? null}
         />
       ) : (
         <NextWorkoutCard
           plans={plans}
-          suggested={rhythmPlan ?? suggested}
-          fromRhythm={Boolean(rhythmPlan)}
+          suggested={suggested}
+          fromRhythm={rhythm.pick.fromRhythm}
+          inPlan={inPlan}
+          programName={rhythm.program?.name ?? null}
           exById={exById}
           recovery={recovery}
           lastDone={lastDone}

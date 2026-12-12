@@ -5,6 +5,9 @@
 // RICH_FOOD=1: vier Wochen Mahlzeiten mit Vitaminen und Wasser (z. B. für /nutrition?view=woche)
 // BODY_PHOTOS=1 (+ BODY_PHOTOS_N=2): Körperfotos für /body und den Zeitraffer · SOCIAL=1: Freunde & Aktivitäten
 // AI=1: KI gilt als verfügbar
+// GYM_CASE=1|plans|paused: Trainingstage „Oberkörper“ + „Ganzkörper“ (Ganzkörper ~7 Wochen her, flexibel 3×);
+//   1 = noch keine Trainingspläne gespeichert (abgeleitet), plans = „Mein Plan“ aktiv + „Nur Oberkörper“ pausiert,
+//   paused = „Nur Oberkörper“ aktiv (Mein Plan mit Ganzkörper pausiert)
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -437,6 +440,34 @@ const MODS = new Set(
 )
 // gleichbleibende „Zufallswerte“ (Screenshots sollen stabil sein)
 const wob = (i, a = 1) => Math.sin(i * 12.9898 + a * 78.233) * 0.5 + Math.sin(i * 0.7 + a) * 0.5
+// GYM_CASE: Nutzerfall „zwei Trainingstage, Ganzkörper ewig nicht gemacht“ (siehe Kopf)
+if (process.env.GYM_CASE) {
+  plans[1] = {
+    ...plans[1],
+    name: 'Ganzkörper',
+    plan_exercises: ['e2', 'e3', 'e6', 'e5'].map((e, i) => ({ exercise_id: e, position: i })),
+  }
+  const old = day(-42)
+  const drop = new Set(workouts.filter((w) => w.name === 'Unterkörper' && w.date > old).map((w) => w.id))
+  for (let i = workouts.length - 1; i >= 0; i--) if (drop.has(workouts[i].id)) workouts.splice(i, 1)
+  for (let i = sets.length - 1; i >= 0; i--) if (drop.has(sets[i].workout_id)) sets.splice(i, 1)
+  for (const w of workouts) if (w.name === 'Unterkörper') w.name = 'Ganzkörper'
+  const prefs = tables.profiles[0].prefs
+  prefs.schedule = { type: 'flexible', perWeek: 3 }
+  if (process.env.GYM_CASE !== '1') {
+    prefs.programs = [
+      { id: 'main', name: 'Mein Plan', dayIds: ['p1', 'p2'], schedule: { type: 'flexible', perWeek: 3 } },
+      {
+        id: 'upper',
+        name: 'Nur Oberkörper',
+        dayIds: ['p1'],
+        schedule: { type: 'flexible', perWeek: 3, perDay: { p1: 3 } },
+      },
+    ]
+    prefs.activeProgramId = process.env.GYM_CASE === 'paused' ? 'upper' : 'main'
+    prefs.schedule = prefs.programs.find((p) => p.id === prefs.activeProgramId).schedule
+  }
+}
 if (MODS.size) {
   const prefs = tables.profiles[0].prefs
   prefs.modules = {

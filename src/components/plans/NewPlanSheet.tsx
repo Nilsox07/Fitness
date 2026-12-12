@@ -17,7 +17,7 @@ import { errText } from '../../lib/errorText'
 import type { Exercise } from '../../types'
 
 /**
- * „Neuer Plan“ in einem Schritt: Vorlage antippen = fertiger Plan, ein vergangenes
+ * „Neuer Trainingstag“ in einem Schritt: Vorlage antippen = fertiger Trainingstag, ein vergangenes
  * Training übernehmen oder selbst zusammenstellen (Name → direkt Übungen wählen).
  */
 export function NewPlanSheet({
@@ -27,10 +27,10 @@ export function NewPlanSheet({
   onWizard,
 }: {
   onClose: () => void
-  /** pick = Plan ist leer, Übungsauswahl gleich öffnen */
+  /** pick = Trainingstag ist leer, Übungsauswahl gleich öffnen */
   onCreated: (planId: string, pick: boolean) => void
   onAi?: () => void
-  /** Geführt: Ziel, Tage & Ausdauer abfragen und passende Pläne anlegen */
+  /** Geführt: Ziel, Tage & Ausdauer abfragen und einen passenden Plan anlegen */
   onWizard?: () => void
 }) {
   const { list: library, loading: libLoading, error: libError, retry } = useLibrary()
@@ -88,7 +88,7 @@ export function NewPlanSheet({
   const ownName = name.trim()
 
   return (
-    <PremiumSheet title="Neuer Plan" subtitle="Ein Tipp – und du kannst loslegen" onClose={onClose} busy={busy}>
+    <PremiumSheet title="Neuer Trainingstag" subtitle="Ein Tipp – und du kannst loslegen" onClose={onClose} busy={busy}>
       <section className="space-y-2.5">
         <Label>Vorlage</Label>
         <div className="grid grid-cols-2 gap-2.5">
@@ -166,7 +166,7 @@ export function NewPlanSheet({
           <input
             className="input"
             placeholder="Name, z. B. Brust & Rücken"
-            aria-label="Name des Plans"
+            aria-label="Name des Trainingstags"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
@@ -196,7 +196,7 @@ export function NewPlanSheet({
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold">Ganze Woche planen lassen</span>
             <span className="block truncate text-xs text-cocoa-light">
-              Ziel und Tage wählen – Pläne kommen automatisch
+              Ziel und Tage wählen – der Plan kommt automatisch
             </span>
           </span>
           <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />

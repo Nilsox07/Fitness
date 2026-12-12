@@ -9,6 +9,8 @@ import { MyBuddy } from '../buddy/MyBuddy'
 import { splitHeadline } from '../../lib/headline'
 import { PlusBadge } from '../premium/PlusBadge'
 import { useTodayPlan } from '../../hooks/useTodayPlan'
+import { usePlans } from '../../hooks/usePlans'
+import { PlanPickerSheet } from '../home/PlanPicker'
 import type { TodaySummary } from '../../hooks/useToday'
 import { estimateMinutes } from '../../lib/home'
 import { WeekBars } from '../ui/f2'
@@ -21,7 +23,10 @@ const SUB = 'text-bg/60 dark:text-cocoa-light'
 /** Hauptelement von „Heute“: was heute im Training dran ist – mit Woche als Säulen und Start. */
 export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSProperties }) {
   const navigate = useNavigate()
-  const { plan, exercises, fromRhythm, isRest, trainedToday, week, loading } = useTodayPlan(t.trainingDay)
+  const { plan, exercises, fromRhythm, isRest, trainedToday, week, loading, programName, inPlan, lastDone } =
+    useTodayPlan(t.trainingDay)
+  const { data: plans } = usePlans()
+  const [pickOpen, setPickOpen] = useState(false)
   const days = week.map((d, i) => ({
     label: DAY[i],
     done: d.trained,
@@ -64,27 +69,50 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
     )
   } else {
     const min = estimateMinutes(exercises.length)
+    const prog = programName ? <span className="truncate">&nbsp;· {programName}</span> : null
     kicker = isRest ? (
-      'Laut Rhythmus Ruhetag'
+      <span className="flex min-w-0">
+        <span className="shrink-0">Laut Rhythmus Ruhetag</span>
+        {prog}
+      </span>
     ) : fromRhythm ? (
-      'Heute dran'
+      <span className="flex min-w-0">
+        <span className="shrink-0">Heute dran</span>
+        {prog}
+      </span>
     ) : (
-      <span className="inline-flex items-center gap-1.5">
-        <Sparkles size={12} /> Vorschlag
+      <span className="flex min-w-0 items-center gap-1.5">
+        <Sparkles size={12} className="shrink-0" />
+        <span className="flex min-w-0">
+          <span className="shrink-0">Vorschlag</span>
+          {prog}
+        </span>
       </span>
     )
     title = plan.name
     sub = `${exercises.length} Übungen${min > 0 ? ` · ca. ${min} Min` : ''}`
+    const hasOthers = (plans?.length ?? 0) > 1
     button = (
-      <button
-        className={`${
-          isRest ? 'press rounded-full bg-bg/[0.12] dark:bg-white/10' : 'btn-primary'
-        } flex h-[54px] w-full items-center justify-center gap-2 text-base font-semibold`}
-        onClick={() => navigate(`/?start=${plan.id}`)}
-      >
-        {isRest ? <Dumbbell size={17} /> : <Play size={16} fill="currentColor" />}
-        {isRest ? 'Trotzdem trainieren' : 'Training starten'}
-      </button>
+      <div className={hasOthers ? 'grid grid-cols-[1fr_auto] gap-2' : ''}>
+        <button
+          className={`${
+            isRest ? 'press rounded-full bg-bg/[0.12] dark:bg-white/10' : 'btn-primary'
+          } flex h-[54px] w-full items-center justify-center gap-2 text-base font-semibold`}
+          onClick={() => navigate(`/?start=${plan.id}`)}
+        >
+          {isRest ? <Dumbbell size={17} /> : <Play size={16} fill="currentColor" />}
+          {isRest ? 'Trotzdem trainieren' : 'Training starten'}
+        </button>
+        {hasOthers && (
+          <button
+            className="press h-[54px] rounded-full bg-bg/[0.12] px-5 text-[15px] font-semibold dark:bg-white/10"
+            onClick={() => setPickOpen(true)}
+            aria-label="Anderen Trainingstag starten"
+          >
+            Anderer
+          </button>
+        )}
+      </div>
     )
   }
 
@@ -116,6 +144,21 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
           {days.length > 0 && <WeekBars days={days} />}
           {button}
         </div>
+      )}
+      {pickOpen && plans && (
+        <PlanPickerSheet
+          plans={plans}
+          highlightId={plan?.id ?? null}
+          highlightLabel={fromRhythm ? 'Heute dran' : 'Vorschlag'}
+          exerciseCount={(p) => p.exercise_ids.length}
+          lastDone={lastDone}
+          today={t.trainingDay}
+          busy={false}
+          onPick={(p) => navigate(`/?start=${p.id}`)}
+          onClose={() => setPickOpen(false)}
+          inPlan={inPlan}
+          programName={programName}
+        />
       )}
     </section>
   )

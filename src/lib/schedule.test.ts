@@ -164,6 +164,15 @@ describe('weeklyGoal', () => {
     expect(weeklyGoal(null)).toBe(3)
     expect(weeklyGoal({ type: 'rotation', steps: [] })).toBe(3)
   })
+  it('flexibel mit Häufigkeit je Trainingstag: Summe (höchstens 7)', () => {
+    expect(weeklyGoal({ type: 'flexible', perWeek: 5, perDay: { a: 2, b: 1 } })).toBe(3)
+    expect(weeklyGoal({ type: 'flexible', perWeek: 3, perDay: { a: 5, b: 4 } })).toBe(7)
+    expect(sanitizeSchedule({ type: 'flexible', perWeek: 3, perDay: { a: 2, weg: 1 } }, new Set(['a']))).toEqual({
+      type: 'flexible',
+      perWeek: 2,
+      perDay: { a: 2 },
+    })
+  })
 })
 
 describe('upcoming', () => {

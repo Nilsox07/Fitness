@@ -6,7 +6,7 @@ import { historyIndex, previousNav, type NavEntry } from '../lib/navHistory'
 type NavInfo = { title: string; back?: { to: string; label: string } }
 
 export function navInfo(pathname: string, search = ''): NavInfo {
-  if (pathname === '/plans' && /[?&](edit|rhythm)=/.test(search))
+  if (pathname === '/plans' && /[?&](edit|rhythm|program)=/.test(search))
     return { title: 'Plan', back: { to: '/plans', label: 'Pläne' } }
   if (pathname === '/today') return { title: /view=fortschritt/.test(search) ? 'Fortschritt' : 'Heute' }
   if (pathname.startsWith('/cardio/')) return { title: 'Aktivität', back: { to: '/cardio', label: 'Ausdauer' } }

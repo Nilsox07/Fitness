@@ -9,7 +9,7 @@ import { CATEGORY_LABEL, CATEGORY_ON_DARK, categoryShares, enter, muscleWeights 
 import { ExercisePickerSheet } from './ExercisePickerSheet'
 import { askConfirm } from '../ui/ConfirmHost'
 
-/** Plan-Editor (Neu-Modus): Name inline, Kennzahlen, nummerierte Übungen, fester Start-Knopf. */
+/** Trainingstag-Editor: Name inline, Kennzahlen, nummerierte Übungen, fester Start-Knopf. */
 export function PlanEditor({
   plan,
   exercises,
@@ -56,7 +56,7 @@ export function PlanEditor({
   async function removePlan() {
     const ok = await askConfirm({
       title: `„${plan.name}“ löschen?`,
-      text: 'Deine Übungen und alle Trainings bleiben erhalten.',
+      text: 'Er fällt auch aus deinen Plänen. Deine Übungen und alle Trainings bleiben erhalten.',
       confirm: 'Löschen',
       danger: true,
     })
@@ -79,10 +79,10 @@ export function PlanEditor({
         style={enter(0)}
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Plan</p>
+          <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Trainingstag</p>
           <button
             className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bg/10 transition active:scale-90 dark:bg-white/10"
-            aria-label="Plan löschen"
+            aria-label="Trainingstag löschen"
             onClick={removePlan}
             disabled={deletePlan.isPending}
           >
@@ -92,8 +92,8 @@ export function PlanEditor({
         <label className="group relative -mt-1 flex items-center gap-2">
           <input
             className="min-w-0 flex-1 rounded-xl bg-transparent py-0.5 text-[32px] font-bold leading-tight tracking-[-0.035em] outline-none placeholder:text-bg/40 focus:bg-bg/10 focus:px-2 dark:placeholder:text-cocoa-muted dark:focus:bg-white/10"
-            aria-label="Planname"
-            placeholder="Planname"
+            aria-label="Name des Trainingstags"
+            placeholder="Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={commitName}
@@ -172,7 +172,7 @@ export function PlanEditor({
                     </button>
                     <button
                       className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-red-500 active:bg-sand dark:hover:text-red-400"
-                      aria-label="Aus Plan entfernen"
+                      aria-label="Übung entfernen"
                       onClick={() => removeEx.mutate({ plan_id: plan.id, exercise_id: exId })}
                     >
                       <X size={17} />
@@ -182,7 +182,7 @@ export function PlanEditor({
               })}
             </ul>
           ) : (
-            <p className="px-4 pt-4 text-sm text-cocoa-light">Noch keine Übungen in diesem Plan.</p>
+            <p className="px-4 pt-4 text-sm text-cocoa-light">Noch keine Übungen an diesem Trainingstag.</p>
           )}
 
           <button

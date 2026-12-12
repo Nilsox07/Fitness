@@ -12,15 +12,9 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { setDayCutoff } from '../lib/day'
 import { DEFAULT_PREFS, normalizePrefs, type MealSplit, type UserPrefs } from '../lib/userPrefs'
-import {
-  buildHistory,
-  sanitizeSchedule,
-  todayPlan,
-  weeklyGoal,
-  type HistoryEntry,
-  type Schedule,
-  type TodayPlan,
-} from '../lib/schedule'
+import { buildHistory, todayPlan, weeklyGoal, type HistoryEntry, type Schedule, type TodayPlan } from '../lib/schedule'
+import { pickDay, resolvePrograms, type DayPick, type Program } from '../lib/programs'
+import { lastDoneByPlan } from '../lib/home'
 import { getPlanQueue } from '../lib/workoutSession'
 import { usePlans } from './usePlans'
 import { useAllSets, useWorkouts } from './useWorkouts'
@@ -117,9 +111,12 @@ async function loadPrefs(userId: string): Promise<PrefsData> {
 /** Kette aller Einstellungs-Speicherungen (siehe save). */
 let saveChain: Promise<void> = Promise.resolve()
 
+/** Änderung: fester Patch oder Funktion, die den Patch aus dem aktuellsten Stand berechnet. */
+export type PrefsPatch = Partial<UserPrefs> | ((cur: UserPrefs) => Partial<UserPrefs>)
+
 export function useUserPrefs(): {
   prefs: UserPrefs
-  save: (patch: Partial<UserPrefs>) => Promise<void>
+  save: (patch: PrefsPatch) => Promise<void>
   source: PrefsSource | null
   isLoading: boolean
   /** Erster Abruf abgeschlossen (Erfolg oder Fehler) — erst dann Formulare befüllen. */
@@ -146,7 +143,7 @@ export function useUserPrefs(): {
   })
 
   const save = useCallback(
-    (patch: Partial<UserPrefs>) => {
+    (patch: PrefsPatch) => {
       // Nacheinander speichern: jedes Speichern baut auf dem vorigen auf (sonst kann ein
       // gleichzeitiges zweites Speichern die Änderung des ersten überschreiben).
       const run = saveChain.then(() => saveNow(patch))
@@ -158,7 +155,7 @@ export function useUserPrefs(): {
   )
 
   const saveNow = useCallback(
-    async (patch: Partial<UserPrefs>) => {
+    async (patch: PrefsPatch) => {
       if (!uid) return
       // Noch nichts vom Server geladen (nur Platzhalter aus dem Cache oder gar nichts)? Erst laden –
       // sonst würde ein früher save() veraltete oder Standard-Werte über die echten Einstellungen schreiben.
@@ -170,7 +167,8 @@ export function useUserPrefs(): {
         }
       }
       const cur = qc.getQueryData<PrefsData>(key) ?? query.data ?? { prefs: DEFAULT_PREFS, source: 'local' as const }
-      const next = normalizePrefs({ ...cur.prefs, ...patch })
+      const base = normalizePrefs(cur.prefs)
+      const next = normalizePrefs({ ...base, ...(typeof patch === 'function' ? patch(base) : patch) })
       qc.setQueryData<PrefsData>(key, { prefs: next, source: cur.source })
       mirror(uid, next)
 
@@ -216,16 +214,18 @@ export function useNutrientPins(): { sugar: boolean; salt: boolean } {
   return { sugar: prefs.showSugar, salt: prefs.showSalt }
 }
 
-/** Persönliches Wochenziel (aus dem Rhythmus; ohne Rhythmus: 3). */
+/** Persönliches Wochenziel (aus dem Rhythmus des aktiven Trainingsplans; ohne Rhythmus: 3). */
 export function useWeeklyGoal(): number {
   const { prefs } = useUserPrefs()
-  return weeklyGoal(prefs.schedule)
+  const { data: plans } = usePlans()
+  return useMemo(() => weeklyGoal(resolvePrograms(prefs, plans).active?.schedule ?? null), [prefs, plans])
 }
 
 /**
- * Trainingsrhythmus mit Bezug zu den echten Trainings: bereinigter Rhythmus
- * (gelöschte Pläne fallen raus), Trainings-Historie mit Plan-Zuordnung und
- * was heute (`today` = Trainings-Tag) ansteht.
+ * Trainingsrhythmus mit Bezug zu den echten Trainings – zentrale Stelle für alles, was den aktiven
+ * Trainingsplan nutzt (Heute, Training, Wochenziel, kommende Tage, Erinnerungen, Widget, Wochenbericht):
+ * Rhythmus des aktiven Plans (gelöschte Trainingstage fallen raus), Trainings-Historie mit Plan-Zuordnung,
+ * was heute (`today` = Trainings-Tag) ansteht und welcher Trainingstag vorgeschlagen wird.
  */
 export function useTrainingRhythm(today: string): {
   schedule: Schedule | null
@@ -234,16 +234,23 @@ export function useTrainingRhythm(today: string): {
   goal: number
   /** Pläne geladen und Rhythmus bekannt */
   ready: boolean
+  /** Aktiver Trainingsplan (null = keiner) */
+  program: Program | null
+  /** Trainingstage, aus denen vorgeschlagen wird (aktiver Plan; ohne Plan alle) */
+  dayIds: string[]
+  /** Was heute dran ist: Trainingstag laut Rhythmus oder Vorschlag aus dem aktiven Plan */
+  pick: DayPick
+  /** Wann lief welcher Trainingstag zuletzt (gemerkte Zuordnung vor heute + Übungs-Überschneidung) */
+  lastDone: Map<string, string | null>
 } {
   const { prefs, isLoading } = useUserPrefs()
   const { data: plans } = usePlans()
   const { data: workouts } = useWorkouts()
   const { data: allSets } = useAllSets()
 
-  const schedule = useMemo(
-    () => (plans ? sanitizeSchedule(prefs.schedule, new Set(plans.map((p) => p.id))) : prefs.schedule),
-    [plans, prefs.schedule],
-  )
+  const { active } = useMemo(() => resolvePrograms(prefs, plans), [prefs, plans])
+  const schedule = active?.schedule ?? null
+  const dayIds = useMemo(() => (active ? active.dayIds : (plans ?? []).map((p) => p.id)), [active, plans])
 
   const history = useMemo(() => {
     const queueByDate = new Map<string, string>()
@@ -254,11 +261,31 @@ export function useTrainingRhythm(today: string): {
     return buildHistory(plans ?? [], allSets ?? [], queueByDate)
   }, [plans, workouts, allSets])
 
+  const lastDone = useMemo(() => {
+    const queueDates = new Map<string, string>()
+    for (const w of workouts ?? []) {
+      if (w.date >= today) continue
+      const q = getPlanQueue(w.id)
+      if (q && (queueDates.get(q.planId) ?? '') < w.date) queueDates.set(q.planId, w.date)
+    }
+    return lastDoneByPlan(plans ?? [], allSets ?? [], queueDates)
+  }, [plans, workouts, allSets, today])
+
+  const pick = useMemo(() => {
+    const byId = new Map((plans ?? []).map((p) => [p.id, p]))
+    const days = dayIds.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p)
+    return pickDay({ days, schedule, history, lastDone, day: today })
+  }, [plans, dayIds, schedule, history, lastDone, today])
+
   return {
     schedule,
     history,
     today: todayPlan(schedule, history, today),
     goal: weeklyGoal(schedule),
     ready: Boolean(plans) && !isLoading,
+    program: active,
+    dayIds,
+    pick,
+    lastDone,
   }
 }
