@@ -657,7 +657,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     label: 'Feedback & Problem melden',
     sub: 'Idee, Wunsch oder Fehler',
     section: 'Einstellungen',
-    to: '/profile',
+    to: '/profile?s=feedback',
     keywords: 'feedback fehler melden bug idee wunsch support kontakt',
   },
   {

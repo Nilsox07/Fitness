@@ -11,7 +11,7 @@ export function ProgressSwitch({ extra }: { extra?: ReactNode } = {}) {
   const { world } = usePrefs()
   const { pathname } = useLocation()
 
-  if (pathname === '/history') return null
+  // Im Verlauf kein Sprung-Link (man ist schon da) – eine mitgegebene Aktion aber trotzdem zeigen
   const onAnalytics = pathname === '/analytics'
   if (!onAnalytics && !extra) return null
 

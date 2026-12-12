@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { fluidOf } from '../../lib/fluid'
-import { Bookmark, CalendarCheck, CalendarPlus, Check, ChevronDown, Plus, RotateCcw } from 'lucide-react'
+import { Bookmark, CalendarCheck, CalendarPlus, Check, ChevronDown, Ellipsis, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { MEAL_LABEL, type FoodEntry, type Meal, type PlanMeal } from '../../types'
 import { fmtInt } from '../../lib/nutritionHome'
@@ -55,6 +55,9 @@ export function MealCard({
   const protein = entries.reduce((s, e) => s + e.protein, 0)
   const empty = entries.length === 0
   const share = recommended > 0 ? kcal / recommended : 0
+  // Nebenaktionen (Speichern, Meal Prep) erst auf „⋯“ – sonst steht derselbe Fuß unter jeder Mahlzeit
+  const [more, setMore] = useState(false)
+  const hasMore = !empty && Boolean(onSaveMeal || onPrep)
 
   return (
     <section className="card overflow-hidden p-0" style={style}>
@@ -75,6 +78,18 @@ export function MealCard({
             )}
           </p>
         </div>
+        {hasMore && (
+          <button
+            className={`grid h-11 w-9 shrink-0 place-items-center rounded-full transition ${
+              more ? 'text-cocoa' : 'text-cocoa-muted'
+            }`}
+            onClick={() => setMore((v) => !v)}
+            aria-expanded={more}
+            aria-label={`${MEAL_LABEL[meal]}: weitere Aktionen`}
+          >
+            <Ellipsis size={19} />
+          </button>
+        )}
         <button
           className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sand text-cocoa"
           onClick={onAdd}
@@ -104,15 +119,15 @@ export function MealCard({
         )
       ) : (
         <>
-          <ul className="mt-1">
+          <ul className={`mt-1 ${more ? '' : 'pb-2'}`}>
             {entries.map((e, i) => (
               <li key={e.id} className="anim-rise" style={{ animationDelay: `${Math.min(i, 6) * 35}ms` }}>
                 <EntryRow entry={e} onEdit={() => onEdit(e)} />
               </li>
             ))}
           </ul>
-          {(onSaveMeal || onPrep) && (
-            <div className="flex items-center gap-1 border-t border-sand-dark/30 px-2">
+          {more && (onSaveMeal || onPrep) && (
+            <div className="anim-fade flex items-center gap-1 border-t border-sand-dark/30 px-2">
               {onSaveMeal && (
                 <button
                   className="flex h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-cocoa-light active:text-cocoa"

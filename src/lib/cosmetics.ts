@@ -165,7 +165,19 @@ export function setLook(look: BuddyLookPrefs) {
 }
 
 /** Dunkles Theme „Midnight“ (freischaltbar) – wirkt nur im Dunkelmodus. */
-export const getDarkStyle = () => get('dark_style', 'default')
+export const getDarkStyle = () => {
+  // Früher gab es einen zweiten Schalter im Profil (eigener Schlüssel) – einmal übernehmen
+  const old = get('theme_dark_style', '')
+  if (old) {
+    set('dark_style', old === 'midnight' ? 'midnight' : 'default')
+    try {
+      localStorage.removeItem('theme_dark_style')
+    } catch {
+      /* ignore */
+    }
+  }
+  return get('dark_style', 'default')
+}
 export function setDarkStyle(v: 'default' | 'midnight') {
   set('dark_style', v)
   document.documentElement.classList.toggle('midnight', v === 'midnight')

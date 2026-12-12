@@ -109,7 +109,7 @@ export default function Profile() {
   const [nameOpen, setNameOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [deleteMode, setDeleteMode] = useState<'delete' | 'revoke' | null>(null)
-  const { mode, setMode, darkStyle, setDarkStyle } = useTheme()
+  const { mode, setMode } = useTheme()
   const { showNutrition, hasWatch } = usePrefs()
   const { data: ai } = useAiStatus()
   const { data: allSets } = useAllSets()
@@ -202,32 +202,6 @@ export default function Profile() {
                     {m.label}
                   </button>
                 ))}
-              </div>
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <span className="text-[15px] font-semibold">Dunkler Stil</span>
-                <div
-                  className={`${SEG_TRACK} w-[13rem] shrink-0 grid-cols-2`}
-                  role="radiogroup"
-                  aria-label="Dunkler Stil"
-                >
-                  {(
-                    [
-                      ['black', 'Schwarz'],
-                      ['midnight', 'Mitternacht'],
-                    ] as const
-                  ).map(([v, label]) => (
-                    <button
-                      key={v}
-                      type="button"
-                      role="radio"
-                      onClick={() => setDarkStyle(v)}
-                      aria-checked={darkStyle === v}
-                      className={segBtn(darkStyle === v)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
               </div>
             </SubCard>
             <AppearanceSettings />

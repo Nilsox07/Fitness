@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BookmarkPlus, Check, Clock } from 'lucide-react'
 import { RECIPE_CATALOG, type CatalogRecipe } from '../../lib/recipeCatalog'
 import {
@@ -19,6 +19,8 @@ import { RecipeDetailSheet, type RecipeDayContext } from './RecipeDetailSheet'
 import { currentMeal, recipeLogEntry, recipeTotals } from './recipeUtils'
 import { localDate } from '../../lib/day'
 import type { Meal } from '../../types'
+
+const PAGE = 12
 
 type Filter = 'all' | 'breakfast' | 'main' | 'snack' | 'quick'
 
@@ -56,6 +58,8 @@ export function RecipeDiscover({
   const [filter, setFilter] = useState<Filter>('all')
   const [showAll, setShowAll] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  // Nicht alle 100+ Rezepte auf einmal: erst ein Dutzend, dann nach Wunsch mehr
+  const [limit, setLimit] = useState(PAGE)
   const addRecipe = useAddRecipe()
 
   const suitable = useMemo(() => RECIPE_CATALOG.filter((r) => showAll || fitsDiet(r, ctx.diet)), [ctx.diet, showAll])
@@ -72,6 +76,8 @@ export function RecipeDiscover({
       ),
     [suitable, filter, q],
   )
+
+  useEffect(() => setLimit(PAGE), [filter, q, showAll])
 
   const open = openId ? (RECIPE_CATALOG.find((r) => r.id === openId) ?? null) : null
   const log = (r: CatalogRecipe, portions: number, meal: Meal) =>
@@ -145,7 +151,7 @@ export function RecipeDiscover({
 
       {visible.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3">
-          {visible.map((r, i) => {
+          {visible.slice(0, limit).map((r, i) => {
             const saved = catalogAsSaved(r)
             return (
               <RecipeGridCard
@@ -164,6 +170,12 @@ export function RecipeDiscover({
         <p className="card px-5 py-8 text-center text-sm text-cocoa-light">
           Keine passenden Rezepte für diesen Filter.
         </p>
+      )}
+
+      {visible.length > limit && (
+        <button className="btn-ghost h-12 w-full bg-cream" onClick={() => setLimit((l) => l + PAGE)}>
+          Mehr zeigen · noch {visible.length - limit}
+        </button>
       )}
 
       {hiddenCount > 0 && (
