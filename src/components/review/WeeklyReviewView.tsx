@@ -42,7 +42,7 @@ const TONE: Record<DeltaTone, string> = {
 function Tag({ children, tone = 'neutral' }: { children: ReactNode; tone?: DeltaTone }) {
   return (
     <span
-      className={`tabular inline-flex shrink-0 items-center rounded-[10px] bg-sand px-2 py-0.5 text-[12px] font-bold ${TONE[tone]}`}
+      className={`tabular inline-flex shrink-0 items-center rounded-[6px] bg-sand px-2 py-0.5 text-[12px] font-bold ${TONE[tone]}`}
     >
       {children}
     </span>
