@@ -363,7 +363,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   },
   {
     id: 'food-week',
-    label: 'Ernährung · Woche',
+    label: 'Ernährung · Auswertung',
     sub: 'Schnitt, Gewohnheiten, Mahlzeiten & Vitamine',
     section: 'Ernährung',
     to: '/nutrition?view=woche',

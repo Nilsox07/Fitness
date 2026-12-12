@@ -17,7 +17,7 @@ export function navInfo(pathname: string, search = ''): NavInfo {
   if (['/sleep', '/vitals', '/badges', '/body', '/cycle', '/insights', '/journal'].includes(pathname))
     return { title: 'Fortschritt', back: { to: '/today?view=fortschritt', label: 'Fortschritt' } }
   if (pathname === '/nutrition')
-    return { title: /view=planen/.test(search) ? 'Planen' : /view=woche/.test(search) ? 'Woche' : 'Ernährung' }
+    return { title: /view=planen/.test(search) ? 'Planen' : /view=woche/.test(search) ? 'Auswertung' : 'Ernährung' }
   if (pathname === '/recipes') return { title: 'Rezepte', back: { to: '/nutrition?view=planen', label: 'Planen' } }
   if (pathname === '/shopping') return { title: 'Wochenplan', back: { to: '/nutrition?view=planen', label: 'Planen' } }
   if (pathname === '/') return { title: /view=verlauf/.test(search) ? 'Verlauf' : 'Training' }

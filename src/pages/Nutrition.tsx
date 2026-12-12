@@ -126,8 +126,8 @@ import { useProgressPeriod } from '../lib/progressPeriod'
 
 /** Ernährungs-Tab: Tag (Tagebuch), Woche (Auswertung) und Planen (Wochenplan, Einkauf, Rezepte). */
 const NUTRITION_VIEWS = [
-  { id: 'tag', label: 'Tag' },
-  { id: 'woche', label: 'Woche' },
+  { id: 'tag', label: 'Tagebuch' },
+  { id: 'woche', label: 'Auswertung' },
   { id: 'planen', label: 'Planen' },
 ]
 import { CustomizeHome } from '../components/home/CustomizeHome'

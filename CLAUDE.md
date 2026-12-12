@@ -45,7 +45,7 @@ Ausführliche Übergabe und Plan: [`docs/UEBERGABE.md`](docs/UEBERGABE.md).
 - Neue Funktion = auch einen Eintrag in `src/lib/searchIndex.ts` (globale Suche) anlegen; Buddy-Tipps je Seite in
   `src/lib/buddyTips.ts`.
 - Tabs mit Umschalter oben: Heute `/today` (Heute | Fortschritt – Übersicht aller Bereiche → Detailseiten), Training `/`
-  (Training | Verlauf – nur Trainings), Ernährung `/nutrition` (Tag | Woche | Planen – Wochenplan, Einkauf, Rezepte), Community. Module (Ernährung/Community/Smartwatch) blenden alles Zugehörige aus – neue Features
+  (Training | Verlauf – nur Trainings), Ernährung `/nutrition` (Tagebuch | Auswertung | Planen – Wochenplan, Einkauf, Rezepte), Community. Module (Ernährung/Community/Smartwatch) blenden alles Zugehörige aus – neue Features
   immer einem Modul zuordnen; Uhr-Funktionen nie ohne `hasWatch` zeigen.
 - **Nicht jede Uhr liefert alle Werte** (HRV, Schlafphasen, SpO₂, Leistung …): jeden Wert optional behandeln,
   Fehlendes ausblenden statt „keine Daten“ zu zeigen. `capabilities()` in `src/lib/health.ts` sagt, was die Uhr
