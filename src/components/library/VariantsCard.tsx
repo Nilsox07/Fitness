@@ -89,7 +89,7 @@ export function VariantsCard({
                 <span className="flex items-center gap-1.5">
                   <span className="truncate text-[15px] font-semibold text-cocoa">{x.label}</span>
                   {hint && (
-                    <span className="shrink-0 rounded-[8px] bg-sand px-1.5 py-px text-[11px] font-semibold text-cocoa-light">
+                    <span className="shrink-0 rounded-[6px] bg-sand px-1.5 py-px text-[11px] font-semibold text-cocoa-light">
                       {hint}
                     </span>
                   )}
