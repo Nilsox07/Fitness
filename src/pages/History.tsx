@@ -332,7 +332,11 @@ function NewHistory({
 
   const groups = useMemo(() => {
     const out: { key: string; label: string; items: Workout[] }[] = []
-    for (const w of workouts ?? []) {
+    // Neueste zuerst – nicht auf die Sortierung der Antwort verlassen
+    const sorted = [...(workouts ?? [])].sort(
+      (a, b) => b.date.localeCompare(a.date) || (b.created_at ?? '').localeCompare(a.created_at ?? ''),
+    )
+    for (const w of sorted) {
       const key = mondayOf(w.date)
       const last = out[out.length - 1]
       if (last && last.key === key) last.items.push(w)
