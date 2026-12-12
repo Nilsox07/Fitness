@@ -137,8 +137,11 @@ export function useUserPrefs(): {
     meta: { persist: false },
     placeholderData: () => {
       if (!uid) return undefined
-      const cached = readStored(FALLBACK_KEY, uid) ?? readStored(CACHE_KEY, uid)
-      return cached ? { prefs: normalizePrefs(cached), source: 'local' as const } : undefined
+      // Spiegel + noch nicht übernommene Änderungen (die Ausweich-Ablage kann nur einzelne Felder enthalten)
+      const cache = readStored(CACHE_KEY, uid)
+      const pending = readStored(FALLBACK_KEY, uid)
+      if (!cache && !pending) return undefined
+      return { prefs: normalizePrefs({ ...cache, ...pending }), source: 'local' as const }
     },
   })
 
@@ -159,30 +162,43 @@ export function useUserPrefs(): {
       if (!uid) return
       // Noch nichts vom Server geladen (nur Platzhalter aus dem Cache oder gar nichts)? Erst laden –
       // sonst würde ein früher save() veraltete oder Standard-Werte über die echten Einstellungen schreiben.
-      if (!query.isFetched || query.isPlaceholderData) {
+      let confirmed = query.isFetched && !query.isPlaceholderData && Boolean(query.data)
+      if (!confirmed) {
         try {
           await qc.fetchQuery({ queryKey: key, queryFn: () => loadPrefs(uid), staleTime: 0 })
+          confirmed = true
         } catch {
           /* offline → mit dem arbeiten, was da ist */
         }
       }
       const cur = qc.getQueryData<PrefsData>(key) ?? query.data ?? { prefs: DEFAULT_PREFS, source: 'local' as const }
       const base = normalizePrefs(cur.prefs)
-      const next = normalizePrefs({ ...base, ...(typeof patch === 'function' ? patch(base) : patch) })
+      const change = typeof patch === 'function' ? patch(base) : patch
+      const next = normalizePrefs({ ...base, ...change })
       qc.setQueryData<PrefsData>(key, { prefs: next, source: cur.source })
       mirror(uid, next)
 
-      if (cur.source === 'db' || query.isPlaceholderData || !query.data) {
-        const res = await writeDb(uid, next)
-        if (!res.error) {
-          writeStored(FALLBACK_KEY, uid, null)
-          // Nur die Quelle umstellen – die Werte im Cache können inzwischen schon neuer sein
-          qc.setQueryData<PrefsData>(key, (old) => ({ prefs: old?.prefs ?? next, source: 'db' }))
-          return
+      if (cur.source === 'db' || !confirmed) {
+        if (confirmed) {
+          const res = await writeDb(uid, next)
+          if (!res.error) {
+            writeStored(FALLBACK_KEY, uid, null)
+            // Nur die Quelle umstellen – die Werte im Cache können inzwischen schon neuer sein
+            qc.setQueryData<PrefsData>(key, (old) => ({ prefs: old?.prefs ?? next, source: 'db' }))
+            return
+          }
+          if (isMissingColumn(res.error)) {
+            qc.setQueryData<PrefsData>(key, { prefs: next, source: 'local' })
+            writeStored(FALLBACK_KEY, uid, next)
+            return
+          }
         }
-        // Spalte fehlt oder offline → lokal merken; wird später übernommen
-        if (isMissingColumn(res.error)) qc.setQueryData<PrefsData>(key, { prefs: next, source: 'local' })
+        // Offline oder echte Einstellungen nie geladen: nur die Änderung merken – beim nächsten Laden kommt sie
+        // auf die echten Werte (nie Standard-/Cache-Werte über die Einstellungen in der Datenbank schreiben).
+        writeStored(FALLBACK_KEY, uid, { ...(readStored(FALLBACK_KEY, uid) ?? {}), ...change })
+        return
       }
+      // Spalte fehlt (Migration 0028 offen): lokal ist die Quelle
       writeStored(FALLBACK_KEY, uid, next)
     },
     [uid, qc, key, query.data, query.isPlaceholderData, query.isFetched],
