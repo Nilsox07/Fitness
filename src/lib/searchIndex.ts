@@ -419,11 +419,11 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   },
   {
     id: 'plan-new',
-    label: 'Neuer Plan',
+    label: 'Neuer Trainingstag',
     sub: 'Vorlage antippen, aus einem Training oder selbst',
     section: 'Training',
     to: '/plans?new=1',
-    keywords: 'plan anlegen erstellen vorlage push pull beine oberkörper unterkörper ganzkörper routine neu',
+    keywords: 'trainingstag plan anlegen erstellen vorlage push pull beine oberkörper unterkörper ganzkörper routine neu',
   },
   {
     id: 'plan-recipe',
