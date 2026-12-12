@@ -700,6 +700,14 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     needs: 'ai',
   },
   {
+    id: 'buddy-tips',
+    label: 'Buddy-Hinweise',
+    sub: 'Konkrete Tipps aus deinen Zahlen auf „Heute“',
+    section: 'Buddy',
+    to: '/today',
+    keywords: 'tipp tipps hinweis vorschlag eiweiß trinken wasser beintraining lücke serie wochenziel tagesbriefing',
+  },
+  {
     id: 'buddy-tone',
     label: 'Buddy-Ton',
     sub: 'So spricht dein Buddy',

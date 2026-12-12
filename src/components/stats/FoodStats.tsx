@@ -289,7 +289,12 @@ export function FoodStats({ embedded = false }: { embedded?: boolean } = {}) {
                 ...buddy,
                 line: takeaway.line,
                 mood: takeaway.mood,
-                onLine: takeaway.to ? () => navigate(takeaway.to!) : undefined,
+                action: takeaway.to
+                  ? {
+                      label: takeaway.to === '/nutrition' ? 'Nachtragen' : 'Eintragen',
+                      run: () => navigate(takeaway.to!),
+                    }
+                  : undefined,
                 fromTip: true,
               }}
               style={stagger(i++)}
