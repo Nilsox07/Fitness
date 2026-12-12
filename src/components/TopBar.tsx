@@ -8,25 +8,19 @@ type NavInfo = { title: string; back?: { to: string; label: string } }
 export function navInfo(pathname: string, search = ''): NavInfo {
   if (pathname === '/plans' && /[?&](edit|rhythm)=/.test(search))
     return { title: 'Plan', back: { to: '/plans', label: 'Pläne' } }
-  if (pathname === '/today') return { title: 'Heute' }
+  if (pathname === '/today') return { title: /view=fortschritt/.test(search) ? 'Fortschritt' : 'Heute' }
   if (pathname.startsWith('/cardio/')) return { title: 'Aktivität', back: { to: '/cardio', label: 'Ausdauer' } }
-  const progressPages = [
-    '/cardio',
-    '/sleep',
-    '/vitals',
-    '/analytics',
-    '/badges',
-    '/body',
-    '/history',
-    '/cycle',
-    '/insights',
-    '/journal',
-  ]
-  if (progressPages.includes(pathname)) return { title: 'Training', back: { to: '/?view=verlauf', label: 'Verlauf' } }
-  if (pathname === '/nutrition') return { title: 'Ernährung' }
-  if (pathname === '/recipes') return { title: 'Rezepte', back: { to: '/nutrition', label: 'Ernährung' } }
-  if (pathname === '/shopping') return { title: 'Wochenplan', back: { to: '/nutrition', label: 'Ernährung' } }
-  if (pathname === '/') return { title: 'Training' }
+  // Training-Auswertungen gehören zu Training › Verlauf …
+  if (['/analytics', '/history', '/cardio'].includes(pathname))
+    return { title: 'Verlauf', back: { to: '/?view=verlauf', label: 'Verlauf' } }
+  // … Körper, Schlaf, Herz & Co. zu Heute › Fortschritt
+  if (['/sleep', '/vitals', '/badges', '/body', '/cycle', '/insights', '/journal'].includes(pathname))
+    return { title: 'Fortschritt', back: { to: '/today?view=fortschritt', label: 'Fortschritt' } }
+  if (pathname === '/nutrition')
+    return { title: /view=planen/.test(search) ? 'Planen' : /view=woche/.test(search) ? 'Woche' : 'Ernährung' }
+  if (pathname === '/recipes') return { title: 'Rezepte', back: { to: '/nutrition?view=planen', label: 'Planen' } }
+  if (pathname === '/shopping') return { title: 'Wochenplan', back: { to: '/nutrition?view=planen', label: 'Planen' } }
+  if (pathname === '/') return { title: /view=verlauf/.test(search) ? 'Verlauf' : 'Training' }
   if (pathname === '/plans') return { title: 'Pläne', back: { to: '/', label: 'Training' } }
   if (pathname === '/exercises') return { title: 'Übungen', back: { to: '/', label: 'Training' } }
   if (pathname.startsWith('/exercises/')) return { title: 'Übung', back: { to: '/exercises', label: 'Übungen' } }

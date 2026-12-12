@@ -30,7 +30,7 @@ const PROGRESS = [
 
 /** Bereich der Route – bestimmt Aktionen und Vorschläge. */
 export function buddyArea(pathname: string, search = ''): BuddyArea {
-  if (pathname === '/today') return 'today'
+  if (pathname === '/today') return search.includes('view=fortschritt') ? 'progress' : 'today'
   if (pathname === '/' && search.includes('view=verlauf')) return 'progress'
   if (PROGRESS.some((p) => pathname === p || pathname.startsWith(p + '/'))) return 'progress'
   if (pathname === '/' || ['/plans', '/exercises', '/quick'].some((p) => pathname.startsWith(p))) return 'training'
@@ -48,7 +48,7 @@ const A: Record<string, BuddyAction> = {
   quick: { id: 'quick', label: 'Home-Workout', icon: 'home', to: '/quick' },
   weight: { id: 'weight', label: 'Gewicht', icon: 'scale', to: '/body' },
   activity: { id: 'activity', label: 'Aktivität', icon: 'activity', to: '/?do=activity' },
-  stats: { id: 'stats', label: 'Verlauf', icon: 'chart', to: '/?view=verlauf' },
+  stats: { id: 'stats', label: 'Fortschritt', icon: 'chart', to: '/today?view=fortschritt' },
 }
 
 /** Höchstens vier Aktionen, die zur Seite passen. Ohne Ernährungsmodul keine Essens-Aktionen. */

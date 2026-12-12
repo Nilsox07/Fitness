@@ -149,15 +149,15 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Workout />} />
             <Route path="/today" element={<Today />} />
-            <Route path="/cardio" element={hasWatch ? <Cardio /> : <Navigate to="/?view=verlauf" replace />} />
+            <Route path="/cardio" element={hasWatch ? <Cardio /> : <Navigate to="/today?view=fortschritt" replace />} />
             <Route
               path="/cardio/:id"
-              element={hasWatch ? <ActivityDetail /> : <Navigate to="/?view=verlauf" replace />}
+              element={hasWatch ? <ActivityDetail /> : <Navigate to="/today?view=fortschritt" replace />}
             />
-            <Route path="/sleep" element={hasWatch ? <Sleep /> : <Navigate to="/?view=verlauf" replace />} />
+            <Route path="/sleep" element={hasWatch ? <Sleep /> : <Navigate to="/today?view=fortschritt" replace />} />
             <Route path="/journal" element={<Journal />} />
             <Route path="/hybrid" element={hasHybrid ? <Hybrid /> : <Navigate to="/" replace />} />
-            <Route path="/vitals" element={hasWatch ? <Vitals /> : <Navigate to="/?view=verlauf" replace />} />
+            <Route path="/vitals" element={hasWatch ? <Vitals /> : <Navigate to="/today?view=fortschritt" replace />} />
             <Route path="/nutrition" element={showNutrition ? <Nutrition /> : <Navigate to="/" replace />} />
             <Route path="/exercises" element={<Exercises />} />
             <Route path="/exercises/:id" element={<ExerciseDetail />} />
@@ -168,9 +168,9 @@ export default function App() {
             <Route path="/shopping" element={showNutrition ? <Shopping /> : <Navigate to="/" replace />} />
             <Route path="/feed" element={<Feed />} />
             <Route path="/history" element={<History />} />
-            <Route path="/progress" element={<Navigate to="/?view=verlauf" replace />} />
+            <Route path="/progress" element={<Navigate to="/today?view=fortschritt" replace />} />
             <Route path="/insights" element={<Insights />} />
-            <Route path="/cycle" element={hasCycle ? <Cycle /> : <Navigate to="/?view=verlauf" replace />} />
+            <Route path="/cycle" element={hasCycle ? <Cycle /> : <Navigate to="/today?view=fortschritt" replace />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/body" element={<Body />} />
             <Route path="/profile" element={<Profile />} />

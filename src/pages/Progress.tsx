@@ -258,8 +258,8 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
         </Tile>
         <Tile
           icon={CalendarDays}
-          label="Verlauf"
-          onClick={() => navigate('/history?view=training')}
+          label="Trainings"
+          onClick={() => navigate('/?view=verlauf')}
           index={i++}
           value={`${sessions.reduce((a, b) => a + b, 0)}`}
           sub="Trainings in 8 Wochen"

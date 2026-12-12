@@ -51,7 +51,7 @@ import { workoutShare, type ShareContent } from '../lib/shareCard'
 import { kcalText, type KcalEstimate } from '../lib/trainingKcal'
 import { askConfirm } from '../components/ui/ConfirmHost'
 
-export default function History() {
+export default function History({ embedded = false, extra }: { embedded?: boolean; extra?: ReactNode } = {}) {
   // Bereich kommt aus dem Link (?view=food|training); ohne Angabe: Training
   const { showNutrition } = usePrefs()
   const [params] = useSearchParams()
@@ -253,6 +253,8 @@ export default function History() {
       renderSets={renderSets}
       backfill={backfill}
       setBackfill={setBackfill}
+      embedded={embedded}
+      extra={extra}
       backfillDate={backfillDate}
       setBackfillDate={setBackfillDate}
       startBackfill={startBackfill}
@@ -280,7 +282,11 @@ function NewHistory({
   backfillDate,
   setBackfillDate,
   startBackfill,
+  embedded = false,
+  extra,
 }: {
+  embedded?: boolean
+  extra?: ReactNode
   workouts: Workout[] | undefined
   allSets: SetWithDate[]
   exName: (id: string) => string
@@ -358,27 +364,29 @@ function NewHistory({
 
   return (
     <div className="space-y-4">
-      <TabHeader
-        style={enter(0)}
-        overline="Alle Trainings"
-        title="Verlauf"
-        icon={
-          <button
-            type="button"
-            className={`grid h-11 w-11 place-items-center rounded-full transition active:scale-90 ${
-              backfill ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
-            }`}
-            onClick={() => setBackfill(!backfill)}
-            aria-label={backfill ? 'Nachtragen abbrechen' : 'Training nachtragen'}
-            aria-expanded={backfill}
-            title="Training nachtragen"
-          >
-            {backfill ? <X size={19} /> : <CalendarPlus size={19} />}
-          </button>
-        }
-      />
+      {embedded ? null : (
+        <TabHeader
+          style={enter(0)}
+          overline="Alle Trainings"
+          title="Verlauf"
+          icon={
+            <button
+              type="button"
+              className={`grid h-11 w-11 place-items-center rounded-full transition active:scale-90 ${
+                backfill ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
+              }`}
+              onClick={() => setBackfill(!backfill)}
+              aria-label={backfill ? 'Nachtragen abbrechen' : 'Training nachtragen'}
+              aria-expanded={backfill}
+              title="Training nachtragen"
+            >
+              {backfill ? <X size={19} /> : <CalendarPlus size={19} />}
+            </button>
+          }
+        />
+      )}
 
-      {backfill && (
+      {!embedded && backfill && (
         <div className="card anim-fade space-y-2.5">
           <p className="text-[15px] font-semibold">Training nachtragen am</p>
           <div className="flex items-center gap-2">
@@ -426,6 +434,40 @@ function NewHistory({
             <span>diese Woche</span>
           </p>
         </section>
+      )}
+
+      {embedded && (
+        <>
+          {extra}
+          <button
+            type="button"
+            className={`flex h-11 w-full items-center justify-center gap-2 rounded-[14px] text-[14px] font-semibold transition active:scale-[0.98] ${
+              backfill ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
+            }`}
+            onClick={() => setBackfill(!backfill)}
+            aria-expanded={backfill}
+          >
+            {backfill ? <X size={16} /> : <CalendarPlus size={16} />}
+            {backfill ? 'Nachtragen abbrechen' : 'Training nachtragen'}
+          </button>
+          {backfill && (
+            <div className="card anim-fade space-y-2.5">
+              <p className="text-[15px] font-semibold">Training nachtragen am</p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  className="input flex-1"
+                  value={backfillDate}
+                  max={trainingDay()}
+                  onChange={(e) => setBackfillDate(e.target.value)}
+                />
+                <button className="btn-primary h-12 shrink-0" onClick={startBackfill} disabled={!backfillDate}>
+                  Los
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {volumeByDate.size > 0 && <MonthHeatmap today={today} volumeByDate={volumeByDate} onPick={pickDay} index={1} />}

@@ -25,6 +25,8 @@ import {
 } from '../lib/dashboard'
 import { TrainingHero, TodayBuddy } from '../components/today/TodayParts'
 import { NextUpCard } from '../components/today/NextUpCard'
+import { ViewSwitch } from '../components/ui/ViewSwitch'
+import Progress from './Progress'
 
 export function useModules(): Modules {
   const { showNutrition, showSocial, hasWatch, hasCycle, hasHybrid } = usePrefs()
@@ -37,6 +39,11 @@ export function useModules(): Modules {
     hybrid: hasHybrid,
   }
 }
+
+const TODAY_VIEWS = [
+  { id: 'heute', label: 'Heute' },
+  { id: 'fortschritt', label: 'Fortschritt' },
+]
 
 /** „Heute“: frei anpassbares Dashboard (Widgets hinzufügen, entfernen, verschieben). */
 export default function Today() {
@@ -77,6 +84,17 @@ export default function Today() {
 
   const h = new Date().getHours()
   const greeting = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'
+  // Zweite Ansicht: alles Langfristige (Training, Ernährung, Körper, Schlaf …) an einem Ort
+  const showProgress = params.get('view') === 'fortschritt'
+
+  if (showProgress)
+    return (
+      <div className="space-y-4">
+        <TabHeader overline="Deine Entwicklung" title="Fortschritt" style={enter(0)} />
+        <ViewSwitch options={TODAY_VIEWS} />
+        <Progress embedded />
+      </div>
+    )
 
   return (
     <div className="space-y-5">
@@ -94,6 +112,7 @@ export default function Today() {
           </button>
         }
       />
+      <ViewSwitch options={TODAY_VIEWS} />
       <TrainingHero t={t} style={enter(1)} />
       <TodayBuddy style={enter(2)} />
       <section className="space-y-2.5" style={enter(3)} aria-label="Dein Tag">

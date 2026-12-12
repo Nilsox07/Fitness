@@ -4,6 +4,7 @@ import { buddyActions, buddyArea, buddySuggestions } from './buddyActions'
 describe('Buddy-Knopf je Seite', () => {
   it('erkennt den Bereich', () => {
     expect(buddyArea('/today')).toBe('today')
+    expect(buddyArea('/today', '?view=fortschritt')).toBe('progress')
     expect(buddyArea('/')).toBe('training')
     expect(buddyArea('/', '?view=verlauf')).toBe('progress')
     expect(buddyArea('/exercises/abc')).toBe('training')

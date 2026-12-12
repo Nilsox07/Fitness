@@ -22,10 +22,7 @@ import {
   UtensilsCrossed,
   X,
   type LucideIcon,
-  BookOpen,
-  CalendarDays,
   ChevronDown,
-  ShoppingBasket,
 } from 'lucide-react'
 import { Sheet } from '../components/workout/Sheet'
 import { InfoTip } from '../components/ui/InfoTip'
@@ -122,16 +119,16 @@ import { kcalByDate, mealRecommendation } from '../lib/nutritionHome'
 import { dayLabel, shiftDate } from '../lib/day'
 import type { FoodEntry, SavedRecipe } from '../types'
 import { useNutrientPins, useNutritionPrefs } from '../hooks/usePrefsSync'
-import { ToolTiles } from '../components/home/ToolTiles'
 import { TabHeader } from '../components/ui/TabHeader'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
 import { FoodStats } from '../components/stats/FoodStats'
 import { useProgressPeriod } from '../lib/progressPeriod'
 
-/** Ernährungs-Tab: Tag (Tagebuch) und Woche (Auswertung). */
+/** Ernährungs-Tab: Tag (Tagebuch), Woche (Auswertung) und Planen (Wochenplan, Einkauf, Rezepte). */
 const NUTRITION_VIEWS = [
   { id: 'tag', label: 'Tag' },
   { id: 'woche', label: 'Woche' },
+  { id: 'planen', label: 'Planen' },
 ]
 import { CustomizeHome } from '../components/home/CustomizeHome'
 import { useHomeCards } from '../lib/homeCards'
@@ -150,6 +147,7 @@ import {
 } from '../lib/fastfood'
 import { PREP_DAYS, PrepSheet } from '../components/nutrition-home/PrepSheet'
 import { errText } from '../lib/errorText'
+import { PlanHub } from '../components/nutrition-home/PlanHub'
 
 /** Überzeile der Auswertung passend zum gewählten Zeitraum (Woche/Monat/Jahr). */
 function PeriodOverline() {
@@ -1220,6 +1218,16 @@ export default function Nutrition() {
     )
   }
 
+  if (params.get('view') === 'planen') {
+    return (
+      <div className="space-y-4">
+        <TabHeader style={stagger(0)} overline="Essen planen" title="Ernährung" />
+        <ViewSwitch options={NUTRITION_VIEWS} />
+        <PlanHub />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
       {/* Fehler ohne offenes Sheet (sonst zeigt das Sheet ihn selbst) */}
@@ -1417,19 +1425,6 @@ export default function Nutrition() {
           </div>
         )}
         {isToday && (homeCards.weight || params.has('weigh')) && <BodyWeightCard />}
-        {isToday && (
-          <h2 className="px-1 pt-3 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Planen & Kochen</h2>
-        )}
-        {isToday && (
-          <ToolTiles
-            style={stagger(3)}
-            items={[
-              { to: '/recipes', label: 'Rezepte', sub: 'Entdecken & eigene', Icon: BookOpen },
-              { to: '/shopping?view=plan', label: 'Wochenplan', sub: 'Essen planen', Icon: CalendarDays },
-              { to: '/shopping?view=shopping', label: 'Einkauf', sub: 'Einkaufsliste', Icon: ShoppingBasket },
-            ]}
-          />
-        )}
       </>
 
       {saveEntryAsMeal && (

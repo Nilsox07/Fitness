@@ -338,10 +338,10 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   },
   {
     id: 'progress',
-    label: 'Verlauf & Fortschritt',
-    sub: 'Training › Verlauf: alle Bereiche auf einen Blick',
+    label: 'Fortschritt',
+    sub: 'Heute › Fortschritt: alle Bereiche auf einen Blick',
     section: 'Fortschritt',
-    to: '/?view=verlauf',
+    to: '/today?view=fortschritt',
     keywords: 'übersicht entwicklung zusammenfassung woche statistik fortschritt verlauf',
   },
   {

@@ -63,7 +63,8 @@ import { ExerciseOrderSheet } from '../components/workout/ExerciseOrderSheet'
 import { ViewSwitch } from '../components/ui/ViewSwitch'
 import { useMarkWorkoutView } from '../lib/workoutView'
 import { TabHeader } from '../components/ui/TabHeader'
-import Progress from './Progress'
+import History from './History'
+import { TrainingLinks } from '../components/home/TrainingLinks'
 import { enter } from '../components/home/motion'
 import { BigNum, Label, SectionHead } from '../components/ui/f2'
 import { estimateMinutes } from '../lib/home'
@@ -1323,7 +1324,7 @@ export default function Workout() {
       <div className="space-y-4">
         <TabHeader overline="Deine Entwicklung" title="Training" />
         <ViewSwitch options={TRAINING_VIEWS} />
-        <Progress embedded />
+        <History embedded extra={<TrainingLinks />} />
       </div>
     )
   }
@@ -1333,7 +1334,7 @@ export default function Workout() {
         <div className="space-y-4">
           <TabHeader overline="Deine Entwicklung" title="Training" />
           <ViewSwitch options={TRAINING_VIEWS} />
-          <Progress embedded />
+          <History embedded extra={<TrainingLinks />} />
         </div>
       )
     let minutes: number | null = null
