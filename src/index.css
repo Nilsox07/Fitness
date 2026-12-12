@@ -49,6 +49,9 @@
   --c-gold: 245 184 61;
   --c-food: var(--c-ruby);
   --c-rest: var(--c-ruby);
+  /* Hervorgehobene Flächen (Hauptkarte, dunkle Kacheln) – deutlich heller als Karten, damit der
+     Dunkelmodus dieselbe Spannung hat wie Schwarz-auf-Grau im hellen Modus */
+  --c-raised: 50 50 56;
 }
 /* Wählbar: „Mitternacht“ – das frühere dunkle Blaugrau */
 .dark.midnight {
@@ -60,6 +63,7 @@
   --c-text: 229 233 240;
   --c-text-muted: 148 163 184;
   --c-text-dim: 100 116 139;
+  --c-raised: 46 60 88;
 }
 
 html,
@@ -308,9 +312,10 @@ h2,
     repeating-radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.075) 0 1px, transparent 1.5px 20px),
     radial-gradient(70% 70% at 100% 0%, rgb(255 255 255 / 0.07), transparent 70%);
 }
-.dark .hero,
-.dark .ink {
-  --hero-bg: rgb(var(--c-sand-light));
+html.dark .hero,
+html.dark .ink {
+  --hero-bg: rgb(var(--c-raised));
+  background-color: rgb(var(--c-raised));
 }
 /* Variante: Linien aus der unteren linken Ecke (für Abwechslung zwischen Seiten) */
 .hero.hero-alt {

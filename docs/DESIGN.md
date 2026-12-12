@@ -12,6 +12,25 @@ BigNum) und `src/components/buddy/BuddyBubble.tsx`.
   auf `brand` – keine zusätzlichen Bereichsfarben. Kein Rosa-Tönen (`bg-brand/10`), keine bunten Verläufe.
 - `good` (grün) nur für echte Bewertungen, `gold` für Warnungen/Überschreitung.
 - Auf Akzentflächen immer `text-on-brand` (bei Lime/Gold dunkel).
+- **Dunkelmodus in drei Stufen** (für Spannung wie Schwarz-auf-Grau im hellen Modus): Grund Schwarz → Karten
+  `#161618` → hervorgehobene Flächen `--c-raised` (Graphit, deutlich heller). `.hero` und `.ink` bekommen im
+  Dunkelmodus automatisch Graphit – nichts extra setzen.
+
+## Rhythmus pro Seite (hell und dunkel)
+
+- Genau **eine** große Hauptkarte (`hero`) oben – auch auf Unterseiten (Detailseiten, Listen, Einstellungen mit
+  Kennzahl). Dazu gern **1–2 kleine dunkle Kacheln** (`ink`, z. B. eine Kennzahl, eine Aktion, ein Tipp) weiter
+  unten, damit lange Seiten nicht nur aus weißen Karten bestehen. Nie zwei große dunkle Blöcke direkt
+  übereinander; dunkle Kacheln sind Highlights, keine Regel.
+- `ink`-Kachel: `ink rounded-[24px] bg-cocoa p-4 text-bg` (Nebentext `opacity-60`), im Dunkelmodus automatisch Graphit.
+
+## Reihenfolge auf jeder Seite
+
+1. Das, wofür man die Seite öffnet (Hauptkennzahl / nächste Aktion) – in der Hauptkarte.
+2. Häufige Aktionen und das Heute/Jetzt.
+3. Verlauf und Details (Diagramme, Listen).
+4. Selten Gebrauchtes (Einstellungen, Erklärungen, Links zu anderen Bereichen, Teilen) ganz unten.
+Leere Zustände: eine klare Aktion statt mehrerer leerer Karten.
 
 ## Formen
 
