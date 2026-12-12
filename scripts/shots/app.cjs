@@ -1043,7 +1043,10 @@ if (process.env.ONBOARD) {
   await page.waitForTimeout(Number(val('wait', 2500)))
   // Feier-Momente und Wochenrückblick wegklicken
   for (let i = 0; i < 4; i++) {
-    const b = page.locator('button:visible', { hasText: /^(Weiter|Schließen|Später|Jetzt nicht)$/ }).first()
+    // Buddys Mitteilung (role=status) bleibt stehen – die soll man im Bild sehen
+    const b = page
+      .locator('button:visible:not([role=status] button)', { hasText: /^(Weiter|Schließen|Später|Jetzt nicht)$/ })
+      .first()
     if (!(await b.count())) break
     await b.click({ timeout: 1000 }).catch(() => {})
     await page.waitForTimeout(500)

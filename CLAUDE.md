@@ -19,7 +19,7 @@ Ausführliche Übergabe und Plan: [`docs/UEBERGABE.md`](docs/UEBERGABE.md).
   `food`/`rest` sind nur Aliase). `good` (grün) nur für echte Bewertungen, `gold` für Warnungen. Keine Rosa-Tönungen
   (`bg-brand/10`), keine Leuchtflecken, keine bunten Verläufe, kein Glas. Abwechslung über die Form der Daten
   (Tacho, Säulen, Segmente, Füllstände, Linie) – Bausteine in `src/components/ui/f2.tsx`. Buddy-Hinweise nur als
-  kurzes Popup über dem Buddy-Knopf neben der Menüleiste (`BuddyCorner`), nie fest in der Seite.
+  Mitteilung von oben (`BuddyNotice`, wegwischbar, verschwindet von selbst), nie fest in der Seite.
 
 ## Arbeitsweise
 

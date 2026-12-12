@@ -2,7 +2,7 @@
 
 Ein System für die ganze App: **eine Kartenform, eine Akzentfarbe, Abwechslung durch die Form der Daten.**
 Bausteine liegen in `src/components/ui/f2.tsx` (Gauge, WeekBars, Segments, CapsuleBars, VFill, Label, SectionHead,
-BigNum) und `src/components/buddy/BuddyCorner.tsx` (Buddy-Knopf mit Hinweis-Popup).
+BigNum) und `src/components/buddy/BuddyNotice.tsx` (Buddys Mitteilung von oben).
 
 ## Farben
 
@@ -83,10 +83,12 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 
 - Runder Buddy-Knopf rechts neben der schwebenden Menüleiste (nie über dem Inhalt). Öffnet Aktionen und Fragen
   passend zur Seite (`src/lib/buddyActions.ts`).
-- Buddys Hinweise stehen **nicht fest in der Seite**: Passt ein konkreter Tipp zur Seite, meldet sich Buddy einmal
-  kurz als Sprechblase über seinem Knopf (`BuddyCorner`, höchstens 3× am Tag, jeder Hinweis nur einmal, nie im
-  Training) und verschwindet nach ein paar Sekunden. Danach zeigt ein Punkt am Knopf, dass im Buddy-Sheet unter
-  „Für dich“ ein Hinweis wartet. Seitenzuordnung in `src/lib/buddyNudge.ts`.
+- Buddys Hinweise stehen **nicht fest in der Seite**: Passt ein konkreter Tipp zur Seite, kommt einmal eine
+  **Mitteilung von oben** (`BuddyNotice`, gesteuert von `BuddyCorner`): dunkle Karte, gleitet federnd herein, lässt
+  sich nach oben oder zur Seite wegwischen und verschwindet nach 8 s von selbst (Zeitleiste unten, hält beim
+  Berühren an). Knöpfe: Handlung (Akzent) und „Später“ (für heute aus). Höchstens 3× am Tag, jeder Hinweis nur
+  einmal, nie im Training oder über offenen Fenstern. Danach zeigt ein Punkt am Buddy-Knopf, dass im Buddy-Sheet
+  unter „Für dich“ ein Hinweis wartet. Seitenzuordnung in `src/lib/buddyNudge.ts`. Kein Tagesbriefing.
 
 ## Navigation
 
