@@ -3,22 +3,27 @@ import {
   adaptiveTdee,
   bedtimeSpread,
   buildInsights,
+  clockText,
   dailyLoad,
   fitnessAge,
+  insightsEmptyText,
   intensityMinutes,
   loadByDay,
   loadRatio,
   mergeIntake,
+  minText,
   pairedDiff,
   readinessOn,
   sleepByWeekday,
   sleepDebt,
+  sleepWeek,
   stepsTrend,
   topInsights,
   vitalTrend,
   vo2Trend,
   watchTdee,
   weeklyIntensity,
+  type Insight,
 } from './insights'
 import { shiftDate } from './day'
 import type { HealthActivity, HealthDaily, HealthSleep } from '../types'
@@ -152,6 +157,7 @@ describe('VO₂max & Fitnessalter', () => {
     const t = vo2Trend(d, TODAY)!
     expect(t.latest).toBe(46.5)
     expect(t.delta).toBe(2.5)
+    expect(t.gapDays).toBe(95)
   })
 
   it('ohne alten Wert kein Trend, zu alter letzter Wert → nichts', () => {
@@ -163,11 +169,13 @@ describe('VO₂max & Fitnessalter', () => {
 
 describe('Ruhepuls & HRV', () => {
   const series = (key: 'resting_hr' | 'hrv_ms', recent: number, base: number) =>
-    lastDays(90).map((d, i) => day(d, { [key]: i >= 60 ? recent : base }))
+    lastDays(42).map((d, i) => day(d, { [key]: i >= 28 ? recent : base }))
 
-  it('sinkender Ruhepuls', () => {
+  it('sinkender Ruhepuls: letzte 14 Tage gegen die 4 Wochen davor', () => {
     const t = vitalTrend(series('resting_hr', 55, 58), 'resting_hr', TODAY)!
     expect(t.diff).toBe(-3)
+    expect(t.recent).toBe(55)
+    expect(t.base).toBe(58)
   })
 
   it('steigende HRV in Prozent', () => {
@@ -176,7 +184,7 @@ describe('Ruhepuls & HRV', () => {
   })
 
   it('zu wenige Werte → nichts', () => {
-    const d = lastDays(90).map((x, i) => day(x, { resting_hr: i % 10 === 0 ? 60 : null }))
+    const d = lastDays(42).map((x, i) => day(x, { resting_hr: i % 3 === 0 ? 60 : null }))
     expect(vitalTrend(d, 'resting_hr', TODAY)).toBeNull()
   })
 })
@@ -266,7 +274,7 @@ describe('Aktivität', () => {
     expect(weeklyIntensity(list, TODAY, 190).total).toBe(60)
   })
 
-  it('Schritte-Trend der letzten Woche gegen 3 Wochen davor', () => {
+  it('Schritte-Trend der letzten Woche gegen die 4 Wochen davor', () => {
     const d = lastDays(29).map((x, i) => day(x, { steps: i >= 21 ? 11000 : 10000 }))
     const t = stepsTrend(d, TODAY)!
     expect(t.recent).toBe(11000)
@@ -372,53 +380,110 @@ describe('Zusammenhänge', () => {
   })
 })
 
-describe('buildInsights', () => {
-  it('ohne Daten keine Karten', () => {
-    expect(buildInsights({ today: TODAY, hasWatch: true })).toEqual([])
-    expect(buildInsights({ today: TODAY, hasWatch: false })).toEqual([])
+describe('Texte: Zahlen lesbar', () => {
+  it('Dauer als „6:10 h“, Unterschiede als „50 Min“', () => {
+    expect(clockText(370)).toBe('6:10 h')
+    expect(clockText(59.6)).toBe('1:00 h')
+    expect(minText(50)).toBe('50 Min')
+    expect(minText(-45)).toBe('45 Min')
+    expect(minText(60)).toBe('1 h')
+    expect(minText(70)).toBe('1:10 h')
   })
 
-  it('ohne Uhr nur Energie – auch wenn Uhr-Daten im Cache sind', () => {
-    const days = lastDays(28, shiftDate(TODAY, -1))
-    const list = buildInsights({
-      today: TODAY,
-      hasWatch: false,
-      sleep: lastDays(7).map((d) => night(d, 300)),
-      daily: lastDays(15).map((x) => day(x, { total_kcal: 2800, nutrition_kcal: 2000 })),
-      food: days.map((d) => ({ date: d, kcal: 2200 })),
-      weights: days.filter((_, i) => i % 2 === 0).map((d) => ({ date: d, kg: 75 })),
+  it('leere Seite sagt, ab wann es Erkenntnisse gibt', () => {
+    expect(insightsEmptyText(true)).toMatch(/nach etwa 1 Woche/)
+    expect(insightsEmptyText(false)).toMatch(/2 Wochen .* 3 Wochen/)
+    expect(insightsEmptyText(false, false)).toBe('Erste Erkenntnisse gibt es nach 3 Wochen Training.')
+  })
+})
+
+/** Nächte: die letzten 7 mit `week` Minuten, davor 4 Wochen mit `usual` (null = keine) */
+const nights = (week: number, usual: number | null) =>
+  lastDays(35)
+    .map((d, i) => (i >= 28 ? night(d, week) : usual != null ? night(d, usual) : null))
+    .filter((n): n is HealthSleep => n != null)
+
+/** 4 Wochen Essen und Gewicht bis gestern (Gewicht ändert sich um kgPerDay) */
+const eating = (kcal: number, kgPerDay: number) => {
+  const days = lastDays(28, shiftDate(TODAY, -1))
+  return {
+    food: days.map((d) => ({ date: d, kcal })),
+    weights: days.filter((_, i) => i % 2 === 0).map((d, i) => ({ date: d, kg: 80 + kgPerDay * i * 2 })),
+  }
+}
+
+/** Kraftsätze: je Tag der letzten 28 Tage `perDay(i)` Sätze (i = 0 vor 27 Tagen … 27 heute) */
+const strength = (perDay: (i: number) => number) =>
+  lastDays(28).flatMap((d, i) => Array.from({ length: perDay(i) }, () => d))
+
+describe('Erkenntnisse: Schlaf', () => {
+  it('diese Woche gegen die 4 Wochen davor', () => {
+    expect(sleepWeek(nights(370, 420), TODAY)).toEqual({ avgMin: 370, nights: 7, usualMin: 420 })
+    expect(sleepWeek(nights(370, null), TODAY)!.usualMin).toBeNull()
+    expect(sleepWeek(nights(370, 420).slice(-4), TODAY)).toBeNull()
+  })
+
+  it('weniger als sonst – Beispiel aus der Aufgabe', () => {
+    const x = buildInsights({ today: TODAY, hasWatch: true, sleep: nights(370, 420) }).find(
+      (x) => x.id === 'sleep-week',
+    )!
+    expect(x.title).toBe('Diese Woche im Schnitt 6:10 h geschlafen – 50 Min weniger als sonst')
+    expect(x.sub).toBe('Geh 30 Min früher ins Bett – Ziel 8:00 h.')
+    expect(x.trend).toBe('down')
+    expect(x.tone).toBe('hint')
+    expect(x.compare).toEqual({
+      a: { label: 'Diese Woche', value: 370, text: '6:10 h' },
+      b: { label: 'Sonst', value: 420, text: '7:00 h' },
     })
-    expect(list.map((x) => x.id)).toEqual(['tdee'])
-    expect(list[0].title).toBe('Dein Verbrauch: ca. 2.200 kcal')
-    expect(list[0].info).not.toContain('Uhr schätzt')
   })
 
-  it('mit Uhr: Schlafschuld, Fitnessalter, Uhr-Verbrauch; Hinweise zuerst', () => {
-    const list = buildInsights({
+  it('ohne Vergleich: unter dem Ziel', () => {
+    const x = buildInsights({ today: TODAY, hasWatch: true, sleep: nights(425, null) }).find(
+      (x) => x.id === 'sleep-week',
+    )!
+    expect(x.title).toBe('Diese Woche im Schnitt 7:05 h geschlafen – 55 Min unter deinem Ziel')
+    expect(x.compare!.b).toEqual({ label: 'Dein Ziel', value: 480, text: '8:00 h' })
+    expect(x.trend).toBeUndefined()
+  })
+
+  it('genug geschlafen – auch mit eigenem Ziel', () => {
+    const a = buildInsights({ today: TODAY, hasWatch: true, sleep: nights(490, null) })[0]
+    expect(a.title).toBe('Diese Woche im Schnitt 8:10 h geschlafen')
+    expect(a.sub).toBe('Genug für dein Ziel von 8:00 h.')
+    expect(a.tone).toBe('good')
+    const b = buildInsights({ today: TODAY, hasWatch: true, sleep: nights(425, null), sleepNeedMin: 420 })[0]
+    expect(b.sub).toBe('Genug für dein Ziel von 7:00 h.')
+  })
+
+  it('Einschlafzeit: regelmäßig oder Spanne mit Vorschlag', () => {
+    const steady = buildInsights({
       today: TODAY,
       hasWatch: true,
-      sex: 'm',
-      age: 40,
-      sleep: lastDays(7).map((d) => night(d, 360)),
-      daily: [...lastDays(15).map((x) => day(x, { total_kcal: 2800 })), day(TODAY, { vo2max: 49 })],
-    })
-    const ids = list.map((x) => x.id)
-    expect(ids).toContain('sleep-debt')
-    expect(ids).toContain('fitness-age')
-    expect(ids).toContain('tdee-watch')
-    expect(list[0].id).toBe('sleep-debt')
-    expect(list[0].tone).toBe('hint')
-    const fa = list.find((x) => x.id === 'fitness-age')!
-    expect(fa.title).toBe('Fitnessalter ca. 35')
-    expect(fa.value).toBe('5 Jahre jünger als du')
-    // eine Zeile: kurze Texte
-    for (const x of list) {
-      expect(x.title.length).toBeLessThanOrEqual(40)
-      expect(x.value.length).toBeLessThanOrEqual(48)
-    }
+      sleep: lastDays(10).map((d, i) => night(d, 450, i % 2 ? '23:40' : '0:20')),
+    }).find((x) => x.id === 'bedtime')!
+    expect(steady.title).toBe('Letzte 14 Nächte meist um 0:00 Uhr eingeschlafen')
+    expect(steady.tone).toBe('good')
+    const wild = buildInsights({
+      today: TODAY,
+      hasWatch: true,
+      sleep: lastDays(10).map((d, i) => night(d, 450, i % 2 ? '21:30' : '1:30')),
+    }).find((x) => x.id === 'bedtime')!
+    expect(wild.title).toBe('Letzte 14 Nächte zwischen 21:30 und 1:30 eingeschlafen')
+    expect(wild.sub).toBe('Am besten jeden Abend um 23:30 ins Bett.')
+    expect(wild.tone).toBe('hint')
   })
 
-  it('kurze Nächte senken Tagesform und HRV', () => {
+  it('kürzeste Nacht nach Wochentag', () => {
+    const sleep = lastDays(56).map((d) => {
+      const wd = new Date(d + 'T12:00:00Z').getUTCDay()
+      return night(d, wd === 6 ? 540 : wd === 2 ? 360 : 450)
+    })
+    const x = buildInsights({ today: TODAY, hasWatch: true, sleep }).find((x) => x.id === 'sleep-weekday')!
+    expect(x.title).toBe('Letzte 8 Wochen: Nacht auf Dienstag nur 6:00 h')
+    expect(x.sub).toBe('In der Nacht auf Samstag 3 h mehr.')
+  })
+
+  it('kurze Nächte kosten Tagesform – HRV-Zusammenhang dann nicht noch einmal', () => {
     const dates = lastDays(30)
     const short = (i: number) => i % 3 === 0
     const list = buildInsights({
@@ -427,35 +492,38 @@ describe('buildInsights', () => {
       sleep: dates.map((d, i) => night(d, short(i) ? 320 : 470)),
       daily: dates.map((d, i) => day(d, { hrv_ms: short(i) ? 45 : 60, resting_hr: short(i) ? 60 : 55 })),
     })
-    const r = list.find((x) => x.id === 'sleep-readiness')
-    expect(r).toBeTruthy()
-    expect(r!.value).toMatch(/Nach < 6 h Schlaf Ø \d+ Punkte weniger/)
-    const h = list.find((x) => x.id === 'sleep-hrv')!
-    expect(h.value).toBe('Nach < 6 h Schlaf Ø 25 % niedriger')
-  })
-
-  it('Übersicht zeigt höchstens 3, wichtigste zuerst', () => {
-    const list = buildInsights({
-      today: TODAY,
-      hasWatch: true,
-      sex: 'f',
-      age: 30,
-      sleep: lastDays(14).map((d, i) => night(d, 330, i % 2 ? '21:00' : '1:30')),
-      daily: [
-        ...lastDays(29).map((x, i) => day(x, { steps: i >= 21 ? 5000 : 9000, total_kcal: 2300 })),
-        day(TODAY, { vo2max: 36 }),
-      ],
-      activities: [act({})],
-    })
-    const top = topInsights(list)
-    expect(top).toHaveLength(3)
-    expect(top[0].priority).toBeGreaterThanOrEqual(top[1].priority)
-    expect(top.every((x) => x.tone === 'hint')).toBe(true)
+    const r = list.find((x) => x.id === 'sleep-readiness')!
+    expect(r.title).toMatch(/^Nach Nächten unter 6 h: Tagesform \d+ Punkte niedriger$/)
+    expect(r.compare!.a.value).toBeLessThan(r.compare!.b.value)
+    expect(list.some((x) => x.id === 'sleep-hrv')).toBe(false)
   })
 })
 
-describe('buildInsights: Belastung & Aktivität', () => {
-  it('Belastung steigt zu schnell + WHO-Minuten', () => {
+describe('Erkenntnisse: Training', () => {
+  it('gleich viel wie sonst → gutes Maß', () => {
+    const [x] = buildInsights({ today: TODAY, hasWatch: false, strengthSetDates: strength(() => 20) })
+    expect(x.title).toBe('Diese Woche so viel trainiert wie im 4-Wochen-Schnitt')
+    expect(x.trend).toBe('flat')
+    expect(x.tone).toBe('good')
+  })
+
+  it('viel weniger als sonst und 7 Tage Pause', () => {
+    const [low] = buildInsights({
+      today: TODAY,
+      hasWatch: false,
+      strengthSetDates: strength((i) => (i >= 21 ? 5 : 20)),
+    })
+    expect(low.title).toBe('Diese Woche 69 % weniger trainiert als sonst')
+    expect(low.tone).toBe('hint')
+    const [pause] = buildInsights({
+      today: TODAY,
+      hasWatch: false,
+      strengthSetDates: strength((i) => (i < 21 && i % 2 === 0 ? 20 : 0)),
+    })
+    expect(pause.title).toBe('7 Tage ohne Training')
+  })
+
+  it('zu schneller Anstieg + Bewegung nach WHO', () => {
     const activities: HealthActivity[] = []
     lastDays(28).forEach((d, i) => {
       if (i % 4 === 0) activities.push(act({ started_at: `${d}T07:00:00Z`, duration_s: 1800, avg_hr: 120 }))
@@ -463,11 +531,19 @@ describe('buildInsights: Belastung & Aktivität', () => {
     lastDays(5).forEach((d) => activities.push(act({ started_at: `${d}T18:00:00Z`, duration_s: 3600, avg_hr: 160 })))
     const list = buildInsights({ today: TODAY, hasWatch: true, activities })
     const load = list.find((x) => x.id === 'load')!
-    expect(load.title).toBe('Belastung steigt zu schnell')
+    expect(load.title).toMatch(/^Diese Woche \d+ % mehr trainiert als sonst$/)
+    expect(load.sub).toBe('Großer Sprung – plan einen Ruhetag ein.')
     expect(load.tone).toBe('hint')
     const im = list.find((x) => x.id === 'intensity')!
-    expect(im.title).toBe('WHO-Ziel erreicht')
+    expect(im.title).toMatch(/^Diese Woche \d+ Min Bewegung – Ziel geschafft$/)
     expect(im.tone).toBe('good')
+  })
+
+  it('Bewegung unter dem Ziel nennt, was noch fehlt', () => {
+    const list = buildInsights({ today: TODAY, hasWatch: true, activities: [act({ duration_s: 3600, avg_hr: 150 })] })
+    const im = list.find((x) => x.id === 'intensity')!
+    expect(im.title).toBe('Diese Woche 120 von 150 Min Bewegung')
+    expect(im.sub).toBe('Noch 30 Min – z. B. flott spazieren.')
   })
 
   it('Uhr-Karten verschwinden ohne Uhr-Bereich', () => {
@@ -476,13 +552,218 @@ describe('buildInsights: Belastung & Aktivität', () => {
   })
 })
 
-describe('buildInsights: Fitnessalter-Grenze', () => {
+describe('Erkenntnisse: Körper', () => {
+  const vitals = (key: 'resting_hr' | 'hrv_ms', recent: number, base: number) =>
+    lastDays(42).map((d, i) => day(d, { [key]: i >= 28 ? recent : base }))
+
+  it('Ruhepuls seit 2 Wochen niedriger bzw. höher – gleichbleibend fällt weg', () => {
+    const down = buildInsights({ today: TODAY, hasWatch: true, daily: vitals('resting_hr', 51, 55) })[0]
+    expect(down.title).toBe('Ruhepuls seit 2 Wochen 4 Schläge niedriger als sonst')
+    expect(down.sub).toBe('Gutes Zeichen: Dein Herz wird fitter.')
+    expect(down.trend).toBe('down')
+    expect(down.tone).toBe('good')
+    const up = buildInsights({ today: TODAY, hasWatch: true, daily: vitals('resting_hr', 59, 55) })[0]
+    expect(up.title).toBe('Ruhepuls seit 2 Wochen 4 Schläge höher als sonst')
+    expect(up.tone).toBe('hint')
+    expect(buildInsights({ today: TODAY, hasWatch: true, daily: vitals('resting_hr', 55, 55) })).toEqual([])
+  })
+
+  it('HRV in Prozent zu sonst', () => {
+    const up = buildInsights({ today: TODAY, hasWatch: true, daily: vitals('hrv_ms', 66, 60) })[0]
+    expect(up.title).toBe('HRV seit 2 Wochen 10 % höher als sonst')
+    expect(up.sub).toBe('Heißt: Du bist gut erholt.')
+    const down = buildInsights({ today: TODAY, hasWatch: true, daily: vitals('hrv_ms', 54, 60) })[0]
+    expect(down.title).toBe('HRV seit 2 Wochen 10 % niedriger als sonst')
+    expect(down.tone).toBe('hint')
+  })
+
+  it('Fitnessalter mit Alter, Veränderung in Monaten', () => {
+    const list = buildInsights({
+      today: TODAY,
+      hasWatch: true,
+      sex: 'm',
+      age: 40,
+      daily: [day(shiftDate(TODAY, -90), { vo2max: 47 }), day(TODAY, { vo2max: 49 })],
+    })
+    const fa = list.find((x) => x.id === 'fitness-age')!
+    expect(fa.title).toBe('Aktuell fit wie mit 35 – du bist 40')
+    expect(fa.sub).toBe('In 3 Monaten 10 Jahre jünger geworden.')
+    expect(fa.compare).toEqual({
+      a: { label: 'Fitnessalter', value: 35, text: '35 Jahre' },
+      b: { label: 'Dein Alter', value: 40, text: '40 Jahre' },
+    })
+    // dieselben Daten nicht noch einmal als VO₂max
+    expect(list.some((x) => x.id === 'vo2')).toBe(false)
+  })
+
   it('sehr fit → „unter 20“ statt einer falschen Jahreszahl', () => {
     const list = buildInsights({ today: TODAY, hasWatch: true, sex: 'm', age: 45, daily: [day(TODAY, { vo2max: 62 })] })
     const fa = list.find((x) => x.id === 'fitness-age')!
-    expect(fa.title).toBe('Fitnessalter unter 20')
-    expect(fa.value).toBe('Top-Wert für dein Alter')
+    expect(fa.title).toBe('Aktuell fit wie mit unter 20 – du bist 45')
+    expect(fa.sub).toBe('Stark – Ausdauer hält dich jung.')
     expect(fa.tone).toBe('good')
+  })
+
+  it('ohne Alter: Ausdauer-Veränderung in Prozent, gleichbleibend fällt weg', () => {
+    const daily = [
+      day(shiftDate(TODAY, -95), { vo2max: 44 }),
+      day(shiftDate(TODAY, -40), { vo2max: 45 }),
+      day(TODAY, { vo2max: 46.5 }),
+    ]
+    const [x] = buildInsights({ today: TODAY, hasWatch: true, daily })
+    expect(x.title).toBe('Ausdauer in 3 Monaten 6 % besser')
+    expect(x.trend).toBe('up')
+    expect(buildInsights({ today: TODAY, hasWatch: true, daily: [day(TODAY, { vo2max: 46 })] })).toEqual([])
+  })
+})
+
+describe('Erkenntnisse: Alltag & Ernährung', () => {
+  it('Schritte gerundet, mehr oder weniger als sonst', () => {
+    const more = lastDays(29).map((x, i) => day(x, { steps: i >= 21 ? 11000 : 10000 }))
+    const [up] = buildInsights({ today: TODAY, hasWatch: true, daily: more })
+    expect(up.title).toBe('Diese Woche 11.000 Schritte am Tag – 1.000 mehr als sonst')
+    expect(up.tone).toBe('good')
+    const less = lastDays(29).map((x, i) => day(x, { steps: i >= 21 ? 5040 : 9010 }))
+    const [down] = buildInsights({ today: TODAY, hasWatch: true, daily: less })
+    expect(down.title).toBe('Diese Woche 5.000 Schritte am Tag – 4.000 weniger als sonst')
+    expect(down.sub).toBe('Ein Spaziergang am Tag gleicht das aus.')
+  })
+
+  it('Achtsamkeit der Woche', () => {
+    const [x] = buildInsights({
+      today: TODAY,
+      hasWatch: true,
+      daily: lastDays(7).map((d) => day(d, { mindful_min: 5 })),
+    })
+    expect(x.title).toBe('Diese Woche 35 Min Achtsamkeit')
+  })
+
+  it('Verbrauch aus Essen und Gewicht: abnehmen, zunehmen, halten', () => {
+    const loss = buildInsights({ today: TODAY, hasWatch: false, ...eating(2000, -0.5 / 7) })[0]
+    expect(loss.title).toBe('Letzte 4 Wochen ca. 2.550 kcal am Tag verbraucht')
+    expect(loss.sub).toBe('Du isst 550 kcal weniger – Gewicht sinkt.')
+    const gain = buildInsights({ today: TODAY, hasWatch: false, ...eating(3000, 0.2 / 7) })[0]
+    expect(gain.sub).toBe('Du isst 220 kcal mehr – Gewicht steigt.')
+    const hold = buildInsights({ today: TODAY, hasWatch: false, ...eating(2200, 0) })[0]
+    expect(hold.title).toBe('Letzte 4 Wochen ca. 2.200 kcal am Tag verbraucht')
+    expect(hold.sub).toBe('Du isst etwa so viel – Gewicht bleibt.')
+    expect(hold.info).not.toContain('Uhr schätzt')
+  })
+
+  it('ohne Uhr nur Ernährung – auch wenn Uhr-Daten im Cache sind', () => {
+    const list = buildInsights({
+      today: TODAY,
+      hasWatch: false,
+      sleep: lastDays(7).map((d) => night(d, 300)),
+      daily: lastDays(15).map((x) => day(x, { total_kcal: 2800, nutrition_kcal: 2000 })),
+      ...eating(2200, 0),
+    })
+    expect(list.map((x) => x.id)).toEqual(['tdee'])
+  })
+
+  it('Verbrauch laut Uhr, ohne Ernährungs-Bereich kein Tipp zum Eintragen', () => {
+    const daily = lastDays(15).map((x) => day(x, { total_kcal: 2800 }))
+    const [x] = buildInsights({ today: TODAY, hasWatch: true, daily })
+    expect(x.title).toBe('Letzte 14 Tage laut Uhr ca. 2.800 kcal am Tag verbraucht')
+    expect(x.sub).toBe('Mit Essen und Gewicht wird’s genauer.')
+    expect(buildInsights({ today: TODAY, hasWatch: true, daily, nutrition: false })[0].sub).not.toMatch(/Essen/)
+  })
+})
+
+describe('Erkenntnisse: alle einfach formuliert', () => {
+  const vitals = lastDays(42).map((d, i) =>
+    day(d, {
+      resting_hr: i >= 28 ? 59 : 55,
+      hrv_ms: i >= 28 ? 54 : 60,
+      steps: i >= 35 ? 5000 : 9000,
+      total_kcal: 2600,
+      mindful_min: i >= 35 ? 5 : null,
+    }),
+  )
+  const shortEvery3 = lastDays(30).map((d, i) => night(d, i % 3 === 0 ? 320 : 470, i % 2 ? '21:30' : '1:30'))
+  const runs = lastDays(28)
+    .filter((_, i) => i % 3 === 0)
+    .map((d) => act({ started_at: `${d}T07:00:00Z`, duration_s: 2400, avg_hr: 150 }))
+  const SCENARIOS = [
+    { today: TODAY, hasWatch: true, sleep: nights(370, 420), daily: vitals, activities: runs },
+    { today: TODAY, hasWatch: true, sleep: shortEvery3, daily: vitals, sex: 'f', age: 30 },
+    {
+      today: TODAY,
+      hasWatch: true,
+      sleep: lastDays(56).map((d) => night(d, new Date(d + 'T12:00:00Z').getUTCDay() === 2 ? 360 : 470)),
+      daily: [day(shiftDate(TODAY, -95), { vo2max: 44 }), day(TODAY, { vo2max: 46.5 })],
+    },
+    {
+      today: TODAY,
+      hasWatch: true,
+      sex: 'm',
+      age: 40,
+      daily: [day(shiftDate(TODAY, -90), { vo2max: 47 }), day(TODAY, { vo2max: 49 })],
+    },
+    { today: TODAY, hasWatch: false, strengthSetDates: strength((i) => (i >= 21 ? 5 : 20)), ...eating(2000, -0.5 / 7) },
+    { today: TODAY, hasWatch: false, strengthSetDates: strength((i) => (i < 21 && i % 2 === 0 ? 20 : 0)) },
+    { today: TODAY, hasWatch: false, strengthSetDates: strength(() => 20) },
+  ]
+  const all: Insight[] = SCENARIOS.flatMap((s) => buildInsights(s))
+
+  it('die Beispiele decken alle Arten ab', () => {
+    const ids = new Set(all.map((x) => x.id))
+    for (const id of [
+      'load',
+      'fitness-age',
+      'vo2',
+      'rhr',
+      'hrv',
+      'sleep-week',
+      'bedtime',
+      'sleep-weekday',
+      'sleep-readiness',
+      'mindful',
+      'intensity',
+      'steps',
+      'tdee',
+      'tdee-watch',
+    ])
+      expect(ids, id).toContain(id)
+  })
+
+  it('jede Überschrift nennt eine Zahl und einen Zeitraum', () => {
+    const PERIOD =
+      /Diese Woche|Letzte \d+ (Wochen|Tage|Nächte)|seit \d+ Wochen|in \d+ Monaten|\d+ Tage|Nach Nächten|Aktuell/
+    for (const x of all) {
+      expect(x.title, x.id).toMatch(/\d/)
+      expect(x.title, x.id).toMatch(PERIOD)
+    }
+  })
+
+  it('kurze Unterzeile, keine Fachwörter, lesbare Zahlen', () => {
+    for (const x of all) {
+      const text = `${x.title} ${x.sub}`
+      expect(x.title.length, x.title).toBeLessThanOrEqual(70)
+      expect(x.sub.length, x.sub).toBeGreaterThan(0)
+      expect(x.sub.length, x.sub).toBeLessThanOrEqual(42)
+      expect(x.info.length, x.id).toBeGreaterThan(20)
+      expect(text).not.toMatch(/Korrelation|Baseline|Basis|signifikant|Abweichung|bpm|Intensitätsminuten|ACWR|Ø/)
+      // „6:10 h“ statt „6,17 h“, „50 Min“ statt „50 min“
+      expect(text).not.toMatch(/\d,\d+ h\b/)
+      expect(text).not.toMatch(/\d min\b/)
+    }
+  })
+
+  it('eine Erkenntnis je Art – nichts doppelt', () => {
+    for (const s of SCENARIOS) {
+      const ids = buildInsights(s).map((x) => x.id)
+      expect(new Set(ids).size).toBe(ids.length)
+    }
+  })
+
+  it('die wichtigste kommt nach oben (Hinweise zuerst)', () => {
+    const list = buildInsights(SCENARIOS[0])
+    const top = topInsights(list)
+    expect(top).toHaveLength(3)
+    expect(top[0].priority).toBeGreaterThanOrEqual(top[1].priority)
+    expect(top[0].id).toBe('sleep-week')
+    expect(top.every((x) => x.tone === 'hint')).toBe(true)
   })
 })
 
@@ -505,14 +786,6 @@ describe('Tagesform für frühere Tage', () => {
     expect(r.factors.map((f) => f.key)).toEqual(expect.arrayContaining(['sleep', 'hrv', 'rhr', 'strength']))
     expect(r.factors.find((f) => f.key === 'sleep')!.range!.value).toBe(5)
     expect(readinessOn('2026-01-01', [], null, new Map())).toBeNull()
-  })
-})
-
-describe('Erkenntnisse mit Grafik', () => {
-  it('Schlafschuld zeigt Ø-Schlaf gegen den Bedarf, Belastung die Skala mit Idealbereich', () => {
-    const sleep = lastDays(7).map((d) => night(d, 360))
-    const debt = buildInsights({ today: TODAY, hasWatch: true, sleep }).find((x) => x.id === 'sleep-debt')!
-    expect(debt.viz).toEqual({ kind: 'meter', value: 6, max: 10, lo: 8 })
   })
 })
 

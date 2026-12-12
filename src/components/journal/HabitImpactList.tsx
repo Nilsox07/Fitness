@@ -23,14 +23,14 @@ function value(e: Effect, v: number): string {
   }
 }
 
-/** Kurz für die Zahl rechts: „−45 min“, „−15 %“, „+3 bpm“ */
+/** Kurz für die Zahl rechts: „−45 Min“, „−15 %“, „+3 bpm“ */
 function effectShort(e: Effect): string {
   const sign = e.diff < 0 ? '−' : '+'
   const d = Math.abs(e.diff)
   switch (e.outcome) {
     case 'sleep':
     case 'deep':
-      return `${sign}${Math.round(d)} min`
+      return `${sign}${Math.round(d)} Min`
     case 'hrv':
       return `${sign}${Math.round((d / e.no) * 100)} %`
     case 'rhr':

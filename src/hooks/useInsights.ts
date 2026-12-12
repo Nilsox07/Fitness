@@ -11,6 +11,7 @@ import { useHealthActivities, useHealthDaily, useHealthSleep } from './useHealth
 import { useAllSets } from './useWorkouts'
 import { useBodyWeights } from './useBodyWeight'
 import { useAllFoodEntries, useNutritionSettings } from './useNutrition'
+import { useUserPrefs } from './usePrefsSync'
 
 export function useInsights(): { insights: Insight[]; loading: boolean } {
   const { hasWatch, showNutrition } = usePrefs()
@@ -21,6 +22,7 @@ export function useInsights(): { insights: Insight[]; loading: boolean } {
   const { data: weights } = useBodyWeights()
   const { data: food } = useAllFoodEntries()
   const { data: settings } = useNutritionSettings()
+  const sleepNeedMin = useUserPrefs().prefs.sleepGoalMin
   const today = localDate()
 
   const insights = useMemo(
@@ -34,11 +36,13 @@ export function useInsights(): { insights: Insight[]; loading: boolean } {
         strengthSetDates: (sets ?? []).filter((s) => s.set_type !== 'warmup' && isPerformed(s)).map((s) => s.date),
         weights: (weights ?? []).map((w) => ({ date: w.date, kg: Number(w.weight_kg) })),
         food: showNutrition ? (food ?? []).map((e) => ({ date: e.date, kcal: e.kcal })) : [],
+        nutrition: showNutrition,
         sex: settings?.sex ?? null,
         age: settings?.age ?? null,
         maxHr: estimateMaxHr(settings?.age, acts ?? []),
+        sleepNeedMin,
       }),
-    [today, hasWatch, showNutrition, acts, sleep, daily, sets, weights, food, settings],
+    [today, hasWatch, showNutrition, acts, sleep, daily, sets, weights, food, settings, sleepNeedMin],
   )
   return { insights, loading: sets === undefined || weights === undefined }
 }

@@ -103,17 +103,17 @@ export const MIN_TOTAL = 8
 
 const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length
 
-/** Wert eines Effekts für die Anzeige: „38 min“, „6 %“, „3 bpm“ … */
+/** Wirkung in einfachen Worten (wie bei den Erkenntnissen): „45 Min weniger Schlaf“, „Ruhepuls 3 Schläge höher“ … */
 export function effectText(e: Effect): string {
   const d = Math.abs(e.diff)
   switch (e.outcome) {
     case 'sleep':
     case 'deep':
-      return `${Math.round(d)} min ${e.diff < 0 ? 'weniger' : 'mehr'} ${OUTCOME_LABEL[e.outcome]}`
+      return `${Math.round(d)} Min ${e.diff < 0 ? 'weniger' : 'mehr'} ${OUTCOME_LABEL[e.outcome]}`
     case 'hrv':
       return `HRV ${Math.round((d / e.no) * 100)} % ${e.diff < 0 ? 'niedriger' : 'höher'}`
     case 'rhr':
-      return `Ruhepuls ${Math.round(d)} bpm ${e.diff < 0 ? 'niedriger' : 'höher'}`
+      return `Ruhepuls ${Math.round(d)} ${Math.round(d) === 1 ? 'Schlag' : 'Schläge'} ${e.diff < 0 ? 'niedriger' : 'höher'}`
     case 'readiness':
       return `Tagesform ${Math.round(d)} Punkte ${e.diff < 0 ? 'niedriger' : 'höher'}`
     case 'feel':
