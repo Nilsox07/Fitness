@@ -12,7 +12,14 @@ const LABEL: Record<Key, string> = { fiber: 'Ballaststoffe', sugar: 'Zucker', sa
  * Kompakte Zeile unter den Makros: Ballaststoffe immer, Zucker/Salz nur wenn angeheftet,
  * der Rest hinter „Mehr“.
  */
-export function NutrientExtras({ values }: { values: Values }) {
+export function NutrientExtras({
+  values,
+  dark = false,
+}: {
+  values: Values
+  /** Auf dunkler Kachel (`ink`) */
+  dark?: boolean
+}) {
   const pins = useNutrientPins()
   const [open, setOpen] = useState(false)
   const keys: Key[] = ['fiber', 'sugar', 'sat_fat', 'salt']
@@ -23,14 +30,24 @@ export function NutrientExtras({ values }: { values: Values }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {shown.map((k) => (
-        <span key={k} className="tabular rounded-[8px] bg-sand px-2.5 py-1 text-xs text-cocoa-light">
-          {LABEL[k]} <span className="font-semibold text-cocoa">{fmt(values[k], k === 'salt' ? 2 : 1)} g</span>
+        <span
+          key={k}
+          className={`tabular rounded-[8px] px-2.5 py-1 text-xs ${
+            dark ? 'bg-bg/[0.12] text-bg/60 dark:bg-white/10 dark:text-cocoa-light' : 'bg-sand text-cocoa-light'
+          }`}
+        >
+          {LABEL[k]}{' '}
+          <span className={`font-semibold ${dark ? 'text-bg dark:text-cocoa' : 'text-cocoa'}`}>
+            {fmt(values[k], k === 'salt' ? 2 : 1)} g
+          </span>
         </span>
       ))}
       {hasMore && (
         <button
           type="button"
-          className="inline-flex items-center gap-0.5 rounded-[8px] px-2 py-1 text-xs font-semibold text-brand"
+          className={`inline-flex items-center gap-0.5 rounded-[8px] px-2 py-1 text-xs font-semibold ${
+            dark ? 'text-bg/70 dark:text-cocoa-light' : 'text-brand'
+          }`}
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
         >

@@ -181,6 +181,15 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     needs: 'nutrition',
   },
   {
+    id: 'food-voice',
+    label: 'Essen per Sprache eintragen',
+    sub: 'Sag, was du gegessen hast – KI schätzt',
+    section: 'Ernährung',
+    to: '/nutrition?add=voice',
+    keywords: 'sprache stimme mikrofon sagen einsprechen ki',
+    needs: 'nutrition',
+  },
+  {
     id: 'food-suggest',
     label: 'Was soll ich essen?',
     sub: 'Vorschlag passend zu deinem Ziel',

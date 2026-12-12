@@ -6,8 +6,10 @@ import {
   Camera,
   ChefHat,
   ClipboardList,
+  ChevronRight,
   Loader2,
   MessageSquare,
+  Mic,
   PenLine,
   Plus,
   Refrigerator,
@@ -19,26 +21,31 @@ import {
   Store,
   Target,
   Trash2,
-  UtensilsCrossed,
   X,
   type LucideIcon,
   ChevronDown,
 } from 'lucide-react'
-import { Sheet } from '../components/workout/Sheet'
 import { InfoTip } from '../components/ui/InfoTip'
-import { PremiumSheet } from '../components/ui/PremiumSheet'
+import { PremiumSheet, SheetSection } from '../components/ui/PremiumSheet'
 import { BIG_INPUT, ErrorNote, GroupLabel, GroupList, GroupRow } from '../components/ui/GroupList'
 import { useAuth } from '../lib/auth'
 import { useAddRecipe } from '../hooks/useRecipes'
-import { Stepper } from '../components/Stepper'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { FoodCamera } from '../components/camera/FoodCamera'
 import { BodyWeightCard } from '../components/BodyWeightCard'
-import { MicButton } from '../components/MicButton'
+import { MicButton, speechSupported } from '../components/MicButton'
+import { VoiceSheet } from '../components/VoiceSheet'
+import {
+  AddTile,
+  AmountPicker,
+  FoodSearchField,
+  MealSwitch,
+  MoreTile,
+  NutritionPreview,
+} from '../components/food/AddFlow'
 import { useAllSets } from '../hooks/useWorkouts'
 import { MealAnalysisSheet, type AnalysisStatus } from '../components/food/MealAnalysisSheet'
-import { MacroTrio } from '../components/food/MacroTrio'
-import { BigNum, Label } from '../components/ui/f2'
+import { Label } from '../components/ui/f2'
 import { defaultPortion, lastAmount, portionPresets } from '../components/food/portion'
 import { haptic } from '../lib/native'
 import { MEALS, MEAL_LABEL, type Meal, type PlanMeal } from '../types'
@@ -94,9 +101,8 @@ import { GoalEditor } from '../components/GoalEditor'
 import { WeekStrip } from '../components/nutrition-home/WeekStrip'
 import { HeroCard } from '../components/nutrition-home/HeroCard'
 import { QuickAddBar } from '../components/nutrition-home/QuickAddBar'
-import { NutrientExtras } from '../components/food/NutrientExtras'
 import { RecentFoods } from '../components/nutrition-home/RecentFoods'
-import { lastMealCopy, quickPicks, repeatEntry } from '../lib/recentFoods'
+import { lastMealCopy, quickPicks, repeatEntry, searchHistory } from '../lib/recentFoods'
 import { microDay, scaleMicros } from '../lib/micros'
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { BuddyBubble } from '../components/buddy/BuddyBubble'
@@ -232,6 +238,18 @@ const MANUAL_FIELDS = [
   ['salt', 'Salz (g)'],
 ] as const
 const MANUAL_MAIN = 6
+/** Kurze Beschriftung und Einheit je Feld im Formular. */
+const MANUAL_UI: Record<(typeof MANUAL_FIELDS)[number][0], [string, string]> = {
+  kcal: ['Kalorien', 'kcal'],
+  amount_g: ['Menge', 'g'],
+  protein: ['Eiweiß', 'g'],
+  carbs: ['Kohlenhydrate', 'g'],
+  fat: ['Fett', 'g'],
+  fiber: ['Ballaststoffe', 'g'],
+  sugar: ['Zucker', 'g'],
+  sat_fat: ['ges. Fett', 'g'],
+  salt: ['Salz', 'g'],
+}
 
 const fmtNum = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 })
 
@@ -243,15 +261,18 @@ function FlowSheet({
   onClose,
   onBack,
   busy = false,
+  full = false,
   footer,
   children,
 }: {
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
   icon?: LucideIcon
   onClose: () => void
   onBack?: () => void
   busy?: boolean
+  /** Feste Höhe (springt beim Tippen/Suchen nicht) */
+  full?: boolean
   footer?: ReactNode
   children: ReactNode
 }) {
@@ -259,22 +280,24 @@ function FlowSheet({
     <PremiumSheet
       title={title}
       subtitle={subtitle}
-      leading={Icon ? <IconTile icon={Icon} /> : undefined}
+      // Mit Zurück-Pfeil kein Symbol – so bleibt Platz für Titel und Unterzeile
+      leading={Icon && !onBack ? <IconTile icon={Icon} /> : undefined}
       onClose={onClose}
       onBack={onBack}
       busy={busy}
+      full={full}
       footer={footer}
-      bodyClassName="space-y-4"
     >
       {children}
     </PremiumSheet>
   )
 }
 
+/** Symbol neben dem Sheet-Titel: weiße Kachel auf grauem Grund. */
 function IconTile({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
-      <Icon size={18} />
+    <span className="grid h-11 w-11 place-items-center rounded-[14px] bg-cream text-cocoa">
+      <Icon size={19} />
     </span>
   )
 }
@@ -312,19 +335,36 @@ function KcalBadge({ kcal }: { kcal: number }) {
   )
 }
 
-function ManualField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function ManualField({
+  label,
+  unit,
+  value,
+  onChange,
+  big = false,
+}: {
+  label: string
+  unit: string
+  value: number
+  onChange: (v: number) => void
+  big?: boolean
+}) {
   return (
     <label className="block min-w-0">
       <span className="mb-1 block px-1 text-xs font-medium text-cocoa-light">{label}</span>
-      <input
-        type="number"
-        inputMode="decimal"
-        className="input tabular rounded-2xl py-3 text-base"
-        placeholder="0"
-        value={value || ''}
-        onFocus={(e) => e.currentTarget.select()}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
+      <span className="relative block">
+        <input
+          type="number"
+          inputMode="decimal"
+          className={`input tabular rounded-[16px] py-3 pr-12 ${big ? 'text-[20px] font-bold' : 'text-base'}`}
+          placeholder="0"
+          value={value || ''}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-cocoa-muted">
+          {unit}
+        </span>
+      </span>
     </label>
   )
 }
@@ -362,12 +402,12 @@ export default function Nutrition() {
   // KI-Funktionen: sichtbar, sobald der Server KI hat; nutzbar nur mit Buddy Plus (sonst Plus-Sheet).
   const gate = useAiGate()
 
-  // Direkteinstieg aus Suche/Widgets: ?add=photo|search|restaurant|aitext|recipe|plan|manual|menu
+  // Direkteinstieg aus Suche/Widgets: ?add=photo|search|restaurant|aitext|recipe|plan|manual|menu|scan|voice
   const addParam = params.get('add')
   useEffect(() => {
     if (!addParam) return
     // KI-Modi erst nach dem KI-Status prüfen (Plus-Sperre)
-    const aiMode = (AI_MODES as readonly string[]).includes(addParam)
+    const aiMode = (AI_MODES as readonly string[]).includes(addParam) || addParam === 'voice'
     if (aiMode && !gate.ready) return
     const next = new URLSearchParams(params)
     next.delete('add')
@@ -376,6 +416,14 @@ export default function Nutrition() {
     if (aiMode && !gate.requirePlus()) return
     if (addParam === 'scan') {
       setScanning(true)
+      return
+    }
+    // Sprechen: Hinzufügen-Sheet mit offenem Sprach-Fenster (ohne Spracherkennung: „Beschreiben“)
+    if (addParam === 'voice') {
+      if (speechSupported) {
+        setAddMode('menu')
+        setVoiceOpen(true)
+      } else setAddMode('aitext')
       return
     }
     if ((modes as readonly string[]).includes(addParam)) setAddMode(addParam as (typeof modes)[number])
@@ -442,9 +490,7 @@ export default function Nutrition() {
       // Ein Tipp trägt sofort ein → kurz „Rückgängig“ anbieten (mit Mahlzeit, damit klar ist, wohin)
       onSuccess: (row) => {
         if (!row) return
-        setUndo({ text: `${e.name} · ${MEAL_LABEL[meal]}`, row })
-        clearTimeout(undoTimer.current)
-        undoTimer.current = setTimeout(() => setUndo(null), 5000)
+        showUndo(`${e.name} · ${MEAL_LABEL[meal]}`, () => deleteEntry.mutate(row))
       },
     })
   }
@@ -471,16 +517,20 @@ export default function Nutrition() {
         onError: (err) => setError(saveError(err)),
         onSuccess: (row) => {
           if (!row) return
-          setUndo({ text: `${m.name} · ${MEAL_LABEL[m.meal]}`, row })
-          clearTimeout(undoTimer.current)
-          undoTimer.current = setTimeout(() => setUndo(null), 5000)
+          showUndo(`${m.name} · ${MEAL_LABEL[m.meal]}`, () => deleteEntry.mutate(row))
         },
       },
     )
   }
   const activePlan = useActivePlan().plan
-  const [undo, setUndo] = useState<{ text: string; row: FoodEntry } | null>(null)
+  // Hinweis unten mit „Rückgängig“ (nach Eintragen mit einem Tipp oder nach dem Löschen)
+  const [undo, setUndo] = useState<{ text: string; run: () => void; deleted?: boolean } | null>(null)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  function showUndo(text: string, run: () => void, deleted = false) {
+    setUndo({ text, run, deleted })
+    clearTimeout(undoTimer.current)
+    undoTimer.current = setTimeout(() => setUndo(null), 5000)
+  }
 
   /** „Wie gestern“: ganze Mahlzeit vom letzten Mal übernehmen. */
   function copyMeal(meal: Meal) {
@@ -643,6 +693,12 @@ export default function Nutrition() {
   const go = (mode: typeof addMode) => {
     if (mode && (AI_MODES as readonly string[]).includes(mode) && !gate.requirePlus()) return
     setError(null)
+    // Geschlossen: nächstes Öffnen startet mit leerer Suche
+    if (!mode) {
+      setQuery('')
+      setResults([])
+      setSearchedFor('')
+    }
     setAddMode(mode)
   }
 
@@ -652,6 +708,13 @@ export default function Nutrition() {
   const [aiResults, setAiResults] = useState<FoodEstimate[] | null>(null)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiText, setAiText] = useState('')
+  // Sprechen: eigenes Sprach-Fenster, das Gesagte schätzt Buddy (wie „Beschreiben“)
+  const [voiceOpen, setVoiceOpen] = useState(false)
+  function startVoice() {
+    if (!gate.requirePlus()) return
+    setError(null)
+    setVoiceOpen(true)
+  }
 
   // „Mahlzeit-Analyse"-Sheet (öffnet sofort, lädt im Sheet)
   type AnalysisSource = { image: string; hint?: string } | { text: string }
@@ -1401,13 +1464,13 @@ export default function Nutrition() {
             style={{ bottom: 'calc(92px + env(safe-area-inset-bottom))' }}
           >
             <div className="flex w-full items-center gap-2 rounded-2xl bg-cocoa px-3 py-2.5 text-sm text-bg shadow-lg dark:bg-sand-light dark:text-cocoa">
-              <Check size={16} className="shrink-0" />
+              {undo.deleted ? <Trash2 size={16} className="shrink-0" /> : <Check size={16} className="shrink-0" />}
               <span className="min-w-0 flex-1 truncate font-semibold">{undo.text}</span>
               <button
                 type="button"
-                className="shrink-0 rounded-[8px] bg-bg/15 px-3 py-1 text-xs font-semibold dark:bg-cocoa/10"
+                className="h-8 shrink-0 rounded-[8px] bg-bg/15 px-3 text-xs font-semibold dark:bg-cocoa/10"
                 onClick={() => {
-                  deleteEntry.mutate(undo.row)
+                  undo.run()
                   setUndo(null)
                 }}
               >
@@ -1473,7 +1536,24 @@ export default function Nutrition() {
             setEditEntry(null)
           }}
           onDelete={() => {
-            deleteEntry.mutate(editEntry, { onError: (err) => setError(saveError(err, 'Löschen')) })
+            const gone = editEntry
+            deleteEntry.mutate(gone, {
+              onError: (err) => setError(saveError(err, 'Löschen')),
+              // Versehentlich gelöscht? Gleicher Eintrag (Menge, Mahlzeit, Bestandteile) kommt zurück.
+              onSuccess: () =>
+                showUndo(
+                  `„${gone.name}“ gelöscht`,
+                  () =>
+                    addEntry.mutate(
+                      {
+                        ...repeatEntry(gone, gone.date, (gone.meal ?? 'snack') as Meal),
+                        ...(gone.parts ? { parts: gone.parts } : {}),
+                      },
+                      { onError: (err) => setError(saveError(err)) },
+                    ),
+                  true,
+                ),
+            })
             setEditEntry(null)
           }}
           onSaveAsMeal={() => {
@@ -1487,7 +1567,7 @@ export default function Nutrition() {
       {setupOpen && (
         <PremiumSheet
           title="Ziel & Körperdaten"
-          subtitle="Nährwerte werden automatisch berechnet"
+          subtitle="Nährwerte automatisch berechnet"
           leading={<IconTile icon={Target} />}
           onClose={() => setSetupOpen(false)}
         >
@@ -1495,335 +1575,289 @@ export default function Nutrition() {
         </PremiumSheet>
       )}
 
-      {/* ----- Hinzufügen: Menü ----- */}
-      {addMode === 'menu' && !pending && !scanning && (
-        <FlowSheet title="Hinzufügen" subtitle={`zu ${MEAL_LABEL[addMeal()]}`} onClose={() => go(null)}>
-          <>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="press flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-cream px-4 text-left text-[15px] text-cocoa-muted"
-                onClick={() => go('search')}
-              >
-                <Search size={18} className="shrink-0 text-cocoa" />
-                <span className="truncate">Lebensmittel suchen</span>
-              </button>
-              <button
-                type="button"
-                className="press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-cream text-cocoa"
-                onClick={() => {
-                  setError(null)
-                  setScanning(true)
-                }}
-                aria-label="Barcode scannen"
-              >
-                <ScanBarcode size={20} />
-              </button>
-            </div>
-            <ErrorNote error={error} />
-            <SavedMealChips
-              meal={addMeal()}
-              busy={saving}
-              onPick={logSavedMeal}
-              onRecipe={(r) => logFavRecipe(r, addMeal())}
-            />
-            <RecentFoods
-              label="Zuletzt & oft"
-              items={recentFor(addMeal())}
-              onQuick={(e) => quickRepeat(e, addMeal())}
-              onOpen={pickRecent}
-            />
-            {aiOn && (
-              <div>
-                <GroupLabel>Mit Buddy (KI)</GroupLabel>
-                <GroupList>
-                  <GroupRow
-                    icon={<Camera size={18} />}
-                    title="Foto"
-                    subtitle="Kamera oder Galerie, Buddy schätzt"
-                    right={lock}
-                    onClick={() => go('photo')}
-                  />
-                  <GroupRow
-                    icon={<MessageSquare size={18} />}
-                    title="Beschreiben"
-                    subtitle="z. B. „2 Eier und ein Brot“"
-                    right={lock}
-                    onClick={() => go('aitext')}
-                  />
-                  <GroupRow
-                    icon={<Store size={18} />}
-                    title="Restaurant / unterwegs"
-                    subtitle="Bestellung schätzen oder Vorschlag"
-                    onClick={() => go('restaurant')}
-                  />
-                  <GroupRow
-                    icon={<ChefHat size={18} />}
-                    title="Rezept"
-                    subtitle="Aus Kühlschrank-Foto oder Wunsch"
-                    right={lock}
-                    onClick={() => go('recipe')}
-                  />
-                  <GroupRow
-                    icon={<ClipboardList size={18} />}
-                    title="Tagesplan für heute"
-                    subtitle="Passend zu deinem Ziel"
-                    right={lock}
-                    onClick={() => go('plan')}
-                  />
-                </GroupList>
-              </div>
-            )}
-            <div>
-              <GroupLabel>Selbst</GroupLabel>
-              <GroupList>
-                <GroupRow
-                  icon={<PenLine size={18} />}
-                  title="Manuell eingeben"
-                  subtitle="Eigene Nährwerte"
-                  onClick={() => go('manual')}
-                />
-              </GroupList>
-            </div>
-          </>
-        </FlowSheet>
-      )}
-
-      {/* ----- Suche ----- */}
-      {addMode === 'search' && !pending && !scanning && (
-        <FlowSheet
-          title="Suchen"
-          subtitle={`zu ${MEAL_LABEL[addMeal()]}`}
-          onClose={() => go(null)}
-          onBack={() => go('menu')}
-        >
-          <>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void runSearch()
-              }}
-            >
-              <div className="relative min-w-0 flex-1">
-                <Search
-                  size={18}
-                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-cocoa-muted"
-                />
-                <input
-                  className="input h-12 rounded-full bg-cream pl-11 pr-12 text-base ring-0 focus:ring-2"
-                  type="search"
-                  enterKeyHint="search"
-                  autoFocus
-                  aria-label="Lebensmittel suchen"
-                  placeholder="z. B. Magerquark"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-cocoa transition active:scale-90"
-                  onClick={() => {
-                    setError(null)
-                    setScanning(true)
-                  }}
-                  aria-label="Barcode scannen"
-                >
-                  <ScanBarcode size={19} />
-                </button>
-              </div>
-              <button type="submit" className="btn-primary h-12 shrink-0 px-5" disabled={searching || !query.trim()}>
-                {searching ? <Loader2 size={18} className="animate-spin" /> : 'Los'}
-              </button>
-            </form>
-            <ErrorNote error={error} />
-
-            {searching && results.length === 0 && (
-              <GroupList>
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="flex items-center gap-3 px-4 py-3.5">
-                    <div className="flex-1 space-y-2">
-                      <div className="h-3 w-2/3 animate-pulse rounded-full bg-sand" />
-                      <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-sand" />
-                    </div>
-                    <div className="h-10 w-10 animate-pulse rounded-full bg-sand" />
-                  </div>
-                ))}
-              </GroupList>
-            )}
-
-            {results.length > 0 && (
-              <div>
-                <GroupLabel right="+ trägt direkt ein">Treffer</GroupLabel>
-                <GroupList>
-                  {results.map((p, i) => {
-                    const def = defaultPortion(p, allEntries ?? [])
-                    const key = `${i}:${p.name}`
-                    const n = quickAdded[key] ?? 0
-                    const unit = p.isDrink ? 'ml' : 'g'
-                    return (
-                      <div
-                        key={key}
-                        className="anim-rise flex items-center gap-2 pr-2"
-                        style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
-                      >
-                        <button
-                          type="button"
-                          className="flex min-h-[3.5rem] min-w-0 flex-1 flex-col justify-center px-4 py-2 text-left transition-colors active:bg-sand-light"
-                          onClick={() => {
-                            setPending(p)
-                            setAmount(def)
-                          }}
-                        >
-                          <span className="truncate text-[15px] font-medium text-cocoa">{p.name}</span>
-                          <span className="tabular truncate text-xs text-cocoa-muted">
-                            {p.brand ? `${p.brand} · ` : ''}
-                            {def} {unit} · {Math.round((p.per100.kcal * def) / 100)} kcal ·{' '}
-                            {fmtNum(Math.round((p.per100.protein * def) / 10) / 10)} g Eiweiß
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`${p.name} eintragen (${def} ${unit})`}
-                          disabled={saving}
-                          onClick={() => quickAddProduct(p, key)}
-                          className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-50 ${
-                            n > 0 ? 'bg-success text-on-brand' : 'bg-sand text-cocoa'
-                          }`}
-                        >
-                          {n > 0 ? (
-                            <Check key={n} size={19} strokeWidth={3} className="anim-check" />
-                          ) : (
-                            <Plus size={20} strokeWidth={2.5} />
-                          )}
-                          {n > 1 && (
-                            <span className="tabular absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-[8px] bg-cocoa px-1 text-[10px] font-bold text-bg">
-                              {n}×
-                            </span>
-                          )}
-                        </button>
-                      </div>
-                    )
-                  })}
-                </GroupList>
-              </div>
-            )}
-
-            {results.length === 0 && !searching && searchedFor && searchedFor === query.trim() && (
-              <div className="anim-fade flex items-center gap-3 rounded-2xl bg-cream p-3.5">
-                <span className="min-w-0 flex-1 text-sm text-cocoa-light">Nichts gefunden – anders schreiben?</span>
-                <button
-                  type="button"
-                  className="h-9 shrink-0 rounded-[10px] bg-sand px-3.5 text-sm font-semibold"
-                  onClick={() => {
-                    setManual((m) => ({ ...m, name: query.trim() }))
-                    go('manual')
-                  }}
-                >
-                  Selbst eingeben
-                </button>
-              </div>
-            )}
-
-            {results.length === 0 && !searching && (
-              <>
-                <SavedMealChips
-                  meal={addMeal()}
-                  busy={saving}
-                  onPick={logSavedMeal}
-                  onRecipe={(r) => logFavRecipe(r, addMeal())}
-                />
-                <RecentFoods
-                  label="Zuletzt & oft"
-                  items={recentFor(addMeal())}
-                  disabled={saving}
-                  onQuick={(e) => quickRepeat(e, addMeal())}
-                  onOpen={pickRecent}
-                />
-              </>
-            )}
-          </>
-        </FlowSheet>
-      )}
-
-      {/* ----- Mengen-Bestätigung (Barcode/Suche) ----- */}
-      {pending && (
-        <PremiumSheet
-          title={pending.name}
-          subtitle={pending.brand ?? `zu ${MEAL_LABEL[addMeal()]}`}
-          leading={<IconTile icon={UtensilsCrossed} />}
-          onBack={() => {
+      {/* ----- Hinzufügen: Suche, große Wege, Zuletzt & oft, seltenere Wege ----- */}
+      {(addMode === 'menu' || addMode === 'search') &&
+        !pending &&
+        !scanning &&
+        (() => {
+          const meal = addMeal()
+          const q = query.trim()
+          const typing = q.length > 0
+          const matches = typing ? searchHistory(allEntries ?? [], q, today) : []
+          const openScanner = () => {
             setError(null)
-            setPending(null)
-          }}
-          onClose={() => {
-            setPending(null)
-            go(null)
-          }}
-          busy={saving}
-          bodyClassName="space-y-3"
-          footer={
-            <PrimaryButton onClick={confirmPending} disabled={saving || amount <= 0} busy={addEntry.isPending}>
-              {mealOverride ? `Zu ${MEAL_LABEL[mealOverride]} hinzufügen` : 'Hinzufügen'}
-            </PrimaryButton>
+            setScanning(true)
           }
-        >
-          {(() => {
-            const m = scalePer100(pending.per100, amount)
-            const unit = pending.isDrink ? 'ml' : 'g'
-            const last = lastAmount(pending.name, allEntries ?? [])
-            return (
-              <>
-                <section className="card space-y-4">
-                  <div className="text-center">
-                    <BigNum value={m.kcal} unit="kcal" size="xl" />
-                    <p className="tabular mt-1.5 text-xs text-cocoa-muted">
-                      {amount} {unit} · pro 100 {unit}: {pending.per100.kcal} kcal
-                    </p>
-                  </div>
-                  <MacroTrio protein={m.protein} carbs={m.carbs} fat={m.fat} />
-                  <NutrientExtras values={m} />
-                </section>
-                <section className="card space-y-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <Label>Menge</Label>
-                    {last != null && (
-                      <span className="tabular text-xs text-cocoa-muted">
-                        Zuletzt {last} {unit}
+          // Große Wege: mit KI Foto (dunkel) · Barcode · Sprechen · Beschreiben, ohne KI Barcode · Manuell · Restaurant
+          const tiles = aiOn
+            ? [
+                { id: 'photo', icon: <Camera size={20} />, label: 'Foto', locked: gate.locked, run: () => go('photo') },
+                { id: 'scan', icon: <ScanBarcode size={20} />, label: 'Barcode', run: openScanner },
+                ...(speechSupported
+                  ? [{ id: 'voice', icon: <Mic size={20} />, label: 'Sprechen', locked: gate.locked, run: startVoice }]
+                  : []),
+                {
+                  id: 'text',
+                  icon: <MessageSquare size={19} />,
+                  label: 'Text',
+                  locked: gate.locked,
+                  run: () => go('aitext'),
+                },
+              ]
+            : [
+                { id: 'scan', icon: <ScanBarcode size={20} />, label: 'Barcode', run: openScanner },
+                { id: 'manual', icon: <PenLine size={19} />, label: 'Manuell', run: () => go('manual') },
+                { id: 'restaurant', icon: <Store size={19} />, label: 'Restaurant', run: () => go('restaurant') },
+              ]
+          return (
+            <FlowSheet
+              title="Hinzufügen"
+              full
+              subtitle={
+                isToday ? undefined : `${isFuture ? 'Vorab für' : 'Nachtragen für'} ${dayLabel(today, realToday)}`
+              }
+              onClose={() => go(null)}
+            >
+              <MealSwitch value={meal} onChange={setMealOverride} />
+              <FoodSearchField
+                value={query}
+                onChange={(v) => {
+                  setQuery(v)
+                  if (!v.trim()) {
+                    setResults([])
+                    setSearchedFor('')
+                  }
+                }}
+                onSubmit={() => void runSearch()}
+                busy={searching}
+                autoFocus={addMode === 'search'}
+              />
+              <ErrorNote error={error} />
+
+              {typing ? (
+                <>
+                  <RecentFoods
+                    label="Aus deinem Verlauf"
+                    items={matches}
+                    limit={4}
+                    disabled={saving}
+                    onQuick={(e) => quickRepeat(e, meal)}
+                    onOpen={pickRecent}
+                  />
+                  {searching && results.length === 0 && (
+                    <GroupList>
+                      {[0, 1, 2].map((i) => (
+                        <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+                          <div className="flex-1 space-y-2">
+                            <div className="h-3 w-2/3 animate-pulse rounded-full bg-sand" />
+                            <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-sand" />
+                          </div>
+                          <div className="h-10 w-10 animate-pulse rounded-full bg-sand" />
+                        </div>
+                      ))}
+                    </GroupList>
+                  )}
+                  {results.length > 0 && (
+                    <div>
+                      <GroupLabel right="+ trägt direkt ein">Lebensmittel-Datenbank</GroupLabel>
+                      <GroupList>
+                        {results.map((p, i) => {
+                          const def = defaultPortion(p, allEntries ?? [])
+                          const key = `${i}:${p.name}`
+                          const n = quickAdded[key] ?? 0
+                          const unit = p.isDrink ? 'ml' : 'g'
+                          return (
+                            <div
+                              key={key}
+                              className="anim-rise flex items-center gap-2 pr-2"
+                              style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
+                            >
+                              <button
+                                type="button"
+                                className="flex min-h-[3.5rem] min-w-0 flex-1 flex-col justify-center px-4 py-2 text-left transition-colors active:bg-sand-light"
+                                onClick={() => {
+                                  setPending(p)
+                                  setAmount(def)
+                                }}
+                              >
+                                <span className="truncate text-[15px] font-medium text-cocoa">{p.name}</span>
+                                <span className="tabular truncate text-xs text-cocoa-muted">
+                                  {p.brand ? `${p.brand} · ` : ''}
+                                  {def} {unit} · {Math.round((p.per100.kcal * def) / 100)} kcal ·{' '}
+                                  {fmtNum(Math.round((p.per100.protein * def) / 10) / 10)} g Eiweiß
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`${p.name} eintragen (${def} ${unit})`}
+                                disabled={saving}
+                                onClick={() => quickAddProduct(p, key)}
+                                className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-50 ${
+                                  n > 0 ? 'bg-success text-on-brand' : 'bg-sand text-cocoa'
+                                }`}
+                              >
+                                {n > 0 ? (
+                                  <Check key={n} size={19} strokeWidth={3} className="anim-check" />
+                                ) : (
+                                  <Plus size={20} strokeWidth={2.5} />
+                                )}
+                                {n > 1 && (
+                                  <span className="tabular absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-[8px] bg-cocoa px-1 text-[10px] font-bold text-bg">
+                                    {n}×
+                                  </span>
+                                )}
+                              </button>
+                            </div>
+                          )
+                        })}
+                      </GroupList>
+                    </div>
+                  )}
+                  {!searching && results.length === 0 && searchedFor !== q && (
+                    <button
+                      type="button"
+                      className="press flex min-h-[3.5rem] w-full items-center gap-3 rounded-[24px] bg-cream px-4 py-2.5 text-left"
+                      onClick={() => void runSearch()}
+                    >
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sand text-cocoa">
+                        <Search size={17} />
                       </span>
-                    )}
-                  </div>
-                  <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {portionPresets(defaultPortion(pending, allEntries ?? []), pending.isDrink).map((g) => (
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold text-cocoa">„{q}“ suchen</span>
+                        <span className="block truncate text-xs text-cocoa-light">In der Lebensmittel-Datenbank</span>
+                      </span>
+                      <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
+                    </button>
+                  )}
+                  {!searching && results.length === 0 && searchedFor === q && (
+                    <div className="anim-fade flex items-center gap-3 rounded-[24px] bg-cream p-3.5 pl-4">
+                      <span className="min-w-0 flex-1 text-sm text-cocoa-light">
+                        Nichts gefunden – anders schreiben?
+                      </span>
                       <button
-                        key={g}
                         type="button"
-                        onClick={() => setAmount(g)}
-                        aria-pressed={amount === g}
-                        className={`tabular h-10 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors active:scale-95 ${
-                          amount === g ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
-                        }`}
+                        className="h-10 shrink-0 rounded-[12px] bg-sand px-3.5 text-sm font-semibold"
+                        onClick={() => {
+                          setManual((m) => ({ ...m, name: q }))
+                          go('manual')
+                        }}
                       >
-                        {g} {unit}
+                        Selbst eingeben
                       </button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex gap-2">
+                    {tiles.map((t, i) => (
+                      <AddTile
+                        key={t.id}
+                        icon={t.icon}
+                        label={t.label}
+                        dark={i === 0}
+                        locked={'locked' in t && !!t.locked}
+                        onClick={t.run}
+                      />
                     ))}
                   </div>
-                  <Stepper
-                    label={pending.isDrink ? 'Menge (ml)' : 'Menge (g)'}
-                    hideLabel
-                    value={amount}
-                    onChange={setAmount}
-                    step={10}
-                    min={0}
-                    suffix={unit}
+                  <RecentFoods
+                    label={`Zuletzt & oft · ${MEAL_LABEL[meal]}`}
+                    items={recentFor(meal)}
+                    limit={4}
+                    disabled={saving}
+                    onQuick={(e) => quickRepeat(e, meal)}
+                    onOpen={pickRecent}
                   />
-                </section>
-                <ErrorNote error={error} />
-              </>
-            )
-          })()}
-        </PremiumSheet>
+                  <SavedMealChips
+                    meal={meal}
+                    busy={saving}
+                    label="Meine Mahlzeiten"
+                    scroll
+                    onPick={logSavedMeal}
+                    onRecipe={(r) => logFavRecipe(r, meal)}
+                  />
+                  {aiOn && (
+                    <SheetSection title="Mehr Wege" bare>
+                      <div className="grid grid-cols-2 gap-2">
+                        <MoreTile icon={<Store size={18} />} label="Restaurant" onClick={() => go('restaurant')} />
+                        <MoreTile icon={<PenLine size={18} />} label="Manuell" onClick={() => go('manual')} />
+                        <MoreTile
+                          icon={<ChefHat size={18} />}
+                          label="Rezept"
+                          locked={gate.locked}
+                          onClick={() => go('recipe')}
+                        />
+                        <MoreTile
+                          icon={<ClipboardList size={18} />}
+                          label="Tagesplan"
+                          locked={gate.locked}
+                          onClick={() => go('plan')}
+                        />
+                      </div>
+                    </SheetSection>
+                  )}
+                </>
+              )}
+            </FlowSheet>
+          )
+        })()}
+
+      {/* ----- Sprechen: Gesagtes schätzt Buddy wie „Beschreiben“ ----- */}
+      {voiceOpen && (
+        <VoiceSheet
+          prompt="Was hast du gegessen"
+          onClose={() => setVoiceOpen(false)}
+          onResult={(t) => {
+            const text = t.trim()
+            if (!text || !gate.requirePlus()) return
+            setError(null)
+            setAddMode(null)
+            void runAnalysis({ text })
+          }}
+        />
       )}
+
+      {/* ----- Menge wählen (Barcode/Suche/Zuletzt) ----- */}
+      {pending &&
+        (() => {
+          const m = scalePer100(pending.per100, amount)
+          const unit = pending.isDrink ? 'ml' : 'g'
+          return (
+            <PremiumSheet
+              title={pending.name}
+              subtitle={[pending.brand, `100 ${unit} = ${pending.per100.kcal} kcal`].filter(Boolean).join(' · ')}
+              onBack={() => {
+                setError(null)
+                setPending(null)
+              }}
+              onClose={() => {
+                setPending(null)
+                go(null)
+              }}
+              busy={saving}
+              footer={
+                <PrimaryButton onClick={confirmPending} disabled={saving || amount <= 0} busy={addEntry.isPending}>
+                  Zu {MEAL_LABEL[addMeal()]} hinzufügen
+                </PrimaryButton>
+              }
+            >
+              <NutritionPreview
+                values={m}
+                day={hasTarget ? { target: kcalTarget, eaten: Math.round(totals.kcal) } : null}
+              />
+              <AmountPicker
+                value={amount}
+                onChange={setAmount}
+                unit={unit}
+                isDrink={pending.isDrink}
+                presets={portionPresets(defaultPortion(pending, allEntries ?? []), pending.isDrink)}
+                last={lastAmount(pending.name, allEntries ?? [])}
+              />
+              <ErrorNote error={error} />
+            </PremiumSheet>
+          )
+        })()}
 
       {/* ----- Manuelle Eingabe ----- */}
       {addMode === 'manual' && !pending && (
@@ -1835,62 +1869,59 @@ export default function Nutrition() {
           onBack={() => go('menu')}
           busy={saving}
           footer={
-            <PrimaryButton onClick={addManual} disabled={saving} busy={addEntry.isPending}>
-              Hinzufügen
+            <PrimaryButton onClick={addManual} disabled={saving || !manual.name.trim()} busy={addEntry.isPending}>
+              Zu {MEAL_LABEL[addMeal()]} hinzufügen
             </PrimaryButton>
           }
         >
           <input
             id="manual-name"
             aria-label="Name"
-            className="input h-12 rounded-full bg-cream px-4 text-base ring-0 focus:ring-2"
+            className="h-[54px] w-full rounded-full bg-cream px-5 text-[16px] text-cocoa outline-none ring-0 transition placeholder:text-cocoa-muted focus:ring-2 focus:ring-brand"
             autoFocus
             placeholder="Was war's? z. B. Proteinriegel"
             value={manual.name}
             onChange={(e) => setManual({ ...manual, name: e.target.value })}
           />
-          <>
-            <section className="card space-y-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <Label>Nährwerte</Label>
-                <span className="text-xs text-cocoa-muted">für die gegessene Menge</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {MANUAL_FIELDS.slice(0, MANUAL_MAIN).map(([key, lbl]) => (
-                  <ManualField
-                    key={key}
-                    label={lbl}
-                    value={manual[key]}
-                    onChange={(v) => setManual({ ...manual, [key]: v })}
-                  />
-                ))}
-              </div>
-            </section>
-            <details className="card group">
-              <summary className="flex min-h-[28px] cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-                <Label>Zucker, ges. Fett, Salz</Label>
-                <ChevronDown size={16} className="text-cocoa-muted transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {MANUAL_FIELDS.slice(MANUAL_MAIN).map(([key, lbl]) => (
-                  <ManualField
-                    key={key}
-                    label={lbl}
-                    value={manual[key]}
-                    onChange={(v) => setManual({ ...manual, [key]: v })}
-                  />
-                ))}
-              </div>
-            </details>
-            <ErrorNote error={error} />
-          </>
+          <SheetSection title="Nährwerte" right="für die gegessene Menge">
+            <div className="grid grid-cols-2 gap-2.5">
+              {MANUAL_FIELDS.slice(0, MANUAL_MAIN).map(([key]) => (
+                <ManualField
+                  key={key}
+                  label={MANUAL_UI[key][0]}
+                  unit={MANUAL_UI[key][1]}
+                  big={key === 'kcal'}
+                  value={manual[key]}
+                  onChange={(v) => setManual({ ...manual, [key]: v })}
+                />
+              ))}
+            </div>
+          </SheetSection>
+          <details className="card group">
+            <summary className="-my-1 flex min-h-[36px] cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+              <Label>Zucker, ges. Fett, Salz</Label>
+              <ChevronDown size={16} className="text-cocoa-muted transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              {MANUAL_FIELDS.slice(MANUAL_MAIN).map(([key]) => (
+                <ManualField
+                  key={key}
+                  label={MANUAL_UI[key][0]}
+                  unit={MANUAL_UI[key][1]}
+                  value={manual[key]}
+                  onChange={(v) => setManual({ ...manual, [key]: v })}
+                />
+              ))}
+            </div>
+          </details>
+          <ErrorNote error={error} />
         </FlowSheet>
       )}
 
       {/* ----- KI: Restaurant / unterwegs ----- */}
       {addMode === 'restaurant' && (
         <FlowSheet
-          title="Restaurant / unterwegs"
+          title="Restaurant"
           icon={Store}
           subtitle={
             hasTarget
@@ -2135,7 +2166,7 @@ export default function Nutrition() {
               if (!best) return null
               return (
                 <div className="space-y-2">
-                  <section className="anim-fade hero relative overflow-hidden bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+                  <section className="anim-fade ink relative overflow-hidden rounded-[24px] bg-cocoa p-4 text-bg dark:text-cocoa">
                     <span className="relative flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
                       {best.fits ? 'Beste Wahl für dein Budget' : 'Kleinste sinnvolle Option'}
                     </span>
@@ -2246,29 +2277,40 @@ export default function Nutrition() {
       {/* ----- KI: Text beschreiben ----- */}
       {addMode === 'aitext' && (
         <FlowSheet
-          title="Mahlzeit beschreiben"
+          title="Beschreiben"
           icon={MessageSquare}
+          subtitle={`${MEAL_LABEL[addMeal()]} · Buddy schätzt die Nährwerte`}
           onClose={() => go(null)}
           onBack={() => go('menu')}
           busy={aiBusy}
           footer={
             <PrimaryButton onClick={handleAiText} disabled={aiBusy || !aiText.trim()} busy={aiBusy}>
-              Schätzen
+              <Sparkles size={18} /> Schätzen
             </PrimaryButton>
           }
         >
-          <p className="text-sm text-cocoa-light">Schreib, was du gegessen hast – Buddy schätzt die Nährwerte.</p>
-          <div className="flex gap-2">
-            <input
-              className={BIG_INPUT}
+          <section className="card space-y-3">
+            <textarea
+              className="input min-h-[112px] resize-none rounded-[16px] text-base leading-snug"
               autoFocus
-              placeholder="z. B. 2 Eier, 80 g Haferflocken, 1 Banane"
+              rows={3}
+              enterKeyHint="done"
+              aria-label="Was hast du gegessen?"
+              placeholder="Was hast du gegessen? z. B. 2 Eier, 80 g Haferflocken, 1 Banane"
               value={aiText}
               onChange={(e) => setAiText(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleAiText()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  void handleAiText()
+                }
+              }}
             />
-            <MicButton prompt="Was hast du gegessen" onResult={(t) => setAiText((v) => (v ? v + ' ' + t : t))} />
-          </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-cocoa-muted">Mengen helfen beim Schätzen</span>
+              <MicButton prompt="Was hast du gegessen" onResult={(t) => setAiText((v) => (v ? v + ' ' + t : t))} />
+            </div>
+          </section>
           <ErrorNote error={error} />
         </FlowSheet>
       )}
@@ -2341,60 +2383,58 @@ export default function Nutrition() {
 
       {/* ----- KI: Kühlschrank-Rezept ----- */}
       {addMode === 'recipe' && (
-        <FlowSheet title="Rezept" icon={ChefHat} onClose={() => go(null)} onBack={() => go('menu')} busy={aiBusy}>
-          <p className="text-sm text-cocoa-light">Worauf hast du Lust? Buddy macht dir ein passendes Rezept.</p>
-          <>
-            <div className="space-y-2">
-              <GroupLabel>Aus dem Kühlschrank</GroupLabel>
+        <FlowSheet
+          title="Rezept"
+          icon={ChefHat}
+          subtitle="Buddy macht dir ein passendes Rezept"
+          onClose={() => go(null)}
+          onBack={() => go('menu')}
+          busy={aiBusy}
+        >
+          <SheetSection title="Aus dem Kühlschrank">
+            <input
+              className={BIG_INPUT}
+              placeholder="Worauf hast du Lust? (optional)"
+              value={craving}
+              onChange={(e) => setCraving(e.target.value)}
+            />
+            <label
+              className={`btn-primary flex w-full cursor-pointer items-center justify-center gap-2 py-3.5 text-base ${
+                aiBusy ? 'pointer-events-none opacity-60' : ''
+              }`}
+            >
+              {aiBusy ? <Loader2 size={18} className="animate-spin" /> : <Refrigerator size={18} />}
+              {aiBusy ? 'Buddy kocht…' : 'Kühlschrank fotografieren'}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => handleFridge(e.target.files?.[0])}
+              />
+            </label>
+          </SheetSection>
+          <ErrorNote error={error} />
+          <SheetSection title="Oder nach Wunsch">
+            <div className="flex gap-2">
               <input
                 className={BIG_INPUT}
-                placeholder="z. B. was Herzhaftes, proteinreich, schnell"
-                value={craving}
-                onChange={(e) => setCraving(e.target.value)}
+                placeholder="z. B. veganes Frühstück, 40 g Eiweiß"
+                value={recipeText}
+                onChange={(e) => setRecipeText(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && genRecipeText()}
               />
-              <label
-                className={`btn-primary flex w-full cursor-pointer items-center justify-center gap-2 py-3.5 text-base ${
-                  aiBusy ? 'pointer-events-none opacity-60' : ''
-                }`}
-              >
-                {aiBusy ? <Loader2 size={18} className="animate-spin" /> : <Refrigerator size={18} />}
-                {aiBusy ? 'Buddy kocht…' : 'Kühlschrank fotografieren'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => handleFridge(e.target.files?.[0])}
-                />
-              </label>
+              <MicButton onResult={(t) => setRecipeText((v) => (v ? v + ' ' + t : t))} />
             </div>
-            <ErrorNote error={error} />
-            <div className="flex items-center gap-3 text-xs font-medium text-cocoa-muted">
-              <span className="h-px flex-1 bg-sand-dark" /> oder ohne Foto
-              <span className="h-px flex-1 bg-sand-dark" />
-            </div>
-            <div className="space-y-2">
-              <GroupLabel>Nach Wunsch</GroupLabel>
-              <div className="flex gap-2">
-                <input
-                  className={BIG_INPUT}
-                  placeholder="z. B. veganes Frühstück, 40 g Eiweiß"
-                  value={recipeText}
-                  onChange={(e) => setRecipeText(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && genRecipeText()}
-                />
-                <MicButton onResult={(t) => setRecipeText((v) => (v ? v + ' ' + t : t))} />
-              </div>
-              <button
-                className="btn w-full gap-1.5 bg-cream py-3 text-cocoa disabled:opacity-50"
-                onClick={genRecipeText}
-                disabled={aiBusy || !recipeText.trim()}
-              >
-                <Sparkles size={16} />
-                Rezept erstellen
-              </button>
-            </div>
-          </>
+            <button
+              className="btn-ghost w-full gap-1.5 py-3 disabled:opacity-50"
+              onClick={genRecipeText}
+              disabled={aiBusy || !recipeText.trim()}
+            >
+              <Sparkles size={16} />
+              Rezept erstellen
+            </button>
+          </SheetSection>
         </FlowSheet>
       )}
 
@@ -2440,11 +2480,11 @@ export default function Nutrition() {
           }
         >
           <>
-            <section className="card space-y-4">
-              <BigNum value={recipe.nutrition.kcal} unit="kcal pro Portion" size="lg" />
-              <MacroTrio protein={recipe.nutrition.protein} carbs={recipe.nutrition.carbs} fat={recipe.nutrition.fat} />
-              <NutrientExtras values={recipe.nutrition} />
-            </section>
+            <NutritionPreview
+              title="Pro Portion"
+              values={{ ...recipe.nutrition, ...micro(recipe.nutrition) }}
+              day={hasTarget ? { target: kcalTarget, eaten: Math.round(totals.kcal) } : null}
+            />
             <div>
               <GroupLabel right={recipe.ingredients.length}>Zutaten</GroupLabel>
               <GroupList>
@@ -2488,17 +2528,19 @@ export default function Nutrition() {
             </PrimaryButton>
           }
         >
-          <p className="text-sm text-cocoa-light">Wünsche? Buddy plant Frühstück bis Snack passend zu deinem Ziel.</p>
-          <div className="flex gap-2">
-            <input
-              className={BIG_INPUT}
-              placeholder="z. B. high protein, kein Schwein, schnell"
-              value={planWish}
-              onChange={(e) => setPlanWish(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && genPlan()}
-            />
-            <MicButton onResult={(t) => setPlanWish((v) => (v ? v + ' ' + t : t))} />
-          </div>
+          <SheetSection title="Wünsche (optional)">
+            <div className="flex gap-2">
+              <input
+                className={BIG_INPUT}
+                placeholder="z. B. high protein, kein Schwein, schnell"
+                value={planWish}
+                onChange={(e) => setPlanWish(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && genPlan()}
+              />
+              <MicButton onResult={(t) => setPlanWish((v) => (v ? v + ' ' + t : t))} />
+            </div>
+            <p className="px-1 text-xs text-cocoa-muted">Buddy plant Frühstück bis Snack passend zu deinem Ziel.</p>
+          </SheetSection>
           <ErrorNote error={error} />
         </FlowSheet>
       )}
@@ -2520,7 +2562,7 @@ export default function Nutrition() {
             </PrimaryButton>
           }
         >
-          {planNote && <p className="text-sm text-cocoa-light">{planNote}</p>}
+          {planNote && <p className="px-1 text-sm text-cocoa-light">{planNote}</p>}
           <GroupList>
             {planItems.map((it, i) => (
               <div key={i} className="flex min-h-[3.5rem] items-center gap-3 px-4 py-2.5">
@@ -2567,12 +2609,13 @@ function EditEntrySheet({
 }) {
   const parts = partsOf(entry)
   const hasGrams = !!entry.amount_g && entry.amount_g > 0
+  const isDrink = fluidOf(entry) > 0
+  const unit = hasGrams ? (isDrink ? 'ml' : 'g') : 'Portion'
   const [name, setName] = useState(entry.name)
-  const [amount, setAmount] = useState(hasGrams ? String(entry.amount_g) : '1')
+  const [amount, setAmount] = useState<number>(hasGrams ? Math.round(entry.amount_g!) : 1)
   const [meal, setMeal] = useState<Meal>((entry.meal ?? 'snack') as Meal)
 
-  const num = parseFloat(amount.replace(',', '.'))
-  const factor = Number.isFinite(num) && num > 0 ? (hasGrams ? num / entry.amount_g! : num) : 1
+  const factor = amount > 0 ? (hasGrams ? amount / entry.amount_g! : amount) : 1
   const r1 = (v: number) => Math.round(v * 10) / 10
   const kcal = Math.round(entry.kcal * factor)
 
@@ -2580,7 +2623,7 @@ function EditEntrySheet({
     const patch: EntryPatch = { name: name.trim() || entry.name, meal }
     if (factor !== 1) {
       for (const k of NUTRIENTS) patch[k] = k === 'kcal' ? kcal : r1(entry[k] * factor)
-      if (hasGrams) patch.amount_g = Math.round(num)
+      if (hasGrams) patch.amount_g = Math.round(amount)
       if (parts.length) patch.parts = scaleParts(parts, factor)
       // Getränke: Trinkmenge mit anpassen (DB-Spalte oder lokaler Rückfall), Vitamine ebenso
       const ml = fluidOf(entry)
@@ -2594,102 +2637,81 @@ function EditEntrySheet({
   }
 
   return (
-    <Sheet title="Eintrag bearbeiten" onClose={onClose}>
-      <div>
-        <label className="label">Name</label>
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
-      </div>
-      <div>
-        <label className="label">{hasGrams ? `Menge (${fluidOf(entry) > 0 ? 'ml' : 'g'})` : 'Portionen (×)'}</label>
-        <input
-          className="input tabular"
-          inputMode="decimal"
-          value={amount}
-          onFocus={(e) => e.currentTarget.select()}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-        <div className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {(hasGrams ? portionPresets(entry.amount_g!, fluidOf(entry) > 0) : [0.5, 1, 1.5, 2]).map((v) => {
-            const on = num === v
-            return (
+    <PremiumSheet
+      title={entry.name}
+      subtitle="Eintrag bearbeiten"
+      onClose={onClose}
+      footer={
+        <div className="flex gap-2">
+          <button
+            className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-cream text-cocoa-light transition active:scale-90 active:text-red-500"
+            onClick={onDelete}
+            aria-label="Eintrag löschen"
+          >
+            <Trash2 size={19} />
+          </button>
+          <button className="btn-primary flex-1 py-3.5 text-base" onClick={save} disabled={amount <= 0}>
+            Speichern
+          </button>
+        </div>
+      }
+    >
+      <NutritionPreview
+        title="Dieser Eintrag"
+        values={{
+          kcal,
+          protein: r1(entry.protein * factor),
+          carbs: r1(entry.carbs * factor),
+          fat: r1(entry.fat * factor),
+          fiber: r1((entry.fiber ?? 0) * factor),
+          sugar: r1((entry.sugar ?? 0) * factor),
+          sat_fat: r1((entry.sat_fat ?? 0) * factor),
+          salt: Math.round((entry.salt ?? 0) * factor * 100) / 100,
+        }}
+      />
+      <AmountPicker
+        title={hasGrams ? 'Menge' : 'Portionen'}
+        value={amount}
+        onChange={setAmount}
+        unit={hasGrams ? unit : amount === 1 ? 'Portion' : 'Portionen'}
+        isDrink={isDrink}
+        portions={!hasGrams}
+        presets={hasGrams ? portionPresets(Math.round(entry.amount_g!), isDrink) : [0.5, 1, 1.5, 2]}
+        last={hasGrams ? Math.round(entry.amount_g!) : 1}
+        lastLabel="Wie vorher"
+      />
+      <SheetSection title="Mahlzeit" bare>
+        <MealSwitch value={meal} onChange={setMeal} />
+      </SheetSection>
+      {parts.length > 0 && (
+        <SheetSection
+          title="Bestandteile"
+          right={
+            onSaveAsMeal && (
               <button
-                key={v}
-                type="button"
-                onClick={() => setAmount(String(v))}
-                aria-pressed={on}
-                className={`tabular h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors ${
-                  on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
-                }`}
+                className="-my-2 flex h-8 items-center gap-1 text-xs font-semibold text-brand"
+                onClick={onSaveAsMeal}
               >
-                {hasGrams ? `${v} ${fluidOf(entry) > 0 ? 'ml' : 'g'}` : `${String(v).replace('.', ',')}×`}
+                <Bookmark size={13} /> Als Mahlzeit speichern
               </button>
             )
-          })}
-        </div>
-        <p className="tabular mt-2 text-xs text-cocoa-light">
-          {kcal} kcal · E {r1(entry.protein * factor)} / K {r1(entry.carbs * factor)} / F {r1(entry.fat * factor)}
-        </p>
-        <div className="mt-2">
-          <NutrientExtras
-            values={{
-              fiber: r1((entry.fiber ?? 0) * factor),
-              sugar: r1((entry.sugar ?? 0) * factor),
-              sat_fat: r1((entry.sat_fat ?? 0) * factor),
-              salt: Math.round((entry.salt ?? 0) * factor * 100) / 100,
-            }}
-          />
-        </div>
-      </div>
-      {parts.length > 0 && (
-        <div>
-          <label className="label">Bestandteile</label>
-          <ul className="divide-y divide-sand-dark/40 rounded-[14px] bg-sand-light px-3 dark:bg-sand/40">
+          }
+          bare
+        >
+          <GroupList>
             {scaleParts(parts, factor).map((p, k) => (
-              <li key={k} className="flex items-center gap-3 py-2 text-sm">
+              <div key={k} className="flex min-h-[3rem] items-center gap-3 px-4 py-2 text-sm">
                 <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
                 {p.amount_g ? <span className="tabular text-xs text-cocoa-muted">{p.amount_g} g</span> : null}
                 <span className="tabular w-16 text-right font-semibold">{p.kcal} kcal</span>
-              </li>
+              </div>
             ))}
-          </ul>
-          {onSaveAsMeal && (
-            <button
-              className="mt-2 flex h-10 items-center gap-1.5 rounded-[10px] px-1 text-sm font-semibold text-cocoa-light active:text-cocoa"
-              onClick={onSaveAsMeal}
-            >
-              <Bookmark size={14} /> Als Mahlzeit speichern
-            </button>
-          )}
-        </div>
+          </GroupList>
+        </SheetSection>
       )}
-      <div>
-        <label className="label">Mahlzeit</label>
-        <div className="flex flex-wrap gap-2">
-          {MEALS.map((m) => (
-            <button
-              key={m}
-              onClick={() => setMeal(m as Meal)}
-              className={`h-9 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
-                meal === m ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
-              }`}
-            >
-              {MEAL_LABEL[m as Meal]}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="flex gap-2 pt-1">
-        <button
-          className="btn grid h-11 w-11 shrink-0 place-items-center bg-sand p-0 text-cocoa-light hover:text-red-500"
-          onClick={onDelete}
-          aria-label="Eintrag löschen"
-        >
-          <Trash2 size={18} />
-        </button>
-        <button className="btn-primary flex-1" onClick={save}>
-          Speichern
-        </button>
-      </div>
-    </Sheet>
+      <SheetSection title="Name">
+        <input className={BIG_INPUT} aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+      </SheetSection>
+    </PremiumSheet>
   )
 }

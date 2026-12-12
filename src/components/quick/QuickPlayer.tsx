@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { Ring } from '../nutrition-home/Ring'
 import { ExerciseAnimation } from '../library/ExerciseAnimation'
-import { Sheet } from '../workout/Sheet'
+import { PremiumSheet } from '../ui/PremiumSheet'
 import { useBackClose } from '../../lib/backStack'
 import type { LibraryExercise } from '../../lib/exerciseLibrary'
 import type { Interval, QuickWorkout } from '../../lib/quickWorkout'
@@ -419,24 +419,31 @@ export function QuickPlayer({
       </div>
 
       {confirmEnd && (
-        <Sheet title="Workout beenden?" onClose={cancelEnd}>
-          <div className="space-y-2">
-            <p className="text-sm text-cocoa-light">Was du bisher geschafft hast, kannst du im Anschluss speichern.</p>
-            <button
-              type="button"
-              className="btn-primary h-12 w-full"
-              onClick={() => {
-                setConfirmEnd(false)
-                end()
-              }}
-            >
-              Beenden &amp; auswerten
-            </button>
-            <button type="button" className="btn-ghost h-12 w-full" onClick={cancelEnd}>
-              Weiter trainieren
-            </button>
-          </div>
-        </Sheet>
+        <PremiumSheet
+          title="Workout beenden?"
+          onClose={cancelEnd}
+          footer={
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn-ghost h-[52px] bg-cream" onClick={cancelEnd}>
+                Weiter trainieren
+              </button>
+              <button
+                type="button"
+                className="btn-primary h-[52px]"
+                onClick={() => {
+                  setConfirmEnd(false)
+                  end()
+                }}
+              >
+                Beenden
+              </button>
+            </div>
+          }
+        >
+          <p className="px-1 text-[15px] leading-relaxed text-cocoa-light">
+            Was du bisher geschafft hast, kannst du im Anschluss speichern.
+          </p>
+        </PremiumSheet>
       )}
     </div>,
     document.body,

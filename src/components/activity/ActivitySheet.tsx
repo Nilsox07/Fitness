@@ -61,8 +61,38 @@ export function ActivitySheet({
     onClose()
   }
 
+  const submit = () => {
+    if (!sport) return
+    const km = parseFloat(distance.replace(',', '.'))
+    save({ sport, minutes, intensity, distance_km: Number.isFinite(km) && km > 0 ? km : null })
+  }
+
   return (
-    <Sheet title={edit ? 'Aktivität ändern' : 'Aktivität eintragen'} onClose={onClose}>
+    <Sheet
+      title={edit ? 'Aktivität ändern' : 'Aktivität eintragen'}
+      subtitle={sport ? `≈ ${kcal} kcal verbraucht` : undefined}
+      onClose={onClose}
+      footer={
+        sport ? (
+          <>
+            <button className="btn-primary w-full py-3.5 text-base" onClick={submit}>
+              {edit ? 'Speichern' : 'Eintragen'}
+            </button>
+            {edit && (
+              <button
+                className="min-h-[2.75rem] w-full py-2 text-center text-sm font-semibold text-cocoa-light"
+                onClick={() => {
+                  del.mutate(edit.id)
+                  onClose()
+                }}
+              >
+                Aktivität löschen
+              </button>
+            )}
+          </>
+        ) : undefined
+      }
+    >
       {/* Tag: heute, gestern, vorgestern */}
       <div className="flex gap-1.5">
         {[0, -1, -2].map((k) => {
@@ -72,7 +102,7 @@ export function ActivitySheet({
               key={d}
               onClick={() => setDate(d)}
               aria-pressed={date === d}
-              className={`rounded-[10px] px-3 py-1.5 text-sm font-semibold ${date === d ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'}`}
+              className={`h-9 rounded-[10px] px-3 text-sm font-semibold ${date === d ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'}`}
             >
               {dayLabel(d, today)}
             </button>
@@ -216,30 +246,6 @@ export function ActivitySheet({
                 onChange={(e) => setDistance(e.target.value)}
               />
             </div>
-          )}
-
-          <p className="text-center text-sm text-cocoa-light">
-            ≈ <b className="tabular text-cocoa">{kcal} kcal</b> verbraucht
-          </p>
-          <button
-            className="btn-primary w-full py-3"
-            onClick={() => {
-              const km = parseFloat(distance.replace(',', '.'))
-              save({ sport, minutes, intensity, distance_km: Number.isFinite(km) && km > 0 ? km : null })
-            }}
-          >
-            {edit ? 'Speichern' : 'Eintragen'}
-          </button>
-          {edit && (
-            <button
-              className="min-h-[2.75rem] w-full py-2 text-center text-sm font-semibold text-cocoa-light"
-              onClick={() => {
-                del.mutate(edit.id)
-                onClose()
-              }}
-            >
-              Aktivität löschen
-            </button>
           )}
         </>
       )}

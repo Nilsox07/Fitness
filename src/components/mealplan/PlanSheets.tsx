@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { ChevronRight, FolderOpen, LoaderCircle, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react'
 import { Sheet } from '../workout/Sheet'
+import { PremiumSheet } from '../ui/PremiumSheet'
 import { Label } from '../ui/f2'
 import { MicButton } from '../MicButton'
 import type { Recipe } from '../../lib/ai'
@@ -30,8 +31,8 @@ export function PlanMenuSheet({
   onClose: () => void
 }) {
   return (
-    <Sheet title="Plan" onClose={onClose}>
-      <ul className="divide-y divide-sand-dark/30 overflow-hidden rounded-2xl bg-sand">
+    <PremiumSheet title="Plan" subtitle="Speichern, laden, anpassen" onClose={onClose}>
+      <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
         <MenuRow
           icon={saving ? <LoaderCircle size={18} className="animate-spin" /> : <Save size={18} />}
           label={saved ? 'Gespeichert' : 'Speichern'}
@@ -56,7 +57,7 @@ export function PlanMenuSheet({
         />
         <MenuRow icon={<RotateCcw size={18} />} label="Neu erstellen" hint="Neuen Plan generieren" onClick={onNew} />
       </ul>
-    </Sheet>
+    </PremiumSheet>
   )
 }
 
@@ -76,11 +77,11 @@ function MenuRow({
   return (
     <li>
       <button
-        className="flex min-h-[3.5rem] w-full items-center gap-3 px-3 py-3 text-left transition-colors duration-200 active:bg-sand-dark/40 disabled:opacity-50"
+        className="flex min-h-[3.5rem] w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-200 active:bg-sand/60 disabled:opacity-50"
         onClick={onClick}
         disabled={disabled}
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[14px] bg-cream text-cocoa">{icon}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sand text-cocoa">{icon}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{label}</span>
           <span className="block truncate text-xs text-cocoa-muted">{hint}</span>
@@ -109,10 +110,17 @@ export function AdjustSheet({
   const [text, setText] = useState(initial)
   const submit = () => text.trim() && !busy && onSubmit(text.trim())
   return (
-    <Sheet title="Plan per KI anpassen" onClose={onClose}>
-      <p className="text-sm text-cocoa-light">
-        Beschreib, was sich ändern soll — die Einkaufsliste wird mit angepasst.
-      </p>
+    <Sheet
+      title="Plan per KI anpassen"
+      subtitle="Die Einkaufsliste passt sich mit an"
+      onClose={onClose}
+      footer={
+        <button className="btn-primary w-full gap-2 py-3.5 text-base" onClick={submit} disabled={busy || !text.trim()}>
+          {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}
+          {busy ? 'Passe an…' : 'Plan anpassen'}
+        </button>
+      }
+    >
       <div className="flex gap-2">
         <input
           className="input"
@@ -125,10 +133,6 @@ export function AdjustSheet({
         <MicButton onResult={(t) => setText((v) => (v ? v + ' ' + t : t))} />
       </div>
       {error && <p className="text-sm text-red-500 dark:text-red-400">{error}</p>}
-      <button className="btn-primary w-full gap-1.5" onClick={submit} disabled={busy || !text.trim()}>
-        {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Sparkles size={16} />}
-        {busy ? 'Passe an…' : 'Plan anpassen'}
-      </button>
     </Sheet>
   )
 }
@@ -164,9 +168,35 @@ export function MealEditSheet({
     value: nums[k],
     onChange: (e: ChangeEvent<HTMLInputElement>) => setNums((n) => ({ ...n, [k]: e.target.value })),
   })
+  const save = () =>
+    onSave({
+      ...draft,
+      name: draft.name.trim(),
+      kcal: toNum(nums.kcal),
+      protein: toNum(nums.protein),
+      carbs: toNum(nums.carbs),
+      fat: toNum(nums.fat),
+    })
   return (
-    <Sheet title="Mahlzeit bearbeiten" onClose={onClose}>
-      <p className="-mt-1 text-xs text-cocoa-muted">{dayLabel}</p>
+    <Sheet
+      title="Mahlzeit bearbeiten"
+      subtitle={dayLabel}
+      onClose={onClose}
+      footer={
+        <div className="flex gap-2">
+          <button
+            className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-cream text-cocoa-light transition active:scale-90 active:text-red-500"
+            onClick={onRemove}
+            aria-label="Mahlzeit entfernen"
+          >
+            <Trash2 size={19} />
+          </button>
+          <button className="btn-primary flex-1 py-3.5 text-base" disabled={!draft.name.trim()} onClick={save}>
+            Übernehmen
+          </button>
+        </div>
+      }
+    >
       <div className="flex gap-1 rounded-[14px] bg-sand p-1" role="radiogroup" aria-label="Mahlzeit">
         {MEALS.map((m) => {
           const Icon = MEAL_ICON[m]
@@ -209,28 +239,6 @@ export function MealEditSheet({
           </label>
         ))}
       </div>
-      <div className="flex gap-2">
-        <button className="btn gap-1.5 bg-sand text-red-500 dark:text-red-400" onClick={onRemove}>
-          <Trash2 size={16} />
-          Entfernen
-        </button>
-        <button
-          className="btn-primary flex-1 gap-1.5"
-          disabled={!draft.name.trim()}
-          onClick={() =>
-            onSave({
-              ...draft,
-              name: draft.name.trim(),
-              kcal: toNum(nums.kcal),
-              protein: toNum(nums.protein),
-              carbs: toNum(nums.carbs),
-              fat: toNum(nums.fat),
-            })
-          }
-        >
-          Übernehmen
-        </button>
-      </div>
     </Sheet>
   )
 }
@@ -252,16 +260,23 @@ export function RecipeSheet({
 }) {
   const n = recipe.nutrition
   return (
-    <Sheet title={recipe.title} onClose={onClose}>
+    <Sheet
+      title={recipe.title}
+      subtitle={`${recipe.servings} ${recipe.servings === 1 ? 'Portion' : 'Portionen'}`}
+      onClose={onClose}
+      footer={
+        <button className="btn-primary w-full gap-2 py-3.5 text-base" onClick={onSave} disabled={saving}>
+          {saving ? <LoaderCircle size={18} className="animate-spin" /> : <Save size={18} />}
+          {saving ? 'Speichert…' : 'Als Rezept speichern'}
+        </button>
+      }
+    >
       <div className="tabular grid grid-cols-4 gap-2 rounded-2xl bg-sand p-2 text-center text-[11px] text-cocoa-light">
         <Stat label="kcal" value={n.kcal} />
         <Stat label="Eiweiß" value={`${n.protein} g`} />
         <Stat label="Kohlenh." value={`${n.carbs} g`} />
         <Stat label="Fett" value={`${n.fat} g`} />
       </div>
-      <p className="tabular text-xs text-cocoa-muted">
-        {recipe.servings} {recipe.servings === 1 ? 'Portion' : 'Portionen'}
-      </p>
       {recipe.ingredients.length > 0 && (
         <div>
           <Label className="mb-1">Zutaten</Label>
@@ -290,10 +305,6 @@ export function RecipeSheet({
         </div>
       )}
       {error && <p className="text-sm text-red-500 dark:text-red-400">{error}</p>}
-      <button className="btn-primary w-full gap-1.5" onClick={onSave} disabled={saving}>
-        {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}
-        {saving ? 'Speichert…' : 'Als Rezept speichern'}
-      </button>
     </Sheet>
   )
 }
@@ -323,23 +334,23 @@ export function SavedPlansSheet({
   onClose: () => void
 }) {
   return (
-    <Sheet title="Gespeicherte Pläne" onClose={onClose}>
+    <PremiumSheet title="Gespeicherte Pläne" subtitle="Antippen lädt den Plan" onClose={onClose}>
       {plans.length === 0 ? (
-        <p className="py-4 text-center text-sm text-cocoa-light">Noch keine Pläne gespeichert.</p>
+        <p className="card py-6 text-center text-sm text-cocoa-light">Noch keine Pläne gespeichert.</p>
       ) : (
-        <ul className="divide-y divide-sand-dark/30 overflow-hidden rounded-2xl bg-sand">
+        <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
           {plans.map((p) => {
             const items = p.shopping.reduce((s, c) => s + c.items.length, 0)
             const current = p.id === currentId
             return (
               <li key={p.id} className="flex items-center">
                 <button
-                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left transition-colors duration-200 active:bg-sand-dark/40"
+                  className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors duration-200 active:bg-sand/60"
                   onClick={() => onLoad(p)}
                 >
                   <span
                     className={`tabular grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-bold ${
-                      current ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
+                      current ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
                     }`}
                   >
                     {p.days}
@@ -348,7 +359,7 @@ export function SavedPlansSheet({
                     <span className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-semibold">{p.name}</span>
                       {current && (
-                        <span className="shrink-0 rounded-[8px] bg-cream px-2 py-0.5 text-[10px] font-semibold text-cocoa">
+                        <span className="shrink-0 rounded-[8px] bg-sand px-2 py-0.5 text-[10px] font-semibold text-cocoa">
                           Aktiv
                         </span>
                       )}
@@ -370,6 +381,6 @@ export function SavedPlansSheet({
           })}
         </ul>
       )}
-    </Sheet>
+    </PremiumSheet>
   )
 }

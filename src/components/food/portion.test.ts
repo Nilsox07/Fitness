@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultPortion, lastAmount, portionPresets } from './portion'
+import { amountStep, defaultPortion, lastAmount, portionPresets, stepAmount } from './portion'
 
 const e = (name: string, amount_g: number | null, date: string, created_at = date + 'T12:00:00Z') => ({
   name,
@@ -50,5 +50,29 @@ describe('portionPresets', () => {
     expect(p).toContain(30)
     expect(portionPresets(400)).toContain(400)
     expect(portionPresets(400).length).toBeLessThanOrEqual(6)
+  })
+})
+
+describe('amountStep / stepAmount', () => {
+  it('kleine Mengen fein, große grob', () => {
+    expect(amountStep(20)).toBe(5)
+    expect(amountStep(100)).toBe(10)
+    expect(amountStep(300)).toBe(25)
+    expect(amountStep(1200)).toBe(50)
+    expect(amountStep(250, true)).toBe(50)
+    expect(amountStep(80, true)).toBe(10)
+  })
+  it('rastet auf das Raster ein', () => {
+    expect(stepAmount(83, 1)).toBe(90)
+    expect(stepAmount(83, -1)).toBe(80)
+    expect(stepAmount(100, 1)).toBe(110)
+    expect(stepAmount(250, -1)).toBe(240)
+    expect(stepAmount(250, 1)).toBe(275)
+    expect(stepAmount(250, 1, true)).toBe(300)
+    expect(stepAmount(100, -1, true)).toBe(90)
+  })
+  it('nie unter 0', () => {
+    expect(stepAmount(3, -1)).toBe(0)
+    expect(stepAmount(0, -1)).toBe(0)
   })
 })
