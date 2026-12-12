@@ -23,14 +23,14 @@ export function NutrientExtras({ values }: { values: Values }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {shown.map((k) => (
-        <span key={k} className="tabular rounded-full bg-sand px-2.5 py-1 text-xs text-cocoa-light">
+        <span key={k} className="tabular rounded-[8px] bg-sand px-2.5 py-1 text-xs text-cocoa-light">
           {LABEL[k]} <span className="font-semibold text-cocoa">{fmt(values[k], k === 'salt' ? 2 : 1)} g</span>
         </span>
       ))}
       {hasMore && (
         <button
           type="button"
-          className="inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-xs font-semibold text-brand"
+          className="inline-flex items-center gap-0.5 rounded-[8px] px-2 py-1 text-xs font-semibold text-brand"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
         >

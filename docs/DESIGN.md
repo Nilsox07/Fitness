@@ -18,12 +18,16 @@ BigNum) und `src/components/buddy/BuddyBubble.tsx`.
 - **Karte**: `.card` = weiß, 24 px Ecken, 16 px Innenabstand, kein Rand, kein Schatten.
 - **Hauptkarte** (genau eine pro Seite, das Wichtigste): Klasse `hero` + `bg-cocoa text-bg dark:bg-sand-light
   dark:text-cocoa`, 30 px Ecken, 20 px Innenabstand. Darin Nebentext `text-bg/60 dark:text-cocoa-light`.
-- **Knöpfe sind Kapseln** (`rounded-full`): `btn-primary` (Akzent, höchstens einer pro Bildschirm), sonst
+- **Große Knöpfe sind Kapseln** (`rounded-full`, ab 44 px Höhe): `btn-primary` (Akzent, höchstens einer pro Bildschirm), sonst
   `btn-ghost` / `bg-cream` (auf grauem Grund) bzw. `bg-sand` (in weißen Karten). Kleine Aktionen in Karten:
   schwarze Kapsel `bg-cocoa text-bg` oder runder Knopf.
 - Runde Symbol-Knöpfe: `h-11 w-11 rounded-full bg-cream`. Symbol-Kacheln in Listen: `rounded-[14px] bg-sand`.
-- Umschalter: `ViewSwitch` (Kapsel, aktiver Teil schwarz). Eigene Umschalter genauso: aktiv `bg-cocoa text-bg`.
-- Kleine Radien in Karten: `rounded-2xl` (18 px), Chips `rounded-full`.
+- Umschalter: `ViewSwitch` (Schiene `rounded-[14px]`, aktiver Teil schwarz `rounded-[12px]`). Eigene Umschalter
+  genauso: aktiv `bg-cocoa text-bg`.
+- **Keine kleinen Pillen:** Chips, Tags, Badges und kleine Knöpfe (bis 40 px hoch) sind abgerundete Rechtecke –
+  `rounded-[8px]` (sehr klein) bzw. `rounded-[10px]`; kleine `.btn` bekommen `rounded-[12px]`. Kapseln nur für große
+  Knöpfe (ab 44 px) und die Menüleiste. Runde Symbol-Knöpfe (gleich breit wie hoch) bleiben rund.
+- Kleine Radien in Karten: `rounded-2xl` (18 px).
 
 ## Typografie
 
@@ -65,5 +69,7 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 
 - Haupttabs: `TabHeader` (Datum, großer Titel, runde Knöpfe rechts). Unterseiten: Zurück-Zeile (`TopBar`) mit
   rundem Zurück-Knopf und Namen der Elternseite.
-- Sheets: `PremiumSheet` – grauer Grund, Inhalte in weißen Karten, Hauptaktion unten als Kapsel.
+- Sheets: `PremiumSheet` – grauer Grund, Inhalte in weißen Karten, Hauptaktion unten als Kapsel. Rückfragen
+  (Löschen …) immer mit `askConfirm` (`ConfirmHost`), nie `window.confirm`. Laden zeigt jede Funktion selbst –
+  keine zusätzliche globale Ladeanzeige.
 - Ziel: jede häufige Aktion in höchstens zwei Tipps erreichbar.

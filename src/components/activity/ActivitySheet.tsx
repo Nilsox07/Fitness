@@ -72,7 +72,7 @@ export function ActivitySheet({
               key={d}
               onClick={() => setDate(d)}
               aria-pressed={date === d}
-              className={`rounded-full px-3 py-1.5 text-sm font-semibold ${date === d ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'}`}
+              className={`rounded-[10px] px-3 py-1.5 text-sm font-semibold ${date === d ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'}`}
             >
               {dayLabel(d, today)}
             </button>
@@ -181,7 +181,7 @@ export function ActivitySheet({
                 <button
                   key={m}
                   onClick={() => setMinutes(m)}
-                  className={`tabular h-8 rounded-full px-3 text-xs font-semibold ${minutes === m ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'}`}
+                  className={`tabular h-8 rounded-[10px] px-3 text-xs font-semibold ${minutes === m ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'}`}
                 >
                   {m < 60 ? `${m} min` : `${(m / 60).toLocaleString('de-DE')} h`}
                 </button>

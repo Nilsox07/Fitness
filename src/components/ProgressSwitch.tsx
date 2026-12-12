@@ -22,7 +22,7 @@ export function ProgressSwitch({ extra }: { extra?: ReactNode } = {}) {
           {extra ?? <span />}
           <Link
             to={world === 'food' ? '/history?view=food' : '/history?view=training'}
-            className="flex items-center gap-1 rounded-full bg-cream px-3 py-1.5 text-sm font-semibold text-cocoa transition active:scale-95"
+            className="flex items-center gap-1 rounded-[10px] bg-cream px-3 py-1.5 text-sm font-semibold text-cocoa transition active:scale-95"
           >
             <CalendarDays size={15} className="text-brand" />
             {world === 'food' ? 'Alle Tage' : 'Verlauf'}

@@ -301,11 +301,11 @@ export function BodyScanFlow({
               </div>
               <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
                 {settings?.sex && (
-                  <span className="rounded-full bg-bg/10 px-2 py-0.5 font-medium dark:bg-white/5">
+                  <span className="rounded-[8px] bg-bg/10 px-2 py-0.5 font-medium dark:bg-white/5">
                     {bfCategory((est.low + est.high) / 2, settings.sex)}
                   </span>
                 )}
-                <span className="rounded-full bg-bg/10 px-2 py-0.5 font-medium dark:bg-white/5">
+                <span className="rounded-[8px] bg-bg/10 px-2 py-0.5 font-medium dark:bg-white/5">
                   Sicherheit: {est.confidence}
                 </span>
               </div>

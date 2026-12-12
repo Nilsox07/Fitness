@@ -67,7 +67,7 @@ export function FilterChips<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.value)}
-            className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors duration-200 ${
+            className={`flex h-10 shrink-0 items-center gap-1.5 rounded-[10px] px-4 text-sm font-semibold transition-colors duration-200 ${
               active ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
             }`}
           >

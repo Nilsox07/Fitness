@@ -525,7 +525,7 @@ export function MealPlanPage() {
         </div>
         {plan ? (
           <button
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-cream text-cocoa transition active:scale-90"
             onClick={() => setMenuOpen(true)}
             aria-label="Plan-Menü"
           >
@@ -534,7 +534,7 @@ export function MealPlanPage() {
         ) : (
           savedCount > 0 && (
             <button
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-cream text-cocoa transition active:scale-90"
               onClick={() => setSavedOpen(true)}
               aria-label="Gespeicherte Pläne"
             >
@@ -544,10 +544,10 @@ export function MealPlanPage() {
         )}
       </header>
 
-      <div className="relative flex rounded-full bg-cream p-1" role="tablist" style={stagger(1)}>
+      <div className="relative flex rounded-[14px] bg-cream p-1" role="tablist" style={stagger(1)}>
         <span
           aria-hidden
-          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[14px] bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
           style={{ transform: tab === 'shopping' ? 'translateX(100%)' : undefined }}
         />
         <button
@@ -568,7 +568,7 @@ export function MealPlanPage() {
           <ShoppingBasket size={16} />
           Einkaufsliste
           {openItems > 0 && (
-            <span className="tabular rounded-full bg-brand px-1.5 text-[10px] font-bold leading-4 text-on-brand">
+            <span className="tabular rounded-[10px] bg-brand px-1.5 text-[10px] font-bold leading-4 text-on-brand">
               {openItems}
             </span>
           )}
@@ -576,12 +576,12 @@ export function MealPlanPage() {
       </div>
 
       {plan && dirty && !showCreate && (
-        <div className="anim-fade flex items-center justify-between gap-2 rounded-full bg-cream py-1 pl-4 pr-1.5 text-xs text-cocoa-light">
+        <div className="anim-fade flex items-center justify-between gap-2 rounded-[8px] bg-cream py-1 pl-4 pr-1.5 text-xs text-cocoa-light">
           <span className="truncate">
             {currentPlanId ? 'Ungespeicherte Änderungen' : 'Plan noch nicht gespeichert'}
           </span>
           <button
-            className="h-9 shrink-0 rounded-full bg-cocoa px-3.5 font-semibold text-bg disabled:opacity-50"
+            className="h-9 shrink-0 rounded-[10px] bg-cocoa px-3.5 font-semibold text-bg disabled:opacity-50"
             onClick={save}
             disabled={saving}
           >

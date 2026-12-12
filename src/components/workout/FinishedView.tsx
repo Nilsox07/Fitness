@@ -108,11 +108,11 @@ export function FinishedView({
             </span>
           </span>
           {saved ? (
-            <Link to={`/plans?edit=${saved.id}`} className="btn-ghost h-10 shrink-0 px-4 text-sm">
+            <Link to={`/plans?edit=${saved.id}`} className="btn-ghost h-10 shrink-0 px-4 text-sm rounded-[12px]">
               Ansehen
             </Link>
           ) : (
-            <button className="btn-primary h-10 shrink-0 px-4 text-sm" onClick={save} disabled={saving}>
+            <button className="btn-primary h-10 shrink-0 px-4 text-sm rounded-[12px]" onClick={save} disabled={saving}>
               {saving ? 'Speichere…' : 'Speichern'}
             </button>
           )}

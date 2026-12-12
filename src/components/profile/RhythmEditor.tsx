@@ -253,7 +253,7 @@ function RhythmEditorInner() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setPosition(i)}
-                      className={`flex max-w-full items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+                      className={`flex max-w-full items-center gap-1 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-colors ${
                         active ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
                       }`}
                     >
@@ -275,7 +275,7 @@ function RhythmEditorInner() {
             <div className="font-medium">Trainings pro Woche</div>
             <div className="text-xs text-cocoa-light">Dein Wochenziel</div>
           </div>
-          <div className="flex shrink-0 items-center gap-1 rounded-full bg-sand p-1">
+          <div className="flex shrink-0 items-center gap-1 rounded-[14px] bg-sand p-1">
             <IconBtn
               label="Weniger"
               disabled={perWeek <= 1}
@@ -422,7 +422,7 @@ function PlanChip({
       type="button"
       onClick={onClick}
       aria-label={`${label}: ${name} — ändern`}
-      className={`flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+      className={`flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-semibold transition-colors ${
         id ? 'bg-sand text-cocoa' : 'bg-sand text-cocoa-light'
       }`}
     >

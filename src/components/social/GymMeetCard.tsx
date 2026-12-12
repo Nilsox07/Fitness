@@ -24,7 +24,7 @@ function Chip({
 }) {
   return (
     <button
-      className={`flex h-10 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm font-semibold transition duration-200 active:scale-95 disabled:opacity-50 ${
+      className={`flex h-10 shrink-0 items-center gap-1 rounded-[10px] px-3.5 text-sm font-semibold transition duration-200 active:scale-95 disabled:opacity-50 ${
         active ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'
       }`}
       onClick={onClick}
@@ -92,7 +92,7 @@ export function GymMeetCard({
           </div>
           {compact && (
             <button
-              className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-semibold transition active:scale-95 ${
+              className={`h-10 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition active:scale-95 ${
                 editing ? 'bg-sand text-cocoa' : 'bg-cocoa text-bg'
               }`}
               onClick={() => setEditing((e) => !e)}
@@ -187,7 +187,7 @@ export function GymMeetCard({
                     </span>
                   ) : canJoin ? (
                     <button
-                      className="h-10 shrink-0 rounded-full bg-cocoa px-3.5 text-sm font-semibold text-bg transition active:scale-95 disabled:opacity-50"
+                      className="h-10 shrink-0 rounded-[10px] bg-cocoa px-3.5 text-sm font-semibold text-bg transition active:scale-95 disabled:opacity-50"
                       onClick={() => poke(u.user_id, JOIN_TEXT, 'gesendet')}
                       disabled={sendPoke.isPending}
                     >
@@ -195,7 +195,7 @@ export function GymMeetCard({
                     </button>
                   ) : !plan && !trained ? (
                     <button
-                      className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-sand px-3.5 text-sm font-semibold text-cocoa transition active:scale-95 disabled:opacity-50"
+                      className="flex h-10 shrink-0 items-center gap-1 rounded-[10px] bg-sand px-3.5 text-sm font-semibold text-cocoa transition active:scale-95 disabled:opacity-50"
                       onClick={() => poke(u.user_id, undefined, 'gefragt')}
                       disabled={sendPoke.isPending}
                     >
@@ -256,7 +256,7 @@ export function PokeBubbles({ friends, today }: { friends: Person[]; today: stri
                     {REPLIES.map((r) => (
                       <button
                         key={r}
-                        className="h-9 rounded-full bg-sand px-3 text-xs font-semibold text-cocoa transition active:scale-95 disabled:opacity-50"
+                        className="h-9 rounded-[10px] bg-sand px-3 text-xs font-semibold text-cocoa transition active:scale-95 disabled:opacity-50"
                         disabled={sendPoke.isPending}
                         onClick={() =>
                           sendPoke.mutate(

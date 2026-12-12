@@ -86,7 +86,7 @@ export default function Cycle() {
             max={today}
             min={shiftDate(today, -120)}
             onChange={(e) => setDate(e.target.value || today)}
-            className="tabular h-10 rounded-full bg-sand px-4 font-semibold text-cocoa outline-none"
+            className="tabular h-10 rounded-[10px] bg-sand px-4 font-semibold text-cocoa outline-none"
           />
         </label>
       </section>

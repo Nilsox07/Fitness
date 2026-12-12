@@ -274,14 +274,14 @@ export function RecipeDetailSheet({
                 {recipe.title}
               </h2>
               <div className="-mx-5 mt-2 flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>span]:shrink-0">
-                <span className="tabular rounded-full bg-black/30 px-3 py-1 text-xs font-semibold text-white">
+                <span className="tabular rounded-[8px] bg-black/30 px-3 py-1 text-xs font-semibold text-white">
                   {bigKcal} kcal
                 </span>
                 {mine && recipe.shared && (
-                  <span className="rounded-full bg-black/30 px-3 py-1 text-xs font-semibold text-white">geteilt</span>
+                  <span className="rounded-[8px] bg-black/30 px-3 py-1 text-xs font-semibold text-white">geteilt</span>
                 )}
                 {badges.map((b) => (
-                  <span key={b} className="rounded-full bg-black/30 px-3 py-1 text-xs font-semibold text-white">
+                  <span key={b} className="rounded-[8px] bg-black/30 px-3 py-1 text-xs font-semibold text-white">
                     {b}
                   </span>
                 ))}
@@ -314,9 +314,9 @@ export function RecipeDetailSheet({
                   Rezept ergibt {fmtPortions(Math.max(1, recipe.servings || 1))}
                 </div>
               </div>
-              <div className="flex items-center gap-1 rounded-full bg-sand p-1">
+              <div className="flex items-center gap-1 rounded-[14px] bg-sand p-1">
                 <button
-                  className="grid h-9 w-9 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40"
+                  className="grid h-9 w-9 place-items-center rounded-[14px] bg-cream text-cocoa transition active:scale-90 disabled:opacity-40"
                   onClick={() => step(-0.5)}
                   disabled={portions <= MIN_P}
                   aria-label="Weniger Portionen"
@@ -327,7 +327,7 @@ export function RecipeDetailSheet({
                   {fmtPortions(portions)}
                 </span>
                 <button
-                  className="grid h-9 w-9 place-items-center rounded-full bg-cream text-cocoa transition active:scale-90 disabled:opacity-40"
+                  className="grid h-9 w-9 place-items-center rounded-[14px] bg-cream text-cocoa transition active:scale-90 disabled:opacity-40"
                   onClick={() => step(0.5)}
                   disabled={portions >= MAX_P}
                   aria-label="Mehr Portionen"
@@ -353,7 +353,7 @@ export function RecipeDetailSheet({
                   {score.highlights.map((h) => (
                     <span
                       key={h.text}
-                      className="anim-fade inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-cocoa"
+                      className="anim-fade inline-flex items-center gap-1 rounded-[8px] bg-sand px-2.5 py-1 text-xs font-medium text-cocoa"
                     >
                       {h.kind === 'good' ? (
                         <Check size={13} strokeWidth={2.75} className="text-good" />
@@ -448,7 +448,7 @@ export function RecipeDetailSheet({
               {nextDays(today).map((d) => (
                 <button
                   key={d.date}
-                  className="h-10 shrink-0 rounded-full bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
+                  className="h-10 shrink-0 rounded-[10px] bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
                   onClick={() => planFor(d.date, d.label)}
                 >
                   {d.label}

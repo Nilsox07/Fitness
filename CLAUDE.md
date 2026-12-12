@@ -14,7 +14,8 @@ Ausführliche Übergabe und Plan: [`docs/UEBERGABE.md`](docs/UEBERGABE.md).
 - Bestehende Dateien nicht blind überschreiben (vorher lesen). Keine fremden Dateien umformatieren.
 - Sprache in der App: Deutsch, du-Form, kurz und freundlich.
 - **Design „F2“ – verbindlich, Details in [`docs/DESIGN.md`](docs/DESIGN.md):** grauer Grund, weiße Karten (24 px),
-  eine dunkle Hauptkarte (`hero`) pro Seite, Knöpfe als Kapseln, **eine Akzentfarbe** (`brand`, vom Nutzer wählbar –
+  eine dunkle Hauptkarte (`hero`) pro Seite, große Knöpfe als Kapseln, **keine kleinen Pillen** (Chips/Tags/kleine
+  Knöpfe als abgerundete Rechtecke), **eine Akzentfarbe** (`brand`, vom Nutzer wählbar –
   `food`/`rest` sind nur Aliase). `good` (grün) nur für echte Bewertungen, `gold` für Warnungen. Keine Rosa-Tönungen
   (`bg-brand/10`), keine Leuchtflecken, keine bunten Verläufe, kein Glas. Abwechslung über die Form der Daten
   (Tacho, Säulen, Segmente, Füllstände, Linie) – Bausteine in `src/components/ui/f2.tsx`. Buddy spricht per
@@ -43,8 +44,8 @@ Ausführliche Übergabe und Plan: [`docs/UEBERGABE.md`](docs/UEBERGABE.md).
 - Übersichten: nur kurze Texte (eine Zeile); Erklärungen hinter `InfoTip` (erst beim Antippen).
 - Neue Funktion = auch einen Eintrag in `src/lib/searchIndex.ts` (globale Suche) anlegen; Buddy-Tipps je Seite in
   `src/lib/buddyTips.ts`.
-- Tabs: Heute `/today` (anpassbare Widgets), Training `/`, Ernährung `/nutrition`, Fortschritt `/progress` (Übersicht → Detailseiten `/analytics`, `/cardio`, `/sleep`
-  nur mit Uhr), Community. Module (Ernährung/Community/Smartwatch) blenden alles Zugehörige aus – neue Features
+- Tabs mit Umschalter oben: Heute `/today` (Heute | Fortschritt – Übersicht aller Bereiche → Detailseiten), Training `/`
+  (Training | Verlauf – nur Trainings), Ernährung `/nutrition` (Tag | Woche | Planen – Wochenplan, Einkauf, Rezepte), Community. Module (Ernährung/Community/Smartwatch) blenden alles Zugehörige aus – neue Features
   immer einem Modul zuordnen; Uhr-Funktionen nie ohne `hasWatch` zeigen.
 - **Nicht jede Uhr liefert alle Werte** (HRV, Schlafphasen, SpO₂, Leistung …): jeden Wert optional behandeln,
   Fehlendes ausblenden statt „keine Daten“ zu zeigen. `capabilities()` in `src/lib/health.ts` sagt, was die Uhr

@@ -50,14 +50,14 @@ export function Segmented<T extends string>({
   const n = options.length
   return (
     <div
-      className="relative inline-grid rounded-full bg-cream p-1"
+      className="relative inline-grid rounded-[14px] bg-cream p-1"
       style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
       role="tablist"
       aria-label={label}
     >
       <span
         aria-hidden
-        className="absolute inset-y-1 left-1 rounded-full bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+        className="absolute inset-y-1 left-1 rounded-[10px] bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
         style={{ width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)` }}
       />
       {options.map((o, i) => (

@@ -379,7 +379,7 @@ function Chips<T extends string>({
             type="button"
             aria-pressed={on}
             onClick={() => onPick(g)}
-            className={`rounded-full font-medium transition active:scale-95 ${small ? 'h-8 px-3 text-xs' : 'h-9 px-3.5 text-sm'} ${
+            className={`rounded-[10px] font-medium transition active:scale-95 ${small ? 'h-8 px-3 text-xs' : 'h-9 px-3.5 text-sm'} ${
               on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
             }`}
           >
@@ -584,7 +584,7 @@ function AddonPicker({
           type="button"
           aria-pressed={addons.length === 0}
           onClick={() => onChange([])}
-          className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+          className={`rounded-[10px] px-3 py-1.5 text-sm font-medium ${
             addons.length === 0 ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
           }`}
         >
@@ -596,7 +596,7 @@ function AddonPicker({
             type="button"
             aria-pressed={addons.includes(v)}
             onClick={() => toggle(v)}
-            className={`tabular rounded-full px-3 py-1.5 text-sm font-medium ${
+            className={`tabular rounded-[10px] px-3 py-1.5 text-sm font-medium ${
               addons.includes(v) ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
             }`}
           >

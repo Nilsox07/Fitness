@@ -87,7 +87,7 @@ export function HeroPill({ value, label, icon }: { value: ReactNode; label: stri
 export function HeroChip({ children, accent = false }: { children: ReactNode; accent?: boolean }) {
   return (
     <span
-      className={`tabular shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
+      className={`tabular shrink-0 rounded-[8px] px-2 py-0.5 text-xs font-bold ${
         accent ? 'bg-brand text-on-brand' : 'bg-bg/10 text-bg/75 dark:bg-white/5 dark:text-cocoa-light'
       }`}
     >

@@ -128,7 +128,7 @@ function QuestGroup({ title, quests }: { title: string; quests: Quest[] }) {
               )}
             </span>
             <span
-              className={`tabular shrink-0 rounded-full bg-sand px-2 py-0.5 text-xs font-bold ${
+              className={`tabular shrink-0 rounded-[8px] bg-sand px-2 py-0.5 text-xs font-bold ${
                 q.done ? 'text-cocoa-muted' : 'text-cocoa'
               }`}
             >

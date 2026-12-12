@@ -298,7 +298,7 @@ export function WardrobePart({
               look.title === d.id,
               () => update({ title: d.id }),
               <span
-                className={`mt-1 rounded-full px-3 py-1 text-sm font-bold ${d.id === 'none' ? 'text-cocoa-muted' : 'bg-cream text-cocoa'}`}
+                className={`mt-1 rounded-[8px] px-3 py-1 text-sm font-bold ${d.id === 'none' ? 'text-cocoa-muted' : 'bg-cream text-cocoa'}`}
               >
                 {d.id === 'none' ? '—' : d.label}
               </span>,

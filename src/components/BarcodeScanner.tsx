@@ -113,7 +113,7 @@ export function BarcodeScanner({ onDetected, onClose }: Props) {
         </Viewfinder>
       }
       bottom={
-        <p className="mx-auto w-fit rounded-full bg-black/45 px-4 py-2 text-center text-sm font-medium">
+        <p className="mx-auto w-fit rounded-[10px] bg-black/45 px-4 py-2 text-center text-sm font-medium">
           {found ? 'Erkannt!' : cam.ready ? 'Barcode in den Rahmen halten' : 'Kamera startet…'}
         </p>
       }

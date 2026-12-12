@@ -122,7 +122,7 @@ export function FoodDays() {
                     {r.count > 0 ? (
                       <div className="tabular mt-1 flex flex-wrap items-center gap-1.5 text-xs text-cocoa-light">
                         <span
-                          className={`flex items-center gap-0.5 rounded-full px-2 py-0.5 font-medium ${
+                          className={`flex items-center gap-0.5 rounded-[8px] px-2 py-0.5 font-medium ${
                             proteinOk ? 'bg-sand text-cocoa' : 'bg-sand text-cocoa-light'
                           }`}
                         >
@@ -130,7 +130,7 @@ export function FoodDays() {
                           {proteinOk && <Check size={12} strokeWidth={2.75} className="text-brand" />}
                         </span>
                         {r.water > 0 && (
-                          <span className="flex items-center gap-0.5 rounded-full bg-sand px-2 py-0.5 font-medium">
+                          <span className="flex items-center gap-0.5 rounded-[8px] bg-sand px-2 py-0.5 font-medium">
                             <Droplet size={11} className="text-cocoa-muted" />
                             {fmtLiters(r.water)} l
                           </span>

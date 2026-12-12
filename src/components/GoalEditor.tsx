@@ -246,7 +246,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
         type="number"
         inputMode={mode}
         aria-invalid={!!fieldError[key]}
-        className={`tabular h-10 w-20 rounded-full bg-sand px-3 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
+        className={`tabular h-10 w-20 rounded-[10px] bg-sand px-3 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
           fieldError[key] ? 'ring-2 ring-red-400' : ''
         }`}
         value={form[key]}
@@ -271,7 +271,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
 
       <Group title="Körperdaten">
         <div className="px-4 py-3">
-          <div className="grid grid-cols-2 rounded-full bg-sand p-1" role="radiogroup" aria-label="Geschlecht">
+          <div className="grid grid-cols-2 rounded-[14px] bg-sand p-1" role="radiogroup" aria-label="Geschlecht">
             {(
               [
                 ['m', 'Männlich'],
@@ -341,7 +341,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
             inputMode="decimal"
             placeholder="–"
             aria-invalid={!!fieldError.targetWeight}
-            className={`tabular h-10 w-20 rounded-full bg-sand px-3 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
+            className={`tabular h-10 w-20 rounded-[10px] bg-sand px-3 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
               fieldError.targetWeight ? 'ring-2 ring-red-400' : ''
             }`}
             value={targetWeight}

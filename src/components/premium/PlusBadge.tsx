@@ -4,7 +4,7 @@ import { Lock } from 'lucide-react'
 export function PlusBadge({ className = '', onDark = false }: { className?: string; onDark?: boolean }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide ${
+      className={`inline-flex shrink-0 items-center gap-0.5 rounded-[8px] px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide ${
         onDark ? 'bg-on-brand/20 text-on-brand' : 'bg-sand text-cocoa'
       } ${className}`}
       aria-label="Buddy Plus"

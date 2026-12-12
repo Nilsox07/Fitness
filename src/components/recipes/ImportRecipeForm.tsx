@@ -196,7 +196,7 @@ export function ImportRecipeForm({
           <div className="card space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="font-semibold">{recipe.title}</div>
-              <span className="shrink-0 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa-light">
+              <span className="shrink-0 rounded-[8px] bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa-light">
                 {recipe.source}
               </span>
             </div>

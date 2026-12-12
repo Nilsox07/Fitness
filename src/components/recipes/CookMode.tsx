@@ -202,7 +202,7 @@ export function CookMode({
       {timer && (
         <div className="mx-auto w-full max-w-md px-4 pt-3">
           <div
-            className={`flex items-center gap-3 rounded-full py-2 pl-4 pr-2 ${ringing ? 'bg-brand text-on-brand' : 'bg-cocoa text-bg'}`}
+            className={`flex items-center gap-3 rounded-[10px] py-2 pl-4 pr-2 ${ringing ? 'bg-brand text-on-brand' : 'bg-cocoa text-bg'}`}
             role="timer"
             aria-live={ringing ? 'assertive' : 'off'}
           >
@@ -212,7 +212,7 @@ export function CookMode({
             </span>
             {!ringing && <span className="tabular text-lg font-bold">{fmtTimer(left)}</span>}
             <button
-              className={`h-9 rounded-full px-3.5 text-xs font-semibold ${ringing ? 'bg-white/20' : 'bg-bg text-cocoa'}`}
+              className={`h-9 rounded-[10px] px-3.5 text-xs font-semibold ${ringing ? 'bg-white/20' : 'bg-bg text-cocoa'}`}
               onClick={stopTimer}
             >
               {ringing ? 'OK' : 'Stopp'}
@@ -278,13 +278,13 @@ export function CookMode({
                       </span>
                     </button>
                     {miss ? (
-                      <span className="flex shrink-0 items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-semibold text-cocoa-light">
+                      <span className="flex shrink-0 items-center gap-1 rounded-[8px] bg-sand px-2.5 py-1 text-xs font-semibold text-cocoa-light">
                         <ShoppingBasket size={13} /> Auf der Liste
                       </span>
                     ) : (
                       !ok && (
                         <button
-                          className="h-8 shrink-0 rounded-full bg-sand px-3 text-xs font-semibold text-cocoa transition active:scale-95"
+                          className="h-8 shrink-0 rounded-[10px] bg-sand px-3 text-xs font-semibold text-cocoa transition active:scale-95"
                           onClick={() => markMissing(i)}
                           aria-label={`${it}: fehlt mir, auf die Einkaufsliste`}
                         >
@@ -361,7 +361,7 @@ export function CookMode({
                   role="radio"
                   aria-checked={meal === m}
                   onClick={() => setMeal(m)}
-                  className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                  className={`h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
                     meal === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                   }`}
                 >

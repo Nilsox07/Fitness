@@ -49,7 +49,7 @@ export function StakeSheet({
       <section className="card anim-rise space-y-3">
         <Label>Worum geht’s?</Label>
         <div
-          className="grid gap-1 rounded-full bg-sand p-1"
+          className="grid gap-1 rounded-[14px] bg-sand p-1"
           style={{ gridTemplateColumns: `repeat(${kinds.length}, 1fr)` }}
           role="radiogroup"
         >
@@ -62,7 +62,7 @@ export function StakeSheet({
                 setKind(k.kind)
                 setTarget(k.kind === 'sessions' ? 4 : 5)
               }}
-              className={`h-10 truncate rounded-full px-1 text-[13px] font-semibold transition-colors duration-200 ${
+              className={`h-10 truncate rounded-[10px] px-1 text-[13px] font-semibold transition-colors duration-200 ${
                 kind === k.kind ? 'bg-cocoa text-bg' : 'text-cocoa-light'
               }`}
             >
@@ -106,7 +106,7 @@ export function StakeSheet({
                 setCustom('')
               }}
               aria-pressed={!custom && stake === p}
-              className={`h-10 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+              className={`h-10 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
                 !custom && stake === p ? 'bg-cocoa text-bg' : 'bg-sand'
               }`}
             >

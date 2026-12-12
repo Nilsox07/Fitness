@@ -41,10 +41,10 @@ export function CompareSlider({
         style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
         draggable={false}
       />
-      <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold text-white">
+      <span className="absolute left-3 top-3 rounded-[8px] bg-black/55 px-2.5 py-1 text-xs font-semibold text-white">
         {beforeLabel}
       </span>
-      <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold text-white">
+      <span className="absolute right-3 top-3 rounded-[8px] bg-black/55 px-2.5 py-1 text-xs font-semibold text-white">
         {afterLabel}
       </span>
       <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow" style={{ left: `${pos}%` }}>

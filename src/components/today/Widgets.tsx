@@ -426,7 +426,7 @@ function NextWorkoutWidget({ t }: { t: TodaySummary }) {
         <span className="block truncate text-xs text-cocoa-light">{sub}</span>
       </span>
       {!t.trainedToday && !t.restDay && (
-        <span className="rounded-full bg-cocoa px-3.5 py-1.5 text-sm font-semibold text-bg">Start</span>
+        <span className="rounded-[10px] bg-cocoa px-3.5 py-1.5 text-sm font-semibold text-bg">Start</span>
       )}
     </button>
   )
@@ -580,7 +580,7 @@ function WaterWidget({ t }: { t: TodaySummary }) {
         />
         <button
           aria-label="250 ml trinken"
-          className="press flex h-9 w-fit items-center gap-1 rounded-full bg-cocoa pl-2.5 pr-3.5 text-[13px] font-semibold text-bg"
+          className="press flex h-9 w-fit items-center gap-1 rounded-[10px] bg-cocoa pl-2.5 pr-3.5 text-[13px] font-semibold text-bg"
           onClick={() => setWater.mutate({ date: t.day, ml: t.waterMl + 250 })}
         >
           <Plus size={15} strokeWidth={2.8} /> 250 ml

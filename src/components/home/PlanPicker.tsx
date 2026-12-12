@@ -64,7 +64,7 @@ export function PlanPickerSheet({
                 </span>
               </span>
               {hl ? (
-                <span className="shrink-0 rounded-full bg-cocoa px-2 py-0.5 text-[10px] font-semibold text-bg">
+                <span className="shrink-0 rounded-[8px] bg-cocoa px-2 py-0.5 text-[10px] font-semibold text-bg">
                   {highlightLabel}
                 </span>
               ) : (

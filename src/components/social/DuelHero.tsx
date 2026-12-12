@@ -94,7 +94,7 @@ export function DuelHero({
           <div className="flex flex-col items-center gap-1.5 pt-7">
             <span className="text-xs font-bold uppercase tracking-widest text-cocoa-muted">vs</span>
             {more > 0 && (
-              <span className="tabular rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa-light">
+              <span className="tabular rounded-[8px] bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa-light">
                 +{more}
               </span>
             )}

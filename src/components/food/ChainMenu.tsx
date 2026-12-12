@@ -54,10 +54,10 @@ export function ChainMenu({
                     </div>
                   </button>
                   {n > 0 ? (
-                    <div className="flex shrink-0 items-center gap-1 rounded-full bg-cocoa p-0.5 text-bg">
+                    <div className="flex shrink-0 items-center gap-1 rounded-[14px] bg-cocoa p-0.5 text-bg">
                       <button
                         type="button"
-                        className="grid h-8 w-8 place-items-center rounded-full"
+                        className="grid h-8 w-8 place-items-center rounded-[14px]"
                         onClick={() => onQty(i.name, n - 1)}
                         aria-label={`${i.name} weniger`}
                       >

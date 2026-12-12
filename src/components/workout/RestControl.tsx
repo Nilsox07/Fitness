@@ -180,21 +180,21 @@ export function RestControl({
           />
         </span>
         <button
-          className="tabular h-12 shrink-0 rounded-full bg-sand px-3 text-[13px] font-semibold text-cocoa transition active:scale-95"
+          className="tabular h-12 shrink-0 rounded-[14px] bg-sand px-3 text-[13px] font-semibold text-cocoa transition active:scale-95"
           onClick={() => timer.add(-15)}
           aria-label="15 Sekunden weniger"
         >
           −15
         </button>
         <button
-          className="tabular h-12 shrink-0 rounded-full bg-sand px-3 text-[13px] font-semibold text-cocoa transition active:scale-95"
+          className="tabular h-12 shrink-0 rounded-[14px] bg-sand px-3 text-[13px] font-semibold text-cocoa transition active:scale-95"
           onClick={() => timer.add(15)}
           aria-label="15 Sekunden mehr"
         >
           +15
         </button>
         <button
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-cocoa text-bg transition active:scale-95"
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-cocoa text-bg transition active:scale-95"
           onClick={timer.stop}
           aria-label="Pause beenden"
         >
@@ -206,7 +206,7 @@ export function RestControl({
 
   return (
     <>
-      <div className="flex h-12 shrink-0 items-stretch overflow-hidden rounded-full bg-sand">
+      <div className="flex h-12 shrink-0 items-stretch overflow-hidden rounded-[14px] bg-sand">
         <button
           className="tabular flex items-center gap-1.5 pl-3.5 pr-2.5 text-[15px] font-semibold text-cocoa transition active:bg-sand-dark"
           onClick={() => timer.start(base)}
@@ -239,9 +239,9 @@ export function RestControl({
             <div className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
               Dauer
             </div>
-            <div className="mb-2 flex items-center justify-between rounded-full bg-cream p-1">
+            <div className="mb-2 flex items-center justify-between rounded-[14px] bg-cream p-1">
               <button
-                className="grid h-10 w-10 place-items-center rounded-full bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-[14px] bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
                 aria-label="Standard-Pause verringern"
                 disabled={timer.total <= 15}
                 onClick={() => timer.setTotal(Math.max(15, timer.total - 15))}
@@ -250,7 +250,7 @@ export function RestControl({
               </button>
               <span className="tabular text-[22px] font-bold tracking-[-0.03em]">{mmss(timer.total)}</span>
               <button
-                className="grid h-10 w-10 place-items-center rounded-full bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-[14px] bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
                 aria-label="Standard-Pause erhöhen"
                 disabled={timer.total >= 600}
                 onClick={() => timer.setTotal(Math.min(600, timer.total + 15))}
@@ -290,9 +290,9 @@ export function RestControl({
                 >
                   Standard
                 </button>
-                <div className="flex flex-1 items-center justify-between rounded-full bg-cream p-1">
+                <div className="flex flex-1 items-center justify-between rounded-[14px] bg-cream p-1">
                   <button
-                    className="grid h-10 w-10 place-items-center rounded-full bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
+                    className="grid h-10 w-10 place-items-center rounded-[14px] bg-sand text-lg text-cocoa transition active:scale-90 disabled:opacity-30"
                     aria-label="Übungs-Pause verringern"
                     disabled={(exRest ?? timer.total) <= 15}
                     onClick={() => {

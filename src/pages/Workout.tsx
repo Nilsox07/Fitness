@@ -1447,7 +1447,7 @@ export default function Workout() {
       {/* Rekord als schwebender Hinweis oben — verschiebt den Inhalt nicht */}
       {prName && confetti && (
         <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+10px)] z-30 mx-auto max-w-md px-4">
-          <div className="flex animate-[pop_0.35s_ease-out] items-center justify-center gap-2 rounded-full bg-cocoa py-2 pl-2.5 pr-4 text-sm font-bold text-bg shadow-lg dark:bg-sand-light dark:text-cocoa">
+          <div className="flex animate-[pop_0.35s_ease-out] items-center justify-center gap-2 rounded-[10px] bg-cocoa py-2 pl-2.5 pr-4 text-sm font-bold text-bg shadow-lg dark:bg-sand-light dark:text-cocoa">
             <MyBuddy size={26} mood="proud" animate={false} className="-my-1.5" />
             <Trophy size={15} className="text-brand" />
             Neuer Rekord: {prName}
@@ -1466,7 +1466,7 @@ export default function Workout() {
           </p>
           {hasSets && (
             <button
-              className="btn h-10 shrink-0 bg-bg/10 px-4 text-sm text-bg dark:bg-white/10 dark:text-cocoa"
+              className="btn h-10 shrink-0 bg-bg/10 px-4 text-sm text-bg dark:bg-white/10 dark:text-cocoa rounded-[12px]"
               onClick={() => setSheet('finish')}
             >
               Beenden
@@ -1625,7 +1625,7 @@ export default function Workout() {
                     >
                       <span className="flex w-full items-start justify-between gap-2">
                         <BigNum value={m || n} unit={m ? 'min' : n === 1 ? 'Übung' : 'Übungen'} size="lg" />
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cocoa text-bg">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[14px] bg-cocoa text-bg">
                           <Play size={14} className="ml-0.5 fill-current" />
                         </span>
                       </span>
@@ -1651,7 +1651,7 @@ export default function Workout() {
       {active && (
         <section className="card space-y-3 px-3 pb-3 pt-4" style={enter(2)}>
           {pair && (
-            <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-sand p-1">
               {pair.map((id, i) => (
                 <button
                   key={id}
@@ -1690,7 +1690,7 @@ export default function Workout() {
             <div className="flex gap-2 px-1">
               {activeHowTo && (
                 <button
-                  className="flex h-10 items-center gap-1.5 rounded-full bg-sand px-3.5 text-[13px] font-semibold text-cocoa transition active:scale-95"
+                  className="flex h-10 items-center gap-1.5 rounded-[10px] bg-sand px-3.5 text-[13px] font-semibold text-cocoa transition active:scale-95"
                   onClick={() => setHowToOpen(true)}
                 >
                   <PlayCircle size={15} /> Ausführung
@@ -1698,7 +1698,7 @@ export default function Workout() {
               )}
               {canSwap && (
                 <button
-                  className="flex h-10 items-center gap-1.5 rounded-full bg-sand px-3.5 text-[13px] font-semibold text-cocoa transition active:scale-95"
+                  className="flex h-10 items-center gap-1.5 rounded-[10px] bg-sand px-3.5 text-[13px] font-semibold text-cocoa transition active:scale-95"
                   onClick={() => setSheet('alts')}
                   aria-label="Übung tauschen (Gerät besetzt)"
                 >
@@ -1834,13 +1834,13 @@ export default function Workout() {
           }}
         >
           {toast && (
-            <div className="anim-fade mb-2 flex items-center gap-2 rounded-full bg-cocoa py-1.5 pl-4 pr-1.5 text-sm text-bg shadow-lg dark:bg-sand-light dark:text-cocoa">
+            <div className="anim-fade mb-2 flex items-center gap-2 rounded-[10px] bg-cocoa py-1.5 pl-4 pr-1.5 text-sm text-bg shadow-lg dark:bg-sand-light dark:text-cocoa">
               <span className="min-w-0 flex-1 truncate font-semibold">{toast.text}</span>
               {toast.actions.map((a) => (
                 <button
                   key={a.label}
                   type="button"
-                  className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-bg/15 px-3 text-xs font-semibold dark:bg-cocoa/10"
+                  className="flex h-9 shrink-0 items-center gap-1 rounded-[10px] bg-bg/15 px-3 text-xs font-semibold dark:bg-cocoa/10"
                   onClick={() => {
                     setToast(null)
                     a.run()
@@ -1851,7 +1851,7 @@ export default function Workout() {
               ))}
             </div>
           )}
-          <div className="flex items-center gap-1.5 rounded-full bg-cream p-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.04] dark:shadow-none dark:ring-white/[0.06]">
+          <div className="flex items-center gap-1.5 rounded-[14px] bg-cream p-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.04] dark:shadow-none dark:ring-white/[0.06]">
             <RestControl timer={rest} exercise={active ? { id: active.id, name: active.name } : undefined} />
             {rest.left == null && (
               <>
@@ -1944,7 +1944,7 @@ export default function Workout() {
                     </span>
                   </span>
                 </div>
-                <span className="ml-12 mt-2 grid grid-cols-4 gap-1 rounded-full bg-sand p-1">
+                <span className="ml-12 mt-2 grid grid-cols-4 gap-1 rounded-[14px] bg-sand p-1">
                   {[0, 1, 2, 3].map((n) => {
                     const cur = activeSets.filter((x) => x.set_type === 'warmup').length
                     return (
@@ -2020,7 +2020,7 @@ export default function Workout() {
                 {remainingPlanIds.map((id) => (
                   <button
                     key={id}
-                    className="flex h-10 items-center gap-1.5 rounded-full bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
+                    className="flex h-10 items-center gap-1.5 rounded-[10px] bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
                     onClick={() => addExerciseToday(id)}
                   >
                     <Plus size={13} strokeWidth={2.5} /> {exById.get(id)?.name}
@@ -2038,7 +2038,7 @@ export default function Workout() {
                   .map((p) => (
                     <button
                       key={p.id}
-                      className="flex h-10 items-center gap-1.5 rounded-full bg-cream px-4 text-sm font-semibold text-cocoa transition active:scale-95"
+                      className="flex h-10 items-center gap-1.5 rounded-[10px] bg-cream px-4 text-sm font-semibold text-cocoa transition active:scale-95"
                       onClick={() => loadPlanOrdered(p)}
                     >
                       <Play size={12} className="fill-current" /> {p.name}
@@ -2089,7 +2089,7 @@ export default function Workout() {
                         <span className="block text-xs text-cocoa-light">{e.muscle_group}</span>
                       </span>
                       {inToday ? (
-                        <span className="flex shrink-0 items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-semibold text-cocoa-light">
+                        <span className="flex shrink-0 items-center gap-1 rounded-[8px] bg-sand px-2.5 py-1 text-xs font-semibold text-cocoa-light">
                           <Check size={12} strokeWidth={3} className="text-brand" /> heute
                         </span>
                       ) : (
@@ -2200,7 +2200,7 @@ export default function Workout() {
                         <span className="block truncate font-semibold">{a.name}</span>
                         <span className="block truncate text-xs text-cocoa-muted">{perf ?? 'Noch nicht gemacht'}</span>
                       </span>
-                      <span className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-cocoa px-3.5 text-xs font-semibold text-bg">
+                      <span className="flex h-9 shrink-0 items-center gap-1 rounded-[10px] bg-cocoa px-3.5 text-xs font-semibold text-bg">
                         <RefreshCw size={13} /> Tauschen
                       </span>
                     </button>

@@ -48,7 +48,12 @@ export function ExerciseOrderSheet({
   }
 
   return (
-    <PremiumSheet title="Reihenfolge" subtitle="Gerät besetzt? Einfach umstellen" onClose={onClose} bodyClassName="space-y-4">
+    <PremiumSheet
+      title="Reihenfolge"
+      subtitle="Gerät besetzt? Einfach umstellen"
+      onClose={onClose}
+      bodyClassName="space-y-4"
+    >
       {p.length > 0 && (
         <section className="space-y-2">
           <Label className="px-1">Kommt noch</Label>
@@ -58,7 +63,7 @@ export function ExerciseOrderSheet({
                 <span className="tabular w-6 text-center text-sm font-semibold text-cocoa-muted">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{nameOf(id)}</span>
                 <button
-                  className="press flex h-9 items-center gap-1 rounded-full bg-cocoa px-3 text-xs font-semibold text-bg"
+                  className="press flex h-9 items-center gap-1 rounded-[10px] bg-cocoa px-3 text-xs font-semibold text-bg"
                   onClick={() => {
                     onStartNow(id)
                     onClose()
@@ -66,7 +71,12 @@ export function ExerciseOrderSheet({
                 >
                   <Play size={11} className="fill-current" /> Jetzt
                 </button>
-                <Arrows onUp={() => changePlanned(i, -1)} onDown={() => changePlanned(i, 1)} first={i === 0} last={i === p.length - 1} />
+                <Arrows
+                  onUp={() => changePlanned(i, -1)}
+                  onDown={() => changePlanned(i, 1)}
+                  first={i === 0}
+                  last={i === p.length - 1}
+                />
               </li>
             ))}
           </ul>
@@ -85,11 +95,18 @@ export function ExerciseOrderSheet({
                     <span className="tabular text-sm font-semibold text-cocoa-muted">{i + 1}</span>
                   )}
                 </span>
-                <span className={`min-w-0 flex-1 truncate text-[15px] ${id === activeId ? 'font-bold' : 'font-semibold'}`}>
+                <span
+                  className={`min-w-0 flex-1 truncate text-[15px] ${id === activeId ? 'font-bold' : 'font-semibold'}`}
+                >
                   {nameOf(id)}
                   {id === activeId && <span className="ml-1.5 text-xs font-medium text-cocoa-light">· gerade</span>}
                 </span>
-                <Arrows onUp={() => changeStarted(i, -1)} onDown={() => changeStarted(i, 1)} first={i === 0} last={i === s.length - 1} />
+                <Arrows
+                  onUp={() => changeStarted(i, -1)}
+                  onDown={() => changeStarted(i, 1)}
+                  first={i === 0}
+                  last={i === s.length - 1}
+                />
               </li>
             ))}
           </ul>
@@ -102,8 +119,19 @@ export function ExerciseOrderSheet({
   )
 }
 
-function Arrows({ onUp, onDown, first, last }: { onUp: () => void; onDown: () => void; first: boolean; last: boolean }) {
-  const btn = 'grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90 disabled:opacity-30'
+function Arrows({
+  onUp,
+  onDown,
+  first,
+  last,
+}: {
+  onUp: () => void
+  onDown: () => void
+  first: boolean
+  last: boolean
+}) {
+  const btn =
+    'grid h-10 w-10 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90 disabled:opacity-30'
   return (
     <span className="flex shrink-0 gap-1">
       <button className={btn} onClick={onUp} disabled={first} aria-label="Nach oben">

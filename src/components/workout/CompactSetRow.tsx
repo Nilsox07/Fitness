@@ -344,7 +344,7 @@ export function CompactSetRow({
             {prev && (
               <button
                 type="button"
-                className="tabular truncate rounded-full px-1 py-0.5 text-left active:bg-sand"
+                className="tabular truncate rounded-[8px] px-1 py-0.5 text-left active:bg-sand"
                 aria-label={`Wie letztes Mal übernehmen: ${fmt(prev.weight)} kg × ${prev.reps}`}
                 onClick={() => {
                   update.mutate({

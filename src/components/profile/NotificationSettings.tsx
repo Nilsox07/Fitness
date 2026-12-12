@@ -178,7 +178,7 @@ export function NotificationSettings() {
                       type="time"
                       step={300}
                       aria-label={`Uhrzeit ${item.label}`}
-                      className="tabular h-10 w-[5.25rem] shrink-0 rounded-full bg-sand px-2 text-center text-sm font-semibold outline-none focus:ring-2 focus:ring-ruby [&::-webkit-calendar-picker-indicator]:hidden"
+                      className="tabular h-10 w-[5.25rem] shrink-0 rounded-[10px] bg-sand px-2 text-center text-sm font-semibold outline-none focus:ring-2 focus:ring-ruby [&::-webkit-calendar-picker-indicator]:hidden"
                       value={s.time}
                       onChange={(e) => e.target.value && update(item.kind, { time: e.target.value })}
                     />

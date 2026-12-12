@@ -112,7 +112,7 @@ export function RecipeDiscover({
                 style={stagger(i + 1, 50)}
               >
                 <RecipeCover recipe={r} iconSize={44} className="h-28 w-full">
-                  <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-cocoa">
+                  <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-[8px] bg-cream px-2 py-0.5 text-[11px] font-semibold text-cocoa">
                     <Clock size={11} /> {r.minutes} Min
                   </span>
                 </RecipeCover>
@@ -123,7 +123,7 @@ export function RecipeDiscover({
                       {Math.round(r.kcal)} kcal · {Math.round(r.protein)} g E
                     </span>
                   </div>
-                  <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa">
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-[8px] bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa">
                     <Check size={11} strokeWidth={3} className="shrink-0 text-brand" />
                     <span className="truncate">{recommendReason(r, ctx)}</span>
                   </span>
@@ -140,7 +140,7 @@ export function RecipeDiscover({
             key={c.id}
             onClick={() => setFilter(c.id)}
             aria-pressed={filter === c.id}
-            className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+            className={`h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
               filter === c.id ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
             }`}
           >
@@ -227,7 +227,7 @@ export function RecipeDiscover({
                 </span>
               ) : (
                 <button
-                  className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-cocoa px-3.5 text-xs font-semibold text-bg disabled:opacity-60"
+                  className="flex h-9 shrink-0 items-center gap-1 rounded-[10px] bg-cocoa px-3.5 text-xs font-semibold text-bg disabled:opacity-60"
                   disabled={addRecipe.isPending}
                   onClick={() => {
                     const { id: _id, user_id: _u, created_at: _c, ...input } = catalogAsSaved(open)

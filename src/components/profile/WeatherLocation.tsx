@@ -49,7 +49,7 @@ export function WeatherLocation() {
           <button
             onClick={locate}
             disabled={busy}
-            className="h-10 shrink-0 rounded-full bg-cocoa px-3.5 text-[13px] font-semibold text-bg transition active:scale-95 disabled:opacity-50"
+            className="h-10 shrink-0 rounded-[10px] bg-cocoa px-3.5 text-[13px] font-semibold text-bg transition active:scale-95 disabled:opacity-50"
           >
             {busy ? 'Suche …' : loc ? 'Aktualisieren' : 'Standort nutzen'}
           </button>

@@ -67,7 +67,7 @@ export function LeaderboardHero({
           onClick={() => setMenu((m) => !m)}
           aria-haspopup="listbox"
           aria-expanded={menu}
-          className="-my-1 flex h-10 items-center gap-1.5 rounded-full bg-sand pl-3.5 pr-2.5 text-sm font-semibold transition active:scale-95"
+          className="-my-1 flex h-10 items-center gap-1.5 rounded-[10px] bg-sand pl-3.5 pr-2.5 text-sm font-semibold transition active:scale-95"
         >
           {current}
           <ChevronDown size={15} className={`transition-transform duration-200 ${menu ? 'rotate-180' : ''}`} />

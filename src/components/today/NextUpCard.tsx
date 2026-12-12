@@ -34,7 +34,7 @@ const ICON: Record<NextKind, ReactNode> = {
   bedtime: <Moon size={18} />,
 }
 
-const pill = 'press shrink-0 rounded-full bg-cocoa px-3.5 py-2 text-[13px] font-semibold text-bg'
+const pill = 'press shrink-0 rounded-[10px] bg-cocoa px-3.5 py-2 text-[13px] font-semibold text-bg'
 
 export function NextUpCard({
   t,

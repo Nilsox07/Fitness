@@ -225,10 +225,10 @@ function NewRecipes() {
         </div>
       </header>
 
-      <div className="relative grid grid-cols-2 rounded-full bg-cream p-1" role="tablist" style={stagger(0)}>
+      <div className="relative grid grid-cols-2 rounded-[14px] bg-cream p-1" role="tablist" style={stagger(0)}>
         <span
           aria-hidden
-          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[14px] bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
           style={{ transform: tab === 'mine' ? 'translateX(100%)' : undefined }}
         />
         {(

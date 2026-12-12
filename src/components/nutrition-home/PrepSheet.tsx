@@ -57,7 +57,7 @@ export function PrepSheet({
           <button
             key={l as string}
             onClick={() => pick(list as string[])}
-            className="rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa-light"
+            className="rounded-[10px] bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa-light"
           >
             {l as string}
           </button>

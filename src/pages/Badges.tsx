@@ -113,12 +113,12 @@ function BuddyPage() {
         {(titleLabel(look.title) || level.prestige > 0) && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {level.prestige > 0 && (
-              <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-on-brand">
+              <span className="rounded-[8px] bg-brand px-2.5 py-0.5 text-xs font-bold text-on-brand">
                 {'⭐'.repeat(Math.min(level.prestige, 5))} Prestige {level.prestige}
               </span>
             )}
             {titleLabel(look.title) && (
-              <span className="rounded-full bg-bg/10 px-2.5 py-0.5 text-xs font-bold dark:bg-white/10">
+              <span className="rounded-[8px] bg-bg/10 px-2.5 py-0.5 text-xs font-bold dark:bg-white/10">
                 {titleLabel(look.title)}
               </span>
             )}

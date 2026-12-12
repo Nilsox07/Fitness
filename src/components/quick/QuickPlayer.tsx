@@ -370,7 +370,7 @@ export function QuickPlayer({
         </div>
 
         {/* Als Nächstes */}
-        <div className="mt-3 flex min-h-[3.5rem] items-center gap-3 rounded-full bg-cream py-2 pl-2 pr-4">
+        <div className="mt-3 flex min-h-[3.5rem] items-center gap-3 rounded-[10px] bg-cream py-2 pl-2 pr-4">
           {previewId ? (
             <>
               <ExerciseAnimation

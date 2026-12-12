@@ -74,7 +74,7 @@ export default function Cardio() {
               key={t}
               onClick={() => setType(t)}
               aria-pressed={type === t}
-              className={`h-9 shrink-0 rounded-full px-4 text-[13px] font-semibold transition-colors duration-200 active:scale-95 ${
+              className={`h-9 shrink-0 rounded-[10px] px-4 text-[13px] font-semibold transition-colors duration-200 active:scale-95 ${
                 type === t ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
               }`}
             >

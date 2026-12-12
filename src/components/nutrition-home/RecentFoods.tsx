@@ -71,7 +71,7 @@ export function RecentFoods({
                   <Plus size={20} strokeWidth={2.5} />
                 )}
                 {n > 1 && (
-                  <span className="tabular absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-cocoa px-1 text-[10px] font-bold text-bg">
+                  <span className="tabular absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-[8px] bg-cocoa px-1 text-[10px] font-bold text-bg">
                     {n}×
                   </span>
                 )}

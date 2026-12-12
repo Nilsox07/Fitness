@@ -273,7 +273,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
                   {bonusMode === 'auto' ? 'Hälfte der Trainings-kcal' : 'Feste kcal, wenn du trainiert hast'}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-1 rounded-full bg-sand p-1 text-sm font-semibold">
+              <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-sand p-1 text-sm font-semibold">
                 {(
                   [
                     ['auto', 'Nach Training'],
@@ -468,9 +468,9 @@ function Counter({
   onChange: (v: number) => void
 }) {
   const btn =
-    'grid h-9 w-9 place-items-center rounded-full text-cocoa transition active:bg-sand-dark disabled:opacity-30'
+    'grid h-9 w-9 place-items-center rounded-[14px] text-cocoa transition active:bg-sand-dark disabled:opacity-30'
   return (
-    <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-sand p-0.5">
+    <div className="flex shrink-0 items-center gap-0.5 rounded-[14px] bg-sand p-0.5">
       <button
         type="button"
         className={btn}
@@ -504,7 +504,7 @@ function ModePick<T extends 'auto' | 'always' | 'never'>({ value, onChange }: { 
     ['never', 'Nie'],
   ] as [T, string][]
   return (
-    <div className="flex shrink-0 gap-1 rounded-full bg-sand p-1">
+    <div className="flex shrink-0 gap-1 rounded-[14px] bg-sand p-1">
       {opts.map(([id, label]) => (
         <button
           key={id}

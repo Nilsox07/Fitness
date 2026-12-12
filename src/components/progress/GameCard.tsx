@@ -41,9 +41,7 @@ export function GameCard({
         aria-expanded={open}
       >
         <Ring size={56} stroke={4} progress={progress / 100} trackClass="stroke-sand-dark/45">
-          <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-sand">
-            {buddy}
-          </span>
+          <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-sand">{buddy}</span>
         </Ring>
         <span className="min-w-0 flex-1">
           <span className="tabular block truncate font-bold text-cocoa">{title}</span>
@@ -65,5 +63,5 @@ export function GameCard({
 
 /** Kleiner Chip für die Meta-Zeile der GameCard. */
 export function MetaChip({ children }: { children: ReactNode }) {
-  return <span className="flex items-center gap-1 rounded-full bg-sand px-2 py-0.5">{children}</span>
+  return <span className="flex items-center gap-1 rounded-[8px] bg-sand px-2 py-0.5">{children}</span>
 }

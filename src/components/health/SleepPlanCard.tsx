@@ -103,7 +103,7 @@ export function SleepPlanCard({ plan }: { plan: SleepPlan }) {
         <button
           onClick={() => setEdit((e) => !e)}
           aria-expanded={edit}
-          className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-sand px-3.5 text-xs font-semibold text-cocoa"
+          className="flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-sand px-3.5 text-xs font-semibold text-cocoa"
         >
           <SlidersHorizontal size={13} /> Anpassen
         </button>

@@ -86,7 +86,7 @@ export function ExercisePickerSheet({
   }
 
   const chip = (active: boolean) =>
-    `h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
+    `h-9 shrink-0 rounded-[10px] px-3.5 text-[13px] font-semibold transition-colors ${
       active ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
     }`
 

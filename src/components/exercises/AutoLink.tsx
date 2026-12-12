@@ -242,7 +242,7 @@ export function AutoLinkSheet({
                     key={a.id}
                     type="button"
                     onClick={() => choose(ex.id, a.id)}
-                    className="max-w-[60%] shrink-0 truncate rounded-full bg-cream px-2.5 py-1 text-[11px] font-medium text-cocoa-light ring-1 ring-sand-dark/60"
+                    className="max-w-[60%] shrink-0 truncate rounded-[8px] bg-cream px-2.5 py-1 text-[11px] font-medium text-cocoa-light ring-1 ring-sand-dark/60"
                   >
                     {a.name_de}
                   </button>
@@ -250,7 +250,7 @@ export function AutoLinkSheet({
                 <button
                   type="button"
                   onClick={() => setPicking(ex)}
-                  className="flex shrink-0 items-center gap-1 rounded-full bg-cocoa px-2.5 py-1 text-[11px] font-semibold text-cream"
+                  className="flex shrink-0 items-center gap-1 rounded-[8px] bg-cocoa px-2.5 py-1 text-[11px] font-semibold text-cream"
                 >
                   <Search size={11} /> {sel ? 'Ändern' : 'Suchen'}
                 </button>

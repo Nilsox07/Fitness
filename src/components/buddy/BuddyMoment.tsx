@@ -209,7 +209,7 @@ export function BuddyMoment({ moment, onClose }: { moment: BuddyMomentOptions; o
               typeof c === 'string' ? (
                 <span
                   key={i}
-                  className="rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/15"
+                  className="rounded-[10px] bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/15"
                 >
                   {c}
                 </span>

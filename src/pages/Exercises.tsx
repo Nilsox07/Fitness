@@ -75,7 +75,7 @@ function defaultSelection(drafts: ExerciseDraft[]): Set<number> {
 
 /** Umschalter-Teil: aktiv schwarz (F2). */
 const seg = (active: boolean) =>
-  `h-10 rounded-full px-2 text-sm font-semibold transition-colors duration-200 ${
+  `h-10 rounded-[10px] px-2 text-sm font-semibold transition-colors duration-200 ${
     active ? 'bg-cocoa text-bg' : 'text-cocoa-light'
   }`
 
@@ -542,7 +542,7 @@ export default function Exercises() {
       )}
 
       <div
-        className="grid grid-cols-2 gap-1 rounded-full bg-cream p-1"
+        className="grid grid-cols-2 gap-1 rounded-[14px] bg-cream p-1"
         style={enter(1)}
         role="tablist"
         aria-label="Ansicht"
@@ -609,7 +609,7 @@ export default function Exercises() {
                     key={g ?? 'all'}
                     type="button"
                     onClick={() => setMuscle(g)}
-                    className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                    className={`h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
                       on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                     }`}
                   >

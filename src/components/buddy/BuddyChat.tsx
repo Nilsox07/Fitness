@@ -239,7 +239,7 @@ export function BuddyChatComposer({ chat, chips = true }: { chat: BuddyChatState
                 setInput(s)
                 inputRef.current?.focus()
               }}
-              className="shrink-0 rounded-full bg-cream px-3.5 py-2 text-[13px] font-medium text-cocoa ring-1 ring-sand-dark/60 transition active:scale-95"
+              className="shrink-0 rounded-[10px] bg-cream px-3.5 py-2 text-[13px] font-medium text-cocoa ring-1 ring-sand-dark/60 transition active:scale-95"
             >
               {s}
             </button>
@@ -253,7 +253,7 @@ export function BuddyChatComposer({ chat, chips = true }: { chat: BuddyChatState
           void send()
         }}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full bg-sand-light py-1 pl-4 pr-1 ring-1 ring-sand-dark focus-within:ring-2 focus-within:ring-brand">
+        <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[8px] bg-sand-light py-1 pl-4 pr-1 ring-1 ring-sand-dark focus-within:ring-2 focus-within:ring-brand">
           <input
             ref={inputRef}
             className="min-w-0 flex-1 bg-transparent py-2 text-base text-cocoa outline-none placeholder:text-cocoa-muted"

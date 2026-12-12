@@ -191,7 +191,7 @@ export function LeaderboardSection({
               <button
                 key={m.id}
                 onClick={() => setPicked(m.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200 ${
+                className={`shrink-0 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-colors duration-200 ${
                   metric === m.id ? 'bg-cocoa text-cream' : 'bg-sand text-cocoa-light'
                 }`}
                 aria-pressed={metric === m.id}

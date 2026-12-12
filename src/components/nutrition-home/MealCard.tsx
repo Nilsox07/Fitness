@@ -262,7 +262,7 @@ function QuickChips({
 }) {
   const [added, setAdded] = useState<string | null>(null)
   const chip =
-    'press flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-sand pl-3 pr-2.5 text-[13px] font-medium text-cocoa disabled:opacity-50'
+    'press flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-sand pl-3 pr-2.5 text-[13px] font-medium text-cocoa disabled:opacity-50'
   return (
     <div className="flex gap-1.5 overflow-x-auto px-4 pb-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {copy && onCopy && (

@@ -214,7 +214,7 @@ export default function Social() {
           >
             <Bell size={18} />
             {unread > 0 && (
-              <span className="tabular absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-on-brand ring-2 ring-bg">
+              <span className="tabular absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-[8px] bg-brand px-1 text-[11px] font-bold text-on-brand ring-2 ring-bg">
                 {unread > 9 ? '9+' : unread}
               </span>
             )}

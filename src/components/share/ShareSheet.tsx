@@ -136,7 +136,7 @@ export function ShareSheet({
       </div>
 
       <div
-        className="grid gap-1 rounded-full bg-cream p-1"
+        className="grid gap-1 rounded-[14px] bg-cream p-1"
         style={{ gridTemplateColumns: `repeat(${STYLES.length}, 1fr)` }}
       >
         {STYLES.map((s) => (

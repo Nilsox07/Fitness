@@ -220,7 +220,7 @@ function AddRow({
       />
       {text.trim() && (
         <button
-          className="anim-fade h-9 shrink-0 rounded-full bg-cocoa px-3.5 text-xs font-semibold text-bg transition active:scale-95"
+          className="anim-fade h-9 shrink-0 rounded-[10px] bg-cocoa px-3.5 text-xs font-semibold text-bg transition active:scale-95"
           onClick={submit}
         >
           Hinzufügen

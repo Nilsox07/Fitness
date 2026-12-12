@@ -27,7 +27,7 @@ export function VolumeCard({ sets, today, style }: { sets: SetWithDate[]; today:
         <Label>Volumen pro Woche</Label>
         {trend != null ? (
           <span
-            className={`tabular rounded-full px-2 py-0.5 text-xs font-bold ${
+            className={`tabular rounded-[8px] px-2 py-0.5 text-xs font-bold ${
               trend >= 0 ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'
             }`}
           >

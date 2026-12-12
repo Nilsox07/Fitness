@@ -23,12 +23,12 @@ export function ViewSwitch({
   const n = options.length
   return (
     <div
-      className={`relative inline-grid rounded-full bg-cream p-1 ${className}`}
+      className={`relative inline-grid rounded-[14px] bg-cream p-1 ${className}`}
       style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}
     >
       <span
         aria-hidden
-        className="absolute inset-y-1 left-1 rounded-full bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+        className="absolute inset-y-1 left-1 rounded-[12px] bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
         style={{ width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)` }}
       />
       {options.map((o, i) => (

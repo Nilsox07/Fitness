@@ -98,7 +98,7 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
             <button
               key={p}
               onClick={() => setWish(p)}
-              className="h-9 rounded-full bg-sand px-3.5 text-[13px] font-medium text-cocoa transition active:scale-95"
+              className="h-9 rounded-[10px] bg-sand px-3.5 text-[13px] font-medium text-cocoa transition active:scale-95"
             >
               {p}
             </button>

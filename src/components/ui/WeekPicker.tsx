@@ -49,7 +49,7 @@ export function WeekPicker({
     onChange(minDate && d < minDate ? minDate : d)
   }
   const chev =
-    'grid h-8 w-6 shrink-0 place-items-center rounded-full text-cocoa-muted transition-colors duration-200 hover:text-cocoa disabled:pointer-events-none disabled:opacity-30'
+    'grid h-8 w-6 shrink-0 place-items-center rounded-[10px] text-cocoa-muted transition-colors duration-200 hover:text-cocoa disabled:pointer-events-none disabled:opacity-30'
 
   return (
     <div className="card flex items-center gap-0.5 px-1.5 py-2">

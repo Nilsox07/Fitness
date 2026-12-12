@@ -56,7 +56,7 @@ export function IngredientRow({
           {value.kcal} kcal · E {fmt(value.protein)} g
         </div>
       </div>
-      <div className="flex shrink-0 items-center rounded-full bg-sand p-0.5">
+      <div className="flex shrink-0 items-center rounded-[14px] bg-sand p-0.5">
         <button
           className="grid h-7 w-7 place-items-center rounded-full text-cocoa-light transition-colors hover:bg-sand-dark/60 active:scale-95"
           onClick={() => step(-1)}

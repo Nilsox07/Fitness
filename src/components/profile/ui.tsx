@@ -32,9 +32,9 @@ export function Toggle({
 }
 
 /** Segment-Schalter (F2): Kapsel-Spur, aktiver Teil schwarz wie `ViewSwitch`. */
-export const SEG_TRACK = 'grid gap-1 rounded-full bg-sand p-1'
+export const SEG_TRACK = 'grid gap-1 rounded-[14px] bg-sand p-1'
 export const segBtn = (active: boolean, size = 'text-sm') =>
-  `min-h-[40px] rounded-full px-2 py-1.5 ${size} font-semibold transition-colors duration-200 ${
+  `min-h-[40px] rounded-[10px] px-2 py-1.5 ${size} font-semibold transition-colors duration-200 ${
     active ? 'bg-cocoa text-bg' : 'text-cocoa-light'
   }`
 export const TILE = 'btn gap-1.5 bg-sand text-cocoa'

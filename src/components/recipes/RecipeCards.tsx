@@ -48,7 +48,7 @@ export function RecipeCover({
 export function ScoreBadge({ score, className = '' }: { score: MealScore; className?: string }) {
   return (
     <span
-      className={`tabular inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-cocoa ${className}`}
+      className={`tabular inline-flex items-center gap-1 rounded-[8px] bg-cream px-2 py-0.5 text-[11px] font-semibold text-cocoa ${className}`}
       title={`Score ${score.score} · ${score.label}`}
       aria-label={`Score ${score.score} von 100, ${score.label}`}
     >
@@ -178,7 +178,7 @@ export function ForYouCard({
           <span className="tabular truncate text-xs text-cocoa-light">
             {Math.round(recipe.kcal)} kcal · {Math.round(recipe.protein)} g E
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-[8px] bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa">
             <Check size={11} strokeWidth={3} />
             passt zu heute
           </span>

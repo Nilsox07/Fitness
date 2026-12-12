@@ -1248,7 +1248,7 @@ export default function Nutrition() {
           title="Ernährung"
           action={
             <button
-              className="flex h-10 max-w-[9rem] items-center gap-1.5 rounded-full bg-cream px-3.5 text-sm font-semibold text-cocoa"
+              className="flex h-10 max-w-[9rem] items-center gap-1.5 rounded-[10px] bg-cream px-3.5 text-sm font-semibold text-cocoa"
               onClick={openSetup}
               aria-label={hasTarget ? 'Ziel & Ernährungsweise bearbeiten' : 'Ziel festlegen'}
             >
@@ -1263,7 +1263,9 @@ export default function Nutrition() {
         </div>
 
         {waterNote && (
-          <div className="anim-fade rounded-full bg-cream px-4 py-2 text-center text-sm font-semibold">{waterNote}</div>
+          <div className="anim-fade rounded-[10px] bg-cream px-4 py-2 text-center text-sm font-semibold">
+            {waterNote}
+          </div>
         )}
 
         <WeekStrip
@@ -1276,7 +1278,7 @@ export default function Nutrition() {
         />
 
         {!isToday && (
-          <div className="anim-fade flex items-center justify-between gap-2 rounded-full bg-sand px-3 py-1.5 text-xs text-cocoa-light">
+          <div className="anim-fade flex items-center justify-between gap-2 rounded-[10px] bg-sand px-3 py-1.5 text-xs text-cocoa-light">
             <span className="truncate">
               {isFuture
                 ? `Vorab für ${dayLabel(today, realToday)} – zählt an dem Tag`
@@ -1400,7 +1402,7 @@ export default function Nutrition() {
               <span className="min-w-0 flex-1 truncate font-semibold">{undo.text}</span>
               <button
                 type="button"
-                className="shrink-0 rounded-full bg-bg/15 px-3 py-1 text-xs font-semibold dark:bg-cocoa/10"
+                className="shrink-0 rounded-[8px] bg-bg/15 px-3 py-1 text-xs font-semibold dark:bg-cocoa/10"
                 onClick={() => {
                   deleteEntry.mutate(undo.row)
                   setUndo(null)
@@ -1413,7 +1415,7 @@ export default function Nutrition() {
         )}
 
         {prepNote && (
-          <div className="anim-fade rounded-full bg-success/15 px-4 py-2 text-center text-sm font-semibold text-success">
+          <div className="anim-fade rounded-[10px] bg-success/15 px-4 py-2 text-center text-sm font-semibold text-success">
             {prepNote}
           </div>
         )}
@@ -1692,7 +1694,7 @@ export default function Nutrition() {
                             <Plus size={20} strokeWidth={2.5} />
                           )}
                           {n > 1 && (
-                            <span className="tabular absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-cocoa px-1 text-[10px] font-bold text-bg">
+                            <span className="tabular absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-[8px] bg-cocoa px-1 text-[10px] font-bold text-bg">
                               {n}×
                             </span>
                           )}
@@ -1709,7 +1711,7 @@ export default function Nutrition() {
                 <span className="min-w-0 flex-1 text-sm text-cocoa-light">Nichts gefunden – anders schreiben?</span>
                 <button
                   type="button"
-                  className="h-9 shrink-0 rounded-full bg-sand px-3.5 text-sm font-semibold"
+                  className="h-9 shrink-0 rounded-[10px] bg-sand px-3.5 text-sm font-semibold"
                   onClick={() => {
                     setManual((m) => ({ ...m, name: query.trim() }))
                     go('manual')
@@ -1795,7 +1797,7 @@ export default function Nutrition() {
                         type="button"
                         onClick={() => setAmount(g)}
                         aria-pressed={amount === g}
-                        className={`tabular h-10 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors active:scale-95 ${
+                        className={`tabular h-10 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors active:scale-95 ${
                           amount === g ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
                         }`}
                       >
@@ -1959,7 +1961,7 @@ export default function Nutrition() {
                     <button
                       key={id}
                       onClick={() => pickPlace(CHAIN_BADGE[id].name, id)}
-                      className="press h-10 rounded-full bg-cream px-3.5 text-sm font-semibold"
+                      className="press h-10 rounded-[10px] bg-cream px-3.5 text-sm font-semibold"
                     >
                       {CHAIN_BADGE[id].name}
                     </button>
@@ -2612,7 +2614,7 @@ function EditEntrySheet({
                 type="button"
                 onClick={() => setAmount(String(v))}
                 aria-pressed={on}
-                className={`tabular h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors ${
+                className={`tabular h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors ${
                   on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
                 }`}
               >
@@ -2649,7 +2651,7 @@ function EditEntrySheet({
           </ul>
           {onSaveAsMeal && (
             <button
-              className="mt-2 flex h-10 items-center gap-1.5 rounded-full px-1 text-sm font-semibold text-cocoa-light active:text-cocoa"
+              className="mt-2 flex h-10 items-center gap-1.5 rounded-[10px] px-1 text-sm font-semibold text-cocoa-light active:text-cocoa"
               onClick={onSaveAsMeal}
             >
               <Bookmark size={14} /> Als Mahlzeit speichern
@@ -2664,7 +2666,7 @@ function EditEntrySheet({
             <button
               key={m}
               onClick={() => setMeal(m as Meal)}
-              className={`h-9 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+              className={`h-9 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
                 meal === m ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
               }`}
             >

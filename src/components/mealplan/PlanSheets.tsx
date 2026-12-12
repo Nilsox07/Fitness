@@ -80,7 +80,7 @@ function MenuRow({
         onClick={onClick}
         disabled={disabled}
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-cocoa">{icon}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[14px] bg-cream text-cocoa">{icon}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{label}</span>
           <span className="block truncate text-xs text-cocoa-muted">{hint}</span>
@@ -167,7 +167,7 @@ export function MealEditSheet({
   return (
     <Sheet title="Mahlzeit bearbeiten" onClose={onClose}>
       <p className="-mt-1 text-xs text-cocoa-muted">{dayLabel}</p>
-      <div className="flex gap-1 rounded-full bg-sand p-1" role="radiogroup" aria-label="Mahlzeit">
+      <div className="flex gap-1 rounded-[14px] bg-sand p-1" role="radiogroup" aria-label="Mahlzeit">
         {MEALS.map((m) => {
           const Icon = MEAL_ICON[m]
           return (
@@ -348,7 +348,7 @@ export function SavedPlansSheet({
                     <span className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-semibold">{p.name}</span>
                       {current && (
-                        <span className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-[10px] font-semibold text-cocoa">
+                        <span className="shrink-0 rounded-[8px] bg-cream px-2 py-0.5 text-[10px] font-semibold text-cocoa">
                           Aktiv
                         </span>
                       )}

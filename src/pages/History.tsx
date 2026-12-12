@@ -170,7 +170,7 @@ export default function History({ embedded = false, extra }: { embedded?: boolea
                     />
                   ))}
                   <button
-                    className="btn-ghost flex h-10 w-full items-center justify-center gap-1.5 text-sm"
+                    className="btn-ghost flex h-10 w-full items-center justify-center gap-1.5 text-sm rounded-[12px]"
                     onClick={() => addSetToGroup(w.id, ex, exSets)}
                   >
                     <Plus size={16} /> Satz
@@ -672,13 +672,13 @@ function WorkoutCard({
           {names.slice(0, 3).map((n, i) => (
             <span
               key={i}
-              className="max-w-[60%] truncate rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-medium text-cocoa"
+              className="max-w-[60%] truncate rounded-[8px] bg-sand px-2.5 py-0.5 text-[11px] font-medium text-cocoa"
             >
               {n}
             </span>
           ))}
           {names.length > 3 && (
-            <span className="rounded-full bg-sand px-2 py-0.5 text-[11px] text-cocoa-muted">+{names.length - 3}</span>
+            <span className="rounded-[8px] bg-sand px-2 py-0.5 text-[11px] text-cocoa-muted">+{names.length - 3}</span>
           )}
         </button>
       )}
@@ -687,7 +687,7 @@ function WorkoutCard({
         <div className="anim-fade mt-3 space-y-3 border-t border-sand-dark/40 pt-3">
           <div className="flex items-center justify-between gap-2">
             <button
-              className="flex h-10 items-center gap-1.5 rounded-full px-2 text-sm text-cocoa-muted hover:text-red-500 dark:hover:text-red-400"
+              className="flex h-10 items-center gap-1.5 rounded-[10px] px-2 text-sm text-cocoa-muted hover:text-red-500 dark:hover:text-red-400"
               onClick={onDelete}
               aria-label="Training löschen"
             >
@@ -696,13 +696,16 @@ function WorkoutCard({
             </button>
             <div className="flex items-center gap-1.5">
               {sets > 0 && !editing && (
-                <button className="btn-ghost flex h-10 items-center gap-1.5 px-4 text-sm" onClick={onShare}>
+                <button
+                  className="btn-ghost flex h-10 items-center gap-1.5 px-4 text-sm rounded-[12px]"
+                  onClick={onShare}
+                >
                   <Share2 size={16} />
                   Teilen
                 </button>
               )}
               <button
-                className={`btn flex h-10 items-center gap-1.5 px-4 text-sm ${editing ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'}`}
+                className={`btn flex h-10 items-center gap-1.5 px-4 text-sm ${editing ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'} rounded-[12px]`}
                 onClick={onEdit}
               >
                 {editing ? <Check size={16} /> : <Pencil size={16} />}

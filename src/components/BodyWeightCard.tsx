@@ -124,7 +124,7 @@ export function BodyWeightCard({
       <div className="flex items-center justify-between gap-2">
         <Label>Körpergewicht</Label>
         {chartData.length >= 2 && (
-          <span className="tabular rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-cocoa-light">
+          <span className="tabular rounded-[8px] bg-sand px-2 py-0.5 text-xs font-bold text-cocoa-light">
             {trendText}
           </span>
         )}

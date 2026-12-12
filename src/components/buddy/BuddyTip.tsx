@@ -71,7 +71,7 @@ export function BuddyTip({ page, style }: { page: TipPage; style?: CSSProperties
           <div className="relative mt-2 flex flex-wrap gap-1.5">
             {tip.action && (
               <button
-                className="rounded-full bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa active:scale-95"
+                className="rounded-[10px] bg-sand px-3 py-1.5 text-xs font-semibold text-cocoa active:scale-95"
                 onClick={() => navigate(tip.action!.to)}
               >
                 {tip.action.label}
@@ -79,7 +79,7 @@ export function BuddyTip({ page, style }: { page: TipPage; style?: CSSProperties
             )}
             {withBriefing && (brief.locked || !brief.text) && (
               <button
-                className="flex items-center gap-1 rounded-full bg-brand px-3 py-1 text-xs font-semibold text-on-brand active:scale-95"
+                className="flex items-center gap-1 rounded-[8px] bg-brand px-3 py-1 text-xs font-semibold text-on-brand active:scale-95"
                 onClick={() => void brief.load()}
                 disabled={brief.busy}
               >
@@ -90,7 +90,7 @@ export function BuddyTip({ page, style }: { page: TipPage; style?: CSSProperties
             )}
             {(brief.aiOn || brief.locked) && tip.ask && (
               <button
-                className="flex items-center gap-1 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-cocoa active:scale-95"
+                className="flex items-center gap-1 rounded-[8px] bg-sand px-3 py-1 text-xs font-semibold text-cocoa active:scale-95"
                 onClick={() => (brief.locked ? openPlusSheet() : openBuddySheet(tip.ask))}
               >
                 <Sparkles size={12} className="text-brand" /> Frag Buddy

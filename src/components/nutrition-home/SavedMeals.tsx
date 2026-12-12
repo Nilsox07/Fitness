@@ -106,7 +106,7 @@ export function SavedMealChips({
   if (saved.length === 0 && favs.length === 0) return null
   const list = sortSavedMeals(saved, meal)
   const chip =
-    'press flex h-10 max-w-full items-center gap-1.5 rounded-full bg-cream pl-1.5 pr-3.5 text-sm disabled:opacity-100'
+    'press flex h-10 max-w-full items-center gap-1.5 rounded-[10px] bg-cream pl-1.5 pr-3.5 text-sm disabled:opacity-100'
   const plus = (
     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sand text-cocoa">
       <Plus size={14} strokeWidth={2.5} />

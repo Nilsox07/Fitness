@@ -328,7 +328,7 @@ function ManageSheet({
             <span className="label">Uhrzeit</span>
             <div className="flex flex-wrap items-center gap-2">
               {draft.times.map((t, i) => (
-                <span key={i} className="flex h-10 items-center gap-1 rounded-full bg-cream pl-3 pr-1">
+                <span key={i} className="flex h-10 items-center gap-1 rounded-[10px] bg-cream pl-3 pr-1">
                   <input
                     type="time"
                     step={300}
@@ -353,7 +353,7 @@ function ManageSheet({
               ))}
               {draft.times.length < 4 && (
                 <button
-                  className="flex h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand"
+                  className="flex h-10 items-center gap-1 rounded-[10px] px-3 text-sm font-semibold text-brand"
                   onClick={() => setDraft({ ...draft, times: [...draft.times, '20:00'] })}
                 >
                   <Plus size={15} /> Uhrzeit
@@ -408,7 +408,7 @@ function ManageSheet({
                   />
                 </label>
               </div>
-              <div className="flex gap-1 rounded-full bg-cream p-1" role="radiogroup" aria-label="Einheit">
+              <div className="flex gap-1 rounded-[14px] bg-cream p-1" role="radiogroup" aria-label="Einheit">
                 {STOCK_UNITS.map((u) => (
                   <button
                     key={u}

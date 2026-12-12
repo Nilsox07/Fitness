@@ -109,7 +109,7 @@ export default function Body() {
             <Label>Körperfett · {ago(daysBetween(latest.date, today))}</Label>
             {change && change.delta !== 0 && (
               <span
-                className={`tabular rounded-full px-2 py-0.5 text-xs font-bold ${
+                className={`tabular rounded-[8px] px-2 py-0.5 text-xs font-bold ${
                   change.delta < 0 ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-light'
                 }`}
               >
@@ -298,7 +298,7 @@ export default function Body() {
                 </div>
                 {confirmDel === s.id ? (
                   <button
-                    className="h-9 rounded-full bg-cocoa px-3.5 text-xs font-semibold text-bg"
+                    className="h-9 rounded-[10px] bg-cocoa px-3.5 text-xs font-semibold text-bg"
                     onClick={() => del.mutate(s, { onSettled: () => setConfirmDel(null) })}
                     disabled={del.isPending}
                   >

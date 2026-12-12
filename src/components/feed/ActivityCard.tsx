@@ -131,7 +131,10 @@ export function ActivityCard({
           {stats.length > 0 ? (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {stats.map((x) => (
-                <span key={x} className="tabular rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-cocoa-light">
+                <span
+                  key={x}
+                  className="tabular rounded-[8px] bg-sand px-2.5 py-1 text-xs font-medium text-cocoa-light"
+                >
                   {x}
                 </span>
               ))}
@@ -208,7 +211,7 @@ export function ActivityCard({
           return (
             <button
               key={emo}
-              className={`flex h-10 min-w-[44px] items-center justify-center gap-1 rounded-full px-3 transition active:scale-90 ${
+              className={`flex h-10 min-w-[44px] items-center justify-center gap-1 rounded-[10px] px-3 transition active:scale-90 ${
                 on ? 'bg-cocoa font-semibold text-bg' : 'bg-sand text-cocoa-light'
               }`}
               onClick={() => react.mutate({ activity_id: a.id, emoji: on ? null : emo })}
@@ -222,7 +225,7 @@ export function ActivityCard({
         })}
         <span className="flex-1" />
         <button
-          className={`flex h-10 min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2 ${open ? 'text-cocoa' : 'text-cocoa-light'}`}
+          className={`flex h-10 min-w-[44px] items-center justify-center gap-1.5 rounded-[10px] px-2 ${open ? 'text-cocoa' : 'text-cocoa-light'}`}
           onClick={() => setOpen((o) => !o)}
           aria-label="Kommentare"
           aria-expanded={open}

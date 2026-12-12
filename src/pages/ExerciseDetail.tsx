@@ -286,7 +286,7 @@ export default function ExerciseDetail() {
               {gain != null && gain !== 0 && (
                 <span className="mb-1 shrink-0 text-right">
                   <span
-                    className={`tabular inline-block rounded-full px-2.5 py-1 text-xs font-bold ${
+                    className={`tabular inline-block rounded-[8px] px-2.5 py-1 text-xs font-bold ${
                       gain > 0 ? 'bg-brand text-on-brand' : 'bg-bg/10 dark:bg-white/10'
                     }`}
                   >
@@ -356,7 +356,7 @@ export default function ExerciseDetail() {
         <section className="card space-y-3" style={enter(1)}>
           <div className="flex items-center justify-between gap-2">
             <Label>Entwicklung</Label>
-            <div className="flex gap-0.5 rounded-full bg-sand p-0.5">
+            <div className="flex gap-0.5 rounded-[14px] bg-sand p-0.5">
               {PERIODS.map((p) => (
                 <button
                   key={p.key}
@@ -372,7 +372,7 @@ export default function ExerciseDetail() {
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-1 rounded-full bg-sand p-1" role="tablist" aria-label="Wert">
+          <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-sand p-1" role="tablist" aria-label="Wert">
             {METRICS.map((m) => (
               <button
                 key={m.key}

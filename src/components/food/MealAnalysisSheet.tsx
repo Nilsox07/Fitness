@@ -151,7 +151,7 @@ function Hero({
         </div>
         {title && <div className="line-clamp-2 text-lg font-bold leading-snug text-cocoa">{title}</div>}
         {kcal != null && (
-          <span className="tabular rounded-full bg-cream px-3 py-1 text-xs font-semibold text-cocoa">
+          <span className="tabular rounded-[8px] bg-cream px-3 py-1 text-xs font-semibold text-cocoa">
             ≈ {shownKcal} kcal
           </span>
         )}
@@ -167,7 +167,7 @@ function Hero({
           <div className="anim-fade line-clamp-2 text-xl font-bold leading-snug text-white drop-shadow-sm">{title}</div>
         )}
         {kcal != null && (
-          <span className="tabular mt-2 inline-block rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-white">
+          <span className="tabular mt-2 inline-block rounded-[8px] bg-black/35 px-3 py-1 text-xs font-semibold text-white">
             ≈ {shownKcal} kcal
           </span>
         )}
@@ -191,7 +191,7 @@ function PendingBody({ photo, status, error, onRetry, onClose }: MealAnalysisShe
           {!failed && (
             <div className="absolute inset-0 grid place-items-center">
               <div
-                className="flex items-center gap-2 rounded-full bg-black/55 px-4 py-2 text-sm font-medium text-white"
+                className="flex items-center gap-2 rounded-[10px] bg-black/55 px-4 py-2 text-sm font-medium text-white"
                 role="status"
               >
                 <Loader2 size={16} className="animate-spin" />
@@ -328,7 +328,7 @@ function ReadyBody({
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-cocoa-light">Portion</span>
-            <div className="flex rounded-full bg-cream p-1" role="radiogroup" aria-label="Portion">
+            <div className="flex rounded-[14px] bg-cream p-1" role="radiogroup" aria-label="Portion">
               {PORTIONS.map((p) => (
                 <button
                   key={p.value}
@@ -351,7 +351,7 @@ function ReadyBody({
                 role="radio"
                 aria-checked={meal === m}
                 onClick={() => setMeal(m)}
-                className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                className={`h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
                   meal === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                 }`}
               >
@@ -382,7 +382,7 @@ function ReadyBody({
                   {result.highlights.map((h) => (
                     <span
                       key={h}
-                      className="anim-fade inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-cocoa-light"
+                      className="anim-fade inline-flex items-center gap-1 rounded-[8px] bg-sand px-2.5 py-1 text-xs font-medium text-cocoa-light"
                     >
                       <Sparkles size={12} className="text-cocoa-muted" aria-hidden />
                       {h}
@@ -396,7 +396,7 @@ function ReadyBody({
                   {score.highlights.map((h) => (
                     <span
                       key={h.text}
-                      className="anim-fade inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-cocoa"
+                      className="anim-fade inline-flex items-center gap-1 rounded-[8px] bg-sand px-2.5 py-1 text-xs font-medium text-cocoa"
                     >
                       {h.kind === 'good' ? (
                         <Check size={13} strokeWidth={2.75} className="text-good" />

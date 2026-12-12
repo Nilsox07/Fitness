@@ -62,15 +62,15 @@ export function ReadinessFactors({ r }: { r: Readiness }) {
     <div className="overflow-hidden rounded-[24px] bg-cream">
       {/* Bilanz: Start → hebt → senkt */}
       <div className="tabular flex flex-wrap items-center gap-1.5 px-4 pb-2 pt-3.5 text-xs font-semibold text-cocoa-light">
-        <span className="rounded-full bg-sand px-2 py-0.5">Start {BASE}</span>
+        <span className="rounded-[8px] bg-sand px-2 py-0.5">Start {BASE}</span>
         {plus > 0 && (
-          <span className="flex items-center gap-0.5 rounded-full bg-sand px-2 py-0.5">
+          <span className="flex items-center gap-0.5 rounded-[8px] bg-sand px-2 py-0.5">
             <ArrowUp size={12} strokeWidth={2.5} className="text-brand" />
             {pts(plus)} hebt
           </span>
         )}
         {minus < 0 && (
-          <span className="flex items-center gap-0.5 rounded-full bg-sand px-2 py-0.5">
+          <span className="flex items-center gap-0.5 rounded-[8px] bg-sand px-2 py-0.5">
             <ArrowDown size={12} strokeWidth={2.5} className="text-gold" />
             {pts(minus)} senkt
           </span>
@@ -162,7 +162,7 @@ export function FactorChips({ r, n = 3 }: { r: Readiness; n?: number }) {
       {top.map((f) => (
         <span
           key={f.key}
-          className="tabular inline-flex items-center gap-0.5 rounded-full bg-bg/10 px-2 py-0.5 text-[11px] font-semibold dark:bg-white/5"
+          className="tabular inline-flex items-center gap-0.5 rounded-[8px] bg-bg/10 px-2 py-0.5 text-[11px] font-semibold dark:bg-white/5"
         >
           {f.effect > 0 ? (
             <ArrowUp size={11} strokeWidth={3} className="text-brand" />

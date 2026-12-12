@@ -35,7 +35,7 @@ function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`flex h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-200 ${
+      className={`flex h-9 shrink-0 items-center gap-1 rounded-[10px] px-3.5 text-[13px] font-semibold transition-colors duration-200 ${
         on ? 'bg-cocoa text-bg' : onPage ? 'bg-cream text-cocoa-light' : 'bg-sand text-cocoa-light'
       }`}
     >
@@ -267,7 +267,7 @@ export function LibraryBrowser({
           <button
             type="button"
             onClick={() => onPick?.(item)}
-            className={`mr-2.5 h-9 shrink-0 rounded-full px-3.5 text-xs font-semibold transition active:scale-95 ${
+            className={`mr-2.5 h-9 shrink-0 rounded-[10px] px-3.5 text-xs font-semibold transition active:scale-95 ${
               current ? 'bg-sand text-cocoa-light' : 'bg-cocoa text-bg'
             }`}
           >

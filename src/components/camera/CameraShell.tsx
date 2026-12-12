@@ -58,7 +58,7 @@ export function CameraShell({
         <button className={round} onClick={onClose} aria-label="Schließen">
           <X size={20} strokeWidth={2.4} />
         </button>
-        <p className="rounded-full bg-black/45 px-4 py-2 text-[15px] font-semibold">{title}</p>
+        <p className="rounded-[10px] bg-black/45 px-4 py-2 text-[15px] font-semibold">{title}</p>
         {torch?.available && onTorch ? (
           <button
             className={`${round} ${torch.on ? '!bg-white !text-black' : ''}`}

@@ -32,7 +32,7 @@ export function ActivitiesCard({ style, days }: { style?: CSSProperties; days?: 
         </div>
         <button
           onClick={() => setOpen(true)}
-          className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
+          className="flex h-10 shrink-0 items-center gap-1 rounded-[10px] bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
         >
           <Plus size={15} /> Eintragen
         </button>

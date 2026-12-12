@@ -164,7 +164,7 @@ export function SeriesChart({
       {h && (
         <div
           id={id}
-          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-cocoa px-2.5 py-1 text-[11px] font-semibold text-bg dark:bg-sand-dark dark:text-cocoa"
+          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-[8px] bg-cocoa px-2.5 py-1 text-[11px] font-semibold text-bg dark:bg-sand-dark dark:text-cocoa"
           style={{ left: `${Math.min(85, Math.max(15, (hx / W) * 100))}%` }}
         >
           <span className="tabular">
@@ -294,7 +294,7 @@ const STATUS_TEXT: Record<FactorStatus, string> = { gut: 'Gut', normal: 'Normal'
 /** Bewertung als graue Kapsel mit farbigem Punkt (grün = gut, gold = Achtung). */
 export function StatusChip({ status }: { status: FactorStatus }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa-light">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-[8px] bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa-light">
       <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[status]}`} aria-hidden />
       {STATUS_TEXT[status]}
     </span>

@@ -21,7 +21,7 @@ export function SeasonThemeCard({ style, compact = false }: { style?: CSSPropert
           <span className="text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
             Saison {month}
           </span>
-          <span className="tabular rounded-full bg-bg/10 px-2 py-0.5 text-[11px] font-semibold dark:bg-white/5">
+          <span className="tabular rounded-[8px] bg-bg/10 px-2 py-0.5 text-[11px] font-semibold dark:bg-white/5">
             {earned ? 'Geschafft' : `noch ${left} ${left === 1 ? 'Tag' : 'Tage'}`}
           </span>
         </div>

@@ -65,7 +65,7 @@ export function JournalCheckIn({ compact = false }: { compact?: boolean }) {
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-sm font-semibold">Was war {day === today ? 'heute' : 'gestern'}?</p>
-          <div className="flex rounded-full bg-sand p-1 text-xs font-semibold">
+          <div className="flex rounded-[14px] bg-sand p-1 text-xs font-semibold">
             {[
               [yesterday, 'Gestern'],
               [today, 'Heute'],

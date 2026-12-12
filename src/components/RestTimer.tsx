@@ -130,19 +130,19 @@ export const RestTimer = forwardRef<RestTimerHandle>(function RestTimer(_props, 
             <span className="text-lg">⏱️</span>
             <span className="w-14 text-xl font-bold tabular-nums">{left <= 0 ? 'Los!' : mmss}</span>
             <button
-              className="rounded-full bg-white/15 px-2 py-1 text-sm"
+              className="rounded-[8px] bg-white/15 px-2 py-1 text-sm"
               onClick={() => setLeft((l) => (l ?? 0) + 15)}
             >
               +15
             </button>
             <button
-              className="rounded-full bg-white/15 px-2 py-1 text-sm"
+              className="rounded-[8px] bg-white/15 px-2 py-1 text-sm"
               onClick={() => setLeft((l) => Math.max(0, (l ?? 0) - 15))}
             >
               −15
             </button>
             <button
-              className="ml-auto rounded-full bg-white/25 px-3 py-1 text-sm font-semibold"
+              className="ml-auto rounded-[8px] bg-white/25 px-3 py-1 text-sm font-semibold"
               onClick={() => setLeft(null)}
             >
               Überspringen
@@ -161,7 +161,7 @@ export const RestTimer = forwardRef<RestTimerHandle>(function RestTimer(_props, 
                   <button
                     key={p}
                     onClick={() => setDuration(p)}
-                    className={`rounded-full px-2 py-1 text-xs ${
+                    className={`rounded-[8px] px-2 py-1 text-xs ${
                       total === p ? 'bg-cocoa text-bg' : 'bg-sand-light text-cocoa'
                     }`}
                   >
@@ -172,7 +172,7 @@ export const RestTimer = forwardRef<RestTimerHandle>(function RestTimer(_props, 
               <button onClick={toggleAuto} className="flex w-full items-center justify-between gap-2">
                 <span>Auto-Start nach Satz</span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs ${auto ? 'bg-cocoa text-bg' : 'bg-sand-dark text-cocoa-light'}`}
+                  className={`rounded-[8px] px-2 py-0.5 text-xs ${auto ? 'bg-cocoa text-bg' : 'bg-sand-dark text-cocoa-light'}`}
                 >
                   {auto ? 'an' : 'aus'}
                 </span>

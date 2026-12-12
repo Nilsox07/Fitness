@@ -49,7 +49,7 @@ export function RoutinesCard({
               <button
                 key={r.id}
                 onClick={() => setOpen(true)}
-                className="flex max-w-full items-center gap-1.5 rounded-full bg-sand py-1 pl-1.5 pr-2.5 text-xs transition active:scale-95"
+                className="flex max-w-full items-center gap-1.5 rounded-[8px] bg-sand py-1 pl-1.5 pr-2.5 text-xs transition active:scale-95"
               >
                 <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-cream text-cocoa-light">
                   <Icon size={11} />
@@ -134,7 +134,7 @@ function RoutinesSheet({
 
       <div className="space-y-2">
         <Label className="px-1">Neue Routine</Label>
-        <div className="flex gap-1 rounded-full bg-sand p-1" role="radiogroup" aria-label="Mahlzeit">
+        <div className="flex gap-1 rounded-[14px] bg-sand p-1" role="radiogroup" aria-label="Mahlzeit">
           {MEALS.map((m) => (
             <button
               key={m}

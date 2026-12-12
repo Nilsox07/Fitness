@@ -180,7 +180,7 @@ export function FriendSheet({
               {presets.map((p) => (
                 <button
                   key={p}
-                  className="h-10 rounded-full bg-sand px-3.5 text-sm font-medium text-cocoa transition active:scale-95 disabled:opacity-50"
+                  className="h-10 rounded-[10px] bg-sand px-3.5 text-sm font-medium text-cocoa transition active:scale-95 disabled:opacity-50"
                   onClick={() => poke(p)}
                   disabled={sendPoke.isPending}
                 >

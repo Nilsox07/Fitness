@@ -92,7 +92,7 @@ export default function Login() {
 
       {/* Anmelden | Registrieren */}
       <div
-        className="mb-4 grid grid-cols-2 rounded-full bg-cream p-1"
+        className="mb-4 grid grid-cols-2 rounded-[14px] bg-cream p-1"
         role="tablist"
         aria-label="Anmelden oder registrieren"
       >

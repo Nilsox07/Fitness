@@ -127,7 +127,7 @@ export function GamePanel({
             Level <span className="tabular">{g.xp.level}</span> erreicht!
           </span>
           <button
-            className="rounded-full bg-gold px-3 py-1 text-sm text-white"
+            className="rounded-[8px] bg-gold px-3 py-1 text-sm text-white"
             onClick={() =>
               shareStatCard({
                 title: `Level ${g.xp.level} erreicht! ⭐`,
