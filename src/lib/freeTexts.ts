@@ -2,8 +2,17 @@
 // Sie nutzen echte Zahlen und Namen, sind aber bewusst sachlicher als die KI – Buddy Plus soll ein
 // spürbares Upgrade sein. Varianten wechseln täglich (deterministisch über das Datum).
 
-import type { FactorStatus, ReadinessFactor } from './health'
-import type { ReviewData, ReviewStats } from './weeklyReview'
+import { durationText, hoursText, type FactorStatus, type ReadinessFactor } from './health'
+import {
+  STEP_GOAL,
+  minutesDiffText,
+  pctChange,
+  signed,
+  weightChange,
+  type ReviewData,
+  type ReviewStats,
+  type ReviewWatch,
+} from './weeklyReview'
 import type { NutritionGoal } from '../types'
 import { count } from './plural'
 
@@ -284,13 +293,68 @@ export interface WeeklyFreeInput extends ReviewStats {
   /** z. B. „KW 43“ – bestimmt die Variante */
   weekId: string
   goal?: NutritionGoal | null
-  topMuscles?: string[]
-  /** Tage mit erreichtem Eiweißziel */
-  proteinDays?: number | null
-  /** Tage im Kalorienziel (±10 %) */
-  kcalDays?: number | null
-  /** Wochen in Folge mit Training */
-  streakWeeks?: number | null
+}
+
+/** Listen abwechselnd zusammenführen (Training, Erholung, Ernährung …), damit jeder Bereich vorkommt. */
+function interleave(lists: string[][], max: number): string[] {
+  const out: string[] = []
+  for (let i = 0; out.length < max && lists.some((l) => l.length > i); i++)
+    for (const l of lists) if (l[i] && out.length < max && !out.includes(l[i])) out.push(l[i])
+  return out
+}
+
+/** Schlaf & Erholung aus den Uhr-Werten: kurzer Text plus passende Erfolge und Ziele. */
+export function weeklyRecoveryText(w: ReviewWatch | null | undefined): {
+  text: string | null
+  wins: string[]
+  focus: string[]
+} {
+  const parts: string[] = []
+  const wins: string[] = []
+  const focus: string[] = []
+  if (!w) return { text: null, wins, focus }
+
+  if (w.sleepMin != null) {
+    let t = `Im Schnitt ${hoursText(w.sleepMin)} Schlaf`
+    const d = w.sleepPrevMin != null ? w.sleepMin - w.sleepPrevMin : null
+    if (d != null && Math.abs(d) >= 10) t += ` (${minutesDiffText(d)} zur Vorwoche)`
+    if (w.nightsOnGoal != null && w.nights) t += `, ${w.nightsOnGoal} von ${w.nights} Nächten im Ziel`
+    parts.push(`${t}.`)
+    const need = w.sleepGoalMin ?? 480
+    if (w.sleepMin >= need * 0.95) wins.push(`Ø ${hoursText(w.sleepMin)} Schlaf`)
+    else if (w.sleepMin < need * 0.9) focus.push(`Früher ins Bett – Ziel ${hoursText(need)}`)
+  }
+
+  const rhrD = w.restingHr != null && w.restingHrPrev != null ? w.restingHr - w.restingHrPrev : null
+  const hrvD = w.hrv != null && w.hrvPrev != null ? w.hrv - w.hrvPrev : null
+  if (w.restingHr != null) {
+    if (rhrD != null && rhrD <= -2) {
+      parts.push(`Ruhepuls ${w.restingHr} (${signed(rhrD)}) – du erholst dich gut.`)
+      wins.push('Ruhepuls gesunken')
+    } else if (rhrD != null && rhrD >= 3) {
+      parts.push(`Ruhepuls ${w.restingHr}, ${rhrD} Schläge über der Vorwoche – gönn dir mehr Erholung.`)
+      focus.push('Einen echten Ruhetag einplanen')
+    } else parts.push(`Ruhepuls ${rhrD != null ? 'stabil bei' : 'im Schnitt'} ${w.restingHr}.`)
+  } else if (w.hrv != null) {
+    // Ohne Ruhepuls sagt die HRV, wie erholt du bist
+    if (hrvD != null && hrvD >= 5) parts.push(`HRV gestiegen auf ${w.hrv} ms – gut erholt.`)
+    else if (hrvD != null && hrvD <= -5) {
+      parts.push(`HRV gesunken auf ${w.hrv} ms – dein Körper war mehr gefordert.`)
+      focus.push('Einen echten Ruhetag einplanen')
+    } else parts.push(`HRV im Schnitt ${w.hrv} ms.`)
+  }
+
+  const move: string[] = []
+  if (w.steps != null) move.push(`${fmt(w.steps)} Schritte am Tag`)
+  if (w.cardioCount) {
+    const dur = w.cardioMin ? ` (${durationText(w.cardioMin * 60)})` : ''
+    move.push(`${count(w.cardioCount, 'Ausdauer-Einheit', 'Ausdauer-Einheiten')}${dur}`)
+  }
+  if (move.length) parts.push(`${parts.length ? 'Dazu ' : ''}${move.join(' und ')}.`)
+  if (w.steps != null && w.steps >= STEP_GOAL) wins.push(`Ø ${fmt(w.steps)} Schritte am Tag`)
+  else if (w.steps != null && w.steps < 6000) focus.push('Jeden Tag ein Spaziergang')
+
+  return { text: parts.length ? parts.join(' ') : null, wins, focus }
 }
 
 /** Wochenfazit aus den Kennzahlen – gleiche Struktur wie das KI-Fazit. */
@@ -298,8 +362,10 @@ export function weeklyReviewText(s: WeeklyFreeInput): ReviewData {
   const seed = s.weekId
   const goal = Math.max(1, s.sessionGoal)
   const ratio = s.sessions / goal
-  const wins: string[] = []
-  const focus: string[] = []
+  const trainWins: string[] = []
+  const trainFocus: string[] = []
+  const foodWins: string[] = []
+  const foodFocus: string[] = []
 
   // Überschrift + Gesamteindruck
   let headline: string
@@ -329,25 +395,30 @@ export function weeklyReviewText(s: WeeklyFreeInput): ReviewData {
         s.topMuscles?.length ? `, vor allem ${s.topMuscles.slice(0, 2).join(' und ')}` : ''
       }.`,
     )
+    const vol = pctChange(s.volumeKg, s.prevVolumeKg)
+    if (vol != null && vol >= 5) parts.push(`Das sind ${vol} % mehr als in der Vorwoche.`)
+    else if (vol != null && vol <= -5) parts.push(`Das sind ${-vol} % weniger als in der Vorwoche.`)
     if (s.prs > 1) parts.push(`${s.prs} neue Rekorde – du wirst stärker.`)
     else if (s.prs === 1) parts.push('Ein neuer Rekord ist dabei.')
     else parts.push('Kein neuer Rekord diesmal – steigere eine Übung um einen Schritt.')
   } else parts.push('Keine Trainings eingetragen.')
   const training = parts.join(' ')
 
-  if (ratio >= 1) wins.push(`Wochenziel: ${s.sessions}/${goal}`)
-  else if (s.sessions > 0) focus.push(`${goal} Trainings fest im Kalender eintragen`)
-  else focus.push('Ein kurzes Training in den ersten zwei Tagen')
-  if (s.prs > 0) wins.push(s.prs === 1 ? '1 neuer Rekord' : `${s.prs} neue Rekorde`)
-  else if (s.sessions > 0) focus.push('Bei einer Übung mehr Gewicht oder Wdh.')
-  if (s.streakWeeks && s.streakWeeks >= 2) wins.push(`${s.streakWeeks} Wochen am Stück dabei`)
+  if (ratio >= 1) trainWins.push(`Wochenziel: ${s.sessions}/${goal}`)
+  else if (s.sessions > 0) trainFocus.push(`${goal} Trainings fest im Kalender eintragen`)
+  else trainFocus.push('Ein kurzes Training in den ersten zwei Tagen')
+  if (s.prs > 0) trainWins.push(s.prs === 1 ? '1 neuer Rekord' : `${s.prs} neue Rekorde`)
+  else if (s.sessions > 0) trainFocus.push('Bei einer Übung mehr Gewicht oder Wdh.')
+  if (s.prevSessions != null && s.sessions > s.prevSessions && s.prevSessions > 0)
+    trainWins.push(`${count(s.sessions - s.prevSessions, 'Training', 'Trainings')} mehr als in der Vorwoche`)
+  if (s.streakWeeks && s.streakWeeks >= 2) trainWins.push(`${s.streakWeeks} Wochen am Stück dabei`)
 
   // Ernährung
   let nutrition: string | null = null
   if (s.daysLogged != null) {
     if (s.daysLogged === 0) {
       nutrition = 'Keine Mahlzeiten eingetragen – ohne Daten keine Auswertung.'
-      focus.push('An 4 Tagen das Essen eintragen')
+      foodFocus.push('An 4 Tagen das Essen eintragen')
     } else {
       const np: string[] = []
       np.push(`${plural(s.daysLogged, 'Tag', 'Tage')} eingetragen`)
@@ -356,43 +427,49 @@ export function weeklyReviewText(s: WeeklyFreeInput): ReviewData {
         const pct = Math.abs(diff) / s.kcalTarget
         if (pct <= 0.1) {
           np[np.length - 1] += `, im Schnitt ${fmt(s.avgKcal)} kcal – nah am Ziel.`
-          wins.push('Kalorien im Ziel')
+          foodWins.push('Kalorien im Ziel')
         } else if (diff > 0) {
           np[np.length - 1] += `, im Schnitt ${fmt(diff)} kcal über dem Ziel.`
-          focus.push(s.goal === 'gain' ? 'Überschuss etwas kleiner halten' : 'Abends Snacks reduzieren')
+          foodFocus.push(s.goal === 'gain' ? 'Überschuss etwas kleiner halten' : 'Abends Snacks reduzieren')
         } else {
           np[np.length - 1] += `, im Schnitt ${fmt(-diff)} kcal unter dem Ziel.`
-          if (s.goal !== 'lose') focus.push('Etwas mehr essen, vor allem an Trainingstagen')
-          else wins.push('Defizit gehalten')
+          if (s.goal !== 'lose') foodFocus.push('Etwas mehr essen, vor allem an Trainingstagen')
+          else foodWins.push('Defizit gehalten')
         }
       } else np[np.length - 1] += '.'
       if (s.avgProtein != null && s.proteinTarget) {
         const pr = s.avgProtein / s.proteinTarget
         if (pr >= 0.9) {
           np.push(`Eiweiß stark: ${fmt(s.avgProtein)} g am Tag.`)
-          wins.push('Eiweißziel getroffen')
+          foodWins.push('Eiweißziel getroffen')
         } else if (pr >= 0.7) np.push(`Eiweiß knapp drunter (${fmt(s.avgProtein)} von ${fmt(s.proteinTarget)} g).`)
         else {
           np.push(`Eiweiß zu niedrig: ${fmt(s.avgProtein)} von ${fmt(s.proteinTarget)} g.`)
-          focus.push('Zu jeder Mahlzeit eine Eiweißquelle')
+          foodFocus.push('Zu jeder Mahlzeit eine Eiweißquelle')
         }
       }
       if (s.proteinDays != null && s.daysLogged > 0)
         np.push(`Eiweißziel an ${s.proteinDays} von ${s.daysLogged} Tagen.`)
-      if (s.kcalDays != null && s.kcalDays >= 4) wins.push(`${s.kcalDays} Tage im Kalorienziel`)
-      if (s.daysLogged < 4) focus.push('Öfter eintragen – mindestens 4 Tage')
+      if (s.kcalDays != null && s.kcalDays >= 4) foodWins.push(`${s.kcalDays} Tage im Kalorienziel`)
+      if (s.daysLogged < 4) foodFocus.push('Öfter eintragen – mindestens 4 Tage')
       nutrition = np.join(' ')
     }
-    if (s.weightDelta != null && s.weightDelta !== 0) {
-      const w = `${s.weightDelta > 0 ? '+' : ''}${s.weightDelta.toLocaleString('de-DE')} kg`
+    const wc = weightChange(s)
+    if (wc && wc.kg !== 0) {
+      const w = `${signed(wc.kg)} kg${wc.vsPrev ? ' zur Vorwoche' : ''}`
       const fits =
-        (s.goal === 'lose' && s.weightDelta < 0) ||
-        (s.goal === 'gain' && s.weightDelta > 0) ||
-        (s.goal === 'maintain' && Math.abs(s.weightDelta) <= 0.5)
-      nutrition += fits ? ` Gewicht ${w} – passt zum Ziel.` : ` Gewicht ${w} diese Woche.`
+        (s.goal === 'lose' && wc.kg < 0) ||
+        (s.goal === 'gain' && wc.kg > 0) ||
+        (s.goal === 'maintain' && Math.abs(wc.kg) <= 0.5)
+      nutrition += fits ? ` Gewicht ${w} – passt zum Ziel.` : ` Gewicht ${w}${wc.vsPrev ? '' : ' diese Woche'}.`
     }
   }
 
+  // Schlaf & Erholung (nur mit Uhr)
+  const rec = weeklyRecoveryText(s.watch)
+
+  const wins = interleave([trainWins, rec.wins, foodWins], 3)
+  const focus = interleave([trainFocus, rec.focus, foodFocus], 3)
   if (wins.length === 0) wins.push(s.sessions > 0 ? 'Drangeblieben' : 'App geöffnet – der erste Schritt')
   if (focus.length === 0) focus.push(pick(['Genau so weitermachen', 'Tempo halten', 'Schlaf im Blick behalten'], seed))
 
@@ -401,8 +478,9 @@ export function weeklyReviewText(s: WeeklyFreeInput): ReviewData {
     summary,
     training,
     nutrition,
-    wins: wins.slice(0, 3),
-    focus: focus.slice(0, 3),
+    recovery: rec.text,
+    wins,
+    focus,
   }
 }
 
