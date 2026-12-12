@@ -56,6 +56,7 @@ import {
   shoppingText,
   type PlanTab,
 } from './planUtils'
+import { askConfirm } from '../ui/ConfirmHost'
 
 const HIDE_DONE_KEY = 'shopping_hide_done'
 
@@ -317,8 +318,8 @@ export function MealPlanPage() {
     flash(`„${p.name}" geladen`)
   }
 
-  function deletePlan(p: SavedMealPlan) {
-    if (!confirm(`„${p.name}" löschen?`)) return
+  async function deletePlan(p: SavedMealPlan) {
+    if (!(await askConfirm({ title: `„${p.name}“ löschen?`, confirm: 'Löschen', danger: true }))) return
     delPlan.mutate(p.id)
     // angezeigter Plan bleibt erhalten, gilt aber wieder als ungespeichert
     if (p.id === currentPlanId) {

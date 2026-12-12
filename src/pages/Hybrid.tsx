@@ -23,6 +23,7 @@ import {
   type HybridRun,
   type HybridTemplate,
 } from '../lib/hybridSessions'
+import { askConfirm } from '../components/ui/ConfirmHost'
 
 const RUN_KEY = 'hybrid_run'
 const EQUIP: Record<HybridTemplate['equipment'], string> = {
@@ -275,7 +276,12 @@ function Runner({
           className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cream text-cocoa active:scale-95"
           aria-label="Abbrechen"
           onClick={() => {
-            if (confirm('Einheit abbrechen? Die Zeiten gehen verloren.')) onChange(null)
+            void askConfirm({
+              title: 'Einheit abbrechen?',
+              text: 'Die gestoppten Zeiten gehen verloren.',
+              confirm: 'Abbrechen',
+              danger: true,
+            }).then((ok) => ok && onChange(null))
           }}
         >
           <X size={18} />

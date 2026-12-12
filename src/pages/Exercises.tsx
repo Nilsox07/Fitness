@@ -6,8 +6,6 @@ import {
   ChevronRight,
   BookOpen,
   ClipboardList,
-  Dumbbell,
-  Mic,
   PenLine,
   Plus,
   Search,
@@ -395,167 +393,152 @@ export default function Exercises() {
       )}
 
       {equipOpen && !equipDrafts && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/60 p-4">
-          <div className="card w-full max-w-md space-y-3">
-            <h2 className="flex items-center gap-1.5 text-lg font-bold">
-              <Dumbbell size={18} className="shrink-0 text-cocoa-light" /> Geräte deines Studios importieren
-            </h2>
-            <p className="text-xs text-cocoa-light">
-              Zähl deine Geräte/Maschinen auf{speechSupported ? ' (Text/Sprache)' : ''} oder fotografiere die
-              Geräteschilder — die KI legt daraus Übungen mit Muskeln an. Für Kabelzug, Multipresse &amp; Co. gibt es
-              mehrere Vorschläge zur Auswahl.
-            </p>
-            <div className="flex gap-2">
-              <input
-                className="input"
-                placeholder="z. B. Latzug, Beinpresse, Kabelzug, Multipresse, Beinbeuger…"
-                value={equipText}
-                onChange={(e) => setEquipText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && genEquip()}
-              />
-              <MicButton onResult={(t) => setEquipText((v) => (v ? v + ', ' + t : t))} />
-            </div>
-            <label className="btn-ghost flex w-full cursor-pointer items-center justify-center gap-1.5">
-              {equipBusy ? (
-                '… erkenne'
-              ) : (
-                <>
-                  <Camera size={16} className="text-cocoa-light" /> Geräte fotografieren
-                </>
-              )}
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="hidden"
-                onChange={(e) => genEquipPhoto(e.target.files?.[0])}
-              />
-            </label>
-            {equipErr && (
-              <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
-                <TriangleAlert size={16} className="shrink-0" /> {equipErr}
-              </p>
-            )}
-            <div className="flex gap-2 pt-1">
-              <button className="btn-ghost flex-1" onClick={() => setEquipOpen(false)}>
-                Abbrechen
-              </button>
-              <button className="btn-primary flex-1" onClick={() => genEquip()} disabled={equipBusy}>
-                {equipBusy ? 'Erkenne…' : 'Erkennen'}
-              </button>
-            </div>
+        <Sheet title={'Geräte importieren'} onClose={() => setEquipOpen(false)}>
+          <p className="text-xs text-cocoa-light">
+            Zähl deine Geräte/Maschinen auf{speechSupported ? ' (Text/Sprache)' : ''} oder fotografiere die
+            Geräteschilder — die KI legt daraus Übungen mit Muskeln an. Für Kabelzug, Multipresse &amp; Co. gibt es
+            mehrere Vorschläge zur Auswahl.
+          </p>
+          <div className="flex gap-2">
+            <input
+              className="input"
+              placeholder="z. B. Latzug, Beinpresse, Kabelzug, Multipresse, Beinbeuger…"
+              value={equipText}
+              onChange={(e) => setEquipText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && genEquip()}
+            />
+            <MicButton onResult={(t) => setEquipText((v) => (v ? v + ', ' + t : t))} />
           </div>
-        </div>
+          <label className="btn-ghost flex w-full cursor-pointer items-center justify-center gap-1.5">
+            {equipBusy ? (
+              '… erkenne'
+            ) : (
+              <>
+                <Camera size={16} className="text-cocoa-light" /> Geräte fotografieren
+              </>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => genEquipPhoto(e.target.files?.[0])}
+            />
+          </label>
+          {equipErr && (
+            <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+              <TriangleAlert size={16} className="shrink-0" /> {equipErr}
+            </p>
+          )}
+          <div className="flex gap-2 pt-1">
+            <button className="btn-ghost flex-1" onClick={() => setEquipOpen(false)}>
+              Abbrechen
+            </button>
+            <button className="btn-primary flex-1" onClick={() => genEquip()} disabled={equipBusy}>
+              {equipBusy ? 'Erkenne…' : 'Erkennen'}
+            </button>
+          </div>
+        </Sheet>
       )}
 
       {equipDrafts && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/60 p-4">
-          <div className="card max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto">
-            <h2 className="text-lg font-bold">{equipDrafts.length} Übungen vorgeschlagen</h2>
-            <p className="text-xs text-cocoa-light">
-              Wähle aus, was du anlegen willst — Gewichtsstufen kannst du später je Übung ergänzen.
-            </p>
-            <div className="space-y-3">
-              {groupByDevice(equipDrafts).map((g, gi) => (
-                <div key={gi}>
-                  {g.device && (
-                    <div className="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">
-                      {g.device}
-                    </div>
-                  )}
-                  <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-sand-light">
-                    {g.idx.map((i) => {
-                      const d = equipDrafts[i]
-                      const on = equipSel.has(i)
-                      return (
-                        <li key={i}>
-                          <button
-                            type="button"
-                            role="checkbox"
-                            aria-checked={on}
-                            onClick={() => toggleDraft(i)}
-                            className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm"
+        <Sheet title={`${equipDrafts.length} Übungen vorgeschlagen`} onClose={() => setEquipDrafts(null)}>
+          <p className="text-xs text-cocoa-light">
+            Wähle aus, was du anlegen willst — Gewichtsstufen kannst du später je Übung ergänzen.
+          </p>
+          <div className="space-y-3">
+            {groupByDevice(equipDrafts).map((g, gi) => (
+              <div key={gi}>
+                {g.device && (
+                  <div className="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">
+                    {g.device}
+                  </div>
+                )}
+                <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-sand-light">
+                  {g.idx.map((i) => {
+                    const d = equipDrafts[i]
+                    const on = equipSel.has(i)
+                    return (
+                      <li key={i}>
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          onClick={() => toggleDraft(i)}
+                          className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm"
+                        >
+                          <span
+                            className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${
+                              on ? 'border-cocoa bg-cocoa text-bg' : 'border-sand-dark bg-cream'
+                            }`}
                           >
-                            <span
-                              className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${
-                                on ? 'border-cocoa bg-cocoa text-bg' : 'border-sand-dark bg-cream'
-                              }`}
-                            >
-                              {on && <Check size={14} strokeWidth={3} />}
+                            {on && <Check size={14} strokeWidth={3} />}
+                          </span>
+                          <span className={`min-w-0 flex-1 ${on ? '' : 'opacity-60'}`}>
+                            <span className="block font-medium">{d.name}</span>
+                            <span className="block text-xs text-cocoa-light">
+                              {d.muscle_group}
+                              {d.secondary_muscles.length ? ` · +${d.secondary_muscles.join(', ')}` : ''}
+                              {d.unilateral ? ' · einseitig' : ''}
                             </span>
-                            <span className={`min-w-0 flex-1 ${on ? '' : 'opacity-60'}`}>
-                              <span className="block font-medium">{d.name}</span>
-                              <span className="block text-xs text-cocoa-light">
-                                {d.muscle_group}
-                                {d.secondary_muscles.length ? ` · +${d.secondary_muscles.join(', ')}` : ''}
-                                {d.unilateral ? ' · einseitig' : ''}
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </div>
-            <div className="flex gap-2 pt-1">
-              <button className="btn-ghost flex-1" onClick={() => setEquipDrafts(null)}>
-                Zurück
-              </button>
-              <button
-                className="btn-primary flex-1"
-                onClick={() => createAllDrafts(equipDrafts.filter((_, i) => equipSel.has(i)))}
-                disabled={createEx.isPending || selectedCount === 0}
-              >
-                {createEx.isPending ? 'Lege an…' : `${selectedCount} anlegen`}
-              </button>
-            </div>
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            ))}
           </div>
-        </div>
+          <div className="flex gap-2 pt-1">
+            <button className="btn-ghost flex-1" onClick={() => setEquipDrafts(null)}>
+              Zurück
+            </button>
+            <button
+              className="btn-primary flex-1"
+              onClick={() => createAllDrafts(equipDrafts.filter((_, i) => equipSel.has(i)))}
+              disabled={createEx.isPending || selectedCount === 0}
+            >
+              {createEx.isPending ? 'Lege an…' : `${selectedCount} anlegen`}
+            </button>
+          </div>
+        </Sheet>
       )}
 
       {assistOpen && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/60 p-4">
-          <div className="card w-full max-w-md space-y-3">
-            <h2 className="flex items-center gap-1.5 text-lg font-bold">
-              {speechSupported ? (
-                <Mic size={18} className="shrink-0 text-cocoa-light" />
-              ) : (
-                <Sparkles size={18} className="shrink-0 text-cocoa-light" />
-              )}{' '}
-              {speechSupported ? 'Übung per Sprache anlegen' : 'Übung beschreiben'}
-            </h2>
-            <p className="text-xs text-cocoa-light">
-              Beschreib die Übung — Name und, wenn du magst, die Gewichtsstufen der Maschine. Die KI erkennt Muskeln &
-              Leiter automatisch.
-            </p>
-            <div className="flex gap-2">
-              <input
-                className="input"
-                autoFocus
-                placeholder="z. B. Kniebeugen, 5er-Schritte von 20 bis 120"
-                value={assistText}
-                onChange={(e) => setAssistText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && runAssistant()}
-              />
-              <MicButton onResult={(t) => setAssistText((v) => (v ? v + ' ' + t : t))} />
-            </div>
-            {assistErr && (
-              <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
-                <TriangleAlert size={16} className="shrink-0" /> {assistErr}
-              </p>
-            )}
-            <div className="flex gap-2 pt-1">
-              <button className="btn-ghost flex-1" onClick={() => setAssistOpen(false)}>
-                Abbrechen
-              </button>
-              <button className="btn-primary flex-1" onClick={runAssistant} disabled={assistBusy}>
-                {assistBusy ? 'Erstelle…' : 'Entwurf erstellen'}
-              </button>
-            </div>
+        <Sheet
+          title={speechSupported ? 'Übung per Sprache anlegen' : 'Übung beschreiben'}
+          onClose={() => setAssistOpen(false)}
+        >
+          <p className="text-xs text-cocoa-light">
+            Beschreib die Übung — Name und, wenn du magst, die Gewichtsstufen der Maschine. Die KI erkennt Muskeln &
+            Leiter automatisch.
+          </p>
+          <div className="flex gap-2">
+            <input
+              className="input"
+              autoFocus
+              placeholder="z. B. Kniebeugen, 5er-Schritte von 20 bis 120"
+              value={assistText}
+              onChange={(e) => setAssistText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && runAssistant()}
+            />
+            <MicButton onResult={(t) => setAssistText((v) => (v ? v + ' ' + t : t))} />
           </div>
-        </div>
+          {assistErr && (
+            <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+              <TriangleAlert size={16} className="shrink-0" /> {assistErr}
+            </p>
+          )}
+          <div className="flex gap-2 pt-1">
+            <button className="btn-ghost flex-1" onClick={() => setAssistOpen(false)}>
+              Abbrechen
+            </button>
+            <button className="btn-primary flex-1" onClick={runAssistant} disabled={assistBusy}>
+              {assistBusy ? 'Erstelle…' : 'Entwurf erstellen'}
+            </button>
+          </div>
+        </Sheet>
       )}
 
       <div
@@ -671,25 +654,22 @@ export default function Exercises() {
       )}
 
       {open && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-4">
-          <div className="card max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto">
-            <h2 className="text-lg font-bold">{editing ? 'Übung bearbeiten' : 'Neue Übung'}</h2>
-            <ExerciseForm form={form} setForm={setForm} aiOn={aiOn} autoFocus />
-            {saveErr && (
-              <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
-                <TriangleAlert size={16} className="shrink-0" /> {saveErr}
-              </p>
-            )}
-            <div className="flex gap-2 pt-2">
-              <button className="btn-ghost flex-1" onClick={closeForm}>
-                Abbrechen
-              </button>
-              <button className="btn-primary flex-1" onClick={save} disabled={saving || !form.name.trim()}>
-                {saving ? 'Speichere…' : 'Speichern'}
-              </button>
-            </div>
+        <Sheet title={editing ? 'Übung bearbeiten' : 'Neue Übung'} onClose={closeForm}>
+          <ExerciseForm form={form} setForm={setForm} aiOn={aiOn} autoFocus />
+          {saveErr && (
+            <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+              <TriangleAlert size={16} className="shrink-0" /> {saveErr}
+            </p>
+          )}
+          <div className="flex gap-2 pt-2">
+            <button className="btn-ghost flex-1" onClick={closeForm}>
+              Abbrechen
+            </button>
+            <button className="btn-primary flex-1" onClick={save} disabled={saving || !form.name.trim()}>
+              {saving ? 'Speichere…' : 'Speichern'}
+            </button>
           </div>
-        </div>
+        </Sheet>
       )}
     </div>
   )

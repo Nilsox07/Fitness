@@ -30,6 +30,7 @@ import { enter } from '../components/home/motion'
 import { useLibrary, useLibraryMatch } from '../components/library/useLibrary'
 import { LibrarySheet } from '../components/library/LibrarySheet'
 import { setLink, suggestLinks } from '../lib/exerciseLibrary'
+import { askConfirm } from '../components/ui/ConfirmHost'
 
 type Metric = 'est1RM' | 'topWeight' | 'volume'
 
@@ -228,7 +229,13 @@ export default function ExerciseDetail() {
 
   async function remove() {
     if (!exercise) return
-    if (!confirm(`„${exercise.name}" inkl. aller Sätze löschen?`)) return
+    const ok = await askConfirm({
+      title: `„${exercise.name}“ löschen?`,
+      text: 'Alle Sätze dieser Übung werden ebenfalls gelöscht.',
+      confirm: 'Löschen',
+      danger: true,
+    })
+    if (!ok) return
     await deleteEx.mutateAsync(exercise.id)
     navigate('/exercises', { replace: true })
   }

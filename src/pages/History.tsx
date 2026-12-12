@@ -49,6 +49,7 @@ import { ActivitiesCard } from '../components/activity/ActivitiesCard'
 import { ShareSheet } from '../components/share/ShareSheet'
 import { workoutShare, type ShareContent } from '../lib/shareCard'
 import { kcalText, type KcalEstimate } from '../lib/trainingKcal'
+import { askConfirm } from '../components/ui/ConfirmHost'
 
 export default function History() {
   // Bereich kommt aus dem Link (?view=food|training); ohne Angabe: Training
@@ -465,7 +466,12 @@ function NewHistory({
                   }}
                   onEdit={() => setEditId(editId === w.id ? null : w.id)}
                   onDelete={() => {
-                    if (confirm('Dieses Training löschen?')) onDelete(w.id)
+                    void askConfirm({
+                      title: 'Dieses Training löschen?',
+                      text: 'Alle Sätze dieses Trainings werden entfernt.',
+                      confirm: 'Löschen',
+                      danger: true,
+                    }).then((ok) => ok && onDelete(w.id))
                   }}
                   onShare={() => {
                     const m = metas.get(w.id)

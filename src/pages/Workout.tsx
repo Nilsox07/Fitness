@@ -117,6 +117,7 @@ import {
   type Pair,
 } from '../lib/workoutSession'
 import { count } from '../lib/plural'
+import { askConfirm } from '../components/ui/ConfirmHost'
 
 const roundHalf = (v: number) => Math.round(v * 2) / 2
 
@@ -1970,9 +1971,14 @@ export default function Workout() {
             {activeSets.length > 0 && (
               <button
                 className="text-red-500 dark:text-red-400"
-                onClick={() => {
-                  if (!confirm(`„${active.name}" aus dem heutigen Training entfernen?`)) return
-                  removeExerciseToday(active.id)
+                onClick={async () => {
+                  const ok = await askConfirm({
+                    title: `„${active.name}“ entfernen?`,
+                    text: 'Die heutigen Sätze dieser Übung werden gelöscht.',
+                    confirm: 'Entfernen',
+                    danger: true,
+                  })
+                  if (ok) removeExerciseToday(active.id)
                 }}
               >
                 <MenuIcon danger>

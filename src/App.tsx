@@ -11,6 +11,7 @@ import { SaveStatus } from './components/SaveStatus'
 import { Assistant } from './components/Assistant'
 import { BuddyMomentHost } from './components/buddy/BuddyMomentHost'
 import { UnlockRevealHost } from './components/buddy/UnlockReveal'
+import { ConfirmHost } from './components/ui/ConfirmHost'
 import { WhatsNew } from './components/WhatsNew'
 import { WeeklyReview } from './components/WeeklyReview'
 import Login from './pages/Login'
@@ -184,6 +185,7 @@ export default function App() {
       <SearchHost />
       <BuddyMomentHost />
       <UnlockRevealHost />
+      <ConfirmHost />
       <WhatsNew />
       <WeeklyReview />
       <Splash />

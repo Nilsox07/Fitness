@@ -7,6 +7,7 @@ import { CoverageBar } from '../exercises/MuscleBits'
 import { BigNum, SectionHead } from '../ui/f2'
 import { CATEGORY_LABEL, CATEGORY_ON_DARK, categoryShares, enter, muscleWeights } from '../exercises/muscle'
 import { ExercisePickerSheet } from './ExercisePickerSheet'
+import { askConfirm } from '../ui/ConfirmHost'
 
 /** Plan-Editor (Neu-Modus): Name inline, Kennzahlen, nummerierte Übungen, fester Start-Knopf. */
 export function PlanEditor({
@@ -52,8 +53,14 @@ export function PlanEditor({
     reorder.mutate({ plan_id: plan.id, exercise_ids: ids })
   }
 
-  function removePlan() {
-    if (!confirm(`Plan „${plan.name}" löschen? (Übungen bleiben erhalten)`)) return
+  async function removePlan() {
+    const ok = await askConfirm({
+      title: `„${plan.name}“ löschen?`,
+      text: 'Deine Übungen und alle Trainings bleiben erhalten.',
+      confirm: 'Löschen',
+      danger: true,
+    })
+    if (!ok) return
     // Erst Editor schließen, dann löschen — sonst konkurriert das Aufräumen des
     // ?edit-Parameters mit dem Zurück-Navigieren.
     onBack()

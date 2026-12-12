@@ -33,6 +33,7 @@ import { fmtPortions, recipeTotals } from './recipeUtils'
 import { useBackClose } from '../../lib/backStack'
 import { CookMode } from './CookMode'
 import { BigNum, Label } from '../ui/f2'
+import { askConfirm } from '../ui/ConfirmHost'
 
 /** Tageskontext für Score und Nährwert-Prozente. */
 export interface RecipeDayContext {
@@ -252,7 +253,11 @@ export function RecipeDetailSheet({
                           className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-red-500 hover:bg-sand-light dark:text-red-400"
                           onClick={() => {
                             setMenu(false)
-                            if (confirm(`„${recipe.title}" löschen?`)) onDelete()
+                            void askConfirm({
+                              title: `„${recipe.title}“ löschen?`,
+                              confirm: 'Löschen',
+                              danger: true,
+                            }).then((ok) => ok && onDelete())
                           }}
                         >
                           <Trash2 size={16} />
