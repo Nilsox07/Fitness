@@ -24,10 +24,20 @@ import {
   type StockUnit,
 } from '../../lib/supplementStock'
 import { Sheet } from '../workout/Sheet'
-import { Label } from '../ui/f2'
 
-/** Supplemente von heute zum Abhaken; „Verwalten“ öffnet Plan & Erinnerungen. */
-export function SupplementCard({ date, style }: { date: string; style?: CSSProperties }) {
+/**
+ * Supplemente von heute zum Abhaken; „Verwalten“ öffnet Plan & Erinnerungen.
+ * `tone="ink"`: als dunkle Kachel (Ernährung › Tag – Abwechslung weiter unten auf der Seite).
+ */
+export function SupplementCard({
+  date,
+  style,
+  tone = 'card',
+}: {
+  date: string
+  style?: CSSProperties
+  tone?: 'card' | 'ink'
+}) {
   const { data: list = [] } = useSupplements()
   const { data: log = [] } = useSupplementLog(date)
   const toggle = useToggleDose()
@@ -38,16 +48,37 @@ export function SupplementCard({ date, style }: { date: string; style?: CSSPrope
   const { data: stockLog = [] } = useSupplementStockLog(list as StockSupplement[])
   const [refillFor, setRefillFor] = useState<StockSupplement | null>(null)
   const low = (list as StockSupplement[]).map((s) => ({ s, st: stockStatus(s, stockLog) })).filter((x) => x.st?.low)
+  const ink = tone === 'ink'
+  // Farben je Untergrund: weiße Karte oder dunkle Kachel (im Dunkelmodus Graphit)
+  const c = ink
+    ? {
+        box: 'ink rounded-[24px] bg-cocoa p-4 text-bg dark:text-cocoa',
+        label: 'text-bg/60 dark:text-cocoa-light',
+        muted: 'text-bg/55 dark:text-cocoa-light',
+        line: 'border-bg/10 dark:border-white/10',
+        press: 'active:bg-bg/5 dark:active:bg-white/5',
+        ring: 'ring-bg/30 dark:ring-white/25',
+        soft: 'bg-bg/10 dark:bg-white/10',
+        chip: 'bg-bg/15 text-bg dark:bg-white/10 dark:text-cocoa',
+      }
+    : {
+        box: 'card',
+        label: 'text-cocoa-muted',
+        muted: 'text-cocoa-muted',
+        line: 'border-sand-dark/30',
+        press: 'active:bg-sand-light',
+        ring: 'ring-sand-dark',
+        soft: 'bg-sand',
+        chip: 'bg-cream text-cocoa',
+      }
 
   return (
-    <section className="card space-y-3" style={style}>
+    <section className={`${c.box} space-y-3`} style={style}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-baseline gap-2">
-          <Label>Supplemente</Label>
+          <p className={`text-[12px] font-semibold uppercase tracking-[0.06em] ${c.label}`}>Supplemente</p>
           {doses.length > 0 && (
-            <span
-              className={`tabular text-xs font-semibold ${done === doses.length ? 'text-brand' : 'text-cocoa-muted'}`}
-            >
+            <span className={`tabular text-xs font-semibold ${done === doses.length ? 'text-brand' : c.muted}`}>
               {done}/{doses.length}
             </span>
           )}
@@ -59,39 +90,41 @@ export function SupplementCard({ date, style }: { date: string; style?: CSSPrope
 
       {list.length === 0 ? (
         <button
-          className="press flex w-full items-center gap-3 rounded-2xl bg-sand p-3 text-left"
+          className={`press flex w-full items-center gap-3 rounded-2xl p-3 text-left ${c.soft}`}
           onClick={() => setManage(true)}
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-cocoa">
+          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${c.chip}`}>
             <Pill size={17} />
           </span>
-          <span className="text-sm text-cocoa-light">Kreatin, Vitamin D & Co. – mit Erinnerung</span>
+          <span className={`text-sm ${ink ? c.muted : 'text-cocoa-light'}`}>
+            Kreatin, Vitamin D & Co. – mit Erinnerung
+          </span>
         </button>
       ) : doses.length === 0 ? (
-        <p className="text-sm text-cocoa-light">Heute steht nichts an.</p>
+        <p className={`text-sm ${ink ? c.muted : 'text-cocoa-light'}`}>Heute steht nichts an.</p>
       ) : (
         <ul className="-mx-4 -mb-2">
           {doses.map((d, i) => (
-            <li key={d.supplement.id + d.slot} className={i ? 'border-t border-sand-dark/30' : ''}>
+            <li key={d.supplement.id + d.slot} className={i ? `border-t ${c.line}` : ''}>
               <button
                 onClick={() => toggle.mutate({ supplementId: d.supplement.id, date, slot: d.slot, taken: !d.taken })}
                 aria-pressed={d.taken}
-                className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:bg-sand-light"
+                className={`flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors ${c.press}`}
               >
-                <span className="tabular w-11 shrink-0 text-xs font-semibold text-cocoa-muted">{d.slot}</span>
+                <span className={`tabular w-11 shrink-0 text-xs font-semibold ${c.muted}`}>{d.slot}</span>
                 <span className="min-w-0 flex-1">
                   <span
                     className={`block truncate text-[15px] font-medium transition-colors ${
-                      d.taken ? 'text-cocoa-muted line-through' : ''
+                      d.taken ? `${c.muted} line-through` : ''
                     }`}
                   >
                     {d.supplement.name}
                   </span>
-                  {d.supplement.dose && <span className="block text-xs text-cocoa-muted">{d.supplement.dose}</span>}
+                  {d.supplement.dose && <span className={`block text-xs ${c.muted}`}>{d.supplement.dose}</span>}
                 </span>
                 <span
                   className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors ${
-                    d.taken ? 'bg-success text-on-brand' : 'ring-2 ring-inset ring-sand-dark'
+                    d.taken ? 'bg-success text-on-brand' : `ring-2 ring-inset ${c.ring}`
                   }`}
                 >
                   {d.taken && <Check size={15} strokeWidth={3} className="anim-check" />}
@@ -103,11 +136,11 @@ export function SupplementCard({ date, style }: { date: string; style?: CSSPrope
       )}
 
       {low.map(({ s, st }) => (
-        <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-sand px-3 py-1.5">
+        <div key={s.id} className={`flex items-center gap-3 rounded-2xl px-3 py-1.5 ${c.soft}`}>
           <TriangleAlert size={16} className="shrink-0 text-gold" />
           <span className="min-w-0 flex-1 truncate text-sm">
             <span className="font-semibold">{s.name}</span>
-            <span className="text-cocoa-light"> · {stockLabel(st!)}</span>
+            <span className={ink ? c.muted : 'text-cocoa-light'}> · {stockLabel(st!)}</span>
           </span>
           <button className="h-9 shrink-0 px-1 text-sm font-semibold text-brand" onClick={() => setRefillFor(s)}>
             Nachfüllen
@@ -287,7 +320,7 @@ function ManageSheet({
                 <button
                   key={p.name}
                   onClick={() => setDraft({ ...draft, name: p.name, dose: p.dose, times: p.times })}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold ${
+                  className={`shrink-0 rounded-[10px] px-3 py-1.5 text-sm font-semibold ${
                     draft.name === p.name ? 'bg-cocoa text-bg' : 'bg-cream'
                   }`}
                 >
@@ -374,7 +407,7 @@ function ManageSheet({
                     onClick={() =>
                       setDraft({ ...draft, days: on ? draft.days.filter((x) => x !== i) : [...draft.days, i] })
                     }
-                    className={`h-10 flex-1 rounded-full text-xs font-semibold transition-colors ${on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'}`}
+                    className={`h-10 flex-1 rounded-[10px] text-xs font-semibold transition-colors ${on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'}`}
                   >
                     {d}
                   </button>
@@ -415,7 +448,7 @@ function ManageSheet({
                     role="radio"
                     aria-checked={draft.unit === u}
                     onClick={() => setDraft({ ...draft, unit: u })}
-                    className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition-colors duration-200 ${
+                    className={`flex-1 rounded-[10px] py-1.5 text-xs font-semibold transition-colors duration-200 ${
                       draft.unit === u ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                     }`}
                   >

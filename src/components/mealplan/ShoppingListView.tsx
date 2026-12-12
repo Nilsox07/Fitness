@@ -1,41 +1,31 @@
 import { useState } from 'react'
-import { Check, ChevronDown, Eye, EyeOff, Plus, Share2, X } from 'lucide-react'
+import { Check, ChevronDown, Plus, X } from 'lucide-react'
 import type { ShoppingCat } from '../../types'
 import { CATEGORY_ICON } from './mealIcons'
 import { categoryKind, checkKeys } from './planUtils'
 import { stagger } from '../nutrition-home/motion'
-import { Label } from '../ui/f2'
 
 const EXTRA_CATEGORY = 'Sonstiges'
 
-/** Einkaufsliste: Fortschritt, einklappbare Kategorien, große Abhak-Ziele. */
+/** Einkaufsliste: einklappbare Kategorien, große Abhak-Ziele (Fortschritt steht in der Hauptkarte darüber). */
 export function ShoppingListView({
   shopping,
   checked,
   hideDone,
-  onHideDone,
   onToggle,
   onRemove,
   onAdd,
-  onShare,
 }: {
   shopping: ShoppingCat[]
   checked: Set<string>
   hideDone: boolean
-  onHideDone: (v: boolean) => void
   onToggle: (key: string) => void
   onRemove: (catIdx: number, itemIdx: number) => void
   /** catIdx = -1 → neue Kategorie „Sonstiges" anlegen */
   onAdd: (catIdx: number, category: string, text: string) => void
-  onShare: () => void
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
 
-  const allKeys = shopping.flatMap(checkKeys)
-  const total = allKeys.length
-  const done = allKeys.filter((k) => checked.has(k)).length
-  const pct = total ? (done / total) * 100 : 0
-  const complete = total > 0 && done === total
   const hasExtra = shopping.some((c) => c.category === EXTRA_CATEGORY)
 
   const toggleCollapsed = (id: string) =>
@@ -48,51 +38,6 @@ export function ShoppingListView({
 
   return (
     <div className="space-y-3">
-      {/* Fortschritt */}
-      <section className="card space-y-3" style={stagger(0)}>
-        <div className="flex items-end justify-between gap-2">
-          <div>
-            <Label>Einkauf</Label>
-            <p className="tabular mt-1.5 text-[34px] font-bold leading-none tracking-[-0.035em]">
-              <span className={complete ? 'text-success' : ''}>{done}</span>
-              <span className="text-cocoa-muted">/{total}</span>
-              <span className="ml-1.5 text-[13px] font-medium tracking-normal text-cocoa-light">erledigt</span>
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              className={`grid h-11 w-11 place-items-center rounded-full transition active:scale-90 ${
-                hideDone ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'
-              }`}
-              onClick={() => onHideDone(!hideDone)}
-              aria-pressed={hideDone}
-              aria-label="Erledigte ausblenden"
-              title="Erledigte ausblenden"
-            >
-              {hideDone ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-            <button
-              className="grid h-11 w-11 place-items-center rounded-full bg-sand text-cocoa transition active:scale-90 disabled:opacity-40"
-              onClick={onShare}
-              disabled={total === 0}
-              aria-label="Liste teilen"
-              title="Liste teilen"
-            >
-              <Share2 size={18} />
-            </button>
-          </div>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-sand">
-          <div
-            className={`anim-grow-x h-full rounded-full transition-[width] duration-500 ease-out ${complete ? 'bg-success' : 'bg-brand'}`}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        {hideDone && done > 0 && (
-          <p className="tabular text-xs text-cocoa-muted">{done} erledigte Artikel ausgeblendet</p>
-        )}
-      </section>
-
       {shopping.length === 0 && (
         <p className="px-1 text-sm text-cocoa-light">Noch keine Artikel — füge unten welche hinzu.</p>
       )}

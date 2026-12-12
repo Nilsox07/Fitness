@@ -335,7 +335,7 @@ function ReadyBody({
                   role="radio"
                   aria-checked={portion === p.value}
                   onClick={() => setPortion(p.value)}
-                  className={`tabular h-9 min-w-[2.75rem] rounded-full px-2 text-sm font-semibold transition-colors duration-200 ${
+                  className={`tabular h-9 min-w-[2.75rem] rounded-[10px] px-2 text-sm font-semibold transition-colors duration-200 ${
                     portion === p.value ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                   }`}
                 >

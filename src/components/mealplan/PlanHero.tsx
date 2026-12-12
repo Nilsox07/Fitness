@@ -61,7 +61,7 @@ export function PlanHero({
         <p className="mt-1 text-sm text-bg/60 dark:text-cocoa-light">Passend zu deinem Ziel – mit Einkaufsliste.</p>
 
         <div
-          className="mt-4 flex gap-1 rounded-full bg-bg/10 p-1 dark:bg-white/5"
+          className="mt-4 flex gap-1 rounded-[14px] bg-bg/10 p-1 dark:bg-white/5"
           role="radiogroup"
           aria-label="Anzahl Tage"
         >
@@ -71,7 +71,7 @@ export function PlanHero({
               role="radio"
               aria-checked={days === d}
               onClick={() => onDays(d)}
-              className={`tabular h-9 flex-1 rounded-full text-sm font-semibold transition-colors duration-200 ${
+              className={`tabular h-9 flex-1 rounded-[10px] text-sm font-semibold transition-colors duration-200 ${
                 days === d ? 'bg-bg text-cocoa dark:bg-cocoa dark:text-bg' : 'text-bg/70 dark:text-cocoa-light'
               }`}
             >

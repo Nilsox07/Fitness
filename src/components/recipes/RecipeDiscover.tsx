@@ -15,9 +15,11 @@ import { GOAL_LABEL } from '../../lib/nutrition'
 import { useAddRecipe } from '../../hooks/useRecipes'
 import { stagger } from '../nutrition-home/motion'
 import { RecipeCover, RecipeGridCard } from './RecipeCards'
+import { RecipeHero } from './RecipeHero'
 import { RecipeDetailSheet, type RecipeDayContext } from './RecipeDetailSheet'
 import { currentMeal, recipeLogEntry, recipeTotals } from './recipeUtils'
 import { localDate } from '../../lib/day'
+import { fmtInt } from '../../lib/nutritionHome'
 import type { Meal } from '../../types'
 
 const PAGE = 12
@@ -65,6 +67,7 @@ export function RecipeDiscover({
   const suitable = useMemo(() => RECIPE_CATALOG.filter((r) => showAll || fitsDiet(r, ctx.diet)), [ctx.diet, showAll])
   const hiddenCount = RECIPE_CATALOG.length - RECIPE_CATALOG.filter((r) => fitsDiet(r, ctx.diet)).length
   const forYou = useMemo(() => recommendRecipes(RECIPE_CATALOG, ctx, 6), [ctx])
+  const [top, ...more] = forYou
 
   const q = query.trim().toLowerCase()
   const visible = useMemo(
@@ -85,31 +88,44 @@ export function RecipeDiscover({
 
   return (
     <div className="space-y-5">
-      <p className="text-xs text-cocoa-light" style={stagger(1)}>
-        Passend zu <span className="font-semibold text-cocoa">{dietSummary(ctx.diet)}</span>
-        {ctx.goal && (
-          <>
-            {' · Ziel '}
-            <span className="font-semibold text-cocoa">{GOAL_LABEL[ctx.goal]}</span>
-          </>
-        )}
-      </p>
+      {/* Hauptkarte: bester Vorschlag für jetzt; weitere als wischbare Reihe darunter */}
+      {!q && top && (
+        <RecipeHero
+          recipe={top}
+          meal={ctx.meal}
+          reason={recommendReason(top, ctx)}
+          minutes={top.minutes}
+          footnote={[
+            ctx.remainingKcal == null
+              ? null
+              : ctx.remainingKcal > 0
+                ? `Noch ${fmtInt(ctx.remainingKcal)} kcal heute`
+                : 'Tagesziel erreicht',
+            dietSummary(ctx.diet),
+            ctx.goal && GOAL_LABEL[ctx.goal],
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          onOpen={() => setOpenId(top.id)}
+          onQuickLog={() => log(top, 1, ctx.meal)}
+          style={stagger(1)}
+        />
+      )}
 
-      {!q && forYou.length > 0 && (
-        <section className="space-y-2.5" style={stagger(1)}>
-          <div className="flex items-baseline justify-between gap-2 px-1">
-            <h2 className="text-[20px] font-bold tracking-[-0.02em]">Für dich jetzt</h2>
-            {ctx.remainingKcal != null && (
-              <span className="tabular text-xs text-cocoa-muted">noch {ctx.remainingKcal} kcal heute</span>
-            )}
-          </div>
-          <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {forYou.map((r, i) => (
+      {!q && more.length > 0 && (
+        <section className="space-y-2.5" style={stagger(2)}>
+          <h2 className="px-1 text-[20px] font-bold tracking-[-0.02em]">Weitere Ideen</h2>
+          {/* key: neue Vorschläge → Reihe beginnt wieder vorn (sonst hält der Browser die alte Einrast-Position) */}
+          <div
+            key={more.map((r) => r.id).join()}
+            className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {more.map((r, i) => (
               <button
                 key={r.id}
                 className="press flex w-60 shrink-0 snap-start flex-col overflow-hidden rounded-[24px] bg-cream text-left"
                 onClick={() => setOpenId(r.id)}
-                style={stagger(i + 1, 50)}
+                style={stagger(i + 2, 50)}
               >
                 <RecipeCover recipe={r} iconSize={44} className="h-28 w-full">
                   <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-[8px] bg-cream px-2 py-0.5 text-[11px] font-semibold text-cocoa">
@@ -134,7 +150,7 @@ export function RecipeDiscover({
         </section>
       )}
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" style={stagger(2)}>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" style={stagger(3)}>
         {FILTERS.map((c) => (
           <button
             key={c.id}

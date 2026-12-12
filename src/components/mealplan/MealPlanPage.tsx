@@ -1,16 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import {
-  CalendarDays,
-  CalendarPlus,
-  CircleCheck,
-  Ellipsis,
-  FolderOpen,
-  LoaderCircle,
-  ShoppingBasket,
-  Sparkles,
-  TriangleAlert,
-} from 'lucide-react'
+import { CalendarDays, CircleCheck, Ellipsis, FolderOpen, ShoppingBasket, Sparkles, TriangleAlert } from 'lucide-react'
 import { useAddFoodEntries, useAddFoodEntry, useNutritionSettings } from '../../hooks/useNutrition'
 import {
   useAddMealPlan,
@@ -38,6 +28,9 @@ import { fmtInt } from '../../lib/nutritionHome'
 import { MEAL_LABEL, type Meal, type PlanMeal, type SavedMealPlan } from '../../types'
 import { stagger } from '../nutrition-home/motion'
 import { DayStrip } from './DayStrip'
+import { PlanDayHero } from './PlanDayHero'
+import { HeroAction, ShareTile, ShoppingHero, ShoppingTile } from './ShoppingHero'
+import { useShoppingExtras } from '../../hooks/useShoppingExtras'
 import { PlanHero } from './PlanHero'
 import { PlanMealCard } from './PlanMealCard'
 import { AdjustSheet, MealEditSheet, PlanMenuSheet, RecipeSheet, SavedPlansSheet } from './PlanSheets'
@@ -86,6 +79,7 @@ export function MealPlanPage() {
   const addRecipe = useAddRecipe()
   const addEntry = useAddFoodEntry()
   const addEntries = useAddFoodEntries()
+  const extras = useShoppingExtras()
 
   // Kachel „Wochenplan" / „Einkauf" auf der Ernährungsseite wählt den Reiter vor.
   const [params] = useSearchParams()
@@ -501,15 +495,25 @@ export function MealPlanPage() {
 
   // ---- Ableitungen ----
   const avg = plan ? planAverages(plan.days) : null
-  const openItems = plan ? plan.shopping.flatMap(checkKeys).filter((k) => !checked.has(k)).length : 0
+  const planKeys = plan ? plan.shopping.flatMap(checkKeys) : []
+  const openItems = planKeys.filter((k) => !checked.has(k)).length
+  // Hauptkarte der Einkaufsliste: Plan-Artikel + „Fehlt mir“
+  const buyOpen = openItems + extras.filter((x) => !x.done).length
+  const buyTotal = planKeys.length + extras.length
+  // Welcher Plan-Tag ist heute? (nur wenn der angezeigte Plan der aktive ist)
+  const todayIdx = plan
+    ? planDayIndex(
+        { name: '', start: startRef.current, days: plan.days, shopping: [], savedId: null, dated: [] },
+        localDate(),
+      )
+    : -1
   const day = plan?.days[selDay]
-  const dayKcal = day ? dayTotals(day).kcal : 0
   const savedCount = savedPlans?.length ?? 0
   const showCreate = !plan || creating
   const edit = editing && plan ? plan.days[editing.d]?.meals[editing.j] : undefined
 
   const segBase =
-    'relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold transition-colors duration-300'
+    'relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[12px] text-[15px] font-semibold transition-colors duration-300'
   const segOn = 'text-bg'
 
   return (
@@ -547,7 +551,7 @@ export function MealPlanPage() {
       <div className="relative flex rounded-[14px] bg-cream p-1" role="tablist" style={stagger(1)}>
         <span
           aria-hidden
-          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[14px] bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[12px] bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
           style={{ transform: tab === 'shopping' ? 'translateX(100%)' : undefined }}
         />
         <button
@@ -601,7 +605,6 @@ export function MealPlanPage() {
         </p>
       )}
 
-      {tab === 'plan' && <DatedCard />}
       {tab === 'plan' ? (
         showCreate ? (
           <div key="create" className="space-y-3">
@@ -625,6 +628,7 @@ export function MealPlanPage() {
               onDelete={(id) => delRoutine.mutate(id)}
               style={stagger(3)}
             />
+            <DatedCard />
             {!plan && savedCount > 0 && (
               <button
                 className="btn w-full gap-2 bg-cream text-sm text-cocoa"
@@ -639,31 +643,31 @@ export function MealPlanPage() {
           </div>
         ) : (
           <div key="plan" className="space-y-3">
-            {plan.note && (
-              <p className="card flex gap-2 px-4 py-3 text-sm text-cocoa-light" style={stagger(2)}>
-                <Sparkles size={15} className="mt-0.5 shrink-0 text-cocoa-muted" />
-                <span>{plan.note}</span>
-              </p>
+            {/* Nur bei mehreren Tagen gibt es etwas zu wählen (sonst stünde ein schwarzer Balken über der Hauptkarte) */}
+            {plan.days.length > 1 && (
+              <DayStrip
+                days={plan.days}
+                selected={selDay}
+                onSelect={setSelDay}
+                kcalTarget={targets.kcal}
+                style={stagger(2)}
+              />
             )}
-            <DayStrip
-              days={plan.days}
-              selected={selDay}
-              onSelect={setSelDay}
-              kcalTarget={targets.kcal}
-              style={stagger(2)}
-            />
 
             {day && (
               <div key={selDay} className="space-y-3">
-                <div className="flex items-baseline justify-between gap-2 px-1">
-                  <h2 className="truncate text-[20px] font-bold tracking-[-0.02em]">{day.label}</h2>
-                  <span className="tabular shrink-0 text-xs text-cocoa-light">
-                    <span className={`font-semibold ${dayKcal > targets.kcal * 1.1 ? 'text-gold' : 'text-cocoa'}`}>
-                      {fmtInt(dayKcal)}
-                    </span>
-                    {` / ${fmtInt(targets.kcal)} kcal · E ${fmtInt(dayTotals(day).protein)} g`}
-                  </span>
-                </div>
+                <PlanDayHero
+                  label={day.label}
+                  overline={[selDay === todayIdx ? 'Heute' : null, `Tag ${selDay + 1} von ${plan.days.length}`]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  totals={dayTotals(day)}
+                  kcalTarget={targets.kcal}
+                  canLog={day.meals.length > 0}
+                  logging={addEntries.isPending}
+                  onLogDay={() => logDay(selDay)}
+                  style={stagger(3)}
+                />
 
                 {day.meals.length === 0 && (
                   <p className="card text-center text-sm text-cocoa-light">Keine Mahlzeiten an diesem Tag.</p>
@@ -687,74 +691,75 @@ export function MealPlanPage() {
                         setAdjustErr(null)
                         setAdjustInit(`${day.label}, ${MEAL_LABEL[m.meal]} („${m.name}"): `)
                       }}
-                      style={stagger(j + 3, 50)}
+                      style={stagger(j + 4, 50)}
                     />
                   )
                 })}
-
-                {day.meals.length > 0 && (
-                  <button
-                    className="btn w-full gap-2 bg-cream text-sm text-cocoa"
-                    onClick={() => logDay(selDay)}
-                    disabled={addEntries.isPending}
-                    style={stagger(day.meals.length + 3, 50)}
-                  >
-                    {addEntries.isPending ? (
-                      <LoaderCircle size={16} className="animate-spin" />
-                    ) : (
-                      <CalendarPlus size={16} />
-                    )}
-                    Ganzen Tag heute eintragen
-                  </button>
-                )}
               </div>
+            )}
+
+            {/* Details und Selteneres unter den Mahlzeiten */}
+            <DatedCard />
+            {plan.note && (
+              <p className="card flex gap-2 px-4 py-3 text-sm text-cocoa-light">
+                <Sparkles size={15} className="mt-0.5 shrink-0 text-cocoa-muted" />
+                <span>{plan.note}</span>
+              </p>
+            )}
+            {planKeys.length > 0 && (
+              <ShoppingTile
+                open={openItems}
+                total={planKeys.length}
+                onClick={() => {
+                  setTab('shopping')
+                  document.querySelector('main')?.scrollTo({ top: 0 })
+                }}
+              />
             )}
           </div>
         )
       ) : plan ? (
         <div key="shopping" className="space-y-3">
-          <ExtraShoppingCard style={stagger(0)} />
+          <ShoppingHero
+            open={buyOpen}
+            total={buyTotal}
+            hideDone={hideDone}
+            onHideDone={setHideDone}
+            style={stagger(1)}
+          />
+          <ExtraShoppingCard style={stagger(2)} />
           <ShoppingListView
             shopping={plan.shopping}
             checked={checked}
             hideDone={hideDone}
-            onHideDone={setHideDone}
             onToggle={toggle}
             onRemove={removeItem}
             onAdd={addItem}
-            onShare={share}
           />
+          <ShareTile disabled={planKeys.length === 0} onShare={share} />
         </div>
       ) : (
         <div key="shopping-empty" className="space-y-3">
-          <ExtraShoppingCard style={stagger(1)} />
-          <section
-            key="shopping-empty"
-            className="card flex flex-col items-center gap-3 py-8 text-center"
-            style={stagger(2)}
-          >
-            <div className="grid h-14 w-14 place-items-center rounded-full bg-sand text-cocoa">
-              <ShoppingBasket size={26} />
-            </div>
-            <div>
-              <h2 className="font-semibold">Noch keine Einkaufsliste</h2>
-              <p className="mt-1 text-sm text-cocoa-light">
-                Erstell einen Plan — die Einkaufsliste dazu entsteht automatisch.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              <button className="btn-primary gap-1.5" onClick={() => setTab('plan')}>
-                <Sparkles size={16} />
-                Plan erstellen
-              </button>
-              {savedCount > 0 && (
-                <button className="btn-ghost gap-1.5" onClick={() => setSavedOpen(true)}>
-                  <FolderOpen size={16} />
-                  Plan laden
-                </button>
-              )}
-            </div>
-          </section>
+          <ShoppingHero
+            open={buyOpen}
+            total={buyTotal}
+            action={
+              <div className="flex gap-2">
+                <HeroAction primary onClick={() => setTab('plan')}>
+                  <Sparkles size={16} />
+                  Plan erstellen
+                </HeroAction>
+                {savedCount > 0 && (
+                  <HeroAction onClick={() => setSavedOpen(true)}>
+                    <FolderOpen size={16} />
+                    Plan laden
+                  </HeroAction>
+                )}
+              </div>
+            }
+            style={stagger(1)}
+          />
+          <ExtraShoppingCard style={stagger(2)} />
         </div>
       )}
 

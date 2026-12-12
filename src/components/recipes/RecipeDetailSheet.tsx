@@ -367,18 +367,15 @@ export function RecipeDetailSheet({
               )}
             </div>
 
-            <Section title="Kalorien & Makros" card>
+            {/* Kennzahl als dunkle Kachel (Abwechslung zwischen den weißen Karten) */}
+            <section className="ink space-y-3 rounded-[24px] bg-cocoa p-4 text-bg dark:text-cocoa">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
+                Kalorien & Makros
+              </p>
               <BigNum value={bigKcal} unit="kcal" size="lg" />
-              <MacroBar protein={totals.protein} carbs={totals.carbs} fat={totals.fat} />
-              <FiberBar fiber={totals.fiber} target={DEFAULT_FIBER_TARGET} />
-            </Section>
-
-            <Section title="Nährwerte">
-              <NutrientList
-                totals={totals}
-                targets={{ protein: day.proteinTarget, carbs: day.carbsTarget, fat: day.fatTarget }}
-              />
-            </Section>
+              <MacroBar dark protein={totals.protein} carbs={totals.carbs} fat={totals.fat} />
+              <FiberBar dark fiber={totals.fiber} target={DEFAULT_FIBER_TARGET} />
+            </section>
 
             {recipe.ingredients.length > 0 && (
               <Section
@@ -423,6 +420,14 @@ export function RecipeDetailSheet({
                 </ol>
               </Section>
             )}
+
+            {/* Alle Nährwerte im Detail – selten gebraucht, daher am Ende */}
+            <Section title="Nährwerte">
+              <NutrientList
+                totals={totals}
+                targets={{ protein: day.proteinTarget, carbs: day.carbsTarget, fat: day.fatTarget }}
+              />
+            </Section>
           </div>
         </div>
 
@@ -435,7 +440,7 @@ export function RecipeDetailSheet({
                 role="radio"
                 aria-checked={meal === m}
                 onClick={() => setMeal(m)}
-                className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                className={`h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
                   meal === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                 }`}
               >

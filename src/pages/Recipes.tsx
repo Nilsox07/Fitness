@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronRight, Link2, PenLine, Plus, Search, Sparkles, X } from 'lucide-react'
+import { PenLine, Plus, Search, Sparkles, X } from 'lucide-react'
 import { MyBuddy } from '../components/buddy/MyBuddy'
 import { useAuth } from '../lib/auth'
 import { useAiStatus } from '../hooks/useAi'
@@ -17,6 +17,7 @@ import { RecipeCreateSheet, type CreateMode } from '../components/recipes/Recipe
 import { ForYouCard, RecipeGridCard } from '../components/recipes/RecipeCards'
 import { RecipeDetailSheet, type RecipeDayContext } from '../components/recipes/RecipeDetailSheet'
 import { RecipeDiscover } from '../components/recipes/RecipeDiscover'
+import { ImportTile, MyRecipesHero, RecipeHero } from '../components/recipes/RecipeHero'
 import { ImportedRecipeSheet } from '../components/recipes/ImportedRecipeSheet'
 import { ShareImportOverlay } from '../components/recipes/ShareImportOverlay'
 import type { ImportedRecipe } from '../lib/ai'
@@ -228,7 +229,7 @@ function NewRecipes() {
       <div className="relative grid grid-cols-2 rounded-[14px] bg-cream p-1" role="tablist" style={stagger(0)}>
         <span
           aria-hidden
-          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[14px] bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-[12px] bg-cocoa transition-transform duration-[400ms] ease-[cubic-bezier(0.3,1.2,0.4,1)]"
           style={{ transform: tab === 'mine' ? 'translateX(100%)' : undefined }}
         />
         {(
@@ -242,7 +243,7 @@ function NewRecipes() {
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`relative h-10 rounded-full text-[15px] font-semibold transition-colors duration-300 ${
+            className={`relative h-10 rounded-[12px] text-[15px] font-semibold transition-colors duration-300 ${
               tab === id ? 'text-bg' : 'text-cocoa-light'
             }`}
           >
@@ -263,28 +264,6 @@ function NewRecipes() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-      )}
-
-      {tab === 'discover' && aiOn && !query.trim() && (
-        <button
-          className="card press flex w-full items-center gap-3 p-3 text-left"
-          onClick={() => {
-            if (!gate.requirePlus()) return
-            setImportText('')
-            setSheet('link')
-          }}
-          style={stagger(1)}
-        >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
-            <Link2 size={20} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-cocoa">Rezept von TikTok, Insta & Co.</span>
-            <span className="block text-xs text-cocoa-light">Link einfügen oder direkt an die App teilen</span>
-          </span>
-          {gate.locked && <PlusBadge />}
-          <ChevronRight size={18} className="shrink-0 text-cocoa-muted" />
-        </button>
       )}
 
       {tab === 'discover' && (
@@ -346,29 +325,52 @@ function NewRecipes() {
                 </div>
               )}
 
-              {forYou.length > 0 && !searching && activeFilter === 'all' && (
-                <section className="space-y-2.5" style={stagger(1)}>
-                  <div className="flex items-baseline justify-between gap-2 px-1">
-                    <h2 className="text-[20px] font-bold tracking-[-0.02em]">Für dich</h2>
-                    {day.remainingKcal != null && (
-                      <span className="tabular text-xs text-cocoa-muted">noch {day.remainingKcal} kcal heute</span>
-                    )}
-                  </div>
-                  <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {forYou.map((r, i) => (
-                      <ForYouCard key={r.id} recipe={r} onOpen={() => setOpenId(r.id)} style={stagger(i + 1, 50)} />
+              {!searching &&
+                (forYou.length > 0 ? (
+                  <RecipeHero
+                    recipe={forYou[0]}
+                    meal={currentMeal()}
+                    reason="Passt noch in deinen Tag"
+                    footnote={
+                      day.remainingKcal != null && day.remainingKcal > 0
+                        ? `Noch ${day.remainingKcal.toLocaleString('de-DE')} kcal heute · aus deinen Rezepten`
+                        : 'Aus deinen Rezepten'
+                    }
+                    onOpen={() => setOpenId(forYou[0].id)}
+                    onQuickLog={() => log(forYou[0], 1, currentMeal())}
+                    style={stagger(1)}
+                  />
+                ) : (
+                  <MyRecipesHero
+                    count={mineCount}
+                    favorites={favs.ids.length}
+                    friends={friendsCount}
+                    onCreate={() => setSheet('menu')}
+                    style={stagger(1)}
+                  />
+                ))}
+
+              {forYou.length > 1 && !searching && activeFilter === 'all' && (
+                <section className="space-y-2.5" style={stagger(2)}>
+                  <h2 className="px-1 text-[20px] font-bold tracking-[-0.02em]">Weitere Ideen</h2>
+                  <div
+                    key={forYou.map((r) => r.id).join()}
+                    className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  >
+                    {forYou.slice(1).map((r, i) => (
+                      <ForYouCard key={r.id} recipe={r} onOpen={() => setOpenId(r.id)} style={stagger(i + 2, 50)} />
                     ))}
                   </div>
                 </section>
               )}
 
-              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" style={stagger(2)}>
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" style={stagger(3)}>
                 {chips.map((c) => (
                   <button
                     key={c.id}
                     onClick={() => setFilter(c.id)}
                     aria-pressed={activeFilter === c.id}
-                    className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
+                    className={`h-9 shrink-0 rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 ${
                       activeFilter === c.id ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                     }`}
                   >
@@ -405,6 +407,18 @@ function NewRecipes() {
             </>
           )}
         </>
+      )}
+
+      {/* Selten gebraucht → unten: Rezept per Link übernehmen */}
+      {aiOn && !searching && (tab === 'discover' || (!isLoading && all.length > 0)) && (
+        <ImportTile
+          locked={gate.locked}
+          onClick={() => {
+            if (!gate.requirePlus()) return
+            setImportText('')
+            setSheet('link')
+          }}
+        />
       )}
 
       {openRecipe && (

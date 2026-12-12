@@ -141,7 +141,7 @@ function RoutinesSheet({
               role="radio"
               aria-checked={meal === m}
               onClick={() => setMeal(m)}
-              className={`h-9 flex-1 rounded-full text-xs font-semibold transition-colors duration-200 ${
+              className={`h-9 flex-1 rounded-[10px] text-xs font-semibold transition-colors duration-200 ${
                 meal === m ? 'bg-cocoa text-bg' : 'text-cocoa-light'
               }`}
             >
