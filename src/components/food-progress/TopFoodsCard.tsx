@@ -17,7 +17,7 @@ export function TopFoodsCard({ foods, style }: { foods: TopFood[]; style?: CSSPr
             <li key={f.name} className="anim-rise flex items-center gap-3" style={{ animationDelay: `${i * 50}ms` }}>
               <span className="tabular w-4 shrink-0 text-sm font-semibold text-cocoa-muted">{i + 1}</span>
               <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{f.name}</span>
-              <span className="tabular shrink-0 rounded-[10px] bg-sand px-2 py-0.5 text-xs font-semibold">
+              <span className="tabular shrink-0 rounded-[6px] bg-sand px-2 py-0.5 text-xs font-semibold">
                 {f.count}×
               </span>
               <span className="tabular w-11 shrink-0 text-right text-xs text-cocoa-muted">

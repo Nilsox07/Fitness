@@ -76,12 +76,12 @@ export function NutritionGameCard({ style }: { style?: CSSProperties }) {
             </span>
           </span>
           <span className="tabular mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-cocoa-light">
-            <span className="flex items-center gap-0.5 rounded-full bg-sand px-2 py-0.5">
+            <span className="flex items-center gap-0.5 rounded-[8px] bg-sand px-2 py-0.5">
               <Flame size={11} className={g.streak > 0 ? 'text-brand' : ''} />
               {g.streak} {g.streak === 1 ? 'Tag' : 'Tage'}
             </span>
             <span
-              className={`flex items-center gap-0.5 rounded-full px-2 py-0.5 ${
+              className={`flex items-center gap-0.5 rounded-[8px] px-2 py-0.5 ${
                 g.open === 0 ? 'bg-sand font-semibold text-cocoa' : 'bg-sand'
               }`}
             >
