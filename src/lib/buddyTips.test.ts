@@ -131,7 +131,7 @@ describe('Buddy-Hinweise', () => {
     })!
     expect(t.text).toBe('Seit 9 Tagen kein Beintraining')
     expect(t.sub).toMatch(/Unterkörper/)
-    expect(t.action).toEqual({ label: 'Starten', to: '/?start=p2' })
+    expect(t.action).toEqual({ label: 'Für heute wählen', to: '/?pick=p2' })
   })
 
   it('Muskel-Lücke: schon trainiert oder Ruhetag → kein Hinweis', () => {

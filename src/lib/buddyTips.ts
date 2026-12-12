@@ -276,7 +276,7 @@ function muscleGapTip(c: TipContext): Tip | null {
     mood: 'focus',
     text: `Seit ${g.days} Tagen kein ${GAP_WORD[g.muscle]}`,
     sub: g.planName ? `${g.planName} holt das heute nach.` : 'Nimm heute eine Übung dafür mit rein.',
-    action: g.planId ? { label: 'Starten', to: `/?start=${g.planId}` } : undefined,
+    action: g.planId ? { label: 'Für heute wählen', to: `/?pick=${g.planId}` } : undefined,
     ask: `Ich habe ${g.muscle} seit ${g.days} Tagen nicht trainiert. Wie baue ich das sinnvoll wieder ein?`,
   }
 }

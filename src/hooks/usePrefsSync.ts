@@ -6,7 +6,7 @@
 // Sobald die Spalte existiert, wird der Fallback beim nächsten Laden in die DB
 // übernommen und gelöscht.
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -16,6 +16,7 @@ import { buildHistory, todayPlan, weeklyGoal, type HistoryEntry, type Schedule, 
 import { pickDay, resolvePrograms, type DayPick, type Program } from '../lib/programs'
 import { lastDoneByPlan } from '../lib/home'
 import { getPlanQueue } from '../lib/workoutSession'
+import { applyDayChoice, readDayChoice, subscribeDayChoice } from '../lib/dayChoice'
 import { usePlans } from './usePlans'
 import { useAllSets, useWorkouts } from './useWorkouts'
 
@@ -254,8 +255,8 @@ export function useTrainingRhythm(today: string): {
   program: Program | null
   /** Trainingstage, aus denen vorgeschlagen wird (aktiver Plan; ohne Plan alle) */
   dayIds: string[]
-  /** Was heute dran ist: Trainingstag laut Rhythmus oder Vorschlag aus dem aktiven Plan */
-  pick: DayPick
+  /** Was heute dran ist: Trainingstag laut Rhythmus oder Vorschlag aus dem aktiven Plan – oder heute selbst gewählt */
+  pick: DayPick & { chosen: boolean }
   /** Wann lief welcher Trainingstag zuletzt (gemerkte Zuordnung vor heute + Übungs-Überschneidung) */
   lastDone: Map<string, string | null>
 } {
@@ -287,11 +288,14 @@ export function useTrainingRhythm(today: string): {
     return lastDoneByPlan(plans ?? [], allSets ?? [], queueDates)
   }, [plans, workouts, allSets, today])
 
+  // „Anderer Tag“: für heute gewählter Trainingstag ersetzt den Vorschlag (startet nichts)
+  const choice = useSyncExternalStore(subscribeDayChoice, () => readDayChoice(today))
   const pick = useMemo(() => {
     const byId = new Map((plans ?? []).map((p) => [p.id, p]))
     const days = dayIds.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p)
-    return pickDay({ days, schedule, history, lastDone, day: today })
-  }, [plans, dayIds, schedule, history, lastDone, today])
+    const base = pickDay({ days, schedule, history, lastDone, day: today })
+    return applyDayChoice(base, choice, (id) => byId.has(id))
+  }, [plans, dayIds, schedule, history, lastDone, today, choice])
 
   return {
     schedule,

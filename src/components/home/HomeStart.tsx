@@ -148,7 +148,6 @@ export function HomeStart({
           today={today}
           busy={busy}
           error={error}
-          onStartPlan={onStartPlan}
           onStartFree={onStartFree}
           index={++i}
           inPlan={inPlan}
@@ -159,6 +158,7 @@ export function HomeStart({
           plans={plans}
           suggested={suggested}
           fromRhythm={rhythm.pick.fromRhythm}
+          chosen={rhythm.pick.chosen}
           inPlan={inPlan}
           programName={rhythm.program?.name ?? null}
           exById={exById}

@@ -15,6 +15,7 @@ import { PlanPickerSheet } from '../home/PlanPicker'
 import type { TodaySummary } from '../../hooks/useToday'
 import { estimateMinutes } from '../../lib/home'
 import { WeekBars } from '../ui/f2'
+import { setDayChoice } from '../../lib/dayChoice'
 
 const DAY = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 const HERO =
@@ -24,7 +25,7 @@ const SUB = 'text-bg/60 dark:text-cocoa-light'
 /** Hauptelement von „Heute“: was heute im Training dran ist – mit Woche als Säulen und Start. */
 export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSProperties }) {
   const navigate = useNavigate()
-  const { plan, exercises, fromRhythm, isRest, trainedToday, week, loading, programName, inPlan, lastDone } =
+  const { plan, exercises, fromRhythm, chosen, isRest, trainedToday, week, loading, programName, inPlan, lastDone } =
     useTodayPlan(t.trainingDay)
   const { data: plans } = usePlans()
   const [pickOpen, setPickOpen] = useState(false)
@@ -71,7 +72,9 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
   } else {
     const min = estimateMinutes(exercises.length)
     const prog = programName ? <span className="truncate">&nbsp;· {programName}</span> : null
-    kicker = isRest ? (
+    kicker = chosen ? (
+      <span className="shrink-0">Heute gewählt</span>
+    ) : isRest ? (
       <span className="flex min-w-0">
         <span className="shrink-0">Laut Rhythmus Ruhetag</span>
         {prog}
@@ -108,7 +111,7 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
           <button
             className="press h-[54px] rounded-full bg-bg/[0.12] px-5 text-[15px] font-semibold dark:bg-white/10"
             onClick={() => setPickOpen(true)}
-            aria-label="Anderen Trainingstag starten"
+            aria-label="Anderen Trainingstag wählen"
           >
             Anderer
           </button>
@@ -150,12 +153,16 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
         <PlanPickerSheet
           plans={plans}
           highlightId={plan?.id ?? null}
-          highlightLabel={fromRhythm ? 'Heute dran' : 'Vorschlag'}
+          highlightLabel={chosen ? 'Gewählt' : fromRhythm ? 'Heute dran' : 'Vorschlag'}
           exerciseCount={(p) => p.exercise_ids.length}
           lastDone={lastDone}
           today={t.trainingDay}
           busy={false}
-          onPick={(p) => navigate(`/?start=${p.id}`)}
+          onPick={(p) => {
+            // Nur wählen – gestartet wird mit „Training starten“
+            setDayChoice(t.trainingDay, p.id)
+            setPickOpen(false)
+          }}
           onClose={() => setPickOpen(false)}
           inPlan={inPlan}
           programName={programName}

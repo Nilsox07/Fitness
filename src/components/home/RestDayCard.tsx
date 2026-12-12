@@ -4,6 +4,7 @@ import type { PlanWithExercises } from '../../types'
 import { enter } from './motion'
 import { PlanPickerSheet } from './PlanPicker'
 import { BuddyLine, HeroWithBuddy, type HeroBuddyData } from './HeroBuddy'
+import { setDayChoice } from '../../lib/dayChoice'
 
 const IDEAS = [
   { icon: Footprints, title: 'Spaziergang', sub: '20–30 Min an der frischen Luft' },
@@ -20,7 +21,6 @@ export function RestDayCard({
   today,
   busy,
   error,
-  onStartPlan,
   onStartFree,
   index,
   buddy,
@@ -36,7 +36,6 @@ export function RestDayCard({
   today: string
   busy: boolean
   error: Error | null
-  onStartPlan: (p: PlanWithExercises) => void
   onStartFree: () => void
   index: number
   /** Buddy sitzt oben rechts auf der Karte, sein Spruch steht oben in der Karte. */
@@ -115,7 +114,11 @@ export function RestDayCard({
           lastDone={lastDone}
           today={today}
           busy={busy}
-          onPick={onStartPlan}
+          onPick={(p) => {
+            // Nur wählen – die Hauptkarte zeigt dann den Tag, gestartet wird mit „Training starten“
+            setDayChoice(today, p.id)
+            setPickOpen(false)
+          }}
           onClose={() => setPickOpen(false)}
           inPlan={inPlan}
           programName={programName}

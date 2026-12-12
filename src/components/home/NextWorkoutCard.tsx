@@ -7,6 +7,7 @@ import { enter } from './motion'
 import { PlanPickerSheet, lastDoneLabel } from './PlanPicker'
 import { BuddyLine, HeroWithBuddy, type HeroBuddyData } from './HeroBuddy'
 import { SectionHead } from '../ui/f2'
+import { setDayChoice } from '../../lib/dayChoice'
 
 const DOT: Record<RecoveryLevel, string> = {
   fresh: 'bg-good',
@@ -28,6 +29,7 @@ export function NextWorkoutCard({
   onStartFree,
   index,
   fromRhythm = false,
+  chosen = false,
   buddy,
   extras = [],
   inPlan,
@@ -46,6 +48,8 @@ export function NextWorkoutCard({
   index: number
   /** Vorschlag kommt aus dem eigenen Trainingsrhythmus („Heute laut Rhythmus"). */
   fromRhythm?: boolean
+  /** Heute selbst gewählt („Anderer Tag“ / Kachel) statt Vorschlag */
+  chosen?: boolean
   /** Buddy sitzt oben rechts auf der Karte, sein Spruch steht oben in der Karte. */
   buddy?: HeroBuddyData
   /** Weitere Ziele am Ende der Plan-Reihe (Übungen, Home-Workout …) */
@@ -57,6 +61,12 @@ export function NextWorkoutCard({
 }) {
   const navigate = useNavigate()
   const [pickOpen, setPickOpen] = useState(false)
+  // Anderen Trainingstag wählen: ersetzt nur die Hauptkarte – gestartet wird erst mit „Training starten“
+  const choose = (p: PlanWithExercises) => {
+    setDayChoice(today, p.id)
+    setPickOpen(false)
+    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   const exList = (p: PlanWithExercises) =>
     p.exercise_ids.map((id) => exById.get(id)).filter((e): e is Exercise => Boolean(e))
@@ -111,17 +121,19 @@ export function NextWorkoutCard({
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
-              {fromRhythm ? (
+              {fromRhythm || chosen ? (
                 <CalendarCheck size={13} className="shrink-0" />
               ) : (
                 <Sparkles size={13} className="shrink-0" />
               )}
               <span className="truncate">
-                {programName
-                  ? `${fromRhythm ? 'Heute dran' : 'Vorschlag'} · ${programName}`
-                  : fromRhythm
-                    ? 'Heute laut Rhythmus'
-                    : 'Nächstes Training'}
+                {chosen
+                  ? 'Heute gewählt'
+                  : programName
+                    ? `${fromRhythm ? 'Heute dran' : 'Vorschlag'} · ${programName}`
+                    : fromRhythm
+                      ? 'Heute laut Rhythmus'
+                      : 'Nächstes Training'}
               </span>
             </p>
             <h2 className="mt-1 truncate text-[32px] font-bold leading-none tracking-[-0.035em]">{suggested.name}</h2>
@@ -207,10 +219,10 @@ export function NextWorkoutCard({
                   key={p.id}
                   type="button"
                   disabled={busy}
-                  onClick={() => onStartPlan(p)}
+                  onClick={() => choose(p)}
                   className="card press anim-rise flex h-[150px] w-[136px] shrink-0 flex-col justify-between text-left"
                   style={{ animationDelay: `${i * 50}ms` }}
-                  aria-label={`${p.name} starten`}
+                  aria-label={`${p.name} für heute wählen`}
                 >
                   <span className="tabular text-[34px] font-bold leading-none tracking-[-0.04em]">
                     {m || n}
@@ -252,12 +264,12 @@ export function NextWorkoutCard({
         <PlanPickerSheet
           plans={plans}
           highlightId={suggested.id}
-          highlightLabel={fromRhythm ? 'Laut Rhythmus' : 'Vorschlag'}
+          highlightLabel={chosen ? 'Gewählt' : fromRhythm ? 'Laut Rhythmus' : 'Vorschlag'}
           exerciseCount={(p) => exList(p).length}
           lastDone={lastDone}
           today={today}
           busy={busy}
-          onPick={onStartPlan}
+          onPick={choose}
           onClose={() => setPickOpen(false)}
           inPlan={inPlan}
           programName={programName}

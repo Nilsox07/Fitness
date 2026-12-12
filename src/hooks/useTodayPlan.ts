@@ -13,6 +13,8 @@ export function useTodayPlan(today: string): {
   plan: PlanWithExercises | null
   exercises: Exercise[]
   fromRhythm: boolean
+  /** Heute selbst gewählt („Anderer Tag“) statt Vorschlag */
+  chosen: boolean
   isRest: boolean
   trainedToday: boolean
   /** Mo–So dieser Woche: trainiert / geplant */
@@ -41,6 +43,7 @@ export function useTodayPlan(today: string): {
       plan,
       exercises: plan ? plan.exercise_ids.map((id) => exById.get(id)).filter((e): e is Exercise => !!e) : [],
       fromRhythm: pick.fromRhythm,
+      chosen: pick.chosen,
       isRest: pick.rest,
       trainedToday: dates.has(today),
       week: days.map((d) => ({ date: d, trained: dates.has(d), planned: planned.has(d) })),

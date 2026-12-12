@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { endWorkout, isWorkoutFinished, markWorkoutFinished, resumeWorkout, touchWorkout } from '../lib/activeWorkout'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { setDayChoice } from '../lib/dayChoice'
 import { ActivitySheet } from '../components/activity/ActivitySheet'
 import { useExercises } from '../hooks/useExercises'
 import { useAddPlanExercise, usePlans, useRemovePlanExercise, useReorderPlanExercises } from '../hooks/usePlans'
@@ -1262,6 +1263,22 @@ export default function Workout() {
     setSwapTo(null)
     addExerciseToday(toId)
   }
+
+  // ?pick=<planId> (z. B. Buddy-Hinweis): Trainingstag nur für heute wählen – startet nichts
+  const pickParam = searchParams.get('pick')
+  useEffect(() => {
+    if (!pickParam) return
+    setDayChoice(today, pickParam)
+    setSearchParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        n.delete('pick')
+        return n
+      },
+      { replace: true },
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickParam])
 
   // Von „Heute“: ?start=<planId> bzw. ?start=free startet direkt (danach Parameter weg)
   const startParam = searchParams.get('start')
