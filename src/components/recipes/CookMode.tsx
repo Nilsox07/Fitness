@@ -202,17 +202,21 @@ export function CookMode({
       {timer && (
         <div className="mx-auto w-full max-w-md px-4 pt-3">
           <div
-            className={`flex items-center gap-3 rounded-[10px] py-2 pl-4 pr-2 ${ringing ? 'bg-brand text-on-brand' : 'bg-cocoa text-bg'}`}
+            className={`flex items-center gap-3 rounded-[14px] py-2 pl-4 pr-2 ${
+              ringing ? 'bg-brand text-on-brand' : 'bg-cream text-cocoa'
+            }`}
             role="timer"
             aria-live={ringing ? 'assertive' : 'off'}
           >
-            <Timer size={18} />
+            <Timer size={18} className={ringing ? '' : 'text-brand'} />
             <span className="min-w-0 flex-1 text-sm font-semibold">
               {ringing ? 'Zeit ist um!' : `Schritt ${timer.step + 1}`}
             </span>
             {!ringing && <span className="tabular text-lg font-bold">{fmtTimer(left)}</span>}
             <button
-              className={`h-9 rounded-[10px] px-3.5 text-xs font-semibold ${ringing ? 'bg-white/20' : 'bg-bg text-cocoa'}`}
+              className={`h-9 rounded-[10px] px-3.5 text-xs font-semibold ${
+                ringing ? 'bg-white/20' : 'bg-sand text-cocoa'
+              }`}
               onClick={stopTimer}
             >
               {ringing ? 'OK' : 'Stopp'}
@@ -305,11 +309,22 @@ export function CookMode({
         )}
 
         {stage === 'steps' && (
-          <div key={`step-${stepIdx}`} className="anim-fade space-y-6">
-            <p className="tabular text-sm font-semibold text-cocoa-muted">
-              {stepIdx + 1} von {recipe.steps.length}
-            </p>
-            <p className="text-2xl font-semibold leading-snug">{stepText}</p>
+          <div key={`step-${stepIdx}`} className="anim-fade space-y-5">
+            {/* Der aktuelle Schritt als Hauptkarte – mit Timer, falls der Schritt eine Zeit nennt */}
+            <section className="hero relative overflow-hidden bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
+              <p className="tabular text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
+                Schritt {stepIdx + 1} von {recipe.steps.length}
+              </p>
+              <p className="mt-2 text-2xl font-semibold leading-snug">{stepText}</p>
+              {stepSec && !(timer && timer.step === stepIdx) && (
+                <button
+                  className="press mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-bg/[0.12] text-[15px] font-semibold dark:bg-white/10"
+                  onClick={() => startTimer(stepSec)}
+                >
+                  <Timer size={18} /> Timer {fmtDurationShort(stepSec)} starten
+                </button>
+              )}
+            </section>
             {stepIngredients.length > 0 && (
               <div>
                 <Label className="mb-1.5 px-1">Dafür</Label>
@@ -321,11 +336,6 @@ export function CookMode({
                   ))}
                 </ul>
               </div>
-            )}
-            {stepSec && !(timer && timer.step === stepIdx) && (
-              <button className="btn w-full gap-2 bg-cream py-3.5 text-cocoa" onClick={() => startTimer(stepSec)}>
-                <Timer size={18} /> Timer {fmtDurationShort(stepSec)} starten
-              </button>
             )}
           </div>
         )}

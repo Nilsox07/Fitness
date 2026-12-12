@@ -101,7 +101,7 @@ import { microDay, scaleMicros } from '../lib/micros'
 import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { BuddyBubble } from '../components/buddy/BuddyBubble'
 import { MealCard } from '../components/nutrition-home/MealCard'
-import { FavoritesStrip } from '../components/nutrition-home/FavoritesStrip'
+import { FavoritesHint, FavoritesStrip } from '../components/nutrition-home/FavoritesStrip'
 import { recipeLogEntry } from '../components/recipes/recipeUtils'
 import { SaveMealSheet, SavedMealChips } from '../components/nutrition-home/SavedMeals'
 import { type SavedMeal } from '../lib/savedMeals'
@@ -1366,6 +1366,9 @@ export default function Nutrition() {
           </div>
         )}
 
+        {/* Trinken: mehrmals am Tag – daher vor den Mahlzeiten statt ganz unten */}
+        {!isFuture && <WaterRow date={today} style={stagger(3)} />}
+
         <div className="space-y-3">
           {MEALS.map((meal, i) => (
             <MealCard
@@ -1420,13 +1423,13 @@ export default function Nutrition() {
           </div>
         )}
 
-        {!isFuture && <WaterRow date={today} style={stagger(8)} />}
         {(homeCards.supplements || (supplements?.length ?? 0) > 0 || params.has('supps')) && (
           <div ref={suppRef}>
-            <SupplementCard date={today} />
+            <SupplementCard date={today} tone="ink" />
           </div>
         )}
         {isToday && (homeCards.weight || params.has('weigh')) && <BodyWeightCard />}
+        <FavoritesHint />
       </>
 
       {saveEntryAsMeal && (

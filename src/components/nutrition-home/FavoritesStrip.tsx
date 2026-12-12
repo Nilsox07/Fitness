@@ -13,7 +13,7 @@ import type { Meal, SavedRecipe } from '../../types'
 
 /**
  * „Favoriten“ auf Ernährung: gespeicherte Mahlzeiten und Lieblingsrezepte – ein Tipp trägt sie
- * zur aktuellen Mahlzeit ein. Ohne Favoriten ein kurzer Hinweis, wie man welche anlegt.
+ * zur aktuellen Mahlzeit ein. Ohne Favoriten nichts (der Hinweis steht als `FavoritesHint` weiter unten).
  */
 export function FavoritesStrip({
   meal,
@@ -35,19 +35,7 @@ export function FavoritesStrip({
   const favs = favoriteRecipes(recipes, ids)
   const meals = sortSavedMeals(saved, meal)
 
-  if (meals.length === 0 && favs.length === 0)
-    return (
-      <button
-        className="card press flex w-full items-center gap-3 text-left text-[13px] text-cocoa-light"
-        onClick={() => navigate('/recipes')}
-        style={style}
-      >
-        <Heart size={16} className="shrink-0 text-cocoa-muted" />
-        <span className="min-w-0 flex-1">
-          Speichere eine Mahlzeit oder merk dir Rezepte mit ♥ – dann trägst du sie hier mit einem Tipp ein.
-        </span>
-      </button>
-    )
+  if (meals.length === 0 && favs.length === 0) return null
 
   const items = [
     ...meals.map((m) => ({
@@ -95,5 +83,26 @@ export function FavoritesStrip({
         ))}
       </div>
     </section>
+  )
+}
+
+/** Ohne Favoriten: kurzer Hinweis, wie man welche anlegt (selten gebraucht → unten auf der Seite). */
+export function FavoritesHint({ style }: { style?: CSSProperties }) {
+  const navigate = useNavigate()
+  const { data: saved, isLoading: l1 } = useSavedMeals()
+  const { data: recipes = [], isLoading: l2 } = useRecipes()
+  const { ids } = useFavoriteRecipes()
+  if (l1 || l2 || (saved?.length ?? 0) > 0 || favoriteRecipes(recipes, ids).length > 0) return null
+  return (
+    <button
+      className="card press flex w-full items-center gap-3 text-left text-[13px] text-cocoa-light"
+      onClick={() => navigate('/recipes')}
+      style={style}
+    >
+      <Heart size={16} className="shrink-0 text-cocoa-muted" />
+      <span className="min-w-0 flex-1">
+        Speichere eine Mahlzeit oder merk dir Rezepte mit ♥ – dann trägst du sie oben mit einem Tipp ein.
+      </span>
+    </button>
   )
 }

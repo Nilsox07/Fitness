@@ -38,7 +38,7 @@ export function PlanMealCard({
             <Icon size={13} />
             {MEAL_LABEL[meal.meal]}
             {meal.routine && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-sand px-1.5 py-px text-[10px] font-medium normal-case tracking-normal text-cocoa-light">
+              <span className="inline-flex items-center gap-0.5 rounded-[6px] bg-sand px-1.5 py-px text-[10px] font-medium normal-case tracking-normal text-cocoa-light">
                 <Repeat size={10} /> Routine
               </span>
             )}

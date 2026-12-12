@@ -10,6 +10,7 @@ import { fmtInt } from '../../lib/nutritionHome'
 import { MEAL_LABEL, MEALS } from '../../types'
 import { BigNum, Label } from '../ui/f2'
 import { DatedCard } from '../mealplan/DatedCard'
+import { checkKeys, loadChecked } from '../mealplan/planUtils'
 import { stagger } from './motion'
 
 /**
@@ -30,8 +31,13 @@ export function PlanHub() {
   ].sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal))
   const todayKcal = todayMeals.reduce((s, m) => s + m.kcal, 0)
   const hasWeek = !!plan && plan.days.length > 0
-  const planItems = (plan?.shopping ?? []).reduce((s, c) => s + c.items.length, 0)
+  // Offene Artikel (Abhak-Stand wie in der Einkaufsliste) + „Fehlt mir“
+  const checked = plan ? loadChecked(plan.savedId ?? `active-${plan.start}`) : new Set<string>()
+  const planKeys = (plan?.shopping ?? []).flatMap(checkKeys)
+  const planOpen = planKeys.filter((k) => !checked.has(k)).length
   const openExtras = extras.filter((x) => !x.done).length
+  const toBuy = planOpen + openExtras
+  const listTotal = planKeys.length + extras.length
 
   return (
     <div className="space-y-3">
@@ -77,8 +83,8 @@ export function PlanHub() {
         <HubTile
           Icon={ShoppingBasket}
           label="Einkauf"
-          value={planItems + openExtras > 0 ? String(planItems + openExtras) : '–'}
-          sub={planItems + openExtras > 0 ? 'Artikel auf der Liste' : 'Liste ist leer'}
+          value={listTotal > 0 ? String(toBuy) : '–'}
+          sub={listTotal === 0 ? 'Liste ist leer' : toBuy > 0 ? 'noch zu kaufen' : 'Alles erledigt'}
           onClick={() => navigate('/shopping?view=shopping')}
         />
         <HubTile
@@ -94,19 +100,20 @@ export function PlanHub() {
         <DatedCard />
       </div>
 
+      {/* Selten gebraucht, daher unten – als dunkle Kachel für Abwechslung */}
       <button
-        className="press flex w-full items-center gap-3 rounded-[24px] bg-cream px-4 py-3.5 text-left"
+        className="ink press flex w-full items-center gap-3 rounded-[24px] bg-cocoa p-4 text-left text-bg dark:text-cocoa"
         onClick={() => navigate('/recipes')}
         style={stagger(4)}
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-sand text-cocoa">
-          <CalendarDays size={18} />
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-bg/[0.12] dark:bg-white/10">
+          <CalendarDays size={19} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold">Rezept einplanen</span>
-          <span className="block truncate text-xs text-cocoa-light">Rezept öffnen › Kalender-Knopf › Tag wählen</span>
+          <span className="block truncate text-xs opacity-60">Rezept öffnen und Tag wählen</span>
         </span>
-        <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
+        <ChevronRight size={17} className="shrink-0 opacity-60" />
       </button>
     </div>
   )

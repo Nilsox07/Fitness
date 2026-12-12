@@ -176,7 +176,7 @@ export function MealEditSheet({
               role="radio"
               aria-checked={draft.meal === m}
               onClick={() => setDraft((d) => ({ ...d, meal: m }))}
-              className={`flex flex-1 items-center justify-center gap-1 rounded-full py-1.5 text-xs font-semibold transition-colors duration-200 ${
+              className={`flex flex-1 items-center justify-center gap-1 rounded-[10px] py-1.5 text-xs font-semibold transition-colors duration-200 ${
                 draft.meal === m ? 'bg-cocoa text-bg' : 'text-cocoa-light'
               }`}
             >
