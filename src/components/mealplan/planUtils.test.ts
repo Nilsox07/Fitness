@@ -48,5 +48,11 @@ describe('mealplan utils', () => {
     // alles erledigt → komplette Liste
     const all = new Set(keys.map((k) => `Obst|${k}`))
     expect(shoppingText(shopping, all)).toContain('• Banane')
+    // eigene Artikel („Fehlt mir“) kommen dazu; ist der Plan erledigt, nur noch sie
+    expect(shoppingText(shopping, new Set(), ['Milch', ' '])).toBe(
+      'Einkaufsliste\n\nObst\n• Apfel\n• Banane\n• Apfel\n\nFehlt mir\n• Milch',
+    )
+    expect(shoppingText(shopping, all, ['Milch'])).toBe('Einkaufsliste\n\nFehlt mir\n• Milch')
+    expect(shoppingText([], new Set(), ['Brot'])).toBe('Einkaufsliste\n\nFehlt mir\n• Brot')
   })
 })

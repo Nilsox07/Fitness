@@ -51,6 +51,7 @@ import {
   type PlanTab,
 } from './planUtils'
 import { askConfirm } from '../ui/ConfirmHost'
+import { shareText } from '../../lib/shareFile'
 
 const HIDE_DONE_KEY = 'shopping_hide_done'
 
@@ -381,23 +382,11 @@ export function MealPlanPage() {
   }
 
   async function share() {
-    if (!plan) return
-    const text = shoppingText(plan.shopping, checked)
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: 'Einkaufsliste', text })
-        return
-      } catch (e) {
-        if (e instanceof DOMException && e.name === 'AbortError') return
-        // sonst: auf Kopieren zurückfallen
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text)
-      flash('Einkaufsliste kopiert')
-    } catch {
-      setErr('Teilen nicht möglich — bitte manuell kopieren.')
-    }
+    const open = extras.filter((x) => !x.done).map((x) => x.text)
+    if (!plan && !open.length) return
+    const r = await shareText(shoppingText(plan?.shopping ?? [], checked, open), { title: 'Einkaufsliste' })
+    if (r === 'copied') flash('Einkaufsliste kopiert')
+    else if (r === 'failed') setErr('Teilen ging nicht – kopier die Liste bitte von Hand.')
   }
 
   // ---- Rezept ----
@@ -736,7 +725,7 @@ export function MealPlanPage() {
             onRemove={removeItem}
             onAdd={addItem}
           />
-          <ShareTile disabled={planKeys.length === 0} onShare={share} />
+          <ShareTile disabled={planKeys.length === 0 && !extras.some((x) => !x.done)} onShare={share} />
         </div>
       ) : (
         <div key="shopping-empty" className="space-y-3">
@@ -760,6 +749,7 @@ export function MealPlanPage() {
             style={stagger(1)}
           />
           <ExtraShoppingCard style={stagger(2)} />
+          {extras.some((x) => !x.done) && <ShareTile disabled={false} onShare={share} />}
         </div>
       )}
 

@@ -8,7 +8,8 @@ import { mascotEmoji } from '../lib/cosmetics'
 import { computeXp, dailyQuests, levelInfo, weeklyQuests, type Quest } from '../lib/xp'
 import { Confetti } from './Confetti'
 import { playChime, playLevelUp } from '../lib/sound'
-import { shareStatCard } from '../lib/statcard'
+import { levelCard } from '../lib/shareCard'
+import { openShareImage } from './share/ShareHost'
 import type { Exercise, SetWithDate } from '../types'
 import { count } from '../lib/plural'
 
@@ -129,19 +130,17 @@ export function GamePanel({
           <button
             className="rounded-[8px] bg-gold px-3 py-1 text-sm text-white"
             onClick={() =>
-              shareStatCard({
-                title: `Level ${g.xp.level} erreicht! ⭐`,
-                dateLabel: new Date().toLocaleDateString('de-DE'),
-                volume: g.tonnage,
-                sets: 0,
-                exercises: 0,
-                mascot: g.mascot,
-                rank: g.rank.title,
-                stats: [
-                  [`${g.xp.level}`, 'Level'],
-                  [`${g.freq.totalSessions}`, 'Trainings'],
-                  [`${g.tonnage.toLocaleString('de-DE')} kg`, 'bewegt'],
-                ],
+              openShareImage({
+                title: 'Level teilen',
+                card: levelCard({
+                  level: g.xp.level,
+                  sessions: g.freq.totalSessions,
+                  xp: g.xp.xp,
+                  rank: g.rank.title,
+                  label: 'Level',
+                }),
+                filename: `level-${g.xp.level}`,
+                kind: 'level',
               })
             }
           >

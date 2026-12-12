@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
-import { mascotEmoji } from '../../lib/cosmetics'
 import { rankForSessions } from '../../lib/gamification'
-import { shareStatCard } from '../../lib/statcard'
+import { levelCard } from '../../lib/shareCard'
+import { openShareImage } from '../share/ShareHost'
 import { showBuddyMoment } from './BuddyMoment'
 import { useBuddyLevelUp } from './useBuddy'
 import { unlocksAtLevel } from '../../lib/unlockReveal'
@@ -47,20 +47,12 @@ export function BuddyLevelUp() {
       action: {
         label: 'Teilen',
         onClick: () =>
-          // Die geteilte Grafik (Canvas) nutzt weiterhin das Emoji-Maskottchen.
-          void shareStatCard({
-            title: `Buddy-Level ${level} erreicht! ⭐`,
-            dateLabel: new Date().toLocaleDateString('de-DE'),
-            volume: 0,
-            sets: 0,
-            exercises: 0,
-            mascot: mascotEmoji(sessions),
-            rank: rankForSessions(sessions).title,
-            stats: [
-              [`${level}`, 'Level'],
-              [`${sessions}`, 'Trainings'],
-              [`${xp.toLocaleString('de-DE')}`, 'XP'],
-            ],
+          openShareImage({
+            title: 'Level teilen',
+            card: levelCard({ level, sessions, xp, rank: rankForSessions(sessions).title }),
+            filename: `buddy-level-${level}`,
+            mood: 'cheer',
+            kind: 'level',
           }),
       },
     })

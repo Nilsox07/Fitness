@@ -131,10 +131,10 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   {
     id: 'share',
     label: 'Training teilen',
-    sub: 'Buddy-Karte oder cleanes Story-Bild',
+    sub: 'Bild als Story oder Quadrat, hell oder dunkel',
     section: 'Training',
     to: '/',
-    keywords: 'teilen instagram story whatsapp status bild sticker durchsichtig posten',
+    keywords: 'teilen instagram story whatsapp status bild quadrat post posten speichern galerie',
   },
   {
     id: 'swap-exercise',
@@ -594,6 +594,14 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     section: 'Fortschritt',
     to: '/profile?s=review',
     keywords: 'woche zusammenfassung fazit rückblick',
+  },
+  {
+    id: 'month-recap',
+    label: 'Monats-Rückblick',
+    sub: 'Dein Monat als Bild zum Teilen',
+    section: 'Fortschritt',
+    to: '/badges',
+    keywords: 'monat rückblick teilen bild story instagram whatsapp jahresrückblick',
   },
 
   // Community

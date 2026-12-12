@@ -274,7 +274,7 @@ function BuddyPage() {
       <div className="grid grid-cols-2 gap-3">
         <Ink label="Teilen" onClick={() => setRecapOpen(true)} right={<Share2 size={16} className={INK_SUB} />}>
           <span className="mt-auto block text-[15px] font-bold leading-snug">Monats-Rückblick</span>
-          <span className={`block text-xs ${INK_SUB}`}>Als Story für Instagram & WhatsApp</span>
+          <span className={`block text-xs ${INK_SUB}`}>Als Bild für Story & Chats</span>
         </Ink>
         <button
           onClick={() => navigate('/profile?s=appearance')}
