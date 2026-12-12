@@ -8,7 +8,6 @@ import { usePrefs } from './lib/prefs'
 import { TabBar } from './components/TabBar'
 import { TopBar } from './components/TopBar'
 import { SaveStatus } from './components/SaveStatus'
-import { AiActivityBar } from './components/AiActivityBar'
 import { Assistant } from './components/Assistant'
 import { BuddyMomentHost } from './components/buddy/BuddyMomentHost'
 import { UnlockRevealHost } from './components/buddy/UnlockReveal'
@@ -134,7 +133,6 @@ export default function App() {
     <div className="mx-auto flex h-full max-w-md flex-col">
       {/* Statusleiste/Kamera-Bereich abdecken: gescrollter Inhalt läuft nicht unter die Uhrzeit */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-bg" />
-      <AiActivityBar />
       <SaveStatus />
       <TopBar />
       {showSocial && <ChallengeSync />}
