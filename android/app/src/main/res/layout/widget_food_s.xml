@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Essen eintragen (2×1): eine große Kapsel in Akzent, öffnet die Auswahl -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetFb.Card"
+    tools:ignore="UseAppTint">
+
+    <FrameLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="8dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:foreground="@drawable/widget_ripple_cap">
+
+            <ImageView
+                android:id="@+id/btn_bg"
+                style="@style/WidgetFb.ButtonFill"
+                android:src="@drawable/widget_cap" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="16dp">
+
+                <FrameLayout
+                    android:id="@+id/plus_box"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp">
+
+                    <ImageView
+                        android:id="@+id/plus_bg"
+                        style="@style/WidgetFb.ButtonFill"
+                        android:src="@drawable/widget_dot"
+                        android:tint="#33FFFFFF"
+                        android:tintMode="src_in" />
+
+                    <ImageView
+                        android:id="@+id/plus"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_widget_plus"
+                        android:tint="@color/widget_on_accent" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/title"
+                        style="@style/WidgetFb.ButtonText"
+                        android:ellipsize="end"
+                        android:text="Frühstück" />
+
+                    <TextView
+                        android:id="@+id/sub"
+                        style="@style/WidgetFb.ButtonText"
+                        android:layout_marginTop="3dp"
+                        android:alpha="0.8"
+                        android:ellipsize="end"
+                        android:text="eintragen"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <include layout="@layout/widget_part_empty" />
+    </FrameLayout>
+</FrameLayout>

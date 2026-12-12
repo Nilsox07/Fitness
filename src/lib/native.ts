@@ -183,6 +183,14 @@ export interface WidgetSnapshot {
   cardio?: CardioSnap | null
   /** Hybrid-Bereich an? Aus → Laufwetter/Ausdauer-Woche zeigen einen Hinweis */
   showHybrid?: boolean
+  /** Woche Mo–So als Säulen (2 = trainiert, 1 = geplant, 0 = nichts) */
+  weekDays?: number[]
+  /** Schlaf der letzten 7 Nächte in Minuten (älteste zuerst), nur mit Uhr */
+  sleepWeek?: number[]
+  /** Schritte der letzten 7 Tage (ältester zuerst), nur mit Uhr */
+  stepsWeek?: number[]
+  /** Gewichte der letzten 30 Tage (ältestes zuerst) für die Linie im Gewicht-Widget */
+  weightTrend?: number[]
 }
 
 interface AppWidgetsPlugin {

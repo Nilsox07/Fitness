@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ruhiger Leerzustand: Name des Widgets, eine Zeile, ein Hinweis (ganzes Widget öffnet die App) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/empty_body"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="@dimen/widget_pad">
+
+    <TextView
+        android:id="@+id/empty_label"
+        style="@style/WidgetFb.Label"
+        android:layout_marginBottom="6dp" />
+
+    <TextView
+        android:id="@+id/empty_title"
+        style="@style/WidgetFb.Title"
+        android:text="Öffne die App"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/empty_hint"
+        style="@style/WidgetFb.Sub"
+        android:layout_marginTop="3dp"
+        android:maxLines="2"
+        android:text="Dann zeigt das Widget deine Werte" />
+</LinearLayout>

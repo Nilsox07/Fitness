@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau Tagesübersicht (4×2): dunkle Kachel mit Tacho, Karte mit Eiweiß, Wasser und +250 ml -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetFb.Ground"
+    tools:ignore="UseAppTint">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            style="@style/WidgetFb.Tile"
+            android:background="@drawable/widget_tile_hero"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/WidgetFb.HeroLabel"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="Kalorien" />
+
+                <TextView
+                    style="@style/WidgetFb.HeroCorner"
+                    android:text="von 2.200" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="6dp"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/widget_gauge_preview_hero" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/WidgetFb.HeroPreviewNum"
+                        android:textSize="30sp"
+                        android:text="1.240" />
+
+                    <TextView
+                        style="@style/WidgetFb.HeroSub"
+                        android:layout_width="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:textSize="11sp"
+                        android:text="kcal übrig" />
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/WidgetFb.Tile"
+            android:layout_marginStart="@dimen/widget_gap"
+            android:background="@drawable/widget_tile_card"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/WidgetFb.Sub"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="Eiweiß" />
+
+                    <TextView
+                        style="@style/WidgetFb.StatValue"
+                        android:layout_width="wrap_content"
+                        android:textSize="13sp"
+                        android:text="82 / 140 g" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/widget_cap_track"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="58"
+                        android:background="@drawable/widget_cap_accent" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="42" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/WidgetFb.Sub"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="Wasser" />
+
+                    <TextView
+                        style="@style/WidgetFb.StatValue"
+                        android:layout_width="wrap_content"
+                        android:textSize="13sp"
+                        android:text="1,25 / 2,5 l" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/widget_cap_track"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="50"
+                        android:background="@drawable/widget_cap_accent" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="50" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/WidgetFb.InkButton"
+                android:layout_marginTop="10dp"
+                android:visibility="visible">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_widget_plus"
+                    android:tint="@color/widget_card" />
+
+                <TextView
+                    style="@style/WidgetFb.ButtonText"
+                    android:layout_marginStart="4dp"
+                    android:textColor="@color/widget_card"
+                    android:textSize="13sp"
+                    android:text="250 ml" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

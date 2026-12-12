@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Essen eintragen, breit (4×1 / 4×2): vier große Kacheln Foto · Sagen · Scannen · Suchen.
+    Mit genug Höhe oben die Mahlzeit, kcal übrig und ein Balken.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetFb.Card">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="8dp">
+
+        <LinearLayout
+            android:id="@+id/header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/label"
+                    style="@style/WidgetFb.Label"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="Frühstück eintragen" />
+
+                <TextView
+                    android:id="@+id/corner"
+                    style="@style/WidgetFb.Corner"
+                    android:text="1.240 kcal übrig" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/strip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tiles"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/food_photo"
+                style="@style/WidgetFb.ActionTile"
+                android:contentDescription="Foto">
+
+                <ImageView
+                    android:id="@+id/food_photo_icon"
+                    style="@style/WidgetFb.ActionIcon"
+                    android:src="@drawable/ic_widget_camera" />
+
+                <TextView
+                    style="@style/WidgetFb.ActionLabel"
+                    android:text="Foto" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/food_voice"
+                style="@style/WidgetFb.ActionTile"
+                android:layout_marginStart="6dp"
+                android:contentDescription="Sagen">
+
+                <ImageView
+                    android:id="@+id/food_voice_icon"
+                    style="@style/WidgetFb.ActionIcon"
+                    android:src="@drawable/ic_widget_mic" />
+
+                <TextView
+                    style="@style/WidgetFb.ActionLabel"
+                    android:text="Sagen" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/food_scan"
+                style="@style/WidgetFb.ActionTile"
+                android:layout_marginStart="6dp"
+                android:contentDescription="Scannen">
+
+                <ImageView
+                    android:id="@+id/food_scan_icon"
+                    style="@style/WidgetFb.ActionIcon"
+                    android:src="@drawable/ic_widget_barcode" />
+
+                <TextView
+                    style="@style/WidgetFb.ActionLabel"
+                    android:text="Scannen" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/food_search"
+                style="@style/WidgetFb.ActionTile"
+                android:layout_marginStart="6dp"
+                android:contentDescription="Suchen">
+
+                <ImageView
+                    android:id="@+id/food_search_icon"
+                    style="@style/WidgetFb.ActionIcon"
+                    android:src="@drawable/ic_widget_search" />
+
+                <TextView
+                    style="@style/WidgetFb.ActionLabel"
+                    android:text="Suchen" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <include layout="@layout/widget_part_empty" />
+    </FrameLayout>
+</FrameLayout>

@@ -4,14 +4,15 @@
     <style name="WidgetFb.Card">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:background">@drawable/widget_card</item>
+        <item name="android:background">@drawable/widget_bg_card</item>
         <item name="android:clipToOutline">true</item>
     </style>
 
-    <style name="WidgetFb.Hero">
+    <style name="WidgetFb.Ground">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:background">@drawable/widget_hero</item>
+        <item name="android:background">@drawable/widget_bg_ground</item>
+        <item name="android:padding">@dimen/widget_gap</item>
         <item name="android:clipToOutline">true</item>
     </style>
 </resources>

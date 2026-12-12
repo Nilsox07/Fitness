@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Außenradius der Widgets und Radius der Kacheln darin (Grund-Abstand 6 dp) -->
     <dimen name="widget_radius">24dp</dimen>
+    <dimen name="widget_inner_radius">18dp</dimen>
     <dimen name="widget_pad">16dp</dimen>
+    <dimen name="widget_gap">6dp</dimen>
 </resources>

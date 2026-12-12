@@ -98,3 +98,33 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
   (Löschen …) immer mit `askConfirm` (`ConfirmHost`), nie `window.confirm`. Laden zeigt jede Funktion selbst –
   keine zusätzliche globale Ladeanzeige.
 - Ziel: jede häufige Aktion in höchstens zwei Tipps erreichbar.
+
+## Startbildschirm-Widgets (Android)
+
+Gleiches F2 wie in der App, gebaut aus `RemoteViews` (`android/app/src/main/java/de/fitnessbuddy/app/widgets/`).
+
+- **Stufen** (Farben in `res/values(-night)/widget_colors.xml`): Grund `widget_ground` (#F2F2F4 / Schwarz) →
+  Karte `widget_card` (Weiß / #161618) → erhöhte Fläche `widget_sand` bzw. Hauptfläche `widget_hero`
+  (#111113 / Graphit #323238). Hell/Dunkel folgt dem System; alles Neutrale kommt aus Ressourcen, nur der Akzent
+  zur Laufzeit (`accent`/`onAccent` aus dem Snapshot = die in der App gewählte Farbe, sonst Rubin).
+- **Radien**: außen `system_app_widget_background_radius`, Kacheln innen `system_app_widget_inner_radius`
+  (vor Android 12: 24 / 18 dp), Abstand 6 dp. Kein Rand, kein Schatten, kein Verlauf, keine Emojis.
+- **Größen** (`Tier` in `WidgetKit.kt`, frei veränderbar): XS 1×1 · S 2×1 · W 4×1 · M 2×2 · L 4×2 · XL 4×3.
+  Ab Android 12 bekommt der Launcher alle Stufen (`RemoteViews` je Größe), davor wählt `onAppWidgetOptionsChanged`.
+  Ein Widget beschreibt seinen Inhalt einmal als `Face` (`WidgetFace.kt`); ein Höhen-Budget entscheidet je Größe,
+  was hineinpasst (Zahl und Knopf zuerst, Nebenzeilen zuletzt) – nichts wird abgeschnitten.
+- **Vorlagen**: S = Form links, Beschriftung + Zahl, Knopf rechts. M = Beschriftung, Form in der Mitte, Zahl,
+  Zeile, flache Form, Knopf. L = „Bento“ auf grauem Grund: links die eine dunkle Hauptkachel, rechts eine weiße
+  Karte mit Form und Kennzahlen. Ganze Widgets dunkel nur, wo sie selbst die Hauptsache sind (Training starten,
+  Laufwetter).
+- **Formen statt Text**: Tacho (`Gauge`), Ring, Balken, Segmente, Säulen (Woche, letzte 7 Tage), Zeilen mit
+  Balken (`Meters`), Linie (Gewicht). Balken/Segmente/Säulen sind Drawables mit Level (passen sich jeder Breite an),
+  Bögen und Linie sind Bitmaps (Linie weiß + `android:tint`, damit sie Hell/Dunkel folgt).
+- **Schrift**: große Zahlen als Bild in Geist fett (`WidgetArt.number`, `res/font/`), Einheit klein und blass;
+  Launcher laden keine eigenen Schriften, Texte bleiben Systemschrift.
+- **Knöpfe**: große Aktion als Kapsel in Akzent (44 dp), sonst runder Akzent-Knopf; kleine Knöpfe in Karten als
+  dunkles abgerundetes Rechteck (12 dp, z. B. „+ 250 ml“).
+- **Fehlt etwas** (keine Daten, Modul aus, keine Uhr): ruhiger Leerzustand mit einer Zeile und Hinweis, Tippen
+  öffnet die passende Stelle. Uhr-Werte einzeln optional – was fehlt, wird ausgeblendet.
+- **Vorschau** in der Widget-Auswahl: `widget_prev_*.xml` (ab Android 12), davor `widget_prev_img_*.webp`
+  (aus diesen Layouts gerendert, hell und dunkel).

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Runder Symbol-Knopf (Akzent). Farbe und Symbol setzt WidgetFace. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/round"
+    style="@style/WidgetFb.Round"
+    tools:ignore="UseAppTint">
+
+    <ImageView
+        android:id="@+id/round_bg"
+        style="@style/WidgetFb.ButtonFill"
+        android:src="@drawable/widget_dot" />
+
+    <ImageView
+        android:id="@+id/round_icon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_widget_plus"
+        android:tint="@color/widget_on_accent" />
+</FrameLayout>

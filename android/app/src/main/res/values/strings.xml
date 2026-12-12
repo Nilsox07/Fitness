@@ -6,29 +6,29 @@
     <string name="custom_url_scheme">de.fitnessbuddy.app</string>
     <!-- Homescreen-Widgets: Name in der Auswahl + Beschreibung -->
     <string name="widget_buddy_label">Buddy</string>
-    <string name="widget_buddy_desc">Dein Buddy mit Spruch des Tages &amp; Level</string>
+    <string name="widget_buddy_desc">Dein Buddy mit Spruch des Tages und Level</string>
     <string name="widget_today_label">Tagesübersicht</string>
-    <string name="widget_today_desc">Kalorien, Eiweiß &amp; Wasser – mit +250 ml</string>
+    <string name="widget_today_desc">Kalorien im Tacho, Eiweiß und Wasser – mit +250 ml</string>
     <string name="widget_water_label">Wasser</string>
-    <string name="widget_water_desc">Tippen und 250 ml eintragen</string>
+    <string name="widget_water_desc">Gläser auf einen Blick, +250 ml mit einem Tipp</string>
     <string name="widget_kcal_label">Kalorien</string>
-    <string name="widget_kcal_desc">Wie viele Kalorien heute noch drin sind</string>
+    <string name="widget_kcal_desc">Wie viele Kalorien heute noch drin sind – als Tacho</string>
     <string name="widget_training_label">Training</string>
-    <string name="widget_training_desc">Nächstes Training, Serie &amp; Wochenziel</string>
+    <string name="widget_training_desc">Nächstes Training und deine Woche als Säulen</string>
     <string name="widget_readiness_label">Tagesform</string>
-    <string name="widget_readiness_desc">Tagesform, Schlaf &amp; Schritte von der Uhr</string>
+    <string name="widget_readiness_desc">Tagesform als Tacho, dazu Schlaf und Schritte (mit Uhr)</string>
     <string name="widget_outdoor_label">Laufwetter</string>
     <string name="widget_outdoor_desc">Uhrzeit, Wetter, beste Zeit zum Laufen oder Radfahren und was du anziehst</string>
     <string name="widget_cardio_label">Ausdauer-Woche</string>
     <string name="widget_cardio_desc">Kilometer dieser Woche, letzte Einheit und dein Ausdauer-Plan</string>
     <string name="widget_steps_label">Schritte</string>
-    <string name="widget_steps_desc">Schritte heute gegen dein Ziel (mit Uhr)</string>
+    <string name="widget_steps_desc">Schritte heute gegen dein Ziel, dazu die Woche (mit Uhr)</string>
     <string name="widget_sleep_label">Schlaf</string>
-    <string name="widget_sleep_desc">Wie lange du letzte Nacht geschlafen hast (mit Uhr)</string>
+    <string name="widget_sleep_desc">Letzte Nacht und die Nächte davor (mit Uhr)</string>
     <string name="widget_fasting_label">Fasten</string>
     <string name="widget_fasting_desc">Intervallfasten mit Live-Countdown</string>
     <string name="widget_quests_label">Quests</string>
-    <string name="widget_quests_desc">Deine Tagesquests &amp; dein Level</string>
+    <string name="widget_quests_desc">Deine Tagesquests und dein Level</string>
     <string name="widget_supps_label">Supplemente</string>
     <string name="widget_supps_desc">Was du als Nächstes nehmen solltest</string>
     <!-- Aktions-Widgets: ein Tipp, eine Sache -->
@@ -37,5 +37,5 @@
     <string name="widget_train_start_label">Training starten</string>
     <string name="widget_train_start_desc">Dein nächstes Training mit Start-Knopf</string>
     <string name="widget_weight_label">Gewicht eintragen</string>
-    <string name="widget_weight_desc">Ein Tipp, und du trägst dein Gewicht ein</string>
+    <string name="widget_weight_desc">Letztes Gewicht, Verlauf und Eintragen mit einem Tipp</string>
 </resources>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau Buddy (2×2): Buddy, Spruch des Tages, Level -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetFb.Card"
+    tools:ignore="UseAppTint">
+
+    <LinearLayout style="@style/WidgetFb.Content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/WidgetFb.Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Dein Buddy" />
+
+            <TextView
+                style="@style/WidgetFb.Corner"
+                android:text="Level 7" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_buddy_preview" />
+        </FrameLayout>
+
+        <TextView
+            style="@style/WidgetFb.Title"
+            android:layout_marginTop="6dp"
+            android:textSize="15sp"
+            android:text="Lass uns heute was schaffen!" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/widget_cap_track"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="64"
+                android:background="@drawable/widget_cap_accent" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="36" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

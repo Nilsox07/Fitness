@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Laufwetter groß (4×2 / 4×3), „Bento“ auf grauem Grund: links dunkle Hauptkachel mit Uhrzeit, Datum und
+    Temperatur, rechts Karte mit Einschätzung (Segmente), Kleidung und bester Stunde.
+    Ab 4×3 unten die nächsten Stunden.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetFb.Ground">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/hero"
+                style="@style/WidgetFb.Tile"
+                android:background="@drawable/widget_tile_hero">
+
+                <TextClock
+                    android:id="@+id/clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif"
+                    android:fontFeatureSettings="tnum"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="H:mm"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.03"
+                    android:textColor="@color/widget_hero_text"
+                    android:textSize="34sp"
+                    android:textStyle="bold" />
+
+                <TextClock
+                    android:id="@+id/date"
+                    style="@style/WidgetFb.HeroLabel"
+                    android:layout_marginTop="6dp"
+                    android:format12Hour="EEE, d. MMM"
+                    android:format24Hour="EEE, d. MMM" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <LinearLayout
+                    android:id="@+id/now_box"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/icon"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="8dp"
+                        android:importantForAccessibility="no" />
+
+                    <ImageView
+                        android:id="@+id/num"
+                        style="@style/WidgetFb.HeroNum" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/sub"
+                    style="@style/WidgetFb.HeroSub"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/side"
+                style="@style/WidgetFb.Tile"
+                android:layout_marginStart="@dimen/widget_gap"
+                android:background="@drawable/widget_tile_card">
+
+                <TextView
+                    android:id="@+id/side_label"
+                    style="@style/WidgetFb.Label"
+                    android:text="Laufwetter" />
+
+                <TextView
+                    android:id="@+id/side_title"
+                    style="@style/WidgetFb.Title"
+                    android:layout_marginTop="6dp"
+                    android:textSize="16sp" />
+
+                <FrameLayout
+                    android:id="@+id/strip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:visibility="gone" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/side_sub"
+                    style="@style/WidgetFb.Sub"
+                    android:maxLines="2" />
+
+                <TextView
+                    android:id="@+id/best"
+                    style="@style/WidgetFb.Sub"
+                    android:layout_marginTop="3dp"
+                    android:maxLines="2"
+                    android:textColor="@color/widget_text"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/hours"
+            android:layout_width="match_parent"
+            android:layout_height="86dp"
+            android:layout_marginTop="@dimen/widget_gap"
+            android:background="@drawable/widget_tile_card"
+            android:orientation="horizontal"
+            android:padding="6dp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_tile_card"
+        android:visibility="gone">
+
+        <include layout="@layout/widget_part_empty" />
+    </FrameLayout>
+</FrameLayout>

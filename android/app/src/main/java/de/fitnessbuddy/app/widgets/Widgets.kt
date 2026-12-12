@@ -3,90 +3,100 @@ package de.fitnessbuddy.app.widgets
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
-import android.os.SystemClock
-import android.util.SizeF
-import android.view.View
-import android.widget.RemoteViews
 import de.fitnessbuddy.app.R
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/*
+ * Die Widgets mit Zahlen (Buddy, Ernährung, Training, Uhr). Jedes beschreibt seinen Inhalt als Face;
+ * WidgetFace verteilt ihn auf die Größen S (2×1), M (2×2) und L (4×2, Bento mit dunkler Hauptkachel).
+ */
+
 private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 private fun clock(epochMs: Long): String = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).format(HHMM)
 
-private fun ratio(a: Int, b: Int): Float = if (b > 0) a.toFloat() / b else 0f
+internal fun ratio(a: Int, b: Int): Float = if (b > 0) a.toFloat() / b else 0f
 
-/** Standard-Karte 2×2: Buddy (64 dp) oben rechts in der Karte. */
-private fun BaseWidget.square(opts: Bundle): HeroSpec {
-    val d = dims(opts, 160f, 160f)
-    return HeroSpec(d.width, d.height, 64f)
+/** Wochentage als Buchstaben (Mo–So). */
+internal val WEEK_LETTERS = listOf("M", "D", "M", "D", "F", "S", "S")
+
+/** Liter ohne Einheit: 1,25 */
+private fun litersNum(ml: Int) = liters(ml).removeSuffix(" l")
+
+/** Standard-Stufen der Zahlen-Widgets. */
+private val SML = listOf(Tier.S, Tier.M, Tier.L)
+
+/**
+ * Säulen der letzten 7 Tage (ältester zuerst) aus einer Reihe der App; heute in Akzent.
+ * Nur, wenn der Stand von heute ist und überhaupt etwas drin ist.
+ */
+internal fun Kit.lastDays(key: String): Cols? {
+    if (!s.fresh) return null
+    val v = s.nums(key)?.takeLast(7)?.takeIf { it.size == 7 && it.any { x -> x > 0 } } ?: return null
+    val max = v.max().takeIf { it > 0 } ?: return null
+    val today = LocalDate.now()
+    return Cols(
+        v.mapIndexed { i, x ->
+            val d = today.minusDays((6 - i).toLong())
+            Col((x / max).toFloat(), accent = i == 6, label = WEEK_LETTERS[d.dayOfWeek.value - 1], strong = i == 6)
+        },
+    )
 }
 
-/** Kalorien „übrig“ bzw. „drüber“ (Balken dann in Gold). Gibt den Rest zurück. */
-private fun Kit.kcal(v: RemoteViews, barWDp: Float): Int {
-    val target = s.int("kcalTarget", 0)
-    val eaten = s.daily("kcalEaten") ?: 0
-    val left = target - eaten
-    v.setTextViewText(R.id.kcal_left, DE.format(abs(left)))
-    v.setTextViewText(R.id.kcal_label, if (left >= 0) "kcal übrig" else "kcal drüber")
-    if (left < 0) heroBar(v, R.id.bar, barWDp, 5f, 1f, WidgetArt.GOLD) else heroBar(v, R.id.bar, barWDp, 5f, ratio(eaten, target))
-    return left
-}
-
-/** Eiweiß als Kennzahl (ohne Ziel nur die Menge, ohne beides nichts). */
-private fun Kit.protein(): Pair<String, String>? {
-    val eaten = s.daily("proteinEaten") ?: 0
-    val target = s.int("proteinTarget", 0)
-    return when {
-        target > 0 -> "$eaten/$target g" to "Eiweiß"
-        eaten > 0 -> "$eaten g" to "Eiweiß"
-        else -> null
-    }
+/** Diese Woche als Säulen (Mo–So): trainiert = Akzent voll, geplant/heute = halb, sonst flach. */
+internal fun Kit.weekCols(): Cols? {
+    if (!s.fresh) return null
+    val days = s.nums("weekDays")?.takeIf { it.size == 7 } ?: return null
+    val today = LocalDate.now().dayOfWeek.value - 1
+    return Cols(
+        days.mapIndexed { i, d ->
+            val done = d >= 2.0
+            Col(
+                level = when {
+                    done -> 1f
+                    d >= 1.0 || i == today -> 0.5f
+                    else -> 0.2f
+                },
+                accent = done,
+                label = WEEK_LETTERS[i],
+                strong = i == today,
+            )
+        },
+    )
 }
 
 // ---------- Buddy ----------
 
-/** Buddy (2×2 bis 4×2): ragt oben aus der Karte, Spruch, Level mit Fortschritt. */
-class BuddyWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews = sized(
-        opts,
-        SizeF(110f, 110f) to { build(k, opts, wide = false) },
-        SizeF(250f, 110f) to { build(k, opts, wide = true) },
-    )
+/** Buddy: Bild, Spruch des Tages, Level als Balken. */
+class BuddyWidget : FaceWidget() {
+    override val tiers = SML
 
-    private fun build(k: Kit, opts: Bundle, wide: Boolean): RemoteViews {
-        val d = if (wide) dims(opts, 330f, 170f, minW = 250f) else dims(opts, 160f, 170f, maxW = 249f)
-        val spec =
-            if (wide) HeroSpec(d.width, d.height, 132f, overlap = 20f, buddyTop = 0f, buddyEnd = 4f)
-            else HeroSpec(d.width, d.height, 92f, overlap = 20f, buddyTop = 0f, buddyEnd = 2f)
-        return k.hero(if (wide) R.layout.widget_buddy_wide else R.layout.widget_buddy, spec) { v ->
-            val s = k.s
-            k.click(v, "/today", Req.BUDDY)
-            v.setTextViewText(R.id.line, s.str("buddyLine")?.take(90) ?: moodLine(s.str("buddyMood"), s.isEmpty))
-            val stage = s.str("stageLabel")
-            val level = s.int("level")
-            val pct = s.num("levelPct")?.toFloat()?.coerceIn(0f, 100f)
-            if (wide) {
-                v.setTextViewText(R.id.overline, stage?.let { "Dein Buddy · $it" } ?: "Dein Buddy")
-                if (level != null) v.setTextViewText(R.id.level, "Level $level") else v.setViewVisibility(R.id.level, View.GONE)
+    override fun face(k: Kit, f: Frame): Face {
+        val s = k.s
+        val stage = s.str("stageLabel")
+        val level = s.int("level")
+        val pct = s.num("levelPct")?.toFloat()?.coerceIn(0f, 100f)
+        val line = s.str("buddyLine")?.take(90) ?: moodLine(s.str("buddyMood"), s.isEmpty)
+        val large = f.tier == Tier.L
+        val imgDp = (if (f.tier == Tier.S) 40f else f.h * 0.5f).coerceIn(40f, 180f)
+        return Face(if (large) level?.let { "Level $it" } ?: "Dein Buddy" else stage ?: "Dein Buddy", k.open("/today", Req.BUDDY)).apply {
+            shape = WidgetArt.buddy(k.ctx, imgDp)?.let { Pic(it) }
+            strip = if (level != null && pct != null) Bar(pct / 100f) else null
+            corner = if (large) pct?.let { "${it.roundToInt()} %" } else level?.let { "Level $it" }
+            if (large) {
+                sideLabel = stage ?: "Dein Buddy"
+                sideTitle = line
             } else {
-                v.setTextViewText(R.id.overline, if (level != null) stage ?: "Dein Buddy" else stage ?: "Fitness-Buddy")
-                v.setTextViewText(R.id.level, if (level != null) "Level $level" else "Dein Buddy")
+                title = line
+                titleSp = 15f
             }
-            if (level != null && pct != null) {
-                v.setTextViewText(R.id.level_pct, "${pct.roundToInt()} %")
-                k.heroBar(v, R.id.level_bar, if (wide) d.width - 170f else d.width - 70f, 5f, pct / 100f)
-            } else {
-                v.setViewVisibility(R.id.level_pct, View.GONE)
-                v.setViewVisibility(R.id.level_bar, View.GONE)
-            }
-            level?.toString()
+            desc = "Buddy: $line"
         }
     }
 
@@ -108,383 +118,407 @@ class BuddyWidget : BaseWidget() {
 
 // ---------- Ernährung ----------
 
-/** Tagesübersicht (4×2): kcal übrig groß, Eiweiß, Wasser mit +250 ml. */
-class TodayWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews {
-        val d = dims(opts, 330f, 160f)
-        return k.hero(R.layout.widget_today, HeroSpec(d.width, d.height, 84f)) { v ->
-            if (k.needsData(v) || k.needsNutrition(v)) return@hero null
-            val s = k.s
-            if (!s.has("kcalTarget")) {
-                k.click(v, "/profile?s=goal", Req.TODAY)
-                k.empty(v, "Noch keine Ziele", "In der App unter Ziel & Körperdaten")
-                return@hero null
-            }
-            k.click(v, "/nutrition", Req.TODAY)
-            k.over(v, "Ernährung", HeroSpec(d.width, d.height, 84f), 92f)
-            val left = k.kcal(v, d.width - 120f)
-            val wT = s.int("waterTarget", 2500)
-            val wM = s.daily("waterMl") ?: 0
-            val water = "${liters(wM).removeSuffix(" l")}/${liters(wT)}${if (wM >= wT) " ✓" else ""}"
-            val eaten = s.daily("kcalEaten") ?: 0
-            k.stats(v, listOfNotNull(k.protein(), water to "Wasser", DE.format(eaten) to "Gegessen"))
-            k.heroPill(v, R.id.water_add_bg, R.id.water_add_text)
-            v.setOnClickPendingIntent(R.id.water_add, addWaterIntent(k.ctx))
-            abs(left).toString()
-        }
-    }
+/** Eiweiß als Zeile mit Balken (nur mit Ziel). */
+private fun Kit.proteinMeter(): Meter? {
+    val target = s.int("proteinTarget", 0).takeIf { it > 0 } ?: return null
+    val eaten = s.daily("proteinEaten") ?: 0
+    return Meter("Eiweiß", "$eaten / $target g", ratio(eaten, target), over = eaten > target * 1.15f)
 }
 
-/** Wasser (1×1 tippen = +250 ml, 2×1 mit Knopf) – kleine, ruhige Karte. */
-class WaterWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews = sized(
-        opts,
-        SizeF(40f, 40f) to { build(k, wide = false) },
-        SizeF(110f, 40f) to { build(k, wide = true) },
-    )
+private fun Kit.waterMeter(): Meter {
+    val target = s.int("waterTarget", 2500).coerceAtLeast(250)
+    val ml = s.daily("waterMl") ?: 0
+    return Meter("Wasser", "${litersNum(ml)} / ${liters(target)}", ratio(ml, target))
+}
 
-    private fun build(k: Kit, wide: Boolean): RemoteViews {
-        val v = k.views(if (wide) R.layout.widget_water_wide else R.layout.widget_water)
-        if (k.needsData(v) || k.needsNutrition(v)) return v
+/** Kein Kalorienziel → Leerzustand mit Weg zur Einrichtung. */
+private fun Kit.needsGoal(label: String, req: Int): Face? =
+    if (s.int("kcalTarget", 0) > 0) null else Face.empty(label, open("/profile?s=goal", req), "Noch kein Ziel", "In der App unter Ziel & Körperdaten")
+
+/** Tagesübersicht: kcal übrig im Tacho, Eiweiß und Wasser, „+250 ml“. */
+class TodayWidget : FaceWidget() {
+    override val tiers = SML
+
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Heute", nutrition = true)?.let { return it }
+        k.needsGoal("Heute", Req.TODAY)?.let { return it }
         val s = k.s
-        val wT = s.int("waterTarget", 2500)
+        val target = s.int("kcalTarget", 0)
+        val eaten = s.daily("kcalEaten") ?: 0
+        val left = target - eaten
+        val wT = s.int("waterTarget", 2500).coerceAtLeast(250)
         val wM = s.daily("waterMl") ?: 0
-        val done = wM >= wT
-        val fill = if (done) k.success else k.accent
-        v.setTextViewText(R.id.amount, liters(wM))
-        if (wide) {
-            v.setImageViewBitmap(R.id.glass, WidgetArt.glass(k.ctx, 24f, 32f, ratio(wM, wT), fill, if (done) fill else k.accentLight, k.track))
-            v.setTextViewText(R.id.target, if (done) "geschafft!" else "von ${liters(wT)}")
-            if (done) v.setTextColor(R.id.target, k.success)
-            k.click(v, "/nutrition", Req.WATER)
-            k.pill(v, R.id.water_add_bg, R.id.water_add_text)
-            v.setOnClickPendingIntent(R.id.water_add, addWaterIntent(k.ctx))
-        } else {
-            v.setImageViewBitmap(R.id.glass, WidgetArt.glass(k.ctx, 22f, 28f, ratio(wM, wT), fill, if (done) fill else k.accentLight, k.track))
-            v.setTextColor(R.id.add_hint, k.accent)
-            v.setOnClickPendingIntent(android.R.id.background, addWaterIntent(k.ctx))
-        }
-        return v
-    }
-}
-
-/** Kalorien (2×2): übrig groß, Balken, Gegessen und Eiweiß. */
-class CaloriesWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews {
-        val spec = square(opts)
-        return k.hero(R.layout.widget_kcal, spec) { v ->
-            if (k.needsData(v) || k.needsNutrition(v)) return@hero null
-            if (!k.s.has("kcalTarget")) {
-                k.click(v, "/profile?s=goal", Req.CALORIES)
-                k.empty(v, "Noch keine Ziele", "In der App unter Ziel & Körperdaten")
-                return@hero null
-            }
-            k.click(v, "/nutrition", Req.CALORIES)
-            k.over(v, "Kalorien", spec)
-            val left = k.kcal(v, spec.w - 28f)
-            val eaten = k.s.daily("kcalEaten") ?: 0
-            k.stats(v, listOfNotNull(DE.format(eaten) to "Gegessen", k.protein()))
-            abs(left).toString()
-        }
-    }
-}
-
-/** Intervallfasten (2×2): Phase, Live-Countdown, Fortschritts-Balken. */
-class FastingWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews {
-        val spec = square(opts)
-        return k.hero(R.layout.widget_fasting, spec) { v ->
-            if (k.needsData(v) || k.needsNutrition(v)) return@hero null
-            val f = k.s.obj("fasting")
-            val endsAt = f?.optLong("endsAt", 0) ?: 0
-            if (f == null || endsAt <= 0) {
-                k.click(v, "/profile?s=goal", Req.FASTING)
-                k.empty(v, "Kein Intervallfasten aktiv", "In der App unter Ziel & Körperdaten")
-                return@hero null
-            }
-            k.click(v, "/nutrition", Req.FASTING)
-            k.over(v, "Fasten", spec)
-            val fasting = f.optString("phase") != "eating"
-            val label = f.optString("label").trim().takeIf { it.isNotEmpty() && it != "null" }
-            v.setTextViewText(R.id.phase, label ?: if (fasting) "Fastenzeit" else "Essenszeit")
-            val now = System.currentTimeMillis()
-            val remaining = endsAt - now
-            // Ohne Startzeit: übliche 16:8-Fenster annehmen
-            val startsAt = f.optLong("startsAt", 0).takeIf { it in 1 until endsAt }
-                ?: (endsAt - (if (fasting) 16L else 8L) * 3_600_000L)
-            var pct = ((now - startsAt).toFloat() / (endsAt - startsAt)).coerceIn(0f, 1f)
-            if (remaining > 0) {
-                v.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + remaining, null, true)
-                v.setChronometerCountDown(R.id.countdown, true)
-                v.setTextViewText(R.id.until, "noch · bis ${clock(endsAt)} Uhr")
-                WidgetStore.scheduleRefresh(k.ctx, endsAt + 1_000)
+        val add = Action(addWaterIntent(k.ctx), R.drawable.ic_widget_drop, "250 ml", "250 ml Wasser eintragen", primary = false)
+        return Face(if (f.tier == Tier.L) "Kalorien" else "Heute", k.open("/nutrition", Req.TODAY)).apply {
+            value = DE.format(abs(left))
+            unit = if (left >= 0) "kcal übrig" else "kcal drüber"
+            over = left < 0
+            shape = Gauge(ratio(eaten, target), over = left < 0)
+            corner = "von ${DE.format(target)}"
+            if (f.tier == Tier.L) {
+                side = Meters(listOfNotNull(k.proteinMeter(), k.waterMeter()))
+                sideAction = add
             } else {
-                pct = 1f
-                v.setViewVisibility(R.id.countdown, View.GONE)
-                v.setViewVisibility(R.id.done, View.VISIBLE)
-                v.setTextViewText(R.id.done, if (fasting) "Geschafft!" else "Fenster zu")
-                v.setTextViewText(R.id.until, "seit ${clock(endsAt)} Uhr")
+                strip = Segs((wT / 250f).roundToInt().coerceIn(1, 12), (wM / 250f).roundToInt())
+                sub = "Wasser ${litersNum(wM)} / ${liters(wT)}"
+                action = add
             }
-            k.heroBar(v, R.id.bar, spec.w - 28f, 5f, pct)
-            v.setTextViewText(R.id.pct, "${(pct * 100).roundToInt()}%")
-            // Große Zahl: Länge des Fensters in Stunden (z. B. 16)
-            ((endsAt - startsAt) / 3_600_000.0).roundToInt().takeIf { it in 1..99 }?.toString()
+            desc = "Heute: ${DE.format(abs(left))} $unit, Wasser ${liters(wM)}"
         }
     }
 }
 
-/** Supplemente (2×2): was als Nächstes dran ist, heute genommen. */
-class SupplementsWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews {
-        val spec = square(opts)
-        return k.hero(R.layout.widget_supps, spec) { v -> fill(k, v, spec) }
-    }
+/** Wasser: Segmente wie Gläser, „+250 ml“ ohne die App zu öffnen. 1×1 = ein Tipp bucht. */
+class WaterWidget : FaceWidget() {
+    override val tiers = listOf(Tier.XS, Tier.S, Tier.M, Tier.L)
 
-    private fun fill(k: Kit, v: RemoteViews, spec: HeroSpec): String? {
-        if (k.needsData(v) || k.needsNutrition(v)) return null
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Wasser", nutrition = true)?.let { return it }
         val s = k.s
-        k.click(v, "/nutrition", Req.SUPPLEMENTS)
-        k.over(v, "Supplemente", spec)
-        val total = s.int("supplementsTotal") ?: 0
-        val done = (s.daily("supplementsDone") ?: 0).coerceAtMost(total.coerceAtLeast(0))
+        val wT = s.int("waterTarget", 2500).coerceAtLeast(250)
+        val wM = s.daily("waterMl") ?: 0
+        val glasses = (wT / 250f).roundToInt().coerceIn(1, 12)
+        val done = (wM / 250f).roundToInt()
+        val add = addWaterIntent(k.ctx)
+        val reached = wM >= wT
+        return Face("Wasser", if (f.tier == Tier.XS) add else k.open("/nutrition", Req.WATER)).apply {
+            value = litersNum(wM)
+            when (f.tier) {
+                Tier.XS -> {
+                    unit = "l"
+                    icon = R.drawable.ic_widget_plus
+                    strip = Bar(ratio(wM, wT))
+                    desc = "Wasser ${liters(wM)} von ${liters(wT)}. Tippen trägt 250 ml ein."
+                }
+                Tier.L -> {
+                    unit = "l"
+                    sub = "von ${liters(wT)} · ${(ratio(wM, wT) * 100).roundToInt()} %"
+                    action = Action(add, R.drawable.ic_widget_plus, "250 ml", "250 ml Wasser eintragen")
+                    sideLabel = "Gläser"
+                    sideTitle = "${done.coerceAtMost(99)} von $glasses"
+                    sideSub = if (reached) "Ziel geschafft" else "noch ${liters(wT - wM)}"
+                    sideStrip = Segs(glasses, done)
+                    sideAction = Action(addWaterIntent(k.ctx, 500), R.drawable.ic_widget_plus, "500 ml", "500 ml Wasser eintragen", primary = false)
+                }
+                else -> {
+                    unit = "/ ${liters(wT)}"
+                    strip = Segs(glasses, done)
+                    sub = if (reached) "Ziel geschafft" else "noch ${liters(wT - wM)}"
+                    action = Action(add, R.drawable.ic_widget_plus, "250 ml", "250 ml Wasser eintragen", primary = false)
+                }
+            }
+        }
+    }
+}
+
+/** Kalorien: übrig im Tacho (drüber in Gold), gegessen und Eiweiß. */
+class CaloriesWidget : FaceWidget() {
+    override val tiers = SML
+
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Kalorien", nutrition = true)?.let { return it }
+        k.needsGoal("Kalorien", Req.CALORIES)?.let { return it }
+        val s = k.s
+        val target = s.int("kcalTarget", 0)
+        val eaten = s.daily("kcalEaten") ?: 0
+        val left = target - eaten
+        return Face("Kalorien", k.open("/nutrition", Req.CALORIES)).apply {
+            value = DE.format(abs(left))
+            unit = if (left >= 0) "kcal übrig" else "kcal drüber"
+            over = left < 0
+            shape = Gauge(ratio(eaten, target), over = left < 0)
+            corner = "von ${DE.format(target)}"
+            if (f.tier == Tier.L) {
+                sideLabel = "Heute"
+                side = k.proteinMeter()?.let { Meters(listOf(it)) }
+                stats = listOf(DE.format(eaten) to "Gegessen", DE.format(target) to "Ziel")
+            } else {
+                sub = "${DE.format(eaten)} kcal gegessen"
+            }
+        }
+    }
+}
+
+/** Intervallfasten: Phase, Live-Countdown, Fortschritt. */
+class FastingWidget : FaceWidget() {
+    override val tiers = SML
+
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Fasten", nutrition = true)?.let { return it }
+        val fo = k.s.obj("fasting")
+        val endsAt = fo?.optLong("endsAt", 0) ?: 0
+        if (fo == null || endsAt <= 0) {
+            return Face.empty("Fasten", k.open("/profile?s=goal", Req.FASTING), "Kein Intervallfasten aktiv", "In der App unter Ziel & Körperdaten")
+        }
+        val fasting = fo.optString("phase") != "eating"
+        val label = fo.optString("label").trim().takeIf { it.isNotEmpty() && it != "null" }
+        val now = System.currentTimeMillis()
+        val remaining = endsAt - now
+        // Ohne Startzeit: übliche 16:8-Fenster annehmen
+        val startsAt = fo.optLong("startsAt", 0).takeIf { it in 1 until endsAt }
+            ?: (endsAt - (if (fasting) 16L else 8L) * 3_600_000L)
+        val pct = if (remaining > 0) ((now - startsAt).toFloat() / (endsAt - startsAt)).coerceIn(0f, 1f) else 1f
+        val hours = ((endsAt - startsAt) / 3_600_000.0).roundToInt()
+        return Face(if (fasting) "Fastenzeit" else "Essenszeit", k.open("/nutrition", Req.FASTING)).apply {
+            if (remaining > 0) {
+                countdownTo = endsAt
+                WidgetStore.scheduleRefresh(k.ctx, endsAt + 1_000)
+                sub = label ?: "bis ${clock(endsAt)} Uhr"
+            } else {
+                title = if (fasting) "Geschafft!" else "Fenster zu"
+                sub = "seit ${clock(endsAt)} Uhr"
+            }
+            corner = hours.takeIf { it in 1..99 }?.let { "$it h" }
+            if (f.tier == Tier.L) {
+                sideLabel = "Fenster"
+                side = Ring(pct)
+                sideSub = "${(pct * 100).roundToInt()} % geschafft"
+                stats = listOf(clock(startsAt) to "Start", clock(endsAt) to "Ende")
+            } else {
+                strip = Bar(pct)
+            }
+        }
+    }
+}
+
+/** Supplemente: was als Nächstes dran ist, heute genommen als Segmente. */
+class SupplementsWidget : FaceWidget() {
+    override val tiers = SML
+
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Supplemente", nutrition = true)?.let { return it }
+        val s = k.s
+        val total = (s.int("supplementsTotal") ?: 0).coerceAtLeast(0)
+        val done = (s.daily("supplementsDone") ?: 0).coerceIn(0, total)
         val next = s.obj("supplementNext")
         val name = next?.optString("name")?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+        val time = next?.optString("time")?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+        val click = k.open("/nutrition", Req.SUPPLEMENTS)
         if (total <= 0 && name == null) {
-            k.empty(v, "Keine Supplemente geplant", "In der App unter Ernährung anlegen")
-            return null
+            return Face.empty("Supplemente", click, "Keine Supplemente geplant", "In der App unter Ernährung anlegen")
         }
-        if (name != null && next != null) {
-            v.setTextViewText(R.id.name, name)
-            val time = next.optString("time").trim().takeIf { it.isNotEmpty() && it != "null" }
-            if (time != null) v.setTextViewText(R.id.time, "um $time Uhr") else v.setViewVisibility(R.id.time, View.GONE)
-        } else {
-            v.setTextViewText(R.id.next_label, "Heute")
-            v.setTextViewText(R.id.name, "Alles genommen")
-            v.setViewVisibility(R.id.time, View.GONE)
+        val progress = when {
+            total in 1..12 -> Segs(total, done)
+            total > 0 -> Bar(ratio(done, total))
+            else -> null
         }
-        if (total in 1..14) k.heroDots(v, R.id.dots, total, done) else v.setViewVisibility(R.id.dots, View.GONE)
-        if (total > 0) v.setTextViewText(R.id.progress, "$done von $total genommen") else v.setViewVisibility(R.id.progress, View.GONE)
-        return if (total > 0) done.toString() else null
+        return Face(if (f.tier == Tier.L) "Als Nächstes" else "Supplemente", click).apply {
+            title = name ?: "Alles genommen"
+            sub = if (name != null && time != null) "um $time Uhr" else if (total > 0) "$done von $total genommen" else null
+            corner = if (total > 0) "$done/$total" else null
+            if (f.tier == Tier.L) {
+                sideLabel = "Heute"
+                sideTitle = if (total > 0) "$done von $total genommen" else null
+                sideStrip = progress
+            } else {
+                strip = progress
+            }
+        }
     }
 }
 
 // ---------- Training & Fortschritt ----------
 
-/** Training (2×2): nächstes Training, Wochenziel, Serie (ab 2 Wochen als goldenes Siegel). */
-class TrainingWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews {
-        val spec = square(opts)
-        return k.hero(R.layout.widget_training, spec) { v -> fill(k, v, spec) }
-    }
+/** Training: nächstes Training, Woche als Säulen, Serie. */
+class TrainingWidget : FaceWidget() {
+    override val tiers = SML
 
-    private fun fill(k: Kit, v: RemoteViews, spec: HeroSpec): String? {
-        if (k.needsData(v)) return null
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Training")?.let { return it }
         val s = k.s
-        k.click(v, "/", Req.TRAINING)
-        k.over(v, "Training", spec)
         val next = s.str("nextWorkout")
+        val doneToday = s.bool("trainedToday", false) || next?.startsWith("Erledigt") == true
         val rest = next == null && s.bool("restDay", false)
-        v.setTextViewText(R.id.next, next ?: if (rest) "Ruhetag" else "Freies Training")
         val weeks = s.int("streakWeeks", 0).coerceAtLeast(0)
         val goal = s.int("weekGoal", 3).coerceAtLeast(1)
         val done = s.int("weekDone", 0).coerceAtLeast(0)
         val open = goal - done
-        v.setTextViewText(
-            R.id.week,
-            when {
+        val week = k.weekCols()
+        return Face("Training · ${k.day}", k.open("/", Req.TRAINING)).apply {
+            title = when {
+                doneToday -> "Heute geschafft"
+                next != null -> next
+                rest -> "Ruhetag"
+                else -> "Freies Training"
+            }
+            sub = when {
                 open <= 0 -> "Wochenziel geschafft"
                 rest -> "Gönn dir Erholung"
                 else -> "Noch $open ${if (open == 1) "Training" else "Trainings"} offen"
-            },
-        )
-        val stats = mutableListOf("${done.coerceAtMost(99)}/$goal" to "Woche")
-        when {
-            weeks >= 2 -> k.seal(v, weeks.toString(), "Wochen")
-            weeks == 1 -> stats += "1 Woche" to "Serie"
-        }
-        k.stats(v, stats)
-        return when {
-            weeks > 0 -> weeks.toString()
-            done > 0 -> done.toString()
-            else -> null
+            }
+            corner = "${done.coerceAtMost(99)}/$goal"
+            val segs = Segs(goal.coerceAtMost(12), done)
+            if (f.tier == Tier.L) {
+                sideLabel = "Diese Woche"
+                sideCorner = corner
+                corner = null
+                side = week
+                if (week == null) sideStrip = segs
+                stats = listOfNotNull(
+                    weeks.takeIf { it > 0 }?.let { "$it Wo." to "Serie" },
+                    "$goal×" to "Wochenziel",
+                )
+            } else {
+                shape = week
+                if (week == null) strip = segs
+            }
         }
     }
 }
 
-/** Tägliche Quests (2×2): erledigt/gesamt, Level; Siegel wenn alle geschafft. */
-class QuestsWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews {
-        val spec = square(opts)
-        return k.hero(R.layout.widget_quests, spec) { v ->
-            if (k.needsData(v)) return@hero null
-            val s = k.s
-            k.click(v, "/today", Req.QUESTS)
-            val total = s.int("questsTotal") ?: 0
-            if (total <= 0) {
-                k.empty(v, "Keine Quests heute", "Schau in der App vorbei")
-                return@hero null
+/** Tägliche Quests: erledigt/gesamt als Segmente, Level. */
+class QuestsWidget : FaceWidget() {
+    override val tiers = SML
+
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Quests")?.let { return it }
+        val s = k.s
+        val click = k.open("/today", Req.QUESTS)
+        val total = s.int("questsTotal") ?: 0
+        if (total <= 0) return Face.empty("Quests", click, "Keine Quests heute", "Schau in der App vorbei")
+        val done = (s.daily("questsDone") ?: 0).coerceIn(0, total)
+        val open = total - done
+        val level = s.int("level")
+        val pct = s.num("levelPct")?.toFloat()?.coerceIn(0f, 100f)
+        return Face("Quests", click).apply {
+            value = done.toString()
+            unit = "/ $total"
+            strip = if (total <= 12) Segs(total, done) else Bar(ratio(done, total))
+            sub = if (open <= 0) "Alle geschafft!" else "Noch $open ${if (open == 1) "Quest" else "Quests"} offen"
+            if (f.tier == Tier.L) {
+                if (level != null) {
+                    sideLabel = "Level $level"
+                    side = pct?.let { Ring(it / 100f) }
+                    sideSub = pct?.let { "${it.roundToInt()} % bis Level ${level + 1}" }
+                } else {
+                    sideLabel = "Heute"
+                    sideTitle = sub
+                }
+            } else {
+                corner = level?.let { "Level $it" }
             }
-            k.over(v, "Quests", spec)
-            val done = (s.daily("questsDone") ?: 0).coerceIn(0, total)
-            val all = done >= total
-            v.setTextViewText(R.id.done, done.toString())
-            v.setTextViewText(R.id.total, "/ $total")
-            val open = total - done
-            v.setTextViewText(R.id.hint, if (all) "Alle geschafft!" else "Noch $open ${if (open == 1) "Quest" else "Quests"} offen")
-            if (total <= 14) k.heroDots(v, R.id.dots, total, done) else k.heroBar(v, R.id.dots, spec.w - 28f, 5f, ratio(done, total))
-            val level = s.int("level")
-            val pct = s.num("levelPct")?.toFloat()?.coerceIn(0f, 100f)
-            k.stats(v, listOfNotNull(level?.let { (if (pct != null) "$it · ${pct.roundToInt()} %" else "$it") to "Level" }))
-            if (all) k.seal(v, "$total", "Geschafft")
-            done.toString()
         }
     }
 }
 
 // ---------- Uhr ----------
 
-/** Tagesform von der Uhr (2×2): Wert groß, Tipp, bis zu drei Kennzahlen (nur was die Uhr liefert). */
-class ReadinessWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews {
-        val spec = square(opts)
-        return k.hero(R.layout.widget_readiness, spec) { v -> fill(k, v, spec) }
-    }
+/** Tagesform von der Uhr: Wert im Tacho (unter 50 in Gold), Tipp, nur Werte, die die Uhr liefert. */
+class ReadinessWidget : FaceWidget() {
+    override val tiers = SML
 
-    private fun fill(k: Kit, v: RemoteViews, spec: HeroSpec): String? {
-        if (k.needsData(v) || k.needsWatch(v)) return null
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Tagesform", watch = true)?.let { return it }
         val s = k.s
-        k.click(v, "/sleep", Req.READINESS)
-        k.over(v, "Tagesform", spec)
         val score = s.int("readiness")?.coerceIn(0, 100)
-        if (score == null) {
-            v.setViewVisibility(R.id.score_row, View.GONE)
-        } else {
-            v.setTextViewText(R.id.score, score.toString())
-            if (score < 50) v.setTextColor(R.id.score, WidgetArt.GOLD)
+        val advice = when {
+            score == null -> "Trag die Uhr heute Nacht"
+            score >= 75 -> "Gib heute Gas"
+            score >= 50 -> "Normal trainieren"
+            else -> "Heute eher locker"
         }
-        v.setTextViewText(
-            R.id.advice,
-            when {
-                score == null -> "Trag die Uhr heute Nacht"
-                score >= 75 -> "Gib heute Gas"
-                score >= 50 -> "Normal trainieren"
-                else -> "Heute eher locker"
-            },
-        )
-        // Nur Werte zeigen, die die Uhr wirklich liefert; schmal passen zwei Spalten
-        k.stats(
-            v,
-            buildList {
-                s.int("sleepMin")?.takeIf { it > 0 }?.let { add("${hm(it)} h" to "Schlaf") }
-                s.int("restingHr")?.takeIf { it > 0 }?.let { add("$it" to "Ruhepuls") }
-                s.int("hrv")?.takeIf { it > 0 }?.let { add("$it ms" to "HRV") }
-                s.daily("steps")?.takeIf { it > 0 }?.let { add(DE.format(it) to "Schritte") }
-            }.take(if (spec.w >= 200f) 3 else 2),
-        )
-        return score?.toString()
-    }
-}
-
-/** Schritte (2×1 flach und ruhig, 2×2 als Buddy-Karte). */
-class StepsWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews = sized(
-        opts,
-        SizeF(110f, 40f) to { row(k) },
-        SizeF(110f, 100f) to { square(k, opts) },
-    )
-
-    private fun square(k: Kit, opts: Bundle): RemoteViews {
-        val d = dims(opts, 160f, 160f)
-        return k.hero(R.layout.widget_steps, HeroSpec(d.width, d.height, 64f)) { v ->
-            if (k.needsData(v) || k.needsWatch(v)) return@hero null
-            val s = k.s
-            k.click(v, "/cardio", Req.STEPS)
-            val steps = s.daily("steps")
-            if (steps == null) {
-                k.empty(v, "Noch keine Schritte", "Deine Uhr meldet sich beim nächsten Abgleich")
-                return@hero null
-            }
-            k.over(v, "Schritte", HeroSpec(d.width, d.height, 64f))
-            val goal = s.int("stepsGoal", 8000).coerceAtLeast(1)
-            val pct = (ratio(steps, goal) * 100).roundToInt().coerceAtMost(999)
-            v.setTextViewText(R.id.steps, DE.format(steps))
-            v.setTextViewText(R.id.goal, "von ${DE.format(goal)}")
-            k.heroBar(v, R.id.bar, d.width - 28f, 5f, ratio(steps, goal))
-            val km = s.num("cardioWeekKm")?.takeIf { it > 0 }?.let { String.format(Locale.GERMANY, "%.1f km", it) to "Woche" }
-            if (steps >= goal) {
-                k.seal(v, "$pct%", "Ziel")
-                k.stats(v, listOfNotNull("+${DE.format(steps - goal)}" to "Extra", km))
-            } else {
-                k.stats(v, listOfNotNull(DE.format(goal - steps) to "Noch", "$pct %" to "Vom Ziel", km))
-            }
-            DE.format(steps)
-        }
-    }
-
-    private fun row(k: Kit): RemoteViews {
-        val v = k.views(R.layout.widget_steps_row)
-        if (k.needsData(v) || k.needsWatch(v)) return v
-        val s = k.s
-        k.click(v, "/cardio", Req.STEPS)
-        val steps = s.daily("steps")
-        if (steps == null) {
-            k.empty(v, "Noch keine Schritte", "Deine Uhr meldet sich beim nächsten Abgleich")
-            return v
-        }
+        val sleep = s.int("sleepMin")?.takeIf { it > 0 }
+        val steps = s.daily("steps")?.takeIf { it > 0 }
         val goal = s.int("stepsGoal", 8000).coerceAtLeast(1)
-        val reached = steps >= goal
-        v.setTextViewText(R.id.steps, DE.format(steps))
-        v.setTextViewText(R.id.goal, "von ${DE.format(goal)}")
-        if (reached) k.ring(v, R.id.ring, 44f, 1f, k.success, k.success) else k.ring(v, R.id.ring, 44f, ratio(steps, goal))
-        v.setTextViewText(R.id.pct, "${(ratio(steps, goal) * 100).roundToInt().coerceAtMost(999)}%")
-        return v
+        return Face("Tagesform", k.open("/sleep", Req.READINESS)).apply {
+            if (score != null) {
+                value = score.toString()
+                over = score < 50
+                shape = Gauge(score / 100f, over = score < 50)
+                sub = advice
+            } else {
+                title = advice
+            }
+            if (f.tier == Tier.L) {
+                sideLabel = "Von der Uhr"
+                val meters = listOfNotNull(
+                    sleep?.let { Meter("Schlaf", "${hm(it)} h", it / 480f) },
+                    steps?.let { Meter("Schritte", DE.format(it), ratio(it, goal)) },
+                )
+                side = meters.takeIf { it.isNotEmpty() }?.let { Meters(it) }
+                stats = listOfNotNull(
+                    s.int("restingHr")?.takeIf { it > 0 }?.let { "$it" to "Ruhepuls" },
+                    s.int("hrv")?.takeIf { it > 0 }?.let { "$it ms" to "HRV" },
+                )
+                if (meters.isEmpty() && stats.isEmpty()) sideTitle = advice
+            }
+        }
     }
 }
 
-/** Schlaf (2×2): letzte Nacht groß, Balken gegen 8 Stunden, Werte der Uhr. */
-class SleepWidget : BaseWidget() {
-    override fun render(k: Kit, opts: Bundle): RemoteViews {
-        val spec = square(opts)
-        return k.hero(R.layout.widget_sleep, spec) { v ->
-            if (k.needsData(v) || k.needsWatch(v)) return@hero null
-            val s = k.s
-            k.click(v, "/sleep", Req.SLEEP)
-            val min = s.int("sleepMin")?.takeIf { it > 0 }
-            if (min == null) {
-                k.empty(v, "Noch keine Nacht", "Trag die Uhr beim Schlafen")
-                return@hero null
+/** Schritte: Ring bzw. Balken gegen das Ziel, die Woche als Säulen. */
+class StepsWidget : FaceWidget() {
+    override val tiers = SML
+
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Schritte", watch = true)?.let { return it }
+        val s = k.s
+        val click = k.open("/cardio", Req.STEPS)
+        val steps = s.daily("steps")
+            ?: return Face.empty("Schritte", click, "Noch keine Schritte", "Deine Uhr meldet sich beim nächsten Abgleich")
+        val goal = s.int("stepsGoal", 8000).coerceAtLeast(1)
+        val pct = ratio(steps, goal)
+        val km = s.num("cardioWeekKm")?.takeIf { it > 0 }?.let { String.format(Locale.GERMANY, "%.1f km", it) }
+        return Face("Schritte", click).apply {
+            value = DE.format(steps)
+            sub = if (steps >= goal) "Ziel geschafft · +${DE.format(steps - goal)}" else "noch ${DE.format(goal - steps)}"
+            corner = "${(pct * 100).roundToInt().coerceAtMost(999)} %"
+            if (f.tier == Tier.L) {
+                strip = Bar(pct)
+                sideLabel = "Woche"
+                side = k.lastDays("stepsWeek") ?: Ring(pct)
+                stats = listOfNotNull(DE.format(goal) to "Ziel", km?.let { it to "Ausdauer" })
+            } else {
+                shape = Ring(pct)
             }
-            k.over(v, "Schlaf", spec)
-            v.setTextViewText(R.id.duration, hm(min))
-            v.setTextViewText(
-                R.id.hint,
-                when {
-                    min < 360 -> "Eher kurz – heute früher ins Bett?"
-                    min < 420 -> "Fast genug Schlaf"
-                    else -> "Gut ausgeschlafen"
-                },
-            )
-            k.heroBar(v, R.id.bar, spec.w - 28f, 5f, min / 480f)
-            k.stats(
-                v,
-                listOfNotNull(
+        }
+    }
+}
+
+/** Schlaf: letzte Nacht groß, Balken gegen 8 Stunden, die letzten Nächte als Säulen. */
+class SleepWidget : FaceWidget() {
+    override val tiers = SML
+
+    override fun face(k: Kit, f: Frame): Face {
+        k.gate("Schlaf", watch = true)?.let { return it }
+        val s = k.s
+        val click = k.open("/sleep", Req.SLEEP)
+        val min = s.int("sleepMin")?.takeIf { it > 0 }
+            ?: return Face.empty("Schlaf", click, "Noch keine Nacht", "Trag die Uhr beim Schlafen")
+        val nights = k.lastDays("sleepWeek")
+        return Face("Schlaf", click).apply {
+            value = hm(min)
+            unit = "h"
+            strip = Bar(min / 480f)
+            corner = "Ziel 8 h"
+            sub = when {
+                min < 360 -> "Eher kurz – heute früher ins Bett?"
+                min < 420 -> "Fast genug Schlaf"
+                else -> "Gut ausgeschlafen"
+            }
+            if (f.tier == Tier.L) {
+                sideLabel = "Letzte Nächte"
+                side = nights
+                stats = listOfNotNull(
                     s.int("readiness")?.let { "$it" to "Tagesform" },
                     s.int("hrv")?.takeIf { it > 0 }?.let { "$it ms" to "HRV" },
-                    "8 h" to "Ziel",
-                ),
-            )
-            (min / 60).toString()
+                )
+                if (nights == null && stats.isEmpty()) sideTitle = sub
+            } else {
+                shape = nights
+            }
         }
     }
 }
 
-/** „+250 ml“ im Widget – bucht sofort, ohne die App zu öffnen. */
+/** „+250 ml“ (bzw. +500 ml) im Widget – bucht sofort, ohne die App zu öffnen. */
 class WaterAddReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == ACTION) WidgetStore.addWater(ctx, 250)
+        if (intent.action == ACTION) WidgetStore.addWater(ctx, intent.getIntExtra(EXTRA_ML, 250).coerceIn(50, 1000))
     }
 
     companion object {
         const val ACTION = "de.fitnessbuddy.app.WATER_ADD"
+        const val EXTRA_ML = "ml"
     }
 }
