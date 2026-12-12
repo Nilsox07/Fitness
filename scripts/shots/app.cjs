@@ -5,6 +5,8 @@
 // RICH_FOOD=1: vier Wochen Mahlzeiten mit Vitaminen und Wasser (z. B. für /nutrition?view=woche)
 // BODY_PHOTOS=1 (+ BODY_PHOTOS_N=2): Körperfotos für /body und den Zeitraffer · SOCIAL=1: Freunde & Aktivitäten
 // AI=1: KI gilt als verfügbar
+// --file=PFAD: Datei ins Datei-Feld legen (z. B. Profil › Daten übernehmen), vor den Klicks; --filewait=ms
+// SLOW_WRITES=ms: Schreibzugriffe verzögert beantworten (z. B. Fortschritt eines Imports zeigen)
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -897,8 +899,10 @@ if (process.env.SOCIAL) {
       const body = accept.includes('vnd.pgrst.object') ? JSON.stringify(row ?? {}) : JSON.stringify(row ? [row] : [])
       return r.fulfill({ status: 200, contentType: 'application/json', body })
     }
-    if (method !== 'GET' && method !== 'HEAD')
+    if (method !== 'GET' && method !== 'HEAD') {
+      if (process.env.SLOW_WRITES) await new Promise((res) => setTimeout(res, Number(process.env.SLOW_WRITES)))
       return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' })
+    }
     let rows = tables[m[1]] ?? []
     // einfache Filter: eq.<wert> auf id/date/workout_id/user_id
     for (const [k, v] of u.searchParams) {
@@ -943,6 +947,12 @@ if (process.env.SOCIAL) {
     if (!(await b.count())) break
     await b.click({ timeout: 1000 }).catch(() => {})
     await page.waitForTimeout(500)
+  }
+  // --file: Datei ins (versteckte) Datei-Feld legen, wie nach „Datei wählen“
+  const file = val('file')
+  if (file) {
+    await page.locator('input[type=file]').first().setInputFiles(file)
+    await page.waitForTimeout(Number(val('filewait', 2500)))
   }
   const click = val('click')
   // mehrere Klicks mit || trennen, z. B. --click='nav >> text=Training||text=Verlauf'

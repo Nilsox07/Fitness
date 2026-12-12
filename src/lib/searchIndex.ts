@@ -665,6 +665,14 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'export csv backup daten herunterladen',
   },
   {
+    id: 'import',
+    label: 'Daten importieren',
+    sub: 'Aus Strong, Hevy, MyFitnessPal & Co. übernehmen',
+    section: 'Einstellungen',
+    to: '/profile?s=import',
+    keywords: 'strong hevy fitnotes myfitnesspal cronometer csv import übernehmen umziehen wechseln',
+  },
+  {
     id: 'delete-account',
     label: 'Konto & Daten löschen',
     sub: 'Alles endgültig entfernen',

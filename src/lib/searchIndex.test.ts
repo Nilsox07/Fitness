@@ -46,6 +46,13 @@ describe('App-Suche', () => {
     expect(SEARCH_ENTRIES.find((e) => e.id === 'history')?.section).toBe('Fortschritt')
   })
 
+  it('Datenimport aus anderen Apps ist auffindbar', () => {
+    for (const q of ['hevy', 'strong', 'myfitnesspal', 'import', 'umziehen']) {
+      expect(searchEntries(q, ALL)[0].id).toBe('import')
+    }
+    expect(SEARCH_ENTRIES.find((e) => e.id === 'import')?.to).toBe('/profile?s=import')
+  })
+
   it('jede ID ist eindeutig', () => {
     const ids = SEARCH_ENTRIES.map((e) => e.id)
     expect(new Set(ids).size).toBe(ids.length)
