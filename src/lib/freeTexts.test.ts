@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buddyFreeNote,
   cheatJudgeText,
   dailyBriefingText,
   expectedShare,
@@ -266,5 +267,13 @@ describe('Spruch & Cheat', () => {
     expect(cheatJudgeText({ name: 'Pizza', kcal: 900, protein: 25, carbs: 100, fat: 45 }).indulgent).toBe(true)
     expect(cheatJudgeText({ name: 'Protein-Pizza', kcal: 700, protein: 70, carbs: 60, fat: 18 }).indulgent).toBe(false)
     expect(cheatJudgeText({ name: 'Apfel', kcal: 80, protein: 0, carbs: 20, fat: 0 }).indulgent).toBe(false)
+  })
+})
+
+describe('Buddy-Chat (kostenlos)', () => {
+  it('ist eine kurze Zeile und nennt Buddy Plus', () => {
+    expect(buddyFreeNote()).toMatch(/Buddy Plus/)
+    expect(buddyFreeNote().length).toBeLessThanOrEqual(50)
+    expect(sentences(buddyFreeNote())).toBe(1)
   })
 })

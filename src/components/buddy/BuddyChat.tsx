@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Send } from 'lucide-react'
+import { ArrowUp, Check, Lock, RotateCcw, TriangleAlert } from 'lucide-react'
 import { useAllSets } from '../../hooks/useWorkouts'
 import { useExercises, useCreateExercise } from '../../hooks/useExercises'
 import { useAddFoodEntry, useFoodEntries, useNutritionSettings } from '../../hooks/useNutrition'
 import { useSetGymStatus } from '../../hooks/useSocial'
 import { usePrefs } from '../../lib/prefs'
-import { assistant, type AssistantAction, type ChatMsg } from '../../lib/ai'
+import { assistant, type AssistantAction } from '../../lib/ai'
+import { chatHistory, retryHistory, showAvatar, type BuddyMsg } from '../../lib/buddyChat'
 import { trainingSummary } from '../../lib/analytics'
 import { sumEntries } from '../../lib/nutrition'
 import type { Meal } from '../../types'
@@ -27,12 +28,14 @@ function currentMeal(): Meal {
 }
 
 export interface BuddyChatState {
-  messages: ChatMsg[]
+  messages: BuddyMsg[]
   input: string
   setInput: (v: string | ((v: string) => string)) => void
   busy: boolean
   /** sendet die Eingabe – oder direkt einen Text (z. B. „Frag Buddy“ von einer Seite) */
   send: (text?: string) => Promise<void>
+  /** letzte Frage nach einem Fehler noch einmal schicken */
+  retry: () => Promise<void>
   suggestions: string[]
   inputRef: RefObject<HTMLInputElement>
   endRef: RefObject<HTMLDivElement>
@@ -57,7 +60,7 @@ export function useBuddyChat(onNavigate?: () => void, contextSuggestions?: strin
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const [messages, setMessages] = useState<ChatMsg[]>([])
+  const [messages, setMessages] = useState<BuddyMsg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -135,30 +138,43 @@ export function useBuddyChat(onNavigate?: () => void, contextSuggestions?: strin
     }
   }
 
-  async function send(direct?: string) {
-    const text = (direct ?? input).trim()
-    if (!text || busy) return
-    const next: ChatMsg[] = [...messages, { role: 'user', content: text }]
+  /** Verlauf (endet mit der Frage) an die KI schicken und die Antwort anhängen. */
+  async function request(next: BuddyMsg[]) {
     setMessages(next)
-    setInput('')
     setBusy(true)
     try {
-      const res = await assistant(next, context)
-      let content: string
+      const res = await assistant(chatHistory(next), context)
+      let reply: BuddyMsg
       if (res.action.type === 'log_food' && !showNutrition) {
         // Ernährungstracking ist aus → nichts loggen (auch wenn die KI es vorschlägt).
-        content =
-          'Ernährungstracking ist ausgeschaltet – ich habe nichts geloggt. Du kannst es im Profil unter „Bereiche“ einschalten.'
+        reply = {
+          role: 'assistant',
+          content:
+            'Ernährungstracking ist ausgeschaltet – ich habe nichts geloggt. Du kannst es im Profil unter „Bereiche“ einschalten.',
+        }
       } else {
         const note = await runAction(res.action)
-        content = note ? `${res.reply}\n\n✅ ${note}` : res.reply
+        reply = { role: 'assistant', content: res.reply, ...(note ? { note } : {}) }
       }
-      setMessages((m) => [...m, { role: 'assistant', content }])
+      setMessages((m) => [...m, reply])
     } catch (e) {
-      setMessages((m) => [...m, { role: 'assistant', content: `⚠️ ${errText(e, 'Fehler')}` }])
+      setMessages((m) => [...m, { role: 'assistant', content: errText(e, 'Fehler'), error: true }])
     } finally {
       setBusy(false)
     }
+  }
+
+  async function send(direct?: string) {
+    const text = (direct ?? input).trim()
+    if (!text || busy) return
+    setInput('')
+    await request([...messages, { role: 'user', content: text }])
+  }
+
+  async function retry() {
+    // Fehlermeldung weg – die letzte Frage bleibt stehen und geht noch einmal raus
+    const again = busy ? null : retryHistory(messages)
+    if (again) await request(again)
   }
 
   const suggestions = contextSuggestions ?? [
@@ -168,111 +184,146 @@ export function useBuddyChat(onNavigate?: () => void, contextSuggestions?: strin
     'Ich gehe heute um 18 Uhr ins Gym',
   ]
 
-  return { messages, input, setInput, busy, send, suggestions, inputRef, endRef }
+  return { messages, input, setInput, busy, send, retry, suggestions, inputRef, endRef }
 }
 
-/** Nachrichtenverlauf (Blasen + Tipp-Anzeige). */
+/** Buddys Blase links (weiße Karte), Ecke unten links zum Avatar hin. */
+const BUDDY_BUBBLE = 'rounded-[22px] rounded-bl-[8px] bg-cream text-cocoa'
+
+/**
+ * Nachrichtenverlauf wie in einem Chat: du rechts dunkel, Buddy links als weiße Karte mit kleinem Avatar.
+ * Erledigte Aktionen und „Nochmal“ stehen als kleine Rechtecke unter der Blase; solange Buddy antwortet,
+ * zeigt nur die Tipp-Anzeige (drei Punkte), dass etwas passiert.
+ */
 export function BuddyChatMessages({ chat, stage, skin }: { chat: BuddyChatState; stage: number; skin: string }) {
+  const last = chat.messages.length - 1
   return (
-    <>
-      {chat.messages.map((m, i) =>
-        m.role === 'user' ? (
-          <div key={i} className="anim-fade flex justify-end">
-            <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-3xl rounded-br-lg bg-brand px-4 py-2.5 text-[15px] leading-snug text-on-brand">
-              {m.content}
+    <div className="space-y-3" aria-live="polite">
+      {chat.messages.map((m, i) => {
+        if (m.role === 'user')
+          return (
+            <div key={i} className="anim-fade flex justify-end pl-12">
+              <div className="whitespace-pre-wrap break-words rounded-[22px] rounded-br-[8px] bg-cocoa px-4 py-2.5 text-[15px] leading-snug text-bg dark:bg-[rgb(var(--c-raised))] dark:text-cocoa">
+                {m.content}
+              </div>
             </div>
-          </div>
-        ) : (
-          <div key={i} className="anim-fade flex items-end gap-2">
-            <Buddy
-              size={26}
-              mood={m.content.startsWith('⚠️') ? 'sad' : 'happy'}
-              stage={stage}
-              skin={skin}
-              animate={false}
-              className="mb-0.5 shrink-0"
-            />
-            <div
-              className={`max-w-[80%] whitespace-pre-wrap break-words rounded-3xl rounded-bl-lg px-4 py-2.5 text-[15px] leading-snug ${
-                m.content.startsWith('⚠️') ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-cream text-cocoa'
-              }`}
-            >
-              {m.content}
+          )
+        const avatar = showAvatar(chat.messages, i, chat.busy)
+        const retry = m.error && i === last && !chat.busy
+        return (
+          <div key={i} className="anim-fade space-y-1.5 pr-8">
+            <div className="flex items-end gap-2">
+              <span className="w-7 shrink-0" aria-hidden>
+                {avatar && (
+                  <Buddy size={28} mood={m.error ? 'sad' : 'happy'} stage={stage} skin={skin} animate={false} />
+                )}
+              </span>
+              <div
+                className={`min-w-0 whitespace-pre-wrap break-words px-4 py-2.5 text-[15px] leading-snug ${BUDDY_BUBBLE}`}
+              >
+                {m.error && <TriangleAlert size={15} className="-mt-0.5 mr-1.5 inline text-gold" aria-label="Fehler" />}
+                {m.content}
+              </div>
             </div>
+            {/* Unter der Blase: was Buddy erledigt hat bzw. „Nochmal“ – als kleine Rechtecke */}
+            {m.note && (
+              <p className="ml-9 flex w-fit items-center gap-1.5 rounded-[10px] bg-cream px-2.5 py-1.5 text-[13px] font-medium text-cocoa-light">
+                <Check size={14} strokeWidth={2.5} className="shrink-0 text-cocoa" />
+                {m.note}
+              </p>
+            )}
+            {retry && (
+              <button
+                type="button"
+                onClick={() => void chat.retry()}
+                className="press ml-9 flex h-9 items-center gap-1.5 rounded-[10px] bg-cream px-3 text-[13px] font-semibold text-cocoa"
+              >
+                <RotateCcw size={14} strokeWidth={2.5} />
+                Nochmal
+              </button>
+            )}
           </div>
-        ),
-      )}
+        )
+      })}
 
       {chat.busy && (
-        <div className="anim-fade flex items-end gap-2" role="status" aria-label="Buddy tippt">
-          <Buddy size={26} mood="focus" stage={stage} skin={skin} className="mb-0.5 shrink-0" />
-          <div className="flex items-center gap-1 rounded-3xl rounded-bl-lg bg-cream px-4 py-3.5">
+        <div className="anim-fade flex items-end gap-2" role="status" aria-label="Buddy tippt …">
+          <Buddy size={28} mood="focus" stage={stage} skin={skin} className="shrink-0" />
+          <div className={`flex h-[42px] items-center gap-1 px-4 ${BUDDY_BUBBLE}`}>
             {[0, 1, 2].map((d) => (
               <span
                 key={d}
-                className="h-2 w-2 animate-bounce rounded-full bg-cocoa-muted"
-                style={{ animationDelay: `${d * 150}ms` }}
+                className="h-[7px] w-[7px] animate-pulse rounded-full bg-cocoa-muted"
+                style={{ animationDelay: `${d * 200}ms`, animationDuration: '1.2s' }}
               />
             ))}
           </div>
         </div>
       )}
-      <div ref={chat.endRef} />
-    </>
+      <div ref={chat.endRef} className="h-px" />
+    </div>
   )
 }
 
-/** Eingabezeile mit Vorschlags-Chips, Mikrofon und Senden. */
-/** `chips`: Vorschläge über dem Eingabefeld (aus, wenn sie schon im Sheet stehen). */
-export function BuddyChatComposer({ chat, chips = true }: { chat: BuddyChatState; chips?: boolean }) {
-  const { input, setInput, busy, send, suggestions, inputRef } = chat
-  return (
-    <>
-      {/* Vorschläge als Chips */}
-      {chips && !input && !busy && (
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5" aria-label="Vorschläge">
-          {suggestions.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => {
-                setInput(s)
-                inputRef.current?.focus()
-              }}
-              className="shrink-0 rounded-[10px] bg-cream px-3.5 py-2 text-[13px] font-medium text-cocoa ring-1 ring-sand-dark/60 transition active:scale-95"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-      <form
-        className="flex items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void send()
-        }}
+/**
+ * Eingabe als große weiße Kapsel mit feiner Kontur: „Frag Buddy …“, Mikrofon (falls Sprache geht) und
+ * runder Senden-Knopf. `locked` (ohne Buddy Plus): sieht gleich aus, Antippen öffnet Buddy Plus.
+ */
+export function BuddyChatComposer({
+  chat,
+  locked,
+  onLocked,
+}: {
+  chat: BuddyChatState
+  locked?: boolean
+  onLocked?: () => void
+}) {
+  const { input, setInput, busy, send, inputRef } = chat
+  const shell =
+    'flex min-h-[52px] w-full items-center gap-1 rounded-full bg-cream py-1.5 pl-5 pr-1.5 ring-1 ring-sand-dark/80 transition dark:ring-white/10'
+  if (locked)
+    return (
+      <button
+        type="button"
+        onClick={onLocked}
+        className={`${shell} press text-left`}
+        aria-label="Frag Buddy – mit Buddy Plus"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[8px] bg-sand-light py-1 pl-4 pr-1 ring-1 ring-sand-dark focus-within:ring-2 focus-within:ring-brand">
-          <input
-            ref={inputRef}
-            className="min-w-0 flex-1 bg-transparent py-2 text-base text-cocoa outline-none placeholder:text-cocoa-muted"
-            placeholder="Schreib Buddy…"
-            aria-label="Nachricht an Buddy"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-          />
-          <MicButton variant="round" prompt="Frag Buddy" onResult={(t) => setInput((v) => (v ? v + ' ' + t : t))} />
-        </div>
-        <button
-          type="submit"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition active:scale-90 disabled:opacity-40 disabled:shadow-none"
-          disabled={busy || !input.trim()}
-          aria-label="Senden"
-        >
-          <Send size={18} className="-ml-0.5" />
-        </button>
-      </form>
-    </>
+        <span className="min-w-0 flex-1 truncate text-base text-cocoa-muted">Frag Buddy …</span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa-muted">
+          <Lock size={16} strokeWidth={2.25} />
+        </span>
+      </button>
+    )
+  const ready = !busy && !!input.trim()
+  return (
+    <form
+      className={`${shell} focus-within:ring-cocoa/25 dark:focus-within:ring-white/25`}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void send()
+      }}
+    >
+      <input
+        ref={inputRef}
+        className="min-w-0 flex-1 bg-transparent py-2 text-base text-cocoa outline-none placeholder:text-cocoa-muted"
+        placeholder="Frag Buddy …"
+        aria-label="Nachricht an Buddy"
+        enterKeyHint="send"
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+      />
+      <MicButton variant="round" prompt="Frag Buddy" onResult={(t) => setInput((v) => (v ? v + ' ' + t : t))} />
+      <button
+        type="submit"
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-90 ${
+          ready ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa-muted'
+        }`}
+        disabled={!ready}
+        aria-label="Senden"
+      >
+        <ArrowUp size={19} strokeWidth={2.5} />
+      </button>
+    </form>
   )
 }

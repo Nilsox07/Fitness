@@ -12,6 +12,8 @@
 //   paused = „Nur Oberkörper“ aktiv (Mein Plan mit Ganzkörper pausiert)
 // --file=PFAD: Datei ins Datei-Feld legen (z. B. Profil › Daten übernehmen), vor den Klicks; --filewait=ms
 // SLOW_WRITES=ms: Schreibzugriffe verzögert beantworten (z. B. Fortschritt eines Imports zeigen)
+// FREE=1: kostenlose Version (wie Profil › „Kostenlose Version testen“; mit AI=1 sind KI-Funktionen gesperrt)
+// AI_CHAT=1|slow|error (mit AI=1): Antwort im Buddy-Chat · slow = Buddy tippt noch · error = Fehler vom Server
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -1002,6 +1004,30 @@ if (process.env.ONBOARD) {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ text: JSON.stringify(meal) }),
+      })
+    })
+  // FREE=1: kostenlose Version testen
+  if (process.env.FREE) await ctx.addInitScript(() => localStorage.setItem('plus_test_free', '1'))
+  // AI_CHAT=1|slow|error (mit AI=1): Buddy-Chat beantworten
+  if (process.env.AI_CHAT)
+    await ctx.route('**/api/ai', async (r) => {
+      if (r.request().method() !== 'POST') return r.fallback()
+      if (process.env.AI_CHAT === 'slow') await new Promise((res) => setTimeout(res, 60000))
+      if (process.env.AI_CHAT === 'error')
+        return r.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Buddy ist gerade nicht erreichbar. Versuch es gleich nochmal.' }),
+        })
+      const reply = {
+        reply:
+          'Heute steht Unterkörper an: Kniebeuge 3×5 und Kreuzheben 3×5. Danach noch 61 g Eiweiß – ein Skyr mit Beeren passt gut.',
+        action: { type: 'none' },
+      }
+      return r.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ text: JSON.stringify(reply) }),
       })
     })
   // OFF=1: Lebensmittel-Datenbank (Open Food Facts) mit Beispieltreffern beantworten

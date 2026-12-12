@@ -42,7 +42,7 @@ export function buddyArea(pathname: string, search = ''): BuddyArea {
 const A: Record<string, BuddyAction> = {
   photo: { id: 'photo', label: 'Essen-Foto', icon: 'camera', to: '/nutrition?add=photo' },
   scan: { id: 'scan', label: 'Scannen', icon: 'scan', to: '/nutrition?add=scan' },
-  search: { id: 'search', label: 'Essen suchen', icon: 'search', to: '/nutrition?add=search' },
+  search: { id: 'search', label: 'Suchen', icon: 'search', to: '/nutrition?add=search' },
   water: { id: 'water', label: '+250 ml', icon: 'water', run: 'water' },
   start: { id: 'start', label: 'Training', icon: 'play', to: '/' },
   quick: { id: 'quick', label: 'Home-Workout', icon: 'home', to: '/quick' },
@@ -70,6 +70,12 @@ export function buddyActions(area: BuddyArea, showNutrition: boolean): BuddyActi
   }
   if (list.length === 0) list = [A.start, A.quick, A.weight, A.stats]
   return list.slice(0, 4)
+}
+
+/** Begrüßung im leeren Buddy-Chat: kurz, mit Vornamen, falls bekannt. */
+export function buddyGreeting(name?: string | null): { hi: string; ask: string } {
+  const first = name?.trim().split(/\s+/)[0]
+  return { hi: first ? `Hi ${first}!` : 'Hi!', ask: 'Was kann ich für dich tun?' }
 }
 
 /** Fragen an die KI, die auf der Seite naheliegen. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buddyActions, buddyArea, buddySuggestions } from './buddyActions'
+import { buddyActions, buddyArea, buddyGreeting, buddySuggestions } from './buddyActions'
 
 describe('Buddy-Knopf je Seite', () => {
   it('erkennt den Bereich', () => {
@@ -31,5 +31,15 @@ describe('Buddy-Knopf je Seite', () => {
       expect(s).not.toMatch(/Kalorien|Eiweiß|essen|Logg/i)
       expect(buddySuggestions(area, false).length).toBeGreaterThan(0)
     }
+  })
+  it('höchstens drei Vorschläge je Bereich', () => {
+    for (const area of ['today', 'nutrition', 'training', 'progress', 'social', 'other'] as const) {
+      expect(buddySuggestions(area, true).length).toBeLessThanOrEqual(3)
+    }
+  })
+  it('begrüßt mit Vornamen', () => {
+    expect(buddyGreeting('Anna Schmidt').hi).toBe('Hi Anna!')
+    expect(buddyGreeting('  ').hi).toBe('Hi!')
+    expect(buddyGreeting(null)).toEqual({ hi: 'Hi!', ask: 'Was kann ich für dich tun?' })
   })
 })

@@ -587,9 +587,7 @@ export function cheatJudgeText(e: { name: string; kcal: number; protein: number;
 // Buddy-Chat (kostenlos): kein Chat, sondern feste Antwort
 // ---------------------------------------------------------------------------
 
-/** Kurzer Hinweis im Buddy-Sheet statt Chat. */
-export function buddyFreeNote(name?: string | null): string {
-  return name
-    ? `${name}, chatten kann ich mit Buddy Plus. Bis dahin helfen dir meine Tipps.`
-    : 'Chatten kann ich mit Buddy Plus. Bis dahin helfen dir meine Tipps.'
+/** Eine kurze Zeile im Buddy-Chat (kostenlos) neben dem Plus-Schild. */
+export function buddyFreeNote(): string {
+  return 'Mit Buddy Plus beantwortet Buddy deine Fragen'
 }

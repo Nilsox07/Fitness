@@ -2,50 +2,40 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity,
+  ArrowUpRight,
   BarChart3,
   Camera,
+  Check,
   ChevronRight,
   Droplet,
-  Droplets,
-  Dumbbell,
-  Footprints,
   Home,
   Lock,
-  MessageCircle,
-  Moon,
   Play,
-  Sandwich,
   Scale,
   ScanBarcode,
   Search,
-  StretchHorizontal,
-  Trophy,
-  User,
-  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import {
   buddyActions,
   buddyArea,
+  buddyGreeting,
   buddySuggestions,
   type BuddyAction,
   type BuddyActionIcon,
 } from '../../lib/buddyActions'
 import { usePrefs } from '../../lib/prefs'
 import { useSetWater, useWater } from '../../hooks/useWater'
-import { localDate, trainingDay } from '../../lib/day'
+import { localDate } from '../../lib/day'
 import { haptic } from '../../lib/native'
 import { useAiGate } from '../../hooks/usePremium'
 import { useMyProfile } from '../../hooks/useSocial'
 import { buddyFreeNote } from '../../lib/freeTexts'
-import { openPlusSheet } from '../../lib/premium'
 import { PlusBadge } from '../premium/PlusBadge'
-import { useTrainingRhythm } from '../../hooks/usePrefsSync'
-import type { BuddyMood } from '../../lib/buddyMood'
 import { PremiumSheet } from '../ui/PremiumSheet'
-import { Buddy } from './Buddy'
 import { BuddyChatComposer, BuddyChatMessages, useBuddyChat } from './BuddyChat'
-import { useBuddy, useBuddyLevel } from './useBuddy'
+import { MyBuddy } from './MyBuddy'
+import { useBuddy } from './useBuddy'
 import { isTipHidden, usePageTips } from './BuddyTip'
 import { tipPageFor } from '../../lib/buddyNudge'
 
@@ -57,68 +47,6 @@ export const OPEN_ASSISTANT_EVENT = 'open-assistant'
 /** Buddy öffnen – optional direkt mit einer Frage an die KI (z. B. aus einem Seiten-Tipp). */
 export function openBuddySheet(ask?: string): void {
   window.dispatchEvent(new CustomEvent(OPEN_BUDDY_EVENT, { detail: { ask } }))
-}
-
-/** Route des Schnell-Workouts. */
-const QUICK_ROUTE = '/quick'
-
-export interface BuddyTip {
-  icon: LucideIcon
-  text: string
-  to?: string
-}
-
-/** 2–3 kurze Tipps passend zur Stimmung. Rein funktional. */
-export function buddyTips(i: {
-  mood: BuddyMood
-  restDay: boolean
-  proteinLeft: number
-  weeklyLeft: number
-  showQuick: boolean
-}): BuddyTip[] {
-  const quick: BuddyTip = i.showQuick
-    ? { icon: Zap, text: 'Kurzes Home-Workout? 10 Min reichen.', to: QUICK_ROUTE }
-    : { icon: Zap, text: 'Schon 20 Minuten zählen – Hauptsache anfangen.', to: '/' }
-  if (i.mood === 'hungry' && i.proteinLeft > 0) {
-    return [
-      { icon: Sandwich, text: `Noch ${i.proteinLeft} g Eiweiß bis zum Ziel`, to: '/nutrition' },
-      { icon: Droplets, text: 'Ein großes Glas Wasser dazu.' },
-    ]
-  }
-  if (i.mood === 'sad' || i.mood === 'sleepy') {
-    return [quick, { icon: Footprints, text: 'Oder erst mal 20 Min spazieren.' }]
-  }
-  if (i.restDay || i.mood === 'tired') {
-    return [
-      { icon: StretchHorizontal, text: 'Dehnen: 10 Min Mobility für Hüfte & Schultern' },
-      { icon: Footprints, text: 'Spaziergang: 20–30 Min an der frischen Luft' },
-      { icon: Moon, text: 'Früh schlafen – da wachsen die Muskeln.' },
-    ]
-  }
-  if (i.mood === 'proud') {
-    return [
-      { icon: Trophy, text: 'Schau dir deine Erfolge an.', to: '/badges' },
-      { icon: Moon, text: 'Gut essen und erholen – du hast es dir verdient.' },
-    ]
-  }
-  if (i.mood === 'focus') {
-    return [
-      { icon: Moon, text: '1–3 Min Pause zwischen den Sätzen.' },
-      { icon: Droplets, text: 'Zwischendurch trinken!' },
-    ]
-  }
-  // happy
-  const tips: BuddyTip[] = []
-  if (i.weeklyLeft > 0)
-    tips.push({
-      icon: Dumbbell,
-      text: `Noch ${i.weeklyLeft} ${i.weeklyLeft === 1 ? 'Training' : 'Trainings'} bis zum Wochenziel.`,
-      to: '/',
-    })
-  if (i.proteinLeft > 0)
-    tips.push({ icon: Sandwich, text: `Heute noch ${i.proteinLeft} g Eiweiß offen.`, to: '/nutrition' })
-  tips.push({ icon: Droplets, text: 'Trinken nicht vergessen – 2 Liter am Tag.' })
-  return tips.slice(0, 3)
 }
 
 /** Einmal mounten: lauscht auf `open-buddy` / `open-assistant` und zeigt das Buddy-Sheet. */
@@ -154,23 +82,23 @@ const ACTION_ICON: Record<BuddyActionIcon, LucideIcon> = {
 }
 
 /**
- * Buddy-Sheet (vom runden Buddy-Knopf neben der Menüleiste): oben kurz Buddy und Level,
- * dann die Aktionen, die auf dieser Seite am häufigsten gebraucht werden, passende Fragen an die KI
- * (mit Buddy Plus) und ein, zwei Tipps. Chat-Eingabe fest unten.
+ * Buddy-Sheet (vom runden Buddy-Knopf neben der Menüleiste) – aufgeräumt wie ein KI-Chat:
+ * leer eine Begrüßung, höchstens ein Hinweis zur Seite als eine Zeile, drei Fragen passend zur Seite und
+ * unten fest die Eingabe mit einer kleinen Zeile Schnellaktionen (die gehen auch ohne Buddy Plus).
+ * Im Gespräch volle Höhe mit Chat-Blasen. Ohne Buddy Plus sieht alles gleich aus, Fragen öffnen Buddy Plus.
  */
 export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string }) {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const { showNutrition } = usePrefs()
   const gate = useAiGate()
-  // Chat nur mit Buddy Plus; kostenlos: Aktionen, Tipps und ein Hinweis auf Plus.
+  // Chat nur mit Buddy Plus; kostenlos sieht er gleich aus, Antippen öffnet Buddy Plus.
   const aiOn = gate.canUse
+  const aiShown = gate.canUse || gate.locked
   const { data: me } = useMyProfile()
   const buddy = useBuddy()
-  const level = useBuddyLevel()
-  const rhythm = useTrainingRhythm(trainingDay())
   const area = buddyArea(pathname, search)
-  const chat = useBuddyChat(onClose, buddySuggestions(area, showNutrition))
+  const chat = useBuddyChat(onClose, buddySuggestions(area, showNutrition).slice(0, 3))
   const chatting = chat.messages.length > 0
   const day = localDate()
   const { data: water } = useWater(day)
@@ -185,21 +113,16 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask, aiOn])
 
-  // Hinweise zur Seite (dieselben wie im Popup über dem Buddy-Knopf) – das Wichtigste zuerst
+  // Hinweis zur Seite (derselbe wie in Buddys Mitteilung; der Punkt am Buddy-Knopf führt hierher)
   const { tips: pageTipList, day: tipDay } = usePageTips(tipPageFor(pathname, search))
-  const forYou = pageTipList.filter((t) => !isTipHidden(t.key, tipDay)).slice(0, 2)
-
-  const tips = buddyTips({
-    mood: buddy.mood,
-    restDay: rhythm.today.kind === 'rest',
-    proteinLeft: showNutrition ? buddy.proteinLeft : 0,
-    weeklyLeft: Math.max(0, buddy.weeklyGoal - buddy.weeklySessions),
-    showQuick: true,
-  }).slice(0, 2)
+  const forYou = pageTipList.find((t) => !isTipHidden(t.key, tipDay)) ?? null
 
   const go = (to: string) => {
     onClose()
     navigate(to)
+  }
+  const askBuddy = (q: string) => {
+    if (gate.requirePlus()) void chat.send(q)
   }
   function runAction(a: BuddyAction) {
     void haptic()
@@ -212,182 +135,125 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
     if (a.to) go(a.to)
   }
 
-  const mood = chat.busy ? 'focus' : buddy.mood
   const actions = buddyActions(area, showNutrition)
+  const greet = buddyGreeting(me?.display_name)
+  const forYouRun = forYou?.action
+    ? () => go(forYou.action!.to)
+    : forYou?.ask && aiShown
+      ? () => askBuddy(forYou.ask!)
+      : undefined
 
-  const hero = (
-    <div className={`flex items-center gap-3 pr-10 ${chatting ? 'pb-3 pt-1' : 'pb-4 pt-2'}`}>
-      <Buddy size={chatting ? 52 : 68} mood={mood} stage={buddy.stage} skin={buddy.skin} className="-my-1 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-semibold leading-snug text-cocoa">{chat.busy ? 'Buddy tippt…' : buddy.line}</p>
-        <div className="mt-1.5 flex items-center gap-2 text-xs text-cocoa-light">
-          <span className="tabular font-semibold text-cocoa">Level {level.level}</span>
-          <span
-            className="ml-auto h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-sand"
-            role="progressbar"
-            aria-label="Fortschritt zum nächsten Level"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(level.progress)}
+  // Kleine Zeile Schnellaktionen über der Eingabe – ohne KI, ein Tipp
+  const quick = !chatting && !chat.input && actions.length > 0 && (
+    <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]" aria-label="Schnellaktionen">
+      {actions.slice(0, 3).map((a) => {
+        const Icon = done === a.id ? Check : ACTION_ICON[a.icon]
+        return (
+          <button
+            key={a.id}
+            type="button"
+            onClick={() => runAction(a)}
+            className={`press flex h-10 shrink-0 items-center gap-1.5 rounded-[12px] px-3 text-[13px] font-semibold transition-colors ${
+              done === a.id
+                ? 'bg-brand text-on-brand'
+                : 'text-cocoa ring-1 ring-inset ring-sand-dark dark:ring-white/15'
+            }`}
           >
-            <span
-              className="anim-grow-x block h-full rounded-full bg-cocoa"
-              style={{ width: `${Math.max(4, Math.min(100, level.progress))}%` }}
-            />
-          </span>
-        </div>
-      </div>
+            <Icon size={16} strokeWidth={2.25} className="shrink-0" />
+            {done === a.id ? 'Eingetragen' : a.label}
+          </button>
+        )
+      })}
     </div>
   )
 
   return (
     <PremiumSheet
       title="Buddy"
-      hero={hero}
+      leading={<MyBuddy size={40} mood={buddy.mood} className="-my-1" />}
       onClose={onClose}
-      full={aiOn && chatting}
+      full={chatting}
       z="z-40"
-      bodyClassName="space-y-4"
-      footer={aiOn ? <BuddyChatComposer chat={chat} chips={chatting} /> : undefined}
+      bodyClassName=""
+      footer={
+        quick || aiShown ? (
+          <>
+            {quick}
+            {aiShown && <BuddyChatComposer chat={chat} locked={!aiOn} onLocked={gate.requirePlus} />}
+          </>
+        ) : undefined
+      }
     >
-      {!chatting && (
-        <>
-          {forYou.length > 0 && (
-            <section aria-label="Für dich" className="space-y-2">
-              <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Für dich</h3>
-              {forYou.map((t) => (
-                <div key={t.key} className="rounded-[24px] bg-cream p-4">
-                  <p className="text-[16px] font-bold leading-snug tracking-[-0.01em] text-cocoa">{t.text}</p>
-                  {t.sub && <p className="mt-0.5 text-[14px] leading-snug text-cocoa-light">{t.sub}</p>}
-                  {t.action && (
-                    <button
-                      type="button"
-                      onClick={() => go(t.action!.to)}
-                      className="press mt-3 flex h-10 items-center rounded-[12px] bg-cocoa px-4 text-[14px] font-semibold text-bg"
-                    >
-                      {t.action.label}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </section>
-          )}
+      {chatting ? (
+        <div className="pt-2">
+          <BuddyChatMessages chat={chat} stage={buddy.stage} skin={buddy.skin} />
+        </div>
+      ) : (
+        <div className="pb-1">
+          <h3 className="anim-rise pt-3 text-[28px] font-bold leading-[1.12] tracking-[-0.03em] text-cocoa">
+            {greet.hi}
+            <span className="block text-cocoa-muted">{greet.ask}</span>
+          </h3>
 
-          {/* Häufigste Aktionen dieser Seite – ein Tipp, ohne KI */}
-          <section aria-label="Schnell" className="grid grid-cols-4 gap-2">
-            {actions.map((a, i) => {
-              const Icon = ACTION_ICON[a.icon]
-              const ok = done === a.id
-              return (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => runAction(a)}
-                  className="anim-rise press flex flex-col items-center gap-1.5 rounded-[20px] bg-cream px-1 py-3 text-center text-[12px] font-semibold text-cocoa"
-                  style={{ animationDelay: `${i * 40}ms` }}
-                >
-                  <span
-                    className={`grid h-10 w-10 place-items-center rounded-full transition-colors ${
-                      ok ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
-                    }`}
-                  >
-                    <Icon size={19} strokeWidth={2} />
-                  </span>
-                  <span className="w-full truncate">{ok ? 'Eingetragen' : a.label}</span>
-                </button>
-              )
-            })}
-          </section>
-
-          {/* Fragen an die KI passend zur Seite */}
-          <section aria-label="Frag Buddy" className="space-y-2">
-            <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Frag Buddy</h3>
-            <ul className="overflow-hidden rounded-[24px] bg-cream">
-              {chat.suggestions.map((q) => (
-                <li key={q} className="border-b border-sand-dark/40 last:border-0">
-                  <button
-                    type="button"
-                    onClick={() => (aiOn ? void chat.send(q) : openPlusSheet())}
-                    className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-medium text-cocoa transition active:bg-sand/60"
-                  >
-                    <MessageCircle size={17} className="shrink-0 text-cocoa-muted" />
-                    <span className="min-w-0 flex-1">{q}</span>
-                    {aiOn ? (
-                      <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
-                    ) : (
-                      <Lock size={14} className="shrink-0 text-cocoa-muted" />
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {gate.locked && (
+          {forYou &&
+            (forYouRun ? (
               <button
                 type="button"
-                onClick={openPlusSheet}
-                className="flex w-full items-center gap-2 px-1 text-left text-xs text-cocoa-light"
+                onClick={forYouRun}
+                className="press mt-4 flex w-full items-center gap-2.5 text-left text-[14px]"
               >
-                <span className="min-w-0 flex-1">{buddyFreeNote(me?.display_name?.split(' ')[0])}</span>
-                <PlusBadge />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-brand" aria-hidden />
+                <span className="min-w-0 flex-1 truncate font-medium text-cocoa">{forYou.text}</span>
+                <span className="flex shrink-0 items-center font-semibold text-cocoa-light">
+                  {forYou.action?.label}
+                  <ChevronRight size={16} className="-mr-1" />
+                </span>
               </button>
-            )}
-          </section>
+            ) : (
+              <p className="mt-4 flex items-center gap-2.5 text-[14px] font-medium text-cocoa">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-brand" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{forYou.text}</span>
+              </p>
+            ))}
 
-          {forYou.length === 0 && tips.length > 0 && (
-            <section aria-label="Buddys Tipps" className="space-y-2">
-              <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Tipps</h3>
-              <ul className="overflow-hidden rounded-[24px] bg-cream">
-                {tips.map((t) => {
-                  const Icon = t.icon
-                  const inner = (
-                    <>
-                      <Icon size={17} className="shrink-0 text-cocoa-muted" />
-                      <span className="min-w-0 flex-1 text-sm font-medium text-cocoa">{t.text}</span>
-                      {t.to && <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />}
-                    </>
-                  )
-                  return (
-                    <li key={t.text} className="border-b border-sand-dark/40 last:border-0">
-                      {t.to ? (
-                        <button
-                          type="button"
-                          onClick={() => go(t.to!)}
-                          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-left transition active:bg-sand/60"
-                        >
-                          {inner}
-                        </button>
+          {aiShown && (
+            <>
+              <ul aria-label="Frag Buddy" className="mt-6 overflow-hidden rounded-[24px] bg-cream">
+                {chat.suggestions.map((q, i) => (
+                  <li
+                    key={q}
+                    className="anim-rise border-b border-sand last:border-0"
+                    style={{ animationDelay: `${i * 40}ms` }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => askBuddy(q)}
+                      className="flex min-h-[54px] w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-medium leading-snug text-cocoa transition active:bg-sand/60"
+                    >
+                      <span className="min-w-0 flex-1">{q}</span>
+                      {aiOn ? (
+                        <ArrowUpRight size={17} className="shrink-0 text-cocoa-muted" />
                       ) : (
-                        <div className="flex items-center gap-3 px-4 py-3.5">{inner}</div>
+                        <Lock size={14} className="shrink-0 text-cocoa-muted" aria-label="Buddy Plus" />
                       )}
-                    </li>
-                  )
-                })}
+                    </button>
+                  </li>
+                ))}
               </ul>
-            </section>
+              {gate.locked && (
+                <button
+                  type="button"
+                  onClick={gate.requirePlus}
+                  className="mt-3 flex w-full items-center justify-center gap-2 text-[12px] text-cocoa-light"
+                >
+                  <PlusBadge />
+                  <span className="min-w-0">{buddyFreeNote()}</span>
+                </button>
+              )}
+            </>
           )}
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="btn h-12 flex-1 gap-2 bg-cream text-sm text-cocoa active:bg-sand"
-              onClick={() => go('/badges')}
-            >
-              <Trophy size={16} />
-              Erfolge
-            </button>
-            <button
-              type="button"
-              className="btn h-12 flex-1 gap-2 bg-cream text-sm text-cocoa active:bg-sand"
-              onClick={() => go('/profile')}
-            >
-              <User size={16} />
-              Profil
-            </button>
-          </div>
-        </>
+        </div>
       )}
-
-      {aiOn && <BuddyChatMessages chat={chat} stage={buddy.stage} skin={buddy.skin} />}
     </PremiumSheet>
   )
 }
