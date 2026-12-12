@@ -14,6 +14,7 @@
 // SLOW_WRITES=ms: Schreibzugriffe verzögert beantworten (z. B. Fortschritt eines Imports zeigen)
 // FREE=1: kostenlose Version (wie Profil › „Kostenlose Version testen“; mit AI=1 sind KI-Funktionen gesperrt)
 // AI_CHAT=1|slow|error (mit AI=1): Antwort im Buddy-Chat · slow = Buddy tippt noch · error = Fehler vom Server
+// WARMUP=1: je Training ein Aufwärmsatz und echte Satz-Zeiten (Dauer im Verlauf)
 // DASH='kcal:large,water:tall,steps': eigene Widgets auf „Heute“ mit Größen (siehe unten)
 const { chromium } = require('playwright')
 
@@ -33,12 +34,12 @@ const now = new Date().toISOString()
 
 // --- Beispieldaten
 const exercises = [
-  ['e1', 'Bankdrücken', 'chest', 6, 10, 2.5],
-  ['e2', 'Kniebeuge', 'legs', 5, 8, 2.5],
-  ['e3', 'Kreuzheben', 'back', 3, 6, 5],
-  ['e4', 'Rudern am Kabel', 'back', 8, 12, 5],
-  ['e5', 'Schulterdrücken', 'shoulders', 8, 10, 2],
-  ['e6', 'Schrägbank-Kurzhantel', 'chest', 8, 12, 2],
+  ['e1', 'Bankdrücken', 'Brust', 6, 10, 2.5],
+  ['e2', 'Kniebeuge', 'Beine', 5, 8, 2.5],
+  ['e3', 'Kreuzheben', 'Rücken', 3, 6, 5],
+  ['e4', 'Rudern am Kabel', 'Rücken', 8, 12, 5],
+  ['e5', 'Schulterdrücken', 'Schultern', 8, 10, 2],
+  ['e6', 'Schrägbank-Kurzhantel', 'Brust', 8, 12, 2],
 ].map(([id, name, mg, a, b, inc]) => ({
   id,
   user_id: U,
@@ -111,7 +112,25 @@ for (let w = 8; w >= 0; w--) {
             ['e4', 60 + (8 - w)],
             ['e5', 40 + (8 - w) * 0.5],
           ]
-    for (const [eid, wt] of exs)
+    for (const [eid, wt] of exs) {
+      // WARMUP=1: ein Aufwärmsatz vor der ersten Übung, Satzdauer realistisch (≈ 3 Min je Satz)
+      if (process.env.WARMUP && eid === exs[0][0])
+        sets.push({
+          id: 's' + sid++,
+          user_id: U,
+          workout_id: id,
+          exercise_id: eid,
+          set_number: 0,
+          reps: 10,
+          weight: Math.round(wt / 2 / 2.5) * 2.5,
+          reps_right: null,
+          weight_right: null,
+          set_type: 'warmup',
+          to_failure: false,
+          duration_s: null,
+          created_at: date + 'T17:56:00Z',
+          workout: { date },
+        })
       for (let n = 1; n <= 3; n++)
         sets.push({
           id: 's' + sid++,
@@ -126,9 +145,14 @@ for (let w = 8; w >= 0; w--) {
           set_type: 'working',
           to_failure: false,
           duration_s: null,
-          created_at: date + 'T18:00:00Z',
+          created_at: process.env.WARMUP
+            ? new Date(
+                Date.parse(date + 'T18:00:00Z') + sets.filter((x) => x.workout_id === id).length * 180e3,
+              ).toISOString()
+            : date + 'T18:00:00Z',
           workout: { date },
         })
+    }
   }
 }
 const food = [

@@ -1,80 +1,218 @@
-import type { CSSProperties } from 'react'
-import { Play } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
+import { ChevronDown, ChevronRight, Pencil, Play, Plus } from 'lucide-react'
 import { estimateMinutes } from '../../lib/home'
+import { kgText, repTargetLabel, splitParts } from '../../lib/trainingDetail'
 import type { Exercise, PlanWithExercises } from '../../types'
-import { BigNum } from '../ui/f2'
-import { agoShort, muscleWeights } from '../exercises/muscle'
+import { agoLong, muscleWeights } from '../exercises/muscle'
+import { ExerciseThumbRow } from '../exercises/ExerciseThumbRow'
+import { MuscleSplitBar } from '../exercises/MuscleSplit'
+import { Collapse } from '../ui/Collapse'
 
-type CardProps = {
+type DayProps = {
   plan: PlanWithExercises
   exById: Map<string, Exercise>
   lastDone: string | null | undefined
   today: string
-  onOpen: () => void
-  onStart: () => void
-  style?: CSSProperties
-  /** Statt der Muskeln: z. B. wann der Trainingstag im Plan dran ist („2× pro Woche“) */
+  /** Wann der Trainingstag im Plan dran ist („2× pro Woche“, „Mo · Do“) */
   note?: string | null
+  /** Höchstes Gewicht im letzten Training einer Übung (kg) – null = nichts zeigen */
+  lastWeight: (exerciseId: string) => number | null
+  open: boolean
+  onToggle: () => void
+  onEdit: () => void
+  onStart: () => void
+  onOpenExercise: (exerciseId: string) => void
+  style?: CSSProperties
 }
 
-function planFacts(
-  plan: PlanWithExercises,
-  exById: Map<string, Exercise>,
-  lastDone: string | null | undefined,
-  today: string,
-) {
+/**
+ * Trainingstag als aufklappbare Karte: Dauer-Kachel, Name, Übungen · zuletzt, Muskel-Mix als Segmente und
+ * ein klarer Start-Knopf. Antippen klappt die Übungen auf (mit Bildchen, Ziel-Wdh., letztem Gewicht) –
+ * gestartet wird nur über den Knopf, bearbeitet über „Trainingstag bearbeiten“.
+ */
+export function PlanDayCard({
+  plan,
+  exById,
+  lastDone,
+  today,
+  note,
+  lastWeight,
+  open,
+  onToggle,
+  onEdit,
+  onStart,
+  onOpenExercise,
+  style,
+}: DayProps) {
   const exs = plan.exercise_ids.map((id) => exById.get(id)).filter((e): e is Exercise => Boolean(e))
   const count = plan.exercise_ids.length
-  return {
-    count,
-    minutes: count > 0 ? estimateMinutes(count) : 0,
-    muscles: muscleWeights(exs)
-      .slice(0, 3)
-      .map((w) => w.muscle),
-    ago: agoShort(lastDone, today),
-  }
-}
+  const minutes = count > 0 ? estimateMinutes(count) : 0
+  const parts = splitParts(
+    muscleWeights(exs).map((w) => ({ label: w.muscle, value: w.weight })),
+    4,
+  )
+  const meta = [
+    count === 0 ? 'Noch keine Übungen' : `${count} ${count === 1 ? 'Übung' : 'Übungen'}`,
+    count > 0 && (agoLong(lastDone, today) ?? 'noch nie'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
-/** Trainingstag-Kachel: Dauer groß, Name & Meta darunter, runder schwarzer Start-Knopf. Antippen = bearbeiten. */
-export function PlanTile({ plan, exById, lastDone, today, onOpen, onStart, style, note }: CardProps) {
-  const { count, minutes, muscles, ago } = planFacts(plan, exById, lastDone, today)
-  const meta =
-    count === 0
-      ? 'Noch keine Übungen'
-      : [`${count} ${count === 1 ? 'Übung' : 'Übungen'}`, ago ?? 'noch nie'].join(' · ')
   return (
-    <li className="anim-rise relative" style={style}>
-      <button
-        className="card press flex h-[156px] w-full flex-col justify-between text-left"
-        onClick={onOpen}
-        aria-label={`${plan.name} bearbeiten`}
-      >
-        <span className="pr-12">
-          {count > 0 ? (
-            <BigNum value={minutes} unit="min" size="lg" />
-          ) : (
-            <span className="block text-[15px] font-semibold text-cocoa-muted">Leer</span>
-          )}
-        </span>
-        <span className="block w-full min-w-0">
-          <span className="block truncate text-[17px] font-semibold tracking-[-0.01em]">{plan.name}</span>
-          <span className="block truncate text-xs text-cocoa-light">{meta}</span>
-          {note ? (
-            <span className="block truncate text-xs font-semibold text-cocoa">{note}</span>
-          ) : (
-            muscles.length > 0 && <span className="block truncate text-xs text-cocoa-muted">{muscles.join(' · ')}</span>
-          )}
-        </span>
-      </button>
-      {count > 0 && (
+    <li className="card anim-rise" style={style}>
+      <div className="flex items-center gap-3">
         <button
-          className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-cocoa text-bg transition active:scale-90"
-          onClick={onStart}
-          aria-label={`${plan.name} starten`}
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-label={`${plan.name}: Übungen ${open ? 'zuklappen' : 'zeigen'}`}
         >
-          <Play size={16} className="ml-0.5 fill-current" />
+          <span
+            className="flex h-[52px] w-12 shrink-0 flex-col items-center justify-center rounded-[14px] bg-sand text-cocoa"
+            aria-hidden
+          >
+            <span className="tabular text-[20px] font-bold leading-none tracking-[-0.03em]">{minutes || '–'}</span>
+            <span className="mt-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-cocoa-muted">
+              Min
+            </span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[17px] font-semibold tracking-[-0.01em]">{plan.name}</span>
+            <span className="tabular mt-0.5 block truncate text-xs text-cocoa-light">{meta}</span>
+            {note && <span className="tabular block truncate text-xs font-semibold text-cocoa">{note}</span>}
+          </span>
+          <ChevronDown
+            size={18}
+            className={`shrink-0 text-cocoa-muted transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {count > 0 && (
+          <button
+            type="button"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-cocoa text-bg transition active:scale-90"
+            onClick={onStart}
+            aria-label={`${plan.name} starten`}
+          >
+            <Play size={16} className="ml-0.5 fill-current" />
+          </button>
+        )}
+      </div>
+
+      {/* Muskel-Mix: kleine Segmente nach Anteil, daneben die Muskeln */}
+      {parts.length > 0 && (
+        <button
+          type="button"
+          className="mt-2 flex w-full items-center gap-2.5 pl-[60px] text-left"
+          onClick={onToggle}
+          tabIndex={-1}
+          aria-hidden
+        >
+          <MuscleSplitBar parts={parts} thin className="w-20 shrink-0" />
+          <span className="truncate text-[12px] text-cocoa-muted">
+            {parts
+              .filter((p) => !p.rest)
+              .slice(0, 3)
+              .map((p) => p.label)
+              .join(' · ')}
+          </span>
         </button>
       )}
+
+      <Collapse open={open}>
+        {() => (
+          <div className="mt-3 border-t border-sand-dark/40 pt-2">
+            {exs.length > 0 && (
+              <ul className="divide-y divide-sand-dark/40">
+                {exs.map((ex, i) => {
+                  const w = lastWeight(ex.id)
+                  return (
+                    <li key={ex.id} className="anim-rise py-0.5" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+                      <ExerciseThumbRow
+                        exercise={ex}
+                        name={ex.name}
+                        muscle={ex.muscle_group}
+                        sub={[ex.muscle_group, repTargetLabel(ex)].filter(Boolean).join(' · ')}
+                        right={
+                          w != null && (
+                            <span className="text-right">
+                              <span className="tabular block text-[15px] font-bold leading-tight tracking-[-0.02em]">
+                                {kgText(w)}
+                                <span className="ml-0.5 text-[11px] font-medium text-cocoa-light">kg</span>
+                              </span>
+                              <span className="block text-[11px] text-cocoa-muted">zuletzt</span>
+                            </span>
+                          )
+                        }
+                        onClick={() => onOpenExercise(ex.id)}
+                      />
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            <button
+              type="button"
+              className={`-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-2 text-left text-[15px] font-semibold text-cocoa transition-colors active:bg-sand-light ${
+                exs.length > 0 ? 'mt-1 border-t border-sand-dark/40' : ''
+              }`}
+              onClick={onEdit}
+            >
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-sand">
+                {count > 0 ? <Pencil size={17} /> : <Plus size={18} strokeWidth={2.5} />}
+              </span>
+              <span className="flex-1">{count > 0 ? 'Trainingstag bearbeiten' : 'Übungen hinzufügen'}</span>
+              <ChevronRight size={17} className="shrink-0 text-cocoa-muted" />
+            </button>
+          </div>
+        )}
+      </Collapse>
     </li>
+  )
+}
+
+/** Liste aufklappbarer Trainingstage; höchstens einer ist offen. */
+export function PlanDayList({
+  plans,
+  exById,
+  today,
+  lastWeight,
+  noteOf,
+  lastDoneOf,
+  onEditDay,
+  onStartDay,
+  onOpenExercise,
+}: {
+  plans: PlanWithExercises[]
+  exById: Map<string, Exercise>
+  today: string
+  lastWeight: (exerciseId: string) => number | null
+  noteOf?: (plan: PlanWithExercises) => string | null
+  lastDoneOf: (plan: PlanWithExercises) => string | null | undefined
+  onEditDay: (plan: PlanWithExercises) => void
+  onStartDay: (plan: PlanWithExercises) => void
+  onOpenExercise: (exerciseId: string) => void
+}) {
+  const [openId, setOpenId] = useState<string | null>(null)
+  return (
+    <ul className="space-y-2">
+      {plans.map((plan, i) => (
+        <PlanDayCard
+          key={plan.id}
+          plan={plan}
+          exById={exById}
+          today={today}
+          lastWeight={lastWeight}
+          lastDone={lastDoneOf(plan)}
+          note={noteOf?.(plan)}
+          open={openId === plan.id}
+          onToggle={() => setOpenId((id) => (id === plan.id ? null : plan.id))}
+          onEdit={() => onEditDay(plan)}
+          onStart={() => onStartDay(plan)}
+          onOpenExercise={onOpenExercise}
+          style={{ animationDelay: `${120 + Math.min(i, 8) * 50}ms` }}
+        />
+      ))}
+    </ul>
   )
 }

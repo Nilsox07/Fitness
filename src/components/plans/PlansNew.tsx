@@ -8,17 +8,18 @@ import { usePlans, type PlanWithPositions } from '../../hooks/usePlans'
 import { usePrograms } from '../../hooks/usePrograms'
 import { trainingDay, shiftDate } from '../../lib/day'
 import { sessionDates } from '../../lib/analytics'
+import { lastTopWeight } from '../../lib/trainingDetail'
 import { useAllSets } from '../../hooks/useWorkouts'
 import { WEEKDAY_SHORT, definesDays, describeSchedule, isConfigured, upcoming } from '../../lib/schedule'
 import { dayRhythmLabel, doneThisWeek, nextTraining } from '../../lib/programs'
 import { useTrainingRhythm } from '../../hooks/usePrefsSync'
 import { StarterSetCard } from '../exercises/StarterSet'
-import type { PlanWithExercises } from '../../types'
+import type { PlanWithExercises, SetWithDate } from '../../types'
 import { Sheet } from '../workout/Sheet'
 import { agoLong, enter } from '../exercises/muscle'
 import { MyBuddy } from '../buddy/MyBuddy'
 import { AiPlanGeneratorBody } from './AiPlanGenerator'
-import { PlanTile } from './PlanCard'
+import { PlanDayList } from './PlanCard'
 import { Label, SectionHead } from '../ui/f2'
 import { PlanEditor } from './PlanEditor'
 import { NewPlanSheet } from './NewPlanSheet'
@@ -61,6 +62,17 @@ export default function PlansNew() {
     [active, planById],
   )
   const trainedToday = useMemo(() => sessionDates(allSets ?? []).includes(today), [allSets, today])
+  // Sätze je Übung – für „zuletzt … kg“ in den aufgeklappten Trainingstagen
+  const setsByExercise = useMemo(() => {
+    const m = new Map<string, SetWithDate[]>()
+    for (const s of allSets ?? []) {
+      const list = m.get(s.exercise_id)
+      if (list) list.push(s)
+      else m.set(s.exercise_id, [s])
+    }
+    return m
+  }, [allSets])
+  const lastWeight = (exId: string) => lastTopWeight(setsByExercise.get(exId) ?? [])?.weight ?? null
 
   // Was ist als Nächstes dran? (heute schon trainiert → ab morgen)
   const next = useMemo(() => {
@@ -151,17 +163,18 @@ export default function PlansNew() {
   const flexibleWeek = active?.schedule?.type === 'flexible' && !!active.schedule.perDay
   let idx = 1
 
-  const tile = (plan: PlanWithExercises, i: number, note?: string | null) => (
-    <PlanTile
-      key={plan.id}
-      plan={plan}
+  // Trainingstage als aufklappbare Liste (Übungen mit Bildchen); Start nur über den Knopf
+  const dayList = (list: PlanWithExercises[], noteOf?: (p: PlanWithExercises) => string | null) => (
+    <PlanDayList
+      plans={list}
       exById={exById}
-      lastDone={lastDone.get(plan.id)}
       today={today}
-      onOpen={() => openDay(plan.id)}
-      onStart={() => startPlan(plan)}
-      note={note}
-      style={{ animationDelay: `${120 + i * 50}ms` }}
+      lastWeight={lastWeight}
+      noteOf={noteOf}
+      lastDoneOf={(p) => lastDone.get(p.id)}
+      onEditDay={(p) => openDay(p.id)}
+      onStartDay={startPlan}
+      onOpenExercise={(id) => navigate(`/exercises/${id}`)}
     />
   )
 
@@ -197,9 +210,9 @@ export default function PlansNew() {
       {isLoading && (
         <div className="space-y-3" aria-hidden>
           <div className="h-56 animate-pulse rounded-[30px] bg-sand" />
-          <div className="grid grid-cols-2 gap-3">
-            <div className="h-[156px] animate-pulse rounded-[24px] bg-sand" />
-            <div className="h-[156px] animate-pulse rounded-[24px] bg-sand" />
+          <div className="space-y-2">
+            <div className="h-[100px] animate-pulse rounded-[24px] bg-sand" />
+            <div className="h-[100px] animate-pulse rounded-[24px] bg-sand" />
           </div>
         </div>
       )}
@@ -236,15 +249,11 @@ export default function PlansNew() {
       {active && activeDays.length > 0 && (
         <section className="space-y-2.5" style={enter(idx++)}>
           <SectionHead title="Trainingstage" action="Hinzufügen" onAction={() => setSheet('create')} />
-          <ul className="grid grid-cols-2 gap-3">
-            {activeDays.map((plan, i) =>
-              tile(
-                plan,
-                i,
-                dayRhythmLabel(active.schedule, plan.id) ?? (definesDays(active.schedule) ? 'Nicht im Rhythmus' : null),
-              ),
-            )}
-          </ul>
+          {dayList(
+            activeDays,
+            (plan) =>
+              dayRhythmLabel(active.schedule, plan.id) ?? (definesDays(active.schedule) ? 'Nicht im Rhythmus' : null),
+          )}
         </section>
       )}
 
@@ -319,9 +328,7 @@ export default function PlansNew() {
           ) : (
             <SectionHead title="Trainingstage" action="Hinzufügen" onAction={() => setSheet('create')} />
           )}
-          {(showUnplanned || !active) && (
-            <ul className="grid grid-cols-2 gap-3">{unplanned.map((plan, i) => tile(plan, i))}</ul>
-          )}
+          {(showUnplanned || !active) && dayList(unplanned)}
         </section>
       )}
 

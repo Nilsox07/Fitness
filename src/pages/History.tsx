@@ -1,19 +1,6 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react'
-import {
-  CalendarPlus,
-  Check,
-  ChevronDown,
-  Clock,
-  Flame,
-  Share2,
-  Layers,
-  Pencil,
-  Plus,
-  Trash2,
-  Trophy,
-  X,
-} from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { CalendarPlus, Check, ChevronDown, Share2, Pencil, Plus, Trash2, Trophy, X } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { usePrefs } from '../lib/prefs'
 import { useExercises } from '../hooks/useExercises'
 import {
@@ -30,6 +17,7 @@ import { FoodDays } from '../components/FoodDays'
 import { dayLabel, trainingDay } from '../lib/day'
 import { EditableSetRow } from '../components/EditableSetRow'
 import { frequencyStats, isPerformed, sessionDates, setVolume } from '../lib/analytics'
+import { exerciseGroups, recordSetIds } from '../lib/trainingDetail'
 import { SectionLabel } from '../components/progress/ProgressHeader'
 import { TabHeader } from '../components/ui/TabHeader'
 import { BigNum } from '../components/ui/f2'
@@ -48,8 +36,10 @@ import { useTrainingKcal } from '../hooks/useTrainingKcal'
 import { ActivitiesCard } from '../components/activity/ActivitiesCard'
 import { ShareSheet } from '../components/share/ShareSheet'
 import { workoutShare, type ShareContent } from '../lib/shareCard'
-import { kcalText, type KcalEstimate } from '../lib/trainingKcal'
 import { askConfirm } from '../components/ui/ConfirmHost'
+import { Collapse } from '../components/ui/Collapse'
+import { ExerciseThumbRow } from '../components/exercises/ExerciseThumbRow'
+import { WorkoutDayExercises, WorkoutDayHead } from '../components/history/WorkoutDetail'
 
 export default function History({ embedded = false, extra }: { embedded?: boolean; extra?: ReactNode } = {}) {
   // Bereich kommt aus dem Link (?view=food|training); ohne Angabe: Training
@@ -59,6 +49,10 @@ export default function History({ embedded = false, extra }: { embedded?: boolea
   const { data: workouts, isLoading } = useWorkouts()
   const { data: exercises } = useExercises()
   const { data: allSets } = useAllSets()
+  const navigate = useNavigate()
+  const exById = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e])), [exercises])
+  // Rekord-Sätze (für die Markierung im aufgeklappten Tag)
+  const records = useMemo(() => recordSetIds(allSets ?? []), [allSets])
   const deleteWorkout = useDeleteWorkout()
   const addSet = useAddSet()
   const updateSet = useUpdateSet()
@@ -120,23 +114,30 @@ export default function History({ embedded = false, extra }: { embedded?: boolea
     })
   }
 
-  /** Aufgeklappter Inhalt eines Trainings: Sätze je Übung, Bearbeiten, Übung hinzufügen. */
+  /**
+   * Aufgeklappter Inhalt eines Trainings: Übungen mit Bildchen und Satz-Kacheln (antippen → Übungsdetail);
+   * beim Bearbeiten Sätze je Übung ändern, Satz/Übung hinzufügen.
+   */
   function renderSets(w: Workout, sets: SetWithDate[], editing: boolean) {
-    const groups = Object.entries(
-      sets.reduce<Record<string, SetWithDate[]>>((acc, s) => {
-        ;(acc[s.exercise_id] ??= []).push(s)
-        return acc
-      }, {}),
-    )
+    if (!editing) {
+      return (
+        <WorkoutDayExercises
+          sets={sets}
+          exById={exById}
+          records={records}
+          onOpen={(id) => navigate(`/exercises/${id}`)}
+        />
+      )
+    }
+    const groups = exerciseGroups(sets)
     return (
       <>
-        {groups.map(([exId, exSets]) => {
-          const ex = exercises?.find((e) => e.id === exId)
-          const sorted = [...exSets].sort((a, b) => a.set_number - b.set_number)
+        {groups.map(({ exerciseId: exId, sets: sorted }) => {
+          const ex = exById.get(exId)
           return (
             <div key={exId} className="space-y-1.5">
-              <div className="text-[15px] font-semibold">{exName(exId)}</div>
-              {editing && ex ? (
+              <ExerciseThumbRow exercise={ex} name={exName(exId)} muscle={ex?.muscle_group} sub={ex?.muscle_group} />
+              {ex ? (
                 <>
                   {sorted.map((s, i) => (
                     <EditableSetRow
@@ -171,62 +172,33 @@ export default function History({ embedded = false, extra }: { embedded?: boolea
                   ))}
                   <button
                     className="btn-ghost flex h-10 w-full items-center justify-center gap-1.5 text-sm rounded-[12px]"
-                    onClick={() => addSetToGroup(w.id, ex, exSets)}
+                    onClick={() => addSetToGroup(w.id, ex, sorted)}
                   >
                     <Plus size={16} /> Satz
                   </button>
                 </>
-              ) : (
-                <div className="tabular text-sm text-cocoa-light">
-                  {sorted.map((s, i) => {
-                    const prefix = s.set_type === 'warmup' ? 'Aufw. ' : s.set_type === 'drop' ? 'Drop ' : ''
-                    const text =
-                      (s.duration_s ?? 0) > 0 && s.reps <= 0
-                        ? `${prefix}${s.duration_s} s`
-                        : s.reps_right != null
-                          ? `${prefix}L ${s.reps}×${s.weight} / R ${s.reps_right}×${s.weight_right}kg`
-                          : `${prefix}${s.reps}×${s.weight}kg`
-                    return (
-                      <span key={s.id}>
-                        {i > 0 && ' · '}
-                        {text}
-                        {s.to_failure && (
-                          <Flame
-                            size={12}
-                            className="ml-0.5 inline-block align-[-1px] text-cocoa-muted"
-                            aria-label="bis Versagen"
-                          />
-                        )}
-                      </span>
-                    )
-                  })}
-                </div>
-              )}
+              ) : null}
             </div>
           )
         })}
 
-        {editing && (
-          <div>
-            <label className="label">Übung hinzufügen</label>
-            <select
-              className="input"
-              value=""
-              onChange={(e) => {
-                if (e.target.value) addExerciseToWorkout(w.id, e.target.value)
-              }}
-            >
-              <option value="">— wählen —</option>
-              {exercises?.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {sets.length === 0 && !editing && <p className="text-sm text-cocoa-muted">Keine Sätze.</p>}
+        <div>
+          <label className="label">Übung hinzufügen</label>
+          <select
+            className="input"
+            value=""
+            onChange={(e) => {
+              if (e.target.value) addExerciseToWorkout(w.id, e.target.value)
+            }}
+          >
+            <option value="">— wählen —</option>
+            {exercises?.map((ex) => (
+              <option key={ex.id} value={ex.id}>
+                {ex.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </>
     )
   }
@@ -244,6 +216,7 @@ export default function History({ embedded = false, extra }: { embedded?: boolea
       workouts={workouts}
       allSets={allSets ?? []}
       exName={exName}
+      exById={exById}
       isLoading={isLoading}
       openId={openId}
       editId={editId}
@@ -270,6 +243,7 @@ function NewHistory({
   workouts,
   allSets,
   exName,
+  exById,
   isLoading,
   openId,
   editId,
@@ -290,6 +264,7 @@ function NewHistory({
   workouts: Workout[] | undefined
   allSets: SetWithDate[]
   exName: (id: string) => string
+  exById: Map<string, Exercise>
   isLoading: boolean
   openId: string | null
   editId: string | null
@@ -503,8 +478,9 @@ function NewHistory({
                   workout={w}
                   today={today}
                   meta={metas.get(w.id)}
-                  kcal={kcalBy.get(w.id)}
-                  names={(metas.get(w.id)?.exerciseIds ?? []).map(exName)}
+                  names={exerciseGroups(setsByWorkout.get(w.id)?.filter(isPerformed) ?? []).map((g) =>
+                    exName(g.exerciseId),
+                  )}
                   open={openId === w.id}
                   editing={editId === w.id}
                   onToggle={() => {
@@ -539,9 +515,16 @@ function NewHistory({
                       }),
                     })
                   }}
-                >
-                  {renderSets(w, setsByWorkout.get(w.id) ?? [], editId === w.id)}
-                </WorkoutCard>
+                  head={() => (
+                    <WorkoutDayHead
+                      sets={setsByWorkout.get(w.id) ?? []}
+                      meta={metas.get(w.id)}
+                      kcal={kcalBy.get(w.id)}
+                      exById={exById}
+                    />
+                  )}
+                  detail={() => renderSets(w, setsByWorkout.get(w.id) ?? [], editId === w.id)}
+                />
               ))}
             </ul>
           </section>
@@ -587,11 +570,25 @@ function WeekColumns({ values }: { values: number[] }) {
   )
 }
 
-function Stat({ icon, children, className = '' }: { icon: ReactElement; children: ReactNode; className?: string }) {
+/** Kalenderblatt links in der Trainings-Zeile: Tag groß, Monat klein; heute schwarz. */
+function DateTile({ date, today }: { date: string; today: boolean }) {
+  const d = new Date(date + 'T00:00:00')
+  const month = d.toLocaleDateString('de-DE', { month: 'short' }).replace('.', '')
   return (
-    <span className={`flex items-center gap-1 ${className}`}>
-      {icon}
-      {children}
+    <span
+      className={`flex h-[52px] w-12 shrink-0 flex-col items-center justify-center rounded-[14px] ${
+        today ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'
+      }`}
+      aria-hidden
+    >
+      <span className="tabular text-[20px] font-bold leading-none tracking-[-0.03em]">{d.getDate()}</span>
+      <span
+        className={`mt-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] ${
+          today ? 'opacity-60' : 'text-cocoa-muted'
+        }`}
+      >
+        {month}
+      </span>
     </span>
   )
 }
@@ -600,7 +597,6 @@ function WorkoutCard({
   workout: w,
   today,
   meta,
-  kcal,
   names,
   open,
   editing,
@@ -608,12 +604,13 @@ function WorkoutCard({
   onEdit,
   onDelete,
   onShare,
-  children,
+  head,
+  detail,
 }: {
   workout: Workout
   today: string
   meta: WorkoutMeta | undefined
-  kcal?: KcalEstimate
+  /** Übungen in der Reihenfolge des Trainings */
   names: string[]
   open: boolean
   editing: boolean
@@ -621,107 +618,108 @@ function WorkoutCard({
   onEdit: () => void
   onDelete: () => void
   onShare: () => void
-  children: ReactNode
+  /** Kennzahlen des aufgeklappten Tags – erst beim Aufklappen gebaut */
+  head: () => ReactNode
+  /** Übungen bzw. Bearbeiten – erst beim Aufklappen gebaut */
+  detail: () => ReactNode
 }) {
   const sets = meta?.sets ?? 0
+  const prs = meta?.prs ?? 0
   const label = dayLabel(w.date, today)
-  const long = new Date(w.date + 'T00:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+  const d = new Date(w.date + 'T00:00:00')
+  const weekday = label === 'Heute' || label === 'Gestern' ? label : d.toLocaleDateString('de-DE', { weekday: 'long' })
+  const long = d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })
+  const vol = formatVolume(meta?.volume ?? 0)
+  const metaLine = open
+    ? `${weekday}, ${long}`
+    : sets === 0
+      ? `${weekday} · keine Sätze`
+      : [weekday, meta?.minutes != null && `${meta.minutes} Min`, `${sets} ${sets === 1 ? 'Satz' : 'Sätze'}`]
+          .filter(Boolean)
+          .join(' · ')
 
   return (
     <li id={`workout-${w.id}`} className="card scroll-mt-20">
-      <button className="flex w-full items-start gap-3 text-left" onClick={onToggle} aria-expanded={open}>
+      <button className="flex w-full items-center gap-3 text-left" onClick={onToggle} aria-expanded={open}>
+        <DateTile date={w.date} today={label === 'Heute'} />
         <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-2">
-            <span className="truncate text-[17px] font-semibold tracking-[-0.01em]">{label}</span>
-            {(label === 'Heute' || label === 'Gestern') && (
-              <span className="shrink-0 text-xs text-cocoa-muted">{long}</span>
-            )}
-            {w.name && <span className="truncate text-xs text-cocoa-muted">· {w.name}</span>}
-          </span>
-          <span className="tabular mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-cocoa-light">
-            {sets === 0 ? (
-              <span className="text-cocoa-muted">Keine Sätze</span>
-            ) : (
-              <>
-                {meta?.minutes != null && (
-                  <Stat icon={<Clock size={12} className="text-cocoa-muted" />}>{meta.minutes} Min</Stat>
-                )}
-                <Stat icon={<Layers size={12} className="text-cocoa-muted" />}>
-                  {sets} {sets === 1 ? 'Satz' : 'Sätze'}
-                </Stat>
-                {kcal && <Stat icon={<Flame size={12} className="text-cocoa-muted" />}>{kcalText(kcal)}</Stat>}
-                {(meta?.prs ?? 0) > 0 && (
-                  <Stat icon={<Trophy size={12} strokeWidth={2.5} />} className="font-semibold text-brand">
-                    {meta!.prs} {meta!.prs === 1 ? 'Rekord' : 'Rekorde'}
-                  </Stat>
-                )}
-              </>
+          <span className="flex items-center gap-2">
+            <span className="truncate text-[17px] font-semibold tracking-[-0.01em]">{w.name || 'Training'}</span>
+            {prs > 0 && (
+              <span
+                className="tabular flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-brand"
+                aria-label={prs === 1 ? '1 Rekord' : `${prs} Rekorde`}
+              >
+                <Trophy size={13} strokeWidth={2.5} />
+                {prs}
+              </span>
             )}
           </span>
+          <span className="tabular mt-0.5 block truncate text-xs text-cocoa-light">{metaLine}</span>
         </span>
-        {(meta?.volume ?? 0) > 0 && (
+        {!open && (meta?.volume ?? 0) > 0 && (
           <BigNum
-            className="shrink-0 pt-0.5"
+            className="shrink-0"
             size="sm"
-            value={formatVolume(meta!.volume).replace(/ (t|kg)$/, '')}
-            unit={formatVolume(meta!.volume).endsWith(' t') ? 't' : 'kg'}
+            value={vol.replace(/ (t|kg)$/, '')}
+            unit={vol.endsWith(' t') ? 't' : 'kg'}
           />
         )}
         <ChevronDown
           size={18}
-          className={`mt-1 shrink-0 text-cocoa-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`shrink-0 text-cocoa-muted transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
       {names.length > 0 && !open && (
-        <button className="mt-2.5 flex w-full flex-wrap gap-1.5 text-left" onClick={onToggle} tabIndex={-1}>
-          {names.slice(0, 3).map((n, i) => (
-            <span
-              key={i}
-              className="max-w-[60%] truncate rounded-[8px] bg-sand px-2.5 py-0.5 text-[11px] font-medium text-cocoa"
-            >
-              {n}
-            </span>
-          ))}
-          {names.length > 3 && (
-            <span className="rounded-[8px] bg-sand px-2 py-0.5 text-[11px] text-cocoa-muted">+{names.length - 3}</span>
-          )}
+        <button
+          className="mt-2 block w-full truncate pl-[60px] text-left text-[13px] text-cocoa-light"
+          onClick={onToggle}
+          tabIndex={-1}
+          aria-hidden
+        >
+          {names.slice(0, 3).join(' · ')}
+          {names.length > 3 && <span className="text-cocoa-muted"> · +{names.length - 3}</span>}
         </button>
       )}
 
-      {open && (
-        <div className="anim-fade mt-3 space-y-3 border-t border-sand-dark/40 pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              className="flex h-10 items-center gap-1.5 rounded-[10px] px-2 text-sm text-cocoa-muted hover:text-red-500 dark:hover:text-red-400"
-              onClick={onDelete}
-              aria-label="Training löschen"
-            >
-              <Trash2 size={15} />
-              Löschen
-            </button>
-            <div className="flex items-center gap-1.5">
-              {sets > 0 && !editing && (
-                <button
-                  className="btn-ghost flex h-10 items-center gap-1.5 px-4 text-sm rounded-[12px]"
-                  onClick={onShare}
-                >
-                  <Share2 size={16} />
-                  Teilen
-                </button>
-              )}
+      <Collapse open={open}>
+        {() => (
+          <div className="mt-3 space-y-4 border-t border-sand-dark/40 pt-4">
+            {!editing && head()}
+            {detail()}
+            {/* Selten Gebrauchtes unten: Löschen, Teilen, Bearbeiten */}
+            <div className="flex items-center justify-between gap-2 border-t border-sand-dark/40 pt-3">
               <button
-                className={`btn flex h-10 items-center gap-1.5 px-4 text-sm ${editing ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'} rounded-[12px]`}
-                onClick={onEdit}
+                className="flex h-10 items-center gap-1.5 rounded-[10px] px-2 text-sm text-cocoa-muted hover:text-red-500 dark:hover:text-red-400"
+                onClick={onDelete}
+                aria-label="Training löschen"
               >
-                {editing ? <Check size={16} /> : <Pencil size={16} />}
-                {editing ? 'Fertig' : 'Bearbeiten'}
+                <Trash2 size={15} />
+                Löschen
               </button>
+              <div className="flex items-center gap-1.5">
+                {sets > 0 && !editing && (
+                  <button
+                    className="btn-ghost flex h-10 items-center gap-1.5 px-4 text-sm rounded-[12px]"
+                    onClick={onShare}
+                  >
+                    <Share2 size={16} />
+                    Teilen
+                  </button>
+                )}
+                <button
+                  className={`btn flex h-10 items-center gap-1.5 px-4 text-sm ${editing ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa'} rounded-[12px]`}
+                  onClick={onEdit}
+                >
+                  {editing ? <Check size={16} /> : <Pencil size={16} />}
+                  {editing ? 'Fertig' : 'Bearbeiten'}
+                </button>
+              </div>
             </div>
           </div>
-          {children}
-        </div>
-      )}
+        )}
+      </Collapse>
     </li>
   )
 }
