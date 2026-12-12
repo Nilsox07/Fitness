@@ -40,6 +40,7 @@ import { PHASE_LABEL, trainingHint } from '../../lib/cycle'
 import { useSleepPlan } from '../../hooks/useRecovery'
 import { JournalCheckIn } from '../journal/JournalCheckIn'
 import { ActivitiesCard } from '../activity/ActivitiesCard'
+import { INK_CLS, InkLabel } from '../health/Ink'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('de-DE')
 
@@ -119,6 +120,11 @@ function Ring({
   )
 }
 
+/** Platzhalter, solange die Uhr-Werte noch laden (ohne Wert wird das Widget ganz ausgeblendet). */
+function Pending() {
+  return <span className="tabular text-2xl font-bold leading-none text-cocoa-muted">–</span>
+}
+
 function ConnectWatch() {
   const navigate = useNavigate()
   return (
@@ -141,7 +147,8 @@ function ReadinessWidget({ t }: { t: TodaySummary }) {
   const r = t.readiness
   const color = 'rgb(var(--c-ruby))'
   return (
-    <section className="relative w-full overflow-hidden hero rounded-3xl bg-cocoa p-5 text-left text-bg shadow-lg shadow-black/10 dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+    // Dunkle Kachel (ink), keine zweite Hauptkarte – die Trainingskarte oben bleibt die eine
+    <section className={`${INK_CLS} relative w-full overflow-hidden text-left`}>
       <button className="relative block w-full text-left" onClick={() => navigate('/sleep')}>
         <span className="flex items-center justify-between gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bg/60 dark:text-cocoa-light">
           Tagesform · heute
@@ -169,12 +176,8 @@ function ReadinessWidget({ t }: { t: TodaySummary }) {
             <RecoveryScale value={t.recovery.value} dark />
           </div>
         )}
-        {!r && (
-          <div className="mt-2">
-            <p className="text-[15px] font-semibold">Noch keine Daten</p>
-            <p className="text-xs text-bg/60 dark:text-cocoa-light">Uhr beim Schlafen tragen</p>
-          </div>
-        )}
+        {/* Ohne Wert wird das Widget ausgeblendet (widgetEmpty) – hier nur Platz, solange die Uhr lädt */}
+        {!r && <div className="h-[76px]" aria-hidden />}
       </button>
     </section>
   )
@@ -211,7 +214,7 @@ function SleepWidget({ t }: { t: TodaySummary }) {
           </span>
         </>
       ) : (
-        <span className="text-sm text-cocoa-light">Noch keine Daten</span>
+        <Pending />
       )}
     </Tile>
   )
@@ -233,7 +236,7 @@ function BedtimeWidget() {
           <span className="text-xs text-cocoa-light">für {hoursText(plan.needMin)} Schlaf</span>
         </>
       ) : (
-        <span className="text-sm text-cocoa-light">Noch keine Daten</span>
+        <Pending />
       )}
     </Tile>
   )
@@ -268,7 +271,7 @@ function StepsWidget({ t }: { t: TodaySummary }) {
           </span>
         </span>
       ) : (
-        <span className="text-sm text-cocoa-light">Noch keine Daten</span>
+        <Pending />
       )}
     </Tile>
   )
@@ -334,7 +337,7 @@ function HeartWidget({ t }: { t: TodaySummary }) {
           </span>
         </>
       ) : (
-        <span className="text-sm text-cocoa-light">Noch keine Daten</span>
+        <Pending />
       )}
     </Tile>
   )
@@ -437,9 +440,9 @@ function StreakWidget({ t }: { t: TodaySummary }) {
   return (
     <button
       onClick={() => navigate('/?view=verlauf')}
-      className="ink press flex h-full w-full flex-col justify-between gap-3 rounded-[24px] bg-cocoa p-4 text-left text-bg"
+      className={`${INK_CLS} press flex h-full w-full flex-col justify-between gap-3 text-left`}
     >
-      <span className="text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">Serie</span>
+      <InkLabel>Serie</InkLabel>
       <BigNum value={t.streakWeeks} unit={t.streakWeeks === 1 ? 'Woche' : 'Wochen'} size="md" />
       <span className="flex gap-1" aria-label={`${t.weekDone} von ${t.weekGoal} Trainings diese Woche`}>
         {Array.from({ length: Math.max(t.weekGoal, t.weekDone) }, (_, i) => (

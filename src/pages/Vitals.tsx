@@ -2,8 +2,9 @@ import { useHeroBuddy } from '../components/home/useHeroBuddy'
 import { enter } from '../components/home/motion'
 import { ProgressHeader } from '../components/progress/ProgressHeader'
 import { MetricCard, RangeBar, SeriesChart, StatusChip, TrendChart } from '../components/health/Charts'
-import { Capsules, Hero, HeroPill, HeroStats, Stat, Tile } from '../components/health/ui'
+import { Capsules, HERO_SUB, Hero, HeroPill, HeroStats, Stat, Tile } from '../components/health/ui'
 import { BigNum, Gauge, Segments } from '../components/ui/f2'
+import { Ink, INK_SUB } from '../components/health/Ink'
 import { InfoTip } from '../components/ui/InfoTip'
 import { useHealthDaily } from '../hooks/useHealth'
 import { useNutritionSettings } from '../hooks/useNutrition'
@@ -108,6 +109,8 @@ export default function Vitals() {
   const vo2Series = series('vo2max', 60)
   const vo2Delta =
     vo2Series.length > 1 ? Math.round((vo2Series[vo2Series.length - 1][1] - vo2Series[0][1]) * 10) / 10 : null
+  // Puls ist die Hauptkennzahl; ohne Puls rücken die Schritte in die Hauptkarte
+  const pulseHero = hourly.length > 1 || rhrNow != null
   let i = 2
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-[30px] bg-sand" />
@@ -115,9 +118,8 @@ export default function Vitals() {
   return (
     <div className="space-y-4">
       <ProgressHeader title="Herz & Körper" subtitle="Von deiner Uhr" />
-      {daily.length === 0 && <p className="card text-sm text-cocoa-light">Noch keine Werte von deiner Uhr.</p>}
-
-      {(hourly.length > 1 || rhrNow != null) && (
+      {/* Hauptkarte immer da: Puls – sonst Schritte – sonst kurzer Hinweis (nicht jede Uhr misst alles) */}
+      {pulseHero ? (
         <Hero
           buddy={heroBuddy}
           overline="Puls · heute"
@@ -134,6 +136,26 @@ export default function Vitals() {
             {hrvNow != null && <HeroPill value={Math.round(hrvNow)} label="HRV (ms)" />}
             {td?.hr_max != null && <HeroPill value={td.hr_max} label="Maximum" />}
           </HeroStats>
+        </Hero>
+      ) : stepsToday != null ? (
+        <Hero
+          buddy={heroBuddy}
+          overline="Schritte · heute"
+          value={stepsToday.toLocaleString('de-DE')}
+          unit={`von ${STEP_GOAL.toLocaleString('de-DE')}`}
+        >
+          <Segments value={(stepsToday / STEP_GOAL) * 10} total={10} className="mt-5" />
+        </Hero>
+      ) : (
+        <Hero buddy={heroBuddy} overline="Herz & Körper">
+          <p className="mt-2 text-[17px] font-semibold leading-snug">
+            {daily.length === 0 ? 'Noch keine Werte von deiner Uhr.' : 'Puls und Schritte misst deine Uhr nicht.'}
+          </p>
+          <p className={`mt-1 text-sm ${HERO_SUB}`}>
+            {daily.length === 0
+              ? 'Trag sie ein paar Stunden – dann siehst du hier Puls, HRV & Co.'
+              : 'Unten siehst du, was sie liefert.'}
+          </p>
         </Hero>
       )}
 
@@ -175,26 +197,33 @@ export default function Vitals() {
         </MetricCard>
       )}
 
-      {(vo2 != null || stepsToday != null) && (
+      {(vo2 != null || (stepsToday != null && pulseHero)) && (
         <div className="grid grid-cols-2 gap-3 [&>*:only-child]:col-span-2" style={enter(i++)}>
           {vo2 != null && (
-            <Tile label="VO₂max">
-              <Gauge pct={(vo2 - 25) / 35} width={132} stroke={11}>
+            // VO₂max als dunkle Kachel: die eine Fitness-Kennzahl, die sich nur langsam ändert
+            <Ink label="VO₂max">
+              <Gauge
+                pct={(vo2 - 25) / 35}
+                width={132}
+                stroke={11}
+                trackClass="stroke-bg/[0.14] dark:stroke-white/10"
+                barClass="stroke-brand"
+              >
                 <BigNum value={de(vo2)} size="md" />
               </Gauge>
-              <p className="truncate text-center text-xs font-semibold text-cocoa-light">
+              <p className="truncate text-center text-xs font-semibold">
                 {vo2Category(vo2, settings?.age, settings?.sex)}
                 {vo2Delta != null && vo2Delta !== 0 && (
-                  <span className="font-normal text-cocoa-muted">
+                  <span className={`font-normal ${INK_SUB}`}>
                     {' '}
                     · {vo2Delta > 0 ? '+' : '−'}
                     {de(Math.abs(vo2Delta))}
                   </span>
                 )}
               </p>
-            </Tile>
+            </Ink>
           )}
-          {stepsToday != null && (
+          {stepsToday != null && pulseHero && (
             <Tile label="Schritte heute">
               <BigNum value={stepsToday.toLocaleString('de-DE')} size="md" className="mt-1" />
               <p className="text-xs text-cocoa-light">von {STEP_GOAL.toLocaleString('de-DE')}</p>

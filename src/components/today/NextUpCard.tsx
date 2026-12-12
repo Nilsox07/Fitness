@@ -1,9 +1,9 @@
 // „Jetzt dran“: die (höchstens drei) Dinge, die gerade anstehen – mit Knopf direkt daneben.
-// Was gerade nicht dran ist, taucht nicht auf (Logik in src/lib/nextUp.ts).
+// Was gerade nicht dran ist, taucht nicht auf (Logik in src/lib/nextUp.ts); ist nichts offen, fehlt die Karte.
 
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Check, Droplet, Dumbbell, HeartPulse, Moon, Pill, Sparkles, Utensils } from 'lucide-react'
+import { Droplet, Dumbbell, HeartPulse, Moon, Pill, Sparkles, Utensils } from 'lucide-react'
 import type { TodaySummary } from '../../hooks/useToday'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { useFoodEntries } from '../../hooks/useNutrition'
@@ -145,17 +145,12 @@ export function NextUpCard({
   const feel = items.find((it) => it.kind === 'feel')
   const rest = items.filter((it) => it.kind !== 'feel')
 
+  // Steht oben auf „Heute“: nichts offen → gar nicht zeigen (kein leerer Platz über den Zahlen)
+  if (items.length === 0) return null
+
   return (
     <section className="space-y-2.5" style={style} aria-label="Jetzt dran">
       <Label className="px-1">Jetzt dran</Label>
-      {items.length === 0 && (
-        <p className="card flex items-center gap-3 text-sm text-cocoa-light">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-on-brand">
-            <Check size={16} strokeWidth={3} />
-          </span>
-          Alles erledigt für jetzt – stark.
-        </p>
-      )}
       {feel && (
         <div className="card space-y-3">
           <p className="text-[15px] font-semibold">{feel.title}</p>

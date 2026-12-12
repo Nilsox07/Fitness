@@ -139,9 +139,9 @@ export function widgetDef(id: WidgetId): WidgetDef {
 
 /**
  * Bewusst schlank: Was gerade ansteht, zeigt „Jetzt dran“ (Training, Essen, Trinken, Supplemente, Schlafenszeit).
- * Hier nur noch die Zahlen. Mehr gibt es über „Heute anpassen“.
+ * Hier nur noch die Zahlen – das Häufigste (Essen, Trinken, Schritte) vor dem Zyklus. Mehr über „Heute anpassen“.
  */
-export const DEFAULT_LAYOUT: WidgetId[] = ['recovery', 'cycle', 'kcal', 'water', 'steps', 'sleep', 'streak']
+export const DEFAULT_LAYOUT: WidgetId[] = ['recovery', 'kcal', 'water', 'steps', 'cycle', 'sleep', 'streak']
 
 /** Version des Standard-Layouts – bei Änderung wird eine alte, volle Reihenfolge einmal zurückgesetzt */
 export const LAYOUT_VERSION = 3
@@ -218,6 +218,38 @@ const isOn = (id: WidgetId, mods: Modules) => !!mods[widgetDef(id).module]
 export function supported(w: WidgetDef, caps?: Capabilities | null): boolean {
   if (!w.needs || !caps?.known) return true
   return w.needs.some((n) => caps.has[n])
+}
+
+/** Was widgetEmpty über den heutigen Tag wissen muss (Ausschnitt aus useToday). */
+export interface WidgetValues {
+  readiness: unknown
+  sleep: unknown
+  steps: number | null
+  restingHr: number | null
+  hrv: number | null
+}
+
+/**
+ * Uhr-Widgets ohne heutigen Wert ausblenden statt „keine Daten“ zu zeigen – nicht jede Uhr liefert alles,
+ * und nicht jede Nacht wird aufgezeichnet. Erholung steht mit Uhr in der Tagesform.
+ */
+export function widgetEmpty(id: WidgetId, t: WidgetValues, hasSleepPlan: boolean): boolean {
+  switch (id) {
+    case 'readiness':
+      return !t.readiness
+    case 'recovery':
+      return !!t.readiness
+    case 'sleep':
+      return !t.sleep
+    case 'steps':
+      return t.steps == null
+    case 'heart':
+      return t.restingHr == null && t.hrv == null
+    case 'bedtime':
+      return !hasSleepPlan
+    default:
+      return false
+  }
 }
 
 /** Gespeicherte Reihenfolge → gültige, sichtbare Widgets (Unbekanntes und Doppeltes fliegt raus). */
