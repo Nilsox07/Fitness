@@ -355,10 +355,13 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   {
     id: 'food-week',
     label: 'Ernährung · Woche',
-    sub: 'Kalorien & Nährstoffe im Wochenschnitt',
+    sub: 'Schnitt, Gewohnheiten, Mahlzeiten & Vitamine',
     section: 'Ernährung',
     to: '/nutrition?view=woche',
-    keywords: 'woche schnitt auswertung kalorien eiweiß statistik ernährung',
+    keywords:
+      'woche monat jahr schnitt auswertung kalorien eiweiß statistik ernährung bilanz makros gewohnheiten konstanz ' +
+      'erfasst trinken wasser mahlzeiten verteilung frühstück abendessen snacks häufigste lebensmittel vitamine ' +
+      'mineralstoffe zucker salz wochenende',
     needs: 'nutrition',
   },
   {
