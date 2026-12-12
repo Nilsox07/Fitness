@@ -31,6 +31,7 @@ import {
   ShieldCheck,
   ShieldOff,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import { signOut } from '../lib/userData'
 import { useAuth } from '../lib/auth'
@@ -68,13 +69,14 @@ import { DeleteAccountSheet } from '../components/privacy/DeleteAccountSheet'
 import { APP_VERSION } from '../lib/whatsnew'
 import { BUILD } from '../build'
 import { enter } from '../components/home/motion'
+import { ImportView } from '../components/import/ImportView'
 
 /**
  * Unterseiten des Profils, per ?s=… in der URL → Zurück-Geste funktioniert.
  * Der Trainingsrhythmus liegt jetzt bei den Plänen (/plans?rhythm=1); alte Links
  * auf ?s=rhythm werden dorthin umgeleitet.
  */
-type Sub = 'settings' | 'goal' | 'review' | 'coach' | 'push' | 'export' | 'modules' | 'appearance'
+type Sub = 'settings' | 'goal' | 'review' | 'coach' | 'push' | 'export' | 'import' | 'modules' | 'appearance'
 
 const SUB_TITLE: Record<Sub, string> = {
   settings: 'Meine Einstellungen',
@@ -83,6 +85,7 @@ const SUB_TITLE: Record<Sub, string> = {
   coach: 'Buddy-Ton',
   push: 'Benachrichtigungen',
   export: 'Daten exportieren',
+  import: 'Daten übernehmen',
   modules: 'Bereiche',
   appearance: 'Aussehen',
 }
@@ -94,6 +97,7 @@ const SUB_SUBTITLE: Record<Sub, string> = {
   coach: 'Wie Buddy mit dir redet',
   push: 'Erinnerungen einzeln einstellen',
   export: 'CSV-Download',
+  import: 'Aus Strong, Hevy & Co.',
   modules: 'Ein- und ausblenden, Uhr verbinden',
   appearance: 'App-Farbe, Buddy & Hell/Dunkel',
 }
@@ -144,6 +148,7 @@ export default function Profile() {
     coach: Boolean(ai?.enabled),
     push: pushSupported || isNative(),
     export: true,
+    import: true,
     modules: true,
     appearance: true,
   }
@@ -290,6 +295,8 @@ export default function Profile() {
         )}
 
         {sub === 'push' && <NotificationSettings />}
+
+        {sub === 'import' && <ImportView />}
 
         {sub === 'export' && (
           <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa" style={enter(1)}>
@@ -452,6 +459,13 @@ export default function Profile() {
           onClick={() => setNameOpen(true)}
         />
         <Row icon={User} tint="neutral" label="E-Mail" value={user?.email ?? '—'} />
+        <Row
+          icon={Upload}
+          tint="neutral"
+          label="Daten übernehmen"
+          hint="Aus Strong, Hevy & Co."
+          onClick={() => openSub('import')}
+        />
         <Row icon={Download} tint="neutral" label="Daten exportieren" value="CSV" onClick={() => openSub('export')} />
         <Row
           icon={FlaskConical}
