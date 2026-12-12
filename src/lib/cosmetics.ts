@@ -121,13 +121,12 @@ export const SKINS: Skin[] = [
   { id: 'fox', label: 'Fuchs', minLevel: 30, stages: ['🥚', '🦊', '🦊', '🦊', '🦊', '🦊'] },
 ]
 
-export function mascotStageIndex(sessions: number): number {
-  if (sessions >= 250) return 5
-  if (sessions >= 120) return 4
-  if (sessions >= 60) return 3
-  if (sessions >= 30) return 2
-  if (sessions >= 10) return 1
-  return 0
+/** Buddy sieht von Anfang an gleich aus (kein Ei, kein Küken) – Fortschritt zeigen Outfits & Freischaltungen. */
+export const BUDDY_STAGE = 3
+
+export function mascotStageIndex(_sessions?: number): number {
+  void _sessions
+  return BUDDY_STAGE
 }
 
 function get(key: string, fallback: string): string {

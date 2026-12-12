@@ -43,7 +43,7 @@ import { PlusBadge } from '../premium/PlusBadge'
 import { useTrainingRhythm } from '../../hooks/usePrefsSync'
 import type { BuddyMood } from '../../lib/buddyMood'
 import { PremiumSheet } from '../ui/PremiumSheet'
-import { Buddy, BUDDY_STAGE_LABELS } from './Buddy'
+import { Buddy } from './Buddy'
 import { BuddyChatComposer, BuddyChatMessages, useBuddyChat } from './BuddyChat'
 import { useBuddy, useBuddyLevel } from './useBuddy'
 
@@ -207,7 +207,6 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
   }
 
   const mood = chat.busy ? 'focus' : buddy.mood
-  const stageLabel = BUDDY_STAGE_LABELS[buddy.stage] ?? ''
   const actions = buddyActions(area, showNutrition)
 
   const hero = (
@@ -217,7 +216,6 @@ export function BuddySheet({ onClose, ask }: { onClose: () => void; ask?: string
         <p className="text-[15px] font-semibold leading-snug text-cocoa">{chat.busy ? 'Buddy tippt…' : buddy.line}</p>
         <div className="mt-1.5 flex items-center gap-2 text-xs text-cocoa-light">
           <span className="tabular font-semibold text-cocoa">Level {level.level}</span>
-          <span className="truncate">· {stageLabel}</span>
           <span
             className="ml-auto h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-sand"
             role="progressbar"

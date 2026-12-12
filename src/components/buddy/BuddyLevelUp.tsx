@@ -5,6 +5,8 @@ import { rankForSessions } from '../../lib/gamification'
 import { shareStatCard } from '../../lib/statcard'
 import { showBuddyMoment } from './BuddyMoment'
 import { useBuddyLevelUp } from './useBuddy'
+import { unlocksAtLevel } from '../../lib/unlockReveal'
+import { revealUnlocks } from './UnlockReveal'
 
 /**
  * Einzige Level-up-Feier der neuen App (Buddy-Level). Rendert nichts; steht ein
@@ -25,11 +27,17 @@ export function BuddyLevelUp() {
       return
     }
     dismiss()
+    // Gibt es mit diesem Level etwas Neues? Dann die Enthüllung statt des einfachen Moments.
+    const fresh = unlocksAtLevel(level)
+    if (fresh.length) {
+      revealUnlocks(fresh)
+      return
+    }
     showBuddyMoment({
       key: `level-${level}`,
       mood: 'cheer',
       title: `Level ${level} erreicht!`,
-      subtitle: 'Dein Buddy wächst mit dir.',
+      subtitle: 'Weiter so – beim nächsten Level wartet vielleicht ein neues Outfit.',
       chips: [
         { value: String(level), label: 'Level' },
         { value: String(sessions), label: sessions === 1 ? 'Training' : 'Trainings' },

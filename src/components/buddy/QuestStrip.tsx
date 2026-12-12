@@ -66,7 +66,7 @@ function QuestStripInner({ area, style }: { area: 'training' | 'food'; style?: C
       {open && (
         <PremiumSheet
           title="Buddy-Quests"
-          subtitle={xpToday > 0 ? `Heute schon +${xpToday} XP` : 'Jede Quest bringt XP – Buddy wächst mit'}
+          subtitle={xpToday > 0 ? `Heute schon +${xpToday} XP` : 'Jede Quest bringt XP – für neue Outfits'}
           leading={
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-sand text-cocoa">
               <Sparkles size={18} />

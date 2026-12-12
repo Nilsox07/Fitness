@@ -28,7 +28,7 @@ export function AuthShell({
           className="mb-7 flex flex-col items-center text-center"
           style={{ animation: 'fade-in .35s ease-out backwards' }}
         >
-          <Buddy size={120} mood={mood} stage={2} title="Buddy" />
+          <Buddy size={120} mood={mood} stage={3} title="Buddy" />
           <h1 className="mt-3 max-w-[19rem] text-[28px] font-bold leading-[1.1] tracking-[-0.035em] text-cocoa">
             {title}
           </h1>

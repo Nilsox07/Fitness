@@ -9,7 +9,9 @@ import { useUserPrefs } from './usePrefsSync'
 import { frequencyStats, sessionDates } from '../lib/analytics'
 import { byDay } from '../lib/nutritionXp'
 import { daysBetween } from '../components/social/format'
-import { achievementProgress, type AchievementId } from '../lib/unlocks'
+import { ACHIEVEMENTS, achievementProgress, type AchievementId } from '../lib/unlocks'
+import { unlocksForAchievements } from '../lib/unlockReveal'
+import { revealUnlocks } from '../components/buddy/UnlockReveal'
 
 /** Lokal mitgezählte Anstupser (Empfänger können Anstupser löschen). */
 export const POKES_SENT_KEY = 'pokes_sent'
@@ -77,7 +79,11 @@ export function useAchievements() {
     const fresh = (Object.keys(progress) as AchievementId[]).filter(
       (id) => progress[id].done && !prefs.achievements.includes(id),
     )
-    if (fresh.length) void save({ achievements: [...prefs.achievements, ...fresh] })
+    if (fresh.length) {
+      void save({ achievements: [...prefs.achievements, ...fresh] })
+      // Belohnung enthüllen (beim allerersten Abgleich still – nichts Altes feiern)
+      revealUnlocks(unlocksForAchievements(fresh, Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.label]))))
+    }
   }, [ready, sets, progress, prefs.achievements, save])
 
   return { progress, earned }

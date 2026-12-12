@@ -15,10 +15,8 @@ import { useAchievements } from '../hooks/useAchievements'
 import { useUserPrefs } from '../hooks/usePrefsSync'
 import { usePrefs } from '../lib/prefs'
 import { milestones } from '../lib/milestones'
-import { Buddy, BUDDY_STAGE_SESSIONS } from '../components/buddy/Buddy'
+import { Buddy } from '../components/buddy/Buddy'
 import { useBuddy, useBuddyLevel, useLookPrefs } from '../components/buddy/useBuddy'
-
-const STAGE_LABELS = ['Ei', 'Küken', 'im Aufbau', 'Kraftpaket', 'Athlet', 'Champion']
 
 const KIND_LABEL: Record<UnlockKind, string> = {
   accessory: 'Accessoire',
@@ -167,38 +165,6 @@ function BuddyPage() {
         <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
       </button>
       {recapOpen && <MonthRecapSheet onClose={() => setRecapOpen(false)} />}
-
-      {/* Wachstum */}
-      <section>
-        <Head title="So wächst dein Buddy" />
-        <div className="card grid grid-cols-6 gap-1 px-2">
-          {BUDDY_STAGE_SESSIONS.map((min, i) => {
-            const reached = sessions >= min
-            return (
-              <div key={i} className="flex min-w-0 flex-col items-center text-center">
-                <Buddy
-                  size={48}
-                  stage={i}
-                  skin={buddy.skin}
-                  mood={i === stage ? 'happy' : 'proud'}
-                  animate={i === stage}
-                  className={reached ? '' : 'opacity-45 saturate-[.6]'}
-                />
-                <span
-                  className={`mt-0.5 w-full truncate text-[10px] leading-tight ${
-                    i === stage ? 'font-bold text-cocoa' : 'text-cocoa-light'
-                  }`}
-                >
-                  {STAGE_LABELS[i]}
-                </span>
-                <span className="tabular text-[10px] leading-tight text-cocoa-muted">
-                  {min === 0 ? 'Start' : `${min}×`}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      </section>
 
       {/* Meilensteine: kompakte Leiste statt großem Raster */}
       <section>

@@ -5,7 +5,6 @@ import { useUserPrefs, useWeeklyGoal } from '../../hooks/usePrefsSync'
 import { sessionDates, isoWeekKey } from '../../lib/analytics'
 import { sessionsInWeek } from '../../lib/home'
 import { trainingDay } from '../../lib/day'
-import { mascotStageIndex } from '../../lib/cosmetics'
 import {
   BUDDY_MOMENT_EVENT,
   BuddyMoment,
@@ -16,17 +15,13 @@ import {
   type BuddyMomentOptions,
 } from './BuddyMoment'
 import { BuddyLevelUp } from './BuddyLevelUp'
-import { BUDDY_STAGE_LABELS } from './Buddy'
 import { count } from '../../lib/plural'
 
 let seq = 0
 
-/** localStorage: zuletzt gefeierte Wachstumsstufe. */
-const SEEN_STAGE_KEY = 'seen_buddy_stage'
-
 /**
  * Einmal in `App.tsx` mounten: zeigt Buddy-Momente nacheinander an
- * und beobachtet die automatischen Meilensteine (Wochenziel, Entwicklung, Level-up).
+ * und beobachtet die automatischen Meilensteine (Wochenziel, Level-up).
  */
 export function BuddyMomentHost() {
   const [queue, setQueue] = useState<{ id: number; moment: BuddyMomentOptions }[]>([])
@@ -94,31 +89,6 @@ function BuddyMilestones() {
       ],
     })
   }, [quiet, dates, prefsLoading, goal, weekly, today])
-
-  // (b) Buddy-Entwicklung (neue Wachstumsstufe)
-  const stage = dates ? mascotStageIndex(dates.length) : null
-  useEffect(() => {
-    if (quiet || stage == null) return
-    let seen = NaN
-    try {
-      const raw = localStorage.getItem(SEEN_STAGE_KEY)
-      seen = raw == null ? NaN : Number(raw)
-      // Erster Start: aktuelle Stufe übernehmen, nicht feiern. Gespeicherte Stufe sinkt nie.
-      if (!Number.isFinite(seen) || stage > seen) localStorage.setItem(SEEN_STAGE_KEY, String(stage))
-    } catch {
-      return
-    }
-    if (!Number.isFinite(seen) || stage <= seen) return
-    showBuddyMoment({
-      key: `stage-${stage}`,
-      mood: 'cheer',
-      title: 'Dein Buddy hat sich entwickelt!',
-      subtitle: `${BUDDY_STAGE_LABELS[seen] ?? 'Ei'} → ${BUDDY_STAGE_LABELS[stage] ?? ''}`,
-      fromStage: seen,
-      stage,
-      chips: [{ value: String(dates?.length ?? 0), label: 'Trainings' }],
-    })
-  }, [quiet, stage, dates])
 
   // (c) Level-up (eigene Merk-Logik in useBuddyLevelUp)
   return quiet ? null : <BuddyLevelUp />
