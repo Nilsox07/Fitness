@@ -10,7 +10,7 @@ const IDEAS = [
   { icon: StretchHorizontal, title: 'Dehnen', sub: '10 Min Mobility für Hüfte & Schultern' },
 ]
 
-/** Ruhiger Hero für Ruhetage laut Rhythmus — mit „Trotzdem trainieren". */
+/** Hauptkarte für Ruhetage laut Rhythmus — mit „Trotzdem trainieren". */
 export function RestDayCard({
   plans,
   nextUp,
@@ -43,59 +43,59 @@ export function RestDayCard({
   const [pickOpen, setPickOpen] = useState(false)
 
   return (
-    <section className="space-y-2" style={enter(index)}>
+    <section className="space-y-3" style={enter(index)}>
       <HeroWithBuddy buddy={buddy}>
-        <div className="relative overflow-hidden rounded-3xl bg-cream p-5 ring-1 ring-sand-dark/40">
-          <div className="relative">
-            {buddy && <BuddyLine line={buddy.line} tone="light" onClick={buddy.onLine} />}
-            <div className="flex items-start gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sand text-cocoa-light">
-                <Moon size={22} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-cocoa-muted">Laut Rhythmus</p>
-                <h2 className="text-2xl font-bold tracking-tight">Heute Ruhetag</h2>
-              </div>
+        <div className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+          {buddy && <BuddyLine line={buddy.line} tone="dark" onClick={buddy.onLine} />}
+          <div className="flex items-start gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-bg/10 dark:bg-white/10">
+              <Moon size={22} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Laut Rhythmus</p>
+              <h2 className="text-[32px] font-bold leading-none tracking-[-0.035em]">Heute Ruhetag</h2>
             </div>
-            <p className="mt-3 text-sm text-cocoa-light">
-              Erholung gehört zum Plan — in der Pause werden deine Muskeln stärker.
-            </p>
-
-            <ul className="mt-4 space-y-2">
-              {IDEAS.map(({ icon: Icon, title, sub }) => (
-                <li key={title} className="flex items-center gap-3 rounded-2xl bg-sand/70 px-3 py-2.5">
-                  <Icon size={18} className="shrink-0 text-cocoa-light" />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{title}</span>
-                    <span className="block truncate text-xs text-cocoa-light">{sub}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            {nextUp && (
-              <p className="mt-4 text-sm text-cocoa-light">
-                Als Nächstes: <span className="font-semibold text-cocoa">{nextUp.name}</span> · {nextUp.when}
-              </p>
-            )}
           </div>
+          <p className="mt-3 text-sm text-bg/60 dark:text-cocoa-light">
+            Erholung gehört zum Plan — in der Pause werden deine Muskeln stärker.
+          </p>
+
+          <ul className="mt-4 space-y-2">
+            {IDEAS.map(({ icon: Icon, title, sub }) => (
+              <li
+                key={title}
+                className="flex items-center gap-3 rounded-2xl bg-bg/[0.08] px-3 py-2.5 dark:bg-white/[0.07]"
+              >
+                <Icon size={18} className="shrink-0 opacity-60" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{title}</span>
+                  <span className="block truncate text-xs text-bg/60 dark:text-cocoa-light">{sub}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          {nextUp && (
+            <p className="mt-4 text-sm text-bg/60 dark:text-cocoa-light">
+              Als Nächstes: <span className="font-semibold text-bg dark:text-cocoa">{nextUp.name}</span> · {nextUp.when}
+            </p>
+          )}
+
+          <button
+            className="press mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-bg/[0.12] text-[15px] font-semibold dark:bg-white/10"
+            onClick={() => (plans.length > 0 ? setPickOpen(true) : onStartFree())}
+            disabled={busy}
+          >
+            <Play size={15} className="fill-current" />
+            Trotzdem trainieren
+          </button>
         </div>
       </HeroWithBuddy>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          className="btn-ghost gap-2 text-sm"
-          onClick={() => (plans.length > 0 ? setPickOpen(true) : onStartFree())}
-          disabled={busy}
-        >
-          <Play size={15} />
-          Trotzdem trainieren
-        </button>
-        <button className="btn-ghost gap-2 text-sm" onClick={onStartFree} disabled={busy}>
-          <Dumbbell size={16} />
-          Freies Training
-        </button>
-      </div>
+      <button className="btn-ghost w-full gap-2 bg-cream text-[15px]" onClick={onStartFree} disabled={busy}>
+        <Dumbbell size={16} />
+        Freies Training
+      </button>
       {error && <p className="text-sm text-red-500 dark:text-red-400">⚠️ {error.message}</p>}
 
       {pickOpen && (

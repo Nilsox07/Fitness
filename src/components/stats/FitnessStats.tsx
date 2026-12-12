@@ -62,6 +62,8 @@ interface ExerciseRow {
   count: number
   /** bester Satz je Session (chronologisch, letzte 8) */
   trend: number[]
+  /** Zuwachs des geschätzten 1RM gegenüber allen Trainings vor dem Zeitraum (0 = keiner) */
+  gain: number
 }
 
 export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]; exercises: Exercise[] }) {
@@ -167,6 +169,7 @@ export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]
         sessions: r.dates.size,
         best: r.best,
         pr: r.before > 0 && r.best.e1 > r.before + 0.01,
+        gain: r.before > 0 ? Math.max(0, r.best.e1 - r.before) : 0,
         count: r.count,
         trend: [...r.perDay.entries()]
           .sort((a, b) => a[0].localeCompare(b[0]))
@@ -178,6 +181,8 @@ export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]
   const [showAllEx, setShowAllEx] = useState(false)
   const visibleRows = showAllEx ? exerciseRows : exerciseRows.slice(0, 6)
   const prCount = exerciseRows.filter((r) => r.pr).length
+  // Stärkster Zuwachs im Zeitraum (für die dunkle Kachel)
+  const topGain = exerciseRows.reduce<ExerciseRow | null>((b, r) => (r.gain > (b?.gain ?? 0.04) ? r : b), null)
 
   // Gamification-Zusammenfassung — ein Level für alles (Buddy-Level).
   const { data: streakState } = useStreakState()
@@ -224,18 +229,8 @@ export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]
         index={1}
       />
 
-      <MuscleBalance
-        muscles={byMuscle}
-        push={balance.push}
-        pull={balance.pull}
-        upper={balance.upper}
-        lower={balance.lower}
-        stale={stale}
-        index={2}
-      />
-
-      {/* Übungen */}
-      <section style={enter(3)}>
+      {/* Übungen (Bestwerte & Rekorde) direkt unter der Hauptkarte */}
+      <section style={enter(2)}>
         <SectionLabel
           right={
             prCount > 0 && (
@@ -301,7 +296,37 @@ export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]
         </div>
       </section>
 
-      <BodyScanCard style={enter(4)} />
+      {/* Highlight als kleine dunkle Kachel: stärkster Zuwachs im Zeitraum */}
+      {topGain && (
+        <button
+          type="button"
+          className="ink press flex w-full items-center gap-3 rounded-[24px] bg-cocoa p-4 text-left text-bg dark:text-cocoa"
+          style={enter(3)}
+          onClick={() => navigate(`/exercises/${topGain.id}`)}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">
+              Stärkster Zuwachs · {periodName}
+            </span>
+            <span className="mt-1 block truncate text-[17px] font-bold tracking-[-0.01em]">{topGain.name}</span>
+            <span className="tabular block truncate text-xs opacity-60">1RM ≈ {nf(round1(topGain.best.e1), 1)} kg</span>
+          </span>
+          <span className="tabular shrink-0 text-[26px] font-bold leading-none tracking-[-0.035em] text-brand">
+            +{nf(round1(topGain.gain), 1)}
+            <span className="ml-1 text-[13px] font-medium tracking-normal opacity-80">kg</span>
+          </span>
+        </button>
+      )}
+
+      <MuscleBalance
+        muscles={byMuscle}
+        push={balance.push}
+        pull={balance.pull}
+        upper={balance.upper}
+        lower={balance.lower}
+        stale={stale}
+        index={4}
+      />
 
       {/* Gamification (kompakt, aufklappbar) — Buddy-Level + Quests */}
       <GameCard
@@ -329,6 +354,9 @@ export function FitnessStats({ sets: allSets, exercises }: { sets: SetWithDate[]
         <GamePanel sets={sets} exercises={exercises} compact />
         <StreakCard sets={sets} />
       </GameCard>
+
+      {/* Link in einen anderen Bereich: ganz unten */}
+      <BodyScanCard style={enter(6)} />
     </>
   )
 }

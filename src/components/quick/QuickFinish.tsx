@@ -64,8 +64,11 @@ export function QuickFinish({
 
       {/* Dauer groß, darunter drei kleine Zahlen */}
       <section className="space-y-3" style={enter(1)}>
-        <div className="card">
-          <Label>Aktive Zeit</Label>
+        {/* Hauptkarte: die aktive Zeit */}
+        <div className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
+            Aktive Zeit
+          </p>
           <BigNum className="mt-2" value={mmss(result.activeSeconds)} unit="min" size="xl" />
         </div>
         <div className="grid grid-cols-3 gap-2">

@@ -61,12 +61,22 @@ export function QuickPreview({
         </div>
       </section>
 
+      {/* Start gleich unter der Hauptkarte – die Stationen sind zum Nachsehen */}
+      <div className="grid grid-cols-[auto_1fr] gap-2" style={enter(2)}>
+        <button type="button" className="btn h-[54px] gap-1.5 bg-cream px-4 text-cocoa" onClick={onShuffle}>
+          <Shuffle size={16} /> Neu mischen
+        </button>
+        <button type="button" className="btn-primary h-[54px] gap-2 text-base" onClick={onStart} disabled={empty}>
+          <Play size={18} fill="currentColor" /> Start
+        </button>
+      </div>
+
       {empty ? (
         <p className="card text-center text-sm text-cocoa-light">
           Für diese Auswahl gibt es keine passenden Übungen. Probier einen anderen Fokus oder mehr Ausrüstung.
         </p>
       ) : (
-        <section style={enter(2)}>
+        <section style={enter(3)}>
           <SectionTitle
             right={
               workout.rounds > 1 ? `${workout.rounds} × · ${ROUND_REST_SECONDS} s Pause zwischen Runden` : undefined
@@ -118,14 +128,6 @@ export function QuickPreview({
         </section>
       )}
 
-      <div className="grid grid-cols-[auto_1fr] gap-2 pt-1" style={enter(3)}>
-        <button type="button" className="btn h-[54px] gap-1.5 bg-cream px-4 text-cocoa" onClick={onShuffle}>
-          <Shuffle size={16} /> Neu mischen
-        </button>
-        <button type="button" className="btn-primary h-[54px] gap-2 text-base" onClick={onStart} disabled={empty}>
-          <Play size={18} fill="currentColor" /> Start
-        </button>
-      </div>
       <button type="button" className="h-11 w-full text-sm font-semibold text-cocoa-light" onClick={onBack}>
         Einstellungen ändern
       </button>

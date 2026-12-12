@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { Activity, Flame, Gauge as GaugeIcon, HeartPulse, Mountain, Timer, Zap } from 'lucide-react'
 import { enter } from '../components/home/motion'
 import { MetricCard, SeriesChart, ZoneBars } from '../components/health/Charts'
-import { Hero, HeroPill, HeroStats, RouteLine, Stat, Tile } from '../components/health/ui'
+import { Hero, HeroPill, HeroStats, RouteLine, Tile } from '../components/health/ui'
 import { ProgressHeader } from '../components/progress/ProgressHeader'
 import { BigNum, Gauge } from '../components/ui/f2'
 import { useHealthActivities } from '../hooks/useHealth'
@@ -27,7 +27,7 @@ import {
 
 const fmtTime = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${mmss(s % 3600).padStart(5, '0')}` : mmss(s))
 
-/** Eine Aktivität im Detail: Strecke, Puls & Zonen, Tempo, Höhe, Kilometer, Belastung. */
+/** Eine Aktivität im Detail: Strecke, Belastung, Puls & Zonen, Tempo, Kilometer, Höhe. */
 export default function ActivityDetail() {
   const { id } = useParams()
   const { data: list = [], isLoading } = useHealthActivities(365)
@@ -147,14 +147,21 @@ export default function ActivityDetail() {
         </Tile>
       </div>
 
+      {/* Weitere Werte als kleine dunkle Kachel (Abwechslung zwischen den weißen Diagrammen) */}
       {rest.length > 0 && (
-        <MetricCard title="Details" index={i++}>
+        <section className="ink space-y-3 rounded-[24px] bg-cocoa p-4 text-bg dark:text-cocoa" style={enter(i++)}>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] opacity-60">Details</p>
           <div className="grid grid-cols-3 gap-x-3 gap-y-4">
             {rest.map((x) => (
-              <Stat key={x.label} value={x.value} label={x.label} />
+              <div key={x.label} className="min-w-0">
+                <div className="truncate text-[12px] opacity-60">{x.label}</div>
+                <div className="tabular mt-0.5 truncate text-[17px] font-bold leading-tight tracking-[-0.01em]">
+                  {x.value}
+                </div>
+              </div>
             ))}
           </div>
-        </MetricCard>
+        </section>
       )}
 
       {a.hr_series && a.hr_series.length > 1 && (
@@ -181,38 +188,6 @@ export default function ActivityDetail() {
             label={isRide ? 'Geschwindigkeit im Verlauf' : 'Pace im Verlauf'}
             xLabel={fmtTime}
             yLabel={(y) => (isRide ? `${Math.round(y)}` : mmss(y))}
-          />
-        </MetricCard>
-      )}
-
-      {derived.elevation.length > 1 && (
-        <MetricCard
-          title="Höhenprofil"
-          index={i++}
-          value={a.elevation_m ? Math.round(a.elevation_m) : undefined}
-          unit="m"
-          sub="bergauf"
-        >
-          <SeriesChart
-            data={derived.elevation}
-            height={100}
-            unit="m"
-            label="Höhenprofil"
-            xLabel={(x) => `${x.toLocaleString('de-DE', { maximumFractionDigits: 1 })} km`}
-            yLabel={(y) => `${Math.round(y)}`}
-          />
-        </MetricCard>
-      )}
-
-      {a.power_series && a.power_series.length > 1 && (
-        <MetricCard title="Leistung" value={`Ø ${Math.round(a.avg_power ?? 0)}`} unit="W" index={i++}>
-          <SeriesChart
-            data={a.power_series}
-            height={110}
-            unit="W"
-            label="Leistung im Verlauf"
-            xLabel={fmtTime}
-            yLabel={(y) => `${Math.round(y)}`}
           />
         </MetricCard>
       )}
@@ -278,6 +253,37 @@ export default function ActivityDetail() {
               </div>
             )
           })()}
+        </MetricCard>
+      )}
+      {derived.elevation.length > 1 && (
+        <MetricCard
+          title="Höhenprofil"
+          index={i++}
+          value={a.elevation_m ? Math.round(a.elevation_m) : undefined}
+          unit="m"
+          sub="bergauf"
+        >
+          <SeriesChart
+            data={derived.elevation}
+            height={100}
+            unit="m"
+            label="Höhenprofil"
+            xLabel={(x) => `${x.toLocaleString('de-DE', { maximumFractionDigits: 1 })} km`}
+            yLabel={(y) => `${Math.round(y)}`}
+          />
+        </MetricCard>
+      )}
+
+      {a.power_series && a.power_series.length > 1 && (
+        <MetricCard title="Leistung" value={`Ø ${Math.round(a.avg_power ?? 0)}`} unit="W" index={i++}>
+          <SeriesChart
+            data={a.power_series}
+            height={110}
+            unit="W"
+            label="Leistung im Verlauf"
+            xLabel={fmtTime}
+            yLabel={(y) => `${Math.round(y)}`}
+          />
         </MetricCard>
       )}
     </div>

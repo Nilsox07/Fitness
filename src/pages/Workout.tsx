@@ -1585,25 +1585,6 @@ export default function Workout() {
           ))}
         </div>
       )}
-      {hasSets && (
-        <div className="flex gap-2" style={enter(1)}>
-          <button
-            className="press flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-cream text-sm font-semibold"
-            onClick={() => setSheet('picker')}
-          >
-            <Plus size={16} strokeWidth={2.4} /> Übung hinzufügen
-          </button>
-          {todayExIds.length + remainingPlanIds.length > 1 && (
-            <button
-              className="press flex h-11 items-center justify-center gap-1.5 rounded-full bg-cream px-4 text-sm font-semibold"
-              onClick={() => setSheet('order')}
-            >
-              <ArrowUpDown size={15} /> Reihenfolge
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Leeres Training: Plan als Vorlage oder erste Übung wählen */}
       {!hasSets && !active && (
         <section className="space-y-3" style={enter(1)}>
@@ -1656,7 +1637,7 @@ export default function Workout() {
                 <button
                   key={id}
                   onClick={() => setExerciseId(id)}
-                  className={`h-9 truncate rounded-full px-2.5 text-xs font-semibold transition-colors duration-200 ${
+                  className={`h-9 truncate rounded-[12px] px-2.5 text-xs font-semibold transition-colors duration-200 ${
                     id === exerciseId ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                   }`}
                 >
@@ -1801,7 +1782,7 @@ export default function Workout() {
                 <button
                   type="button"
                   onClick={() => setSorting((v) => !v)}
-                  className={`mx-auto mt-1 flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition active:scale-95 ${
+                  className={`mx-auto mt-1 flex h-10 items-center gap-1.5 rounded-[12px] px-4 text-xs font-semibold transition active:scale-95 ${
                     sorting ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                   }`}
                 >
@@ -1823,6 +1804,26 @@ export default function Workout() {
             </button>
           )}
         </section>
+      )}
+
+      {/* Seltener gebraucht: unter der aktiven Übung */}
+      {hasSets && (
+        <div className="flex gap-2" style={enter(3)}>
+          <button
+            className="press flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-cream text-sm font-semibold"
+            onClick={() => setSheet('picker')}
+          >
+            <Plus size={16} strokeWidth={2.4} /> Übung hinzufügen
+          </button>
+          {todayExIds.length + remainingPlanIds.length > 1 && (
+            <button
+              className="press flex h-11 items-center justify-center gap-1.5 rounded-full bg-cream px-4 text-sm font-semibold"
+              onClick={() => setSheet('order')}
+            >
+              <ArrowUpDown size={15} /> Reihenfolge
+            </button>
+          )}
+        </div>
       )}
 
       {/* Feste Aktionsleiste über der Tab-Leiste: Pause · Satz · ein Hauptknopf */}
@@ -1957,7 +1958,7 @@ export default function Workout() {
                           warmupRamp(n)
                           setSheet(null)
                         }}
-                        className={`tabular h-10 rounded-full text-sm font-semibold transition ${
+                        className={`tabular h-10 rounded-[12px] text-sm font-semibold transition ${
                           cur === n ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                         }`}
                       >

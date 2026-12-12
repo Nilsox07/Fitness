@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Cable, Check, Dumbbell, Flame, PersonStanding, Sparkles, Weight, Zap } from 'lucide-react'
+import { Cable, Check, Dumbbell, Flame, PersonStanding, Play, Sparkles, Weight, Zap } from 'lucide-react'
 import {
   EQUIPMENT_OPTIONS,
   FOCUS_OPTIONS,
@@ -13,6 +13,7 @@ import {
   type QuickPreset,
 } from '../../lib/quickWorkout'
 import { SectionTitle } from '../food-progress/ui'
+import { BigNum, SectionHead } from '../ui/f2'
 import { enter } from '../exercises/muscle'
 
 export type QuickSettings = Omit<QuickConfig, 'seed'>
@@ -76,47 +77,53 @@ export function QuickSetup({
     set({ equipment: next.length ? next : ['none'] })
   }
 
+  const [featured, ...more] = QUICK_PRESETS
+
   return (
     <div className="space-y-5">
-      {/* Vorlagen */}
-      <section style={enter(1)}>
-        <SectionTitle>Sofort starten</SectionTitle>
-        <div className="grid grid-cols-2 gap-2.5">
-          {QUICK_PRESETS.map((p, i) => {
-            const hero = i === 0
-            return (
-              <button
-                key={p.id}
-                type="button"
-                disabled={disabled}
-                onClick={() => onPreset(p)}
-                className={`press anim-rise relative flex min-h-[124px] flex-col overflow-hidden rounded-[24px] p-4 text-left disabled:opacity-60 ${
-                  hero ? 'bg-cocoa text-bg dark:bg-sand-light dark:text-cocoa' : 'bg-cream text-cocoa'
-                }`}
-                style={{ animationDelay: `${i * 50}ms` }}
-              >
-                <span
-                  className={`relative grid h-9 w-9 place-items-center rounded-full ${
-                    hero ? 'bg-bg/10 dark:bg-white/10' : 'bg-sand text-cocoa'
-                  }`}
-                >
-                  {hero ? <Zap size={16} strokeWidth={2.5} /> : <Flame size={16} />}
-                </span>
-                <span className="relative mt-auto block pt-3 text-[16px] font-bold leading-tight tracking-[-0.01em]">
-                  {p.title}
-                </span>
-                <span
-                  className={`tabular relative mt-0.5 block truncate text-xs ${
-                    hero ? 'text-bg/60 dark:text-cocoa-light' : 'text-cocoa-light'
-                  }`}
-                >
-                  {p.subtitle}
-                </span>
-              </button>
-            )
-          })}
+      {/* Hauptkarte: der Klassiker mit einem Tipp, darunter die übrigen Vorlagen als wischbare Reihe */}
+      <section className="space-y-3" style={enter(1)}>
+        <div className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none">
+          <p className="flex items-center gap-1.5 text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
+            <Zap size={13} strokeWidth={2.5} className="text-brand" /> Sofort starten
+          </p>
+          <h2 className="mt-1 text-[30px] font-bold leading-[1.05] tracking-[-0.035em]">{featured.title}</h2>
+          <p className="tabular mt-2 text-sm text-bg/60 dark:text-cocoa-light">{featured.subtitle}</p>
+          <button
+            type="button"
+            className="btn-primary mt-4 h-[54px] w-full gap-2 text-base"
+            disabled={disabled}
+            onClick={() => onPreset(featured)}
+          >
+            <Play size={17} className="fill-current" />
+            Starten
+          </button>
+        </div>
+        <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {more.map((p, i) => (
+            <button
+              key={p.id}
+              type="button"
+              disabled={disabled}
+              onClick={() => onPreset(p)}
+              className="card press anim-rise flex h-[132px] w-[136px] shrink-0 flex-col justify-between text-left disabled:opacity-60"
+              style={{ animationDelay: `${i * 50}ms` }}
+              aria-label={`${p.title} starten`}
+            >
+              <span className="flex w-full items-start justify-between gap-2">
+                <BigNum value={p.config.minutes} unit="min" size="lg" />
+                <Flame size={16} className="mt-1 shrink-0 text-cocoa-muted" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-semibold">{p.title}</span>
+                <span className="block truncate text-xs text-cocoa-light">{p.subtitle.split(' · ')[0]}</span>
+              </span>
+            </button>
+          ))}
         </div>
       </section>
+
+      <SectionHead title="Eigenes Workout" />
 
       <section style={enter(2)}>
         <SectionTitle>Dauer</SectionTitle>
