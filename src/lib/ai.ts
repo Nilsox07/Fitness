@@ -189,11 +189,19 @@ export async function hypeLine(context: unknown): Promise<string> {
   return text.trim().replace(/^["']|["']$/g, '')
 }
 
-/** Gesamt-Wochenfazit (Training + Ernährung zusammen) — läuft automatisch montags. */
+/** Gesamt-Wochenfazit (Training + Ernährung + Erholung) — läuft automatisch montags. */
 export interface WeeklyReviewInput {
   weekLabel: string
   goalLabel: string
-  training: { sessions: number; volumeKg: number; prs: number; topMuscles: string[] }
+  training: {
+    sessions: number
+    sessionGoal?: number
+    volumeKg: number
+    prs: number
+    topMuscles: string[]
+    /** Vorwoche zum Vergleich (null = damals noch keine Daten) */
+    prevWeek?: { sessions: number; volumeKg: number } | null
+  }
   /** null = Ernährung ausgeblendet → reines Trainingsfazit */
   nutrition: {
     daysLogged: number
@@ -202,21 +210,32 @@ export interface WeeklyReviewInput {
     target: { kcal: number; protein: number } | null
   } | null
   bodyweight: { start: number; current: number } | null
+  /** Ø Gewicht dieser Woche und der Vorwoche */
+  weightAvg?: { week: number; prevWeek: number | null } | null
+  /** Uhr-Werte (Schlaf, Ruhepuls, HRV, Schritte, Ausdauer; nur vorhandene) – null ohne Uhr */
+  recovery?: Record<string, unknown> | null
 }
 
 /** Strukturiertes Wochenfazit (JSON) – die Zahlen zeigt die App selbst, die KI liefert Worte. */
 export async function weeklyReviewData(input: WeeklyReviewInput): Promise<ReviewData> {
   const withFood = !!input.nutrition
+  const withWatch = !!input.recovery
   const prompt =
     `Wochendaten (JSON) für ${input.weekLabel}:\n${JSON.stringify(input)}\n\n` +
     (withFood
       ? 'Schreib ein Wochenfazit über Training UND Ernährung, abgestimmt auf das Ziel (goalLabel). '
       : 'Schreib ein Wochenfazit NUR über das Training – erwähne Ernährung, Kalorien oder Eiweiß nicht. ') +
+    (withWatch
+      ? 'Die Uhr-Werte (recovery) zeigen Schlaf und Erholung: nutze sie für "recovery" und, wo es passt, ' +
+        'für Erfolge oder Ziele (z. B. mehr Schlaf vor harten Trainings). Keine Diagnosen. '
+      : '') +
+    'Vergleiche mit der Vorwoche (prevWeek, …PrevWeek), wo es etwas aussagt. Fehlende Werte ignorieren. ' +
     'Ehrlich, motivierend, per „du", kurz und konkret. KEIN Markdown, keine Sternchen, keine Aufzählungszeichen ' +
     'im Text – höchstens 1 Emoji pro Feld. Antworte ausschließlich mit JSON im Format:\n' +
     '{"headline":"max. 6 Wörter, knackig","summary":"1–2 Sätze Gesamteindruck",' +
     '"training":"2–3 Sätze zu Sessions, Volumen, Rekorden, Auffälligkeiten",' +
     `"nutrition":${withFood ? '"2–3 Sätze zu Kalorien-/Eiweißtreue und Gewichtstrend"' : 'null'},` +
+    `"recovery":${withWatch ? '"1–2 Sätze zu Schlaf, Ruhepuls/HRV und Bewegung"' : 'null'},` +
     '"wins":["2–3 kurze Dinge, die gut liefen (je max. 8 Wörter)"],' +
     '"focus":["2–3 konkrete Ziele für nächste Woche (je max. 10 Wörter)"]}'
   const text = await complete({ system: coachSystem(), prompt, json: true, temperature: 0.5 })
@@ -231,6 +250,7 @@ export async function weeklyReviewData(input: WeeklyReviewInput): Promise<Review
     summary: cleanReviewText(String(r.summary ?? '')),
     training: cleanReviewText(String(r.training ?? '')),
     nutrition: withFood && r.nutrition ? cleanReviewText(String(r.nutrition)) : null,
+    recovery: withWatch && r.recovery ? cleanReviewText(String(r.recovery)) : null,
     wins: list(r.wins),
     focus: list(r.focus),
   }

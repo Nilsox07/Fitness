@@ -1,6 +1,7 @@
 // Screenshot der ganzen App mit Beispieldaten (Supabase-Aufrufe werden hier beantwortet).
 // Server: siehe README (vite mit scripts/shots/vite.config.mjs).
 // Aufruf: NODE_PATH=$(npm root -g) node scripts/shots/app.cjs /today out.png [--dark] [--full] [--click=CSS] [--wait=ms] [--scroll=px]
+// REVIEW=1: Wochenfazit-Popup erscheint (sonst als gesehen markiert)
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -631,7 +632,7 @@ if (MODS.has('body')) {
     deviceScaleFactor: Number(val('scale', 1)),
   })
   await ctx.addInitScript(
-    ([dark, mods]) => {
+    ([dark, mods, review]) => {
       localStorage.setItem('theme', dark ? 'dark' : 'light')
       // MODULES: Gerät kennt die Bereiche schon (sonst gleicht die App erst ab)
       if (mods.length) {
@@ -640,7 +641,8 @@ if (MODS.has('body')) {
         localStorage.setItem('pref_has_hybrid', String(mods.includes('hybrid')))
         localStorage.setItem('pref_modules_synced', '1')
       }
-      // Wochenrückblick schon gesehen (ISO-Woche wie in lib/weeklyReview)
+      // Wochenrückblick schon gesehen (ISO-Woche wie in lib/weeklyReview); REVIEW=1 zeigt ihn
+      if (review) return localStorage.setItem('whatsnew_v', '3.0')
       const d = new Date()
       const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
       t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7))
@@ -648,7 +650,7 @@ if (MODS.has('body')) {
       localStorage.setItem('weekly_review_seen', `${t.getUTCFullYear()}-W${String(w).padStart(2, '0')}`)
       localStorage.setItem('whatsnew_v', '3.0')
     },
-    [!!flag('dark'), [...MODS]],
+    [!!flag('dark'), [...MODS], !!process.env.REVIEW],
   )
   await ctx.route('http://localhost:54321/**', async (r) => {
     const u = new URL(r.request().url())
@@ -713,7 +715,11 @@ if (MODS.has('body')) {
   }
   const sc = val('scroll')
   if (sc) {
-    await page.evaluate((y) => document.querySelector('main')?.scrollTo(0, y), Number(sc))
+    // offenes Sheet (z. B. Wochenfazit) scrollt mit
+    await page.evaluate((y) => {
+      document.querySelector('main')?.scrollTo(0, y)
+      document.querySelector('[role="dialog"] .overflow-y-auto')?.scrollTo(0, y)
+    }, Number(sc))
     await page.waitForTimeout(600)
   }
   if (flag('full')) {

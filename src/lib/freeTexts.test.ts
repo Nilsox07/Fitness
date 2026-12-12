@@ -189,6 +189,64 @@ describe('Wochenfazit (kostenlos)', () => {
   })
 })
 
+describe('Wochenfazit mit Uhr (kostenlos)', () => {
+  const watch = {
+    sleepMin: 452,
+    sleepPrevMin: 420,
+    sleepGoalMin: 480,
+    nights: 7,
+    nightsOnGoal: 5,
+    restingHr: 52,
+    restingHrPrev: 55,
+    hrv: 58,
+    hrvPrev: 52,
+    steps: 10400,
+    cardioCount: 2,
+    cardioMin: 75,
+  }
+
+  it('Schlaf, Ruhepuls und Bewegung im Erholungs-Text', () => {
+    const r = weeklyReviewText({ ...week, watch })
+    expect(r.recovery).toMatch(/7:32 h Schlaf/)
+    expect(r.recovery).toMatch(/\+32 min zur Vorwoche/)
+    expect(r.recovery).toMatch(/5 von 7 Nächten im Ziel/)
+    expect(r.recovery).toMatch(/Ruhepuls 52 \(−3\)/)
+    expect(r.recovery).toMatch(/10\.400 Schritte am Tag und 2 Ausdauer-Einheiten \(1:15 h\)/)
+    // Erfolge mischen Training, Erholung und Ernährung
+    expect(r.wins).toHaveLength(3)
+    expect(r.wins.join(' ')).toMatch(/Schlaf|Ruhepuls|Schritte/)
+  })
+
+  it('wenig Schlaf und steigender Ruhepuls → Ziele für nächste Woche', () => {
+    const r = weeklyReviewText({
+      ...week,
+      watch: { sleepMin: 370, sleepGoalMin: 480, restingHr: 60, restingHrPrev: 56, steps: 4200 },
+    })
+    expect(r.recovery).toMatch(/4 Schläge über der Vorwoche/)
+    expect(r.focus.join(' ')).toMatch(/Früher ins Bett/)
+    expect(r.focus.length).toBeLessThanOrEqual(3)
+  })
+
+  it('Uhr ohne Schlaf und Ruhepuls: nur, was da ist', () => {
+    const r = weeklyReviewText({ ...week, watch: { hrv: 40, hrvPrev: 48, steps: 7000 } })
+    expect(r.recovery).not.toMatch(/Schlaf|Ruhepuls/)
+    expect(r.recovery).toMatch(/HRV gesunken auf 40 ms/)
+    expect(r.recovery).toMatch(/7\.000 Schritte/)
+  })
+
+  it('ohne Uhr kein Erholungs-Text', () => {
+    expect(weeklyReviewText(week).recovery).toBeNull()
+    expect(weeklyReviewText({ ...week, watch: null }).recovery).toBeNull()
+  })
+
+  it('vergleicht Volumen und Gewicht mit der Vorwoche', () => {
+    const r = weeklyReviewText({ ...week, prevVolumeKg: 16000, prevSessions: 3, weightAvg: 82.4, weightPrevAvg: 82.9 })
+    expect(r.training).toMatch(/14 % mehr als in der Vorwoche/)
+    expect(r.nutrition).toMatch(/Gewicht −0,5 kg zur Vorwoche – passt zum Ziel/)
+    expect(r.wins.join(' ')).toMatch(/Wochenziel/)
+  })
+})
+
 describe('Mahlzeit-Einschätzung', () => {
   it('erkennt viel Eiweiß, wenig Eiweiß, über Budget', () => {
     expect(mealVerdictText({ kcal: 400, protein: 40, carbs: 30, fat: 10 })).toMatch(/Viel Eiweiß/)
