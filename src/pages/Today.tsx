@@ -7,6 +7,8 @@ import { renderWidget } from '../components/today/Widgets'
 import { enter } from '../components/home/motion'
 import { Label } from '../components/ui/f2'
 import { useToday } from '../hooks/useToday'
+import { useHealthDaily, useHealthSleep } from '../hooks/useHealth'
+import { useSleepPlan } from '../hooks/useRecovery'
 import type { Capabilities } from '../lib/health'
 import { useUserPrefs } from '../hooks/usePrefsSync'
 import { usePrefs } from '../lib/prefs'
@@ -20,6 +22,7 @@ import {
   moveItem,
   visibleLayout,
   widgetDef,
+  widgetEmpty,
   type Modules,
   type WidgetId,
 } from '../lib/dashboard'
@@ -67,7 +70,14 @@ export default function Today() {
     )
   }, [wantsEdit, setParams])
   const hour = new Date().getHours()
-  const layout = visibleLayout(prefs.dashboard, mods, t.caps).filter((id) => timeOk(id, hour))
+  // Uhr-Widgets ohne Wert ausblenden – erst wenn die Uhr-Daten geladen sind (sonst springt nichts weg)
+  const { data: healthSleep } = useHealthSleep(30)
+  const { data: healthDaily } = useHealthDaily(30)
+  const sleepPlan = useSleepPlan()
+  const healthReady = !mods.watch || (healthSleep !== undefined && healthDaily !== undefined)
+  const layout = visibleLayout(prefs.dashboard, mods, t.caps)
+    .filter((id) => timeOk(id, hour))
+    .filter((id) => !healthReady || !widgetEmpty(id, t, !!sleepPlan))
   const shapes = bentoLayout(layout, widgetDef)
   // Neuer, schlanker Standard: eine alte (volle) Reihenfolge einmal zurücksetzen
   const { save } = useUserPrefs()
@@ -115,7 +125,9 @@ export default function Today() {
       <ViewSwitch options={TODAY_VIEWS} />
       <TrainingHero t={t} style={enter(1)} />
       <TodayBuddy style={enter(2)} />
-      <section className="space-y-2.5" style={enter(3)} aria-label="Dein Tag">
+      {/* Was jetzt ansteht (Check-in, Supplemente, Essen …) vor den Zahlen – erscheint nur, wenn etwas offen ist */}
+      <NextUpCard t={t} skip={['workout']} style={enter(3)} />
+      <section className="space-y-2.5" style={enter(4)} aria-label="Dein Tag">
         <div className="flex items-baseline justify-between px-1">
           <Label>Dein Tag</Label>
           <button className="text-[13px] font-semibold text-brand active:opacity-60" onClick={() => setEditing(true)}>
@@ -137,7 +149,6 @@ export default function Today() {
           <p className="card text-center text-sm text-cocoa-light">Noch keine Widgets – füge welche hinzu.</p>
         )}
       </section>
-      <NextUpCard t={t} skip={['workout']} style={enter(4)} />
       {editing && <EditSheet caps={t.caps} onClose={() => setEditing(false)} />}
     </div>
   )

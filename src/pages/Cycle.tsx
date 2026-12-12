@@ -5,6 +5,7 @@ import { enter } from '../components/home/motion'
 import { ProgressHeader, SectionLabel } from '../components/progress/ProgressHeader'
 import { Group, GroupRow, HERO_SUB, Hero, HeroPill, HeroStats } from '../components/health/ui'
 import { InfoTip } from '../components/ui/InfoTip'
+import { Ink } from '../components/health/Ink'
 import { useCycleActions, useCycleLog, useCyclePeriods, useCycleState } from '../hooks/useCycle'
 import { localDate, shiftDate } from '../lib/day'
 import { daysBetween } from '../lib/schedule'
@@ -12,7 +13,7 @@ import { PHASE_INFO, PHASE_LABEL, SYMPTOMS, trainingHint, type CycleState } from
 
 const dateDe = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })
 
-/** Zyklus: Phase & Zyklustag, Periode mit einem Tipp eintragen, Symptome, Verlauf. */
+/** Zyklus: Phase & Zyklustag, Periode mit einem Tipp eintragen, Symptome, Trainings-Tipp, Verlauf. */
 export default function Cycle() {
   const heroBuddy = useHeroBuddy('cycle')
   const today = localDate()
@@ -91,16 +92,7 @@ export default function Cycle() {
         </label>
       </section>
 
-      {state && (
-        <section className="card space-y-1.5" style={enter(3)}>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">Training heute</p>
-          <InfoTip className="text-[15px] font-semibold leading-snug" info={PHASE_INFO[state.phase]}>
-            {trainingHint(state)}
-          </InfoTip>
-        </section>
-      )}
-
-      <section style={enter(4)}>
+      <section style={enter(3)}>
         <SectionLabel>Wie fühlst du dich heute?</SectionLabel>
         <div className="flex flex-wrap gap-2">
           {SYMPTOMS.map((s) => {
@@ -110,7 +102,7 @@ export default function Cycle() {
                 key={s}
                 onClick={() => toggleSymptom(s)}
                 aria-pressed={on}
-                className={`min-h-[2.5rem] rounded-full px-4 text-sm font-semibold transition-colors duration-200 active:scale-95 ${
+                className={`min-h-[2.5rem] rounded-[10px] px-4 text-sm font-semibold transition-colors duration-200 active:scale-95 ${
                   on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
                 }`}
               >
@@ -120,6 +112,15 @@ export default function Cycle() {
           })}
         </div>
       </section>
+
+      {/* Was die Phase fürs Training heißt – als dunkle Tipp-Kachel zwischen Eintragen und Verlauf */}
+      {state && (
+        <Ink label="Training heute" style={enter(4)}>
+          <InfoTip className="text-[15px] font-semibold leading-snug" info={PHASE_INFO[state.phase]}>
+            {trainingHint(state)}
+          </InfoTip>
+        </Ink>
+      )}
 
       {!!periods?.length && (
         <section style={enter(5)}>

@@ -100,7 +100,7 @@ export function MonthRecapSheet({ onClose }: { onClose: () => void }) {
             key={m}
             onClick={() => setMonth(m)}
             aria-pressed={month === m}
-            className={`h-11 flex-1 rounded-full text-sm font-semibold transition-colors ${month === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'}`}
+            className={`h-11 flex-1 rounded-[14px] text-sm font-semibold transition-colors ${month === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'}`}
           >
             {new Date(`${m}-15T12:00:00`).toLocaleDateString('de-DE', { month: 'long' })}
           </button>

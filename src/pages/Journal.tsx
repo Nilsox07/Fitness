@@ -107,7 +107,7 @@ export default function Journal() {
                 onClick={() => toggleHabit(h.id)}
                 aria-pressed={on}
                 title={h.hint}
-                className={`min-h-[2.5rem] rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 active:scale-95 ${
+                className={`min-h-[2.5rem] rounded-[10px] px-3.5 text-sm font-semibold transition-colors duration-200 active:scale-95 ${
                   on ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
                 }`}
               >

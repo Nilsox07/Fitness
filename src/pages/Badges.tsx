@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import { TabHeader } from '../components/ui/TabHeader'
 import { BigNum, Label } from '../components/ui/f2'
 import { enter } from '../components/home/motion'
-import { Check, ChevronRight, Lock, Palette, Share2 } from 'lucide-react'
+import { Check, Lock, Palette, Share2 } from 'lucide-react'
 import { MonthRecapSheet } from '../components/progress/MonthRecapSheet'
+import { Ink, INK_SUB } from '../components/health/Ink'
 import { useAllSets } from '../hooks/useWorkouts'
 import { rankForSessions } from '../lib/gamification'
 import { ACHIEVEMENTS, PRESTIGE_LEVEL, UNLOCKS, nextUnlocks, titleLabel, type UnlockKind } from '../lib/unlocks'
@@ -152,45 +153,7 @@ function BuddyPage() {
 
       <SeasonThemeCard />
 
-      <button className="card press flex w-full items-center gap-3 text-left" onClick={() => setRecapOpen(true)}>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
-          <Share2 size={19} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold">Monats-Rückblick teilen</span>
-          <span className="block truncate text-xs text-cocoa-light">
-            Deine Zahlen als Story für Instagram & WhatsApp
-          </span>
-        </span>
-        <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
-      </button>
       {recapOpen && <MonthRecapSheet onClose={() => setRecapOpen(false)} />}
-
-      {/* Meilensteine: kompakte Leiste statt großem Raster */}
-      <section>
-        <Head title="Meilensteine" right={`${doneCount}/${list.length}`} />
-        <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {list.map((m, i) => (
-            <li
-              key={m.id}
-              className={`anim-rise flex w-[88px] shrink-0 flex-col items-center rounded-[20px] px-1.5 py-3 text-center ${
-                m.done ? 'bg-cream' : 'ring-1 ring-inset ring-sand-dark'
-              }`}
-              style={{ animationDelay: `${i * 40}ms` }}
-              aria-label={`${m.label}${m.done ? ' – erreicht' : ' – offen'}`}
-            >
-              <span className={`grid h-8 place-items-center text-2xl ${m.done ? '' : 'opacity-50'}`}>
-                {m.done ? m.icon : <Lock size={18} className="text-cocoa-muted" />}
-              </span>
-              <span
-                className={`mt-1 text-[11px] leading-tight ${m.done ? 'font-semibold text-cocoa' : 'text-cocoa-light'}`}
-              >
-                {m.label}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {/* Als Nächstes */}
       {next.length > 0 && (
@@ -209,18 +172,6 @@ function BuddyPage() {
           </div>
         </section>
       )}
-
-      {/* Garderobe liegt unter Profil → Aussehen */}
-      <button
-        onClick={() => navigate('/profile?s=appearance')}
-        className="card press flex w-full items-center gap-3 text-left"
-      >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
-          <Palette size={18} />
-        </span>
-        <span className="min-w-0 flex-1 text-[15px] font-semibold">Buddy & App-Farbe anpassen</span>
-        <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
-      </button>
 
       {/* Erfolge */}
       <section>
@@ -265,6 +216,32 @@ function BuddyPage() {
         </div>
       </section>
 
+      {/* Meilensteine: kompakte Leiste statt großem Raster */}
+      <section>
+        <Head title="Meilensteine" right={`${doneCount}/${list.length}`} />
+        <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {list.map((m, i) => (
+            <li
+              key={m.id}
+              className={`anim-rise flex w-[88px] shrink-0 flex-col items-center rounded-[20px] px-1.5 py-3 text-center ${
+                m.done ? 'bg-cream' : 'ring-1 ring-inset ring-sand-dark'
+              }`}
+              style={{ animationDelay: `${i * 40}ms` }}
+              aria-label={`${m.label}${m.done ? ' – erreicht' : ' – offen'}`}
+            >
+              <span className={`grid h-8 place-items-center text-2xl ${m.done ? '' : 'opacity-50'}`}>
+                {m.done ? m.icon : <Lock size={18} className="text-cocoa-muted" />}
+              </span>
+              <span
+                className={`mt-1 text-[11px] leading-tight ${m.done ? 'font-semibold text-cocoa' : 'text-cocoa-light'}`}
+              >
+                {m.label}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {/* Prestige */}
       {level.level >= PRESTIGE_LEVEL && (
         <section className="card">
@@ -292,6 +269,25 @@ function BuddyPage() {
           </div>
         </section>
       )}
+
+      {/* Selten gebraucht ganz unten: Teilen (als dunkle Kachel) und Aussehen (Garderobe liegt unter Profil) */}
+      <div className="grid grid-cols-2 gap-3">
+        <Ink label="Teilen" onClick={() => setRecapOpen(true)} right={<Share2 size={16} className={INK_SUB} />}>
+          <span className="mt-auto block text-[15px] font-bold leading-snug">Monats-Rückblick</span>
+          <span className={`block text-xs ${INK_SUB}`}>Als Story für Instagram & WhatsApp</span>
+        </Ink>
+        <button
+          onClick={() => navigate('/profile?s=appearance')}
+          className="card press flex w-full flex-col gap-2 text-left"
+        >
+          <span className="flex min-h-[20px] w-full items-center justify-between gap-2">
+            <Label>Aussehen</Label>
+            <Palette size={16} className="shrink-0 text-cocoa-muted" />
+          </span>
+          <span className="mt-auto block text-[15px] font-bold leading-snug">Buddy & Farben</span>
+          <span className="block text-xs text-cocoa-light">Skins, Rahmen, App-Farbe</span>
+        </button>
+      </div>
     </div>
   )
 }

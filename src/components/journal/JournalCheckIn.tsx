@@ -74,7 +74,7 @@ export function JournalCheckIn({ compact = false }: { compact?: boolean }) {
                 key={d}
                 onClick={() => setDay(d)}
                 aria-pressed={day === d}
-                className={`h-8 rounded-full px-3.5 transition-colors duration-200 ${
+                className={`h-8 rounded-[10px] px-3.5 transition-colors duration-200 ${
                   day === d ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                 }`}
               >

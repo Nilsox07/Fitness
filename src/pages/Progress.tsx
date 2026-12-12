@@ -5,12 +5,10 @@ import {
   Activity,
   Apple,
   BedDouble,
-  CalendarDays,
   Droplet,
   ChevronRight,
   Dumbbell,
   HeartPulse,
-  NotebookPen,
   Scale,
   TrendingDown,
   TrendingUp,
@@ -33,6 +31,7 @@ import { useInsights } from '../hooks/useInsights'
 import { topInsights } from '../lib/insights'
 import { InsightList } from '../components/insights/InsightList'
 import { SectionLabel } from '../components/progress/ProgressHeader'
+import { INK_CLS, INK_SUB, InkLabel } from '../components/health/Ink'
 import { usePrefs } from '../lib/prefs'
 import { hoursText } from '../lib/health'
 import { isPerformed, setVolume } from '../lib/analytics'
@@ -173,17 +172,33 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
         </p>
       </Tile>
 
+      {/* Bereiche nach Gebrauch: Körper & Essen, dann Uhr-Werte, Zyklus; Journal als dunkle Kachel am Ende */}
       <div className="grid grid-cols-2 gap-3 [&>*:last-child:nth-child(odd)]:col-span-2">
-        {hasWatch && (
+        <Tile
+          icon={Scale}
+          label="Gewicht"
+          onClick={() => navigate('/body')}
+          index={i++}
+          value={lastW ? lastW.weight_kg.toLocaleString('de-DE') : '–'}
+          unit={lastW ? 'kg' : undefined}
+          sub={
+            goalLine ??
+            (wDelta != null ? `${wDelta > 0 ? '+' : ''}${wDelta.toLocaleString('de-DE')} kg` : 'Gewicht & Körperfett')
+          }
+        >
+          <Line values={sortedW.map((w) => w.weight_kg)} />
+        </Tile>
+        {showNutrition && (
           <Tile
-            icon={Activity}
-            label="Ausdauer"
-            onClick={() => navigate('/cardio')}
+            icon={Apple}
+            label="Ernährung"
+            onClick={() => navigate('/nutrition?view=woche')}
             index={i++}
-            value={`${km[km.length - 1].toLocaleString('de-DE', { maximumFractionDigits: 1 })} km`}
-            sub="diese Woche"
+            value={fmt(t.kcalEaten)}
+            unit="kcal"
+            sub={t.kcalTarget ? `Ziel ${fmt(t.kcalTarget)}` : 'heute'}
           >
-            <Bars values={km} small />
+            <Bars values={kcalSeries.map((v) => v ?? 0)} small target={t.kcalTarget || undefined} />
           </Tile>
         )}
         {hasWatch && (has('sleep') || has('hrv')) && lastSleep != null && (
@@ -211,17 +226,16 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
             <Line values={rhrSeries} />
           </Tile>
         )}
-        {showNutrition && (
+        {hasWatch && (
           <Tile
-            icon={Apple}
-            label="Ernährung"
-            onClick={() => navigate('/nutrition?view=woche')}
+            icon={Activity}
+            label="Ausdauer"
+            onClick={() => navigate('/cardio')}
             index={i++}
-            value={fmt(t.kcalEaten)}
-            unit="kcal"
-            sub={t.kcalTarget ? `Ziel ${fmt(t.kcalTarget)}` : 'heute'}
+            value={`${km[km.length - 1].toLocaleString('de-DE', { maximumFractionDigits: 1 })} km`}
+            sub="diese Woche"
           >
-            <Bars values={kcalSeries.map((v) => v ?? 0)} small target={t.kcalTarget || undefined} />
+            <Bars values={km} small />
           </Tile>
         )}
         {hasCycle && (
@@ -242,39 +256,32 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
             {cycle && <CycleBar day={cycle.day} length={cycle.length} period={cycle.periodLength} />}
           </Tile>
         )}
-        <Tile
-          icon={Scale}
-          label="Gewicht"
-          onClick={() => navigate('/body')}
-          index={i++}
-          value={lastW ? lastW.weight_kg.toLocaleString('de-DE') : '–'}
-          unit={lastW ? 'kg' : undefined}
-          sub={
-            goalLine ??
-            (wDelta != null ? `${wDelta > 0 ? '+' : ''}${wDelta.toLocaleString('de-DE')} kg` : 'Gewicht & Körperfett')
-          }
-        >
-          <Line values={sortedW.map((w) => w.weight_kg)} />
-        </Tile>
-        <Tile
-          icon={CalendarDays}
-          label="Trainings"
-          onClick={() => navigate('/?view=verlauf')}
-          index={i++}
-          value={`${sessions.reduce((a, b) => a + b, 0)}`}
-          sub="Trainings in 8 Wochen"
-        >
-          <Bars values={sessions} small />
-        </Tile>
-        <Tile
-          icon={NotebookPen}
-          label="Journal"
+        {/* Journal als dunkle Kachel: der Tipp aus deinen Gewohnheiten – letzte Kachel, bei ungerader Zahl breit */}
+        <button
           onClick={() => navigate('/journal')}
-          index={i++}
-          value={journalDays > 0 ? `${journalDays}` : 'Eintragen'}
-          unit={journalDays > 0 ? (journalDays === 1 ? 'Tag' : 'Tage') : undefined}
-          sub={journalTop ? `${habitLabel(journalTop.habit)}: ${impactLine(journalTop)}` : 'Gewohnheiten & Schlaf'}
-        />
+          style={enter(i++)}
+          className={`${INK_CLS} flex w-full flex-col gap-1 text-left transition active:scale-[0.98]`}
+        >
+          <span className="flex w-full items-center justify-between gap-1.5">
+            <InkLabel>Journal</InkLabel>
+            <ChevronRight size={15} className={`shrink-0 ${INK_SUB}`} />
+          </span>
+          <span className="mt-1.5 flex items-baseline gap-1">
+            <span className="tabular text-[26px] font-bold leading-none tracking-[-0.035em]">
+              {journalDays > 0 ? journalDays : 'Eintragen'}
+            </span>
+            {journalDays > 0 && (
+              <span className={`text-[13px] font-medium ${INK_SUB}`}>{journalDays === 1 ? 'Tag' : 'Tage'}</span>
+            )}
+          </span>
+          <span className={`line-clamp-2 text-xs ${INK_SUB}`}>
+            {journalTop
+              ? `${habitLabel(journalTop.habit)}: ${impactLine(journalTop)}`
+              : hasWatch
+                ? 'Gewohnheiten & Schlaf'
+                : 'Gewohnheiten & Gefühl'}
+          </span>
+        </button>
       </div>
 
       {top.length > 0 && (

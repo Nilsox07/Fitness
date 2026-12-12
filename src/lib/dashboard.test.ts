@@ -9,6 +9,7 @@ import {
   packLayout,
   timeOk,
   visibleLayout,
+  widgetEmpty,
   withWatchWidgets,
   type Modules,
 } from './dashboard'
@@ -138,5 +139,27 @@ describe('upgradeLayout', () => {
     expect(upgradeLayout(['water', 'recovery'], 2)).toEqual(['water', 'recovery'])
     expect(upgradeLayout(null, 2)).toBeNull()
     expect(upgradeLayout(['kcal'], 1)).toBeNull()
+  })
+})
+
+describe('widgetEmpty', () => {
+  const none = { readiness: null, sleep: null, steps: null, restingHr: null, hrv: null }
+  it('blendet Uhr-Widgets ohne Wert aus', () => {
+    expect(widgetEmpty('sleep', none, false)).toBe(true)
+    expect(widgetEmpty('steps', none, false)).toBe(true)
+    expect(widgetEmpty('heart', none, false)).toBe(true)
+    expect(widgetEmpty('readiness', none, false)).toBe(true)
+    expect(widgetEmpty('bedtime', none, false)).toBe(true)
+  })
+  it('zeigt Uhr-Widgets, sobald ein Wert da ist', () => {
+    expect(widgetEmpty('steps', { ...none, steps: 0 }, false)).toBe(false)
+    expect(widgetEmpty('heart', { ...none, hrv: 50 }, false)).toBe(false)
+    expect(widgetEmpty('bedtime', none, true)).toBe(false)
+  })
+  it('Erholung nur ohne Tagesform, alles andere bleibt', () => {
+    expect(widgetEmpty('recovery', none, false)).toBe(false)
+    expect(widgetEmpty('recovery', { ...none, readiness: { score: 80 } }, false)).toBe(true)
+    expect(widgetEmpty('kcal', none, false)).toBe(false)
+    expect(widgetEmpty('streak', none, false)).toBe(false)
   })
 })
