@@ -1810,7 +1810,7 @@ export default function Workout() {
                     </>
                   ) : (
                     <>
-                      <ArrowUpDown size={14} /> Reihenfolge ändern
+                      <ArrowUpDown size={14} /> Sätze sortieren
                     </>
                   )}
                 </button>

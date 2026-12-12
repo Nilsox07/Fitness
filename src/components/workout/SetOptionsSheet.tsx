@@ -142,7 +142,7 @@ export function SetOptionsSheet({
           className="flex min-h-[3.25rem] w-full items-center gap-3 rounded-[20px] bg-cream px-4 py-3 text-left text-[15px] font-semibold transition active:scale-[0.99]"
         >
           <ArrowUpDown size={17} className="text-cocoa-light" />
-          <span className="flex-1">Reihenfolge ändern</span>
+          <span className="flex-1">Satz verschieben</span>
         </button>
       )}
       {canMove && (
@@ -162,7 +162,7 @@ export function SetOptionsSheet({
             Reihenfolge
           </SectionLabel>
           <p className="-mt-1 px-1 text-xs text-cocoa-muted">
-            Zeile antippen = dorthin. Mehrere umsortieren: unter den Sätzen „Reihenfolge ändern“.
+            Zeile antippen = dorthin. Mehrere umsortieren: unter den Sätzen „Sätze sortieren“.
           </p>
           {order && order.length > 1 && (
             <ol className="space-y-1" aria-label="Reihenfolge der Sätze">
