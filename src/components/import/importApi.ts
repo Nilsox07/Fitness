@@ -3,6 +3,7 @@
 // Fehlende Spalten älterer Datenbank-Stände (duration_s, finished_at) werden erkannt und ausgelassen.
 
 import { supabase } from '../../lib/supabase'
+import { fetchAll } from '../../lib/fetchAll'
 import { chunk, type LastImport } from '../../lib/importers/summary'
 import type { ExistingData } from '../../lib/importers/plan'
 
@@ -25,33 +26,6 @@ export function hasDurationColumn(): Promise<boolean> {
     () => false,
   )
   return durationColumn
-}
-
-/** Was wir vom Supabase-Abfrage-Baustein brauchen (seitenweise nach ID). */
-interface Query<T> extends PromiseLike<{ data: (T & { id: string })[] | null; error: Err }> {
-  order: (col: string) => Query<T>
-  limit: (n: number) => Query<T>
-  gt: (col: string, v: string) => Query<T>
-}
-
-/**
- * Alle Zeilen seitenweise nach ID holen (Supabase liefert je Abfrage höchstens 1.000 Zeilen). Weiter, bis eine
- * Seite nichts Neues mehr bringt – so klappt es auch bei kleinerem Server-Limit.
- */
-async function fetchAll<T>(build: () => unknown): Promise<T[]> {
-  const out: T[] = []
-  let lastId: string | null = null
-  for (let page = 0; page < 1000; page++) {
-    let q = (build() as Query<T>).order('id').limit(1000)
-    if (lastId != null) q = q.gt('id', lastId)
-    const { data, error } = await q
-    if (error) throw error
-    const fresh = (data ?? []).filter((r) => lastId == null || r.id > lastId)
-    if (!fresh.length) break
-    out.push(...fresh)
-    lastId = fresh[fresh.length - 1].id
-  }
-  return out
 }
 
 /** Vorhandene Einträge im Zeitraum der Datei – Grundlage, um nichts doppelt anzulegen. */

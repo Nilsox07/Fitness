@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
+import { fetchAll } from '../lib/fetchAll'
 import { TRAINING_SCOPE } from '../lib/mutationDefaults'
 import { MK, withId, type SetInput, type SetPatch, type WorkoutInput } from '../lib/mutationDefaults'
 import type { SetWithDate, Workout, WorkoutSet } from '../types'
@@ -12,13 +13,9 @@ export function useWorkouts() {
   return useQuery({
     queryKey: ['workouts'],
     queryFn: async (): Promise<Workout[]> => {
-      const { data, error } = await supabase
-        .from('workouts')
-        .select('*')
-        .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
-      if (error) throw error
-      return data as Workout[]
+      // seitenweise: Supabase liefert je Abfrage höchstens 1.000 Zeilen
+      const data = await fetchAll<Workout>(() => supabase.from('workouts').select('*'))
+      return data.sort((a, b) => b.date.localeCompare(a.date) || (b.created_at ?? '').localeCompare(a.created_at ?? ''))
     },
   })
 }
@@ -45,12 +42,18 @@ export function useAllSets() {
   return useQuery({
     queryKey: ['sets', 'all'],
     queryFn: async (): Promise<SetWithDate[]> => {
-      const { data, error } = await supabase.from('workout_sets').select('*, workout:workouts!inner(date)')
-      if (error) throw error
-      return (data as (WorkoutSet & { workout: { date: string } })[]).map((s) => ({
-        ...s,
-        date: s.workout.date,
-      }))
+      // seitenweise (mehr als 1.000 Sätze sind schnell erreicht), danach in Trainings-Reihenfolge
+      const data = await fetchAll<WorkoutSet & { workout: { date: string } }>(() =>
+        supabase.from('workout_sets').select('*, workout:workouts!inner(date)'),
+      )
+      return data
+        .map((s) => ({ ...s, date: s.workout.date }))
+        .sort(
+          (a, b) =>
+            a.date.localeCompare(b.date) ||
+            (a.created_at ?? '').localeCompare(b.created_at ?? '') ||
+            a.set_number - b.set_number,
+        )
     },
   })
 }

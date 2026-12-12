@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
+import { fetchAll } from '../lib/fetchAll'
 import { localDate } from '../lib/day'
 import { useAuth } from '../lib/auth'
 import { judgeCheatMeal } from '../lib/ai'
@@ -162,13 +163,9 @@ export function useAllFoodEntries(opts: { includePlanned?: boolean } = {}) {
     queryKey: ['food_entries', 'all'],
     select: opts.includePlanned ? undefined : hidePlanned,
     queryFn: async (): Promise<FoodEntry[]> => {
-      const { data, error } = await supabase
-        .from('food_entries')
-        .select('*')
-        .order('date', { ascending: true })
-        .order('created_at', { ascending: true })
-      if (error) throw error
-      return data as FoodEntry[]
+      // seitenweise: nach ein paar Monaten sind es schnell mehr als 1.000 Einträge
+      const data = await fetchAll<FoodEntry>(() => supabase.from('food_entries').select('*'))
+      return data.sort((a, b) => a.date.localeCompare(b.date) || (a.created_at ?? '').localeCompare(b.created_at ?? ''))
     },
   })
 }
