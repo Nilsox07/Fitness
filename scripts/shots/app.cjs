@@ -2,6 +2,7 @@
 // Server: siehe README (vite mit scripts/shots/vite.config.mjs).
 // Aufruf: NODE_PATH=$(npm root -g) node scripts/shots/app.cjs /today out.png [--dark] [--full] [--click=CSS] [--wait=ms] [--scroll=px]
 // REVIEW=1: Wochenfazit-Popup erscheint (sonst als gesehen markiert)
+// RICH_FOOD=1: vier Wochen Mahlzeiten mit Vitaminen und Wasser (z. B. für /nutrition?view=woche)
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -341,6 +342,87 @@ const tables = {
       created_at: now,
     },
   ],
+}
+
+// RICH_FOOD=1: vier Wochen echte Mahlzeiten mit Vitaminen, Getränken und Wasser (für Ernährung › Woche).
+// Ohne RICH_FOOD bleiben die einfachen Tageseinträge von oben.
+if (process.env.RICH_FOOD) {
+  // [Name, kcal, Eiweiß, KH, Fett, Ballaststoffe, Zucker, ges. Fett, Salz, Vitamine | null, Flüssigkeit ml]
+  const M = (c, d, b12, fol, fe, ca, mg, zn, k) => ({
+    vit_c: c,
+    vit_d: d,
+    vit_b12: b12,
+    folate: fol,
+    iron: fe,
+    calcium: ca,
+    magnesium: mg,
+    zinc: zn,
+    potassium: k,
+  })
+  const menu = {
+    breakfast: [
+      ['Haferflocken mit Beeren', 420, 18, 62, 9, 9, 14, 2, 0.2, M(20, 0.1, 0.5, 45, 4, 180, 120, 3, 480)],
+      ['Skyr mit Müsli', 380, 32, 44, 7, 5, 18, 2, 0.3, M(5, 0.1, 1.2, 30, 2, 300, 70, 2, 450)],
+      ['Rührei mit Vollkornbrot', 460, 27, 32, 23, 6, 3, 7, 1.6, M(0, 2, 1.4, 80, 3.2, 110, 60, 2.8, 330)],
+    ],
+    lunch: [
+      ['Hähnchen-Reis-Bowl', 650, 48, 72, 14, 6, 5, 3, 1.4, M(35, 0.2, 0.6, 60, 2.5, 60, 90, 3, 800)],
+      ['Linsen-Curry', 580, 26, 76, 16, 14, 9, 8, 1.8, M(20, 0, 0, 180, 6.5, 90, 110, 3.5, 950)],
+      ['Vollkornnudeln mit Tomatensoße', 620, 22, 98, 12, 11, 12, 3, 1.5, M(25, 0, 0.2, 70, 3.5, 110, 100, 3, 700)],
+    ],
+    dinner: [
+      ['Lachs mit Ofengemüse', 640, 42, 38, 32, 7, 8, 6, 1.2, M(60, 10, 4, 90, 2, 70, 80, 1.5, 1100)],
+      ['Chili con Carne', 700, 45, 60, 26, 12, 9, 10, 2.2, M(30, 0.3, 2.5, 110, 6, 90, 90, 7, 1000)],
+    ],
+    weekend: [['Pizza Margherita', 900, 34, 110, 32, 6, 10, 14, 4.2, null]],
+    snack: [
+      ['Proteinshake', 220, 40, 6, 3, 1, 4, 1, 0.4, M(0, 0, 0.8, 0, 0, 250, 40, 1, 400), 400],
+      ['Nussmix', 300, 9, 8, 26, 4, 2, 3, 0.1, M(0, 0, 0, 20, 1.4, 40, 90, 1.8, 250)],
+      ['Apfel', 80, 0, 19, 0, 3, 16, 0, 0, M(10, 0, 0, 4, 0, 0, 0, 0, 170)],
+    ],
+    treat: [['Schokolade', 270, 3, 29, 15, 2, 27, 9, 0.05, null]],
+  }
+  const rich = []
+  let rid = 0
+  const add = (date, meal, item) => {
+    const [name, kcal, protein, carbs, fat, fiber, sugar, sat_fat, salt, micros, fluid] = item
+    rich.push({
+      id: 'rf' + rid++,
+      user_id: U,
+      date,
+      name,
+      amount_g: null,
+      kcal,
+      protein,
+      carbs,
+      fat,
+      fiber,
+      sugar,
+      sat_fat,
+      salt,
+      barcode: null,
+      meal,
+      fluid_ml: fluid ?? null,
+      micros,
+      created_at: date + 'T12:00:00Z',
+    })
+  }
+  const water = []
+  for (let off = 27; off >= 1; off--) {
+    if (off % 9 === 2) continue // ein paar Tage ohne Einträge
+    const date = day(-off)
+    const dow = new Date(date + 'T12:00:00').getDay()
+    const weekend = dow === 0 || dow === 6
+    add(date, 'breakfast', menu.breakfast[off % 3])
+    add(date, 'lunch', menu.lunch[off % 3])
+    add(date, 'dinner', weekend ? menu.weekend[0] : menu.dinner[off % 2])
+    add(date, 'snack', menu.snack[0])
+    add(date, 'snack', menu.snack[1])
+    add(date, 'snack', weekend ? menu.treat[0] : menu.snack[2])
+    water.push({ id: 'rw' + off, user_id: U, date, ml: 1500 + ((off * 370) % 1500), created_at: now })
+  }
+  tables.food_entries = [...tables.food_entries.filter((f) => !f.id.startsWith('fd')), ...rich]
+  tables.water_intake = [...water, ...tables.water_intake]
 }
 
 // MODULES=watch,cycle,hybrid,journal,body: Bereiche einschalten und passende Beispieldaten anlegen.

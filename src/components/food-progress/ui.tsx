@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ProgressSwitch } from '../ProgressSwitch'
+import { InfoTip } from '../ui/InfoTip'
 
 /** Großer Seitentitel mit gedämpfter Unterzeile (wie auf den neuen Startseiten). */
 export function PageHeader({ title, subtitle, style }: { title: string; subtitle?: ReactNode; style?: CSSProperties }) {
@@ -22,5 +23,22 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
       <h2 className="text-xs font-semibold uppercase tracking-wide text-cocoa-muted">{children}</h2>
       {right && <span className="tabular text-xs text-cocoa-muted">{right}</span>}
     </div>
+  )
+}
+
+/** Kartenbeschriftung wie `Label`, mit (i): die Erklärung erscheint erst beim Antippen. */
+export function TipLabel({
+  children,
+  info,
+  className = 'min-w-0 flex-1 text-cocoa-muted',
+}: {
+  children: ReactNode
+  info: ReactNode
+  className?: string
+}) {
+  return (
+    <InfoTip className={className} info={info}>
+      <span className="text-[12px] font-semibold uppercase tracking-[0.06em]">{children}</span>
+    </InfoTip>
   )
 }
