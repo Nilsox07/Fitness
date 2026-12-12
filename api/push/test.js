@@ -1,5 +1,5 @@
 // Schickt eine Test-Benachrichtigung an alle Geräte des angemeldeten Nutzers.
-import { admin, userFromAuth } from '../_fitbit.js'
+import { admin, userFromAuth } from '../_auth.js'
 import { cors } from '../_cors.js'
 import { deliver, pushConfig } from '../_push.js'
 

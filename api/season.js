@@ -3,7 +3,7 @@
 // season_themes gespeichert (Migration 0033), damit alle dasselbe sehen. Ohne KI
 // oder Tabelle gibt es ein festes Ersatz-Thema.
 
-import { admin } from './_fitbit.js'
+import { admin } from './_auth.js'
 import { FALLBACK_THEMES, normalizeTheme, seasonPrompt } from './_season.js'
 import { cors } from './_cors.js'
 

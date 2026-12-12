@@ -1,5 +1,5 @@
 // Schickt einen Push an alle Freunde des Nutzers (z. B. Cheat-Meal-Alarm).
-import { admin, userFromAuth } from '../_fitbit.js'
+import { admin, userFromAuth } from '../_auth.js'
 import { cors } from '../_cors.js'
 import { deliver, pushConfig } from '../_push.js'
 

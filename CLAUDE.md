@@ -53,7 +53,7 @@ Ausführliche Übergabe und Plan: [`docs/UEBERGABE.md`](docs/UEBERGABE.md).
 - Android-App in `android/` (Capacitor): eigene Kotlin-Plugins `HealthBridge`, `AppWidgets`, `LiveActivity`;
   JS-Brücke `src/lib/native.ts` (im Browser No-ops). Build: `npm run build:android`, APK per GitHub Action.
 - Serverfunktionen (noch Vercel) in `api/`: `ai.js` (KI-Vermittler mit Schutz aus `_aiguard.js`),
-  `season.js`, `recipe-import.js`, `cron/reminders.js`, `push/*`, `fitbit/*`.
+  `season.js`, `recipe-import.js`, `cron/reminders.js`, `push/*`; gemeinsame Helfer in `_auth.js`.
 - KI-Prompts liegen clientseitig in `src/lib/ai.ts`; der Server hängt die Themen-Grenze an und begrenzt Nutzung.
 - **KI = Buddy Plus:** Neue KI-Funktionen immer mit `useAiGate()` sperren (`requirePlus()` vor dem Aufruf,
   `PlusBadge` wenn `locked`) und für KI-Texte einen festen Ersatz in `src/lib/freeTexts.ts` (mit Test) anlegen.

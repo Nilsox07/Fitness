@@ -449,7 +449,7 @@ lokal bzw. in GitHub-Secrets.
    | `api/recipe-import.js` | `recipe-import` |
    | `api/cron/reminders.js`, `_notify.js` | `reminders` |
    | `api/push/test.js`, `api/push/cheat.js` | `push-test`, `push-cheat` |
-   | `api/fitbit/*` | `fitbit-*` (oder streichen, Health Connect ersetzt es) |
+   | ~~`api/fitbit/*`~~ | entfernt (Dezember 2026) – Health Connect ersetzt es |
 
 2. Secrets mit `supabase secrets set …` setzen (nicht ins Git).
 3. Im Client die Aufrufe von `/api/...` auf `supabase.functions.invoke(...)` umstellen (eine zentrale

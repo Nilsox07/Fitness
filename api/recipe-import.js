@@ -5,7 +5,7 @@
 //
 // POST /api/recipe-import { url } -> { source, url, title, caption, author, image, recipe }
 import { safeFetch, safeUrl } from './_net.js'
-import { userFromAuth } from './_fitbit.js'
+import { userFromAuth } from './_auth.js'
 import { cors } from './_cors.js'
 
 const UA =
