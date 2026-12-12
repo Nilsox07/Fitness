@@ -2,6 +2,8 @@
 
 import { onlyPerformed, onlyWorking, totalVolume, monthlyPrCount, frequencyStats, sessionDates } from './analytics'
 import { byDay } from './nutritionXp'
+import { monthDays, type ShareDayState } from './shareCard'
+import { localDate } from './day'
 import type { FoodEntry, SetWithDate } from '../types'
 
 export interface MonthRecap {
@@ -15,6 +17,8 @@ export interface MonthRecap {
   loggedDays: number
   proteinDays: number
   weightChange: number | null
+  /** jeder Tag des Monats: trainiert / nicht / noch nicht da (für das Bild) */
+  days: ShareDayState[]
 }
 
 export function monthRecap(
@@ -49,6 +53,11 @@ export function monthRecap(
     loggedDays: days.length,
     proteinDays: d.proteinTarget > 0 ? days.filter(([, v]) => v.protein >= d.proteinTarget).length : 0,
     weightChange: w.length >= 2 ? Math.round((w[w.length - 1].kg - w[0].kg) * 10) / 10 : null,
+    days: monthDays(
+      month,
+      sets.map((s) => s.date),
+      localDate(),
+    ),
   }
 }
 

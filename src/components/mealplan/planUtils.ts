@@ -124,15 +124,21 @@ export function categoryKind(category: string): CatKind {
   return 'other'
 }
 
-/** Text zum Teilen: offene Artikel (oder alle, wenn alles erledigt ist) nach Kategorie. */
-export function shoppingText(shopping: ShoppingCat[], checked: Set<string>): string {
+/**
+ * Text zum Teilen: offene Artikel (oder alle, wenn alles erledigt ist) nach Kategorie,
+ * dazu offene eigene Artikel („Fehlt mir“) als eigene Gruppe.
+ */
+export function shoppingText(shopping: ShoppingCat[], checked: Set<string>, extras: string[] = []): string {
   const open = shopping
     .map((c) => {
       const keys = checkKeys(c)
       return { category: c.category, items: c.items.filter((_, i) => !checked.has(keys[i])) }
     })
     .filter((c) => c.items.length)
-  const list = open.length ? open : shopping.filter((c) => c.items.length)
+  const extra = extras.map((x) => x.trim()).filter(Boolean)
+  const list: { category: string; items: string[] }[] =
+    open.length || extra.length ? open : shopping.filter((c) => c.items.length)
+  if (extra.length) list.push({ category: 'Fehlt mir', items: extra })
   const body = list.map((c) => `${c.category}\n${c.items.map((i) => `• ${i}`).join('\n')}`).join('\n\n')
   return `Einkaufsliste\n\n${body}`
 }

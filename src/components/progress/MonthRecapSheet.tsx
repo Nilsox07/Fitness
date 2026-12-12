@@ -1,16 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, Share2 } from 'lucide-react'
-import { PremiumSheet } from '../ui/PremiumSheet'
-import { MyBuddy } from '../buddy/MyBuddy'
+import { useMemo, useState } from 'react'
+import { ShareImageSheet } from '../share/ShareImageSheet'
 import { useAllSets } from '../../hooks/useWorkouts'
 import { useExercises } from '../../hooks/useExercises'
 import { useAllFoodEntries, useNutritionSettings } from '../../hooks/useNutrition'
 import { useBodyWeights } from '../../hooks/useBodyWeight'
-import { useMyProfile } from '../../hooks/useSocial'
 import { usePrefs } from '../../lib/prefs'
 import { defaultRecapMonth, monthRecap } from '../../lib/monthRecap'
-import { renderMonthStory, shareImage } from '../../lib/storyCard'
-import { shareOutcomeText } from '../../lib/shareFile'
+import { monthCard } from '../../lib/shareCard'
 
 const shift = (month: string, n: number) => {
   const [y, m] = month.split('-').map(Number)
@@ -18,7 +14,7 @@ const shift = (month: string, n: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-/** Monats-Rückblick als Story-Bild: Vorschau, dann teilen oder speichern. */
+/** Monats-Rückblick als Bild (Story oder Quadrat) im einheitlichen Teilen-Sheet. */
 export function MonthRecapSheet({ onClose }: { onClose: () => void }) {
   const now = new Date()
   const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
@@ -28,12 +24,7 @@ export function MonthRecapSheet({ onClose }: { onClose: () => void }) {
   const { data: food } = useAllFoodEntries()
   const { data: settings } = useNutritionSettings()
   const { data: weights } = useBodyWeights()
-  const { data: profile } = useMyProfile()
   const { showNutrition } = usePrefs()
-  const buddyRef = useRef<HTMLDivElement>(null)
-  const [preview, setPreview] = useState<{ url: string; blob: Blob } | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
 
   const recap = useMemo(() => {
     const names = new Map((exercises ?? []).map((e) => [e.id, e.name]))
@@ -45,78 +36,31 @@ export function MonthRecapSheet({ onClose }: { onClose: () => void }) {
       weights: (weights ?? []).map((w) => ({ date: w.date, kg: Number(w.weight_kg) })),
     })
   }, [month, sets, exercises, food, settings, weights])
-
-  useEffect(() => {
-    let alive = true
-    let url = ''
-    const t = setTimeout(async () => {
-      const blob = await renderMonthStory(recap, {
-        buddySvg: buddyRef.current?.querySelector('svg') ?? null,
-        name: profile?.display_name ?? null,
-        nutrition: showNutrition,
-      })
-      if (!alive) return
-      url = URL.createObjectURL(blob)
-      setPreview({ url, blob })
-    }, 150)
-    return () => {
-      alive = false
-      clearTimeout(t)
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [recap, profile?.display_name, showNutrition])
-
-  async function share() {
-    if (!preview) return
-    setBusy(true)
-    setMsg(null)
-    try {
-      const r = await shareImage(preview.blob, `rueckblick-${month}.png`, `Mein ${recap.monthName} 💪`)
-      setMsg(shareOutcomeText(r))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const card = useMemo(() => monthCard(recap, showNutrition), [recap, showNutrition])
 
   return (
-    <PremiumSheet
+    <ShareImageSheet
       title="Monats-Rückblick"
-      subtitle="Als Story teilen"
+      card={card}
+      filename={`rueckblick-${month}`}
+      kind="month"
       onClose={onClose}
-      footer={
-        <button className="btn-primary w-full gap-2 py-3" onClick={share} disabled={!preview || busy}>
-          {busy ? <Loader2 size={18} className="animate-spin" /> : <Share2 size={18} />} Teilen
-        </button>
+      controls={
+        <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-cream p-1" role="radiogroup" aria-label="Monat">
+          {[shift(current, -1), current].map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              onClick={() => setMonth(m)}
+              aria-checked={month === m}
+              className={`h-10 rounded-[10px] text-sm font-semibold transition-colors ${month === m ? 'bg-cocoa text-bg' : 'text-cocoa-light'}`}
+            >
+              {new Date(`${m}-15T12:00:00`).toLocaleDateString('de-DE', { month: 'long' })}
+            </button>
+          ))}
+        </div>
       }
-    >
-      {/* unsichtbarer Buddy als Vorlage für das Bild */}
-      <div ref={buddyRef} className="pointer-events-none fixed -left-[9999px] top-0" aria-hidden>
-        <MyBuddy size={360} mood="proud" animate={false} />
-      </div>
-
-      <div className="flex gap-2">
-        {[shift(current, -1), current].map((m) => (
-          <button
-            key={m}
-            onClick={() => setMonth(m)}
-            aria-pressed={month === m}
-            className={`h-11 flex-1 rounded-[14px] text-sm font-semibold transition-colors ${month === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'}`}
-          >
-            {new Date(`${m}-15T12:00:00`).toLocaleDateString('de-DE', { month: 'long' })}
-          </button>
-        ))}
-      </div>
-
-      <div className="mx-auto aspect-[9/16] w-[62%] overflow-hidden rounded-[24px] bg-cream">
-        {preview ? (
-          <img src={preview.url} alt={`Rückblick ${recap.monthName}`} className="h-full w-full object-cover" />
-        ) : (
-          <div className="grid h-full place-items-center">
-            <Loader2 className="animate-spin text-cocoa-muted" />
-          </div>
-        )}
-      </div>
-      {msg && <p className="text-center text-xs text-cocoa-light">{msg}</p>}
-    </PremiumSheet>
+    />
   )
 }

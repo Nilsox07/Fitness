@@ -8,6 +8,8 @@ import { useAddFriend, useMyProfile } from '../../hooks/useSocial'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { usePrefs } from '../../lib/prefs'
 import { errText } from '../../lib/errorText'
+import { shareText, textShareOutcomeText } from '../../lib/shareFile'
+import { inviteText } from '../../lib/shareText'
 
 /** Freund hinzufügen: eigener Code zum Teilen, Code eines Freundes eingeben, was Freunde sehen. */
 export function AddFriendSheet({ onClose }: { onClose: () => void }) {
@@ -17,6 +19,7 @@ export function AddFriendSheet({ onClose }: { onClose: () => void }) {
   const addFriend = useAddFriend()
   const [code, setCode] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [shareMsg, setShareMsg] = useState<string | null>(null)
   const shareFood = showNutrition && prefs.shareNutrition
 
   async function submit() {
@@ -32,13 +35,9 @@ export function AddFriendSheet({ onClose }: { onClose: () => void }) {
   }
 
   async function share() {
-    const text = `Füg mich im Fitness-Tracker hinzu! Mein Code: ${profile?.friend_code}`
-    const nav = navigator as Navigator & { share?: (d: { text: string }) => Promise<void> }
-    if (nav.share) await nav.share({ text }).catch(() => {})
-    else {
-      await navigator.clipboard?.writeText(profile?.friend_code ?? '')
-      setMsg({ ok: true, text: 'Code kopiert.' })
-    }
+    if (!profile?.friend_code) return
+    const r = await shareText(inviteText(profile.friend_code), { title: 'Einladung' })
+    setShareMsg(textShareOutcomeText(r, 'Einladung'))
   }
 
   const seen = [
@@ -65,20 +64,28 @@ export function AddFriendSheet({ onClose }: { onClose: () => void }) {
         </button>
       }
     >
-      <section className="card anim-rise flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <Label>Dein Code</Label>
-          <p className="tabular mt-1 text-[26px] font-bold leading-none tracking-[0.12em]">
-            {profile?.friend_code ?? '…'}
-          </p>
+      <section className="card anim-rise space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <Label>Dein Code</Label>
+            <p className="tabular mt-1 text-[26px] font-bold leading-none tracking-[0.12em]">
+              {profile?.friend_code ?? '…'}
+            </p>
+          </div>
+          <button
+            className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95 disabled:opacity-45"
+            onClick={share}
+            disabled={!profile?.friend_code}
+          >
+            <Share2 size={16} />
+            Teilen
+          </button>
         </div>
-        <button
-          className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
-          onClick={share}
-        >
-          <Share2 size={16} />
-          Teilen
-        </button>
+        {shareMsg && (
+          <p role="status" className="anim-fade text-xs text-cocoa-light">
+            {shareMsg}
+          </p>
+        )}
       </section>
 
       <section className="card anim-rise space-y-2.5" style={{ animationDelay: '60ms' }}>
