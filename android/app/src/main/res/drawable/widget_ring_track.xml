@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spur des Rings auf der Karte. Maße passen zu WidgetArt.ring (100 × 100, Strich 10). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M50,5 A45,45 0 1,1 49.99,5"
+        android:strokeWidth="10"
+        android:strokeColor="@color/widget_sand" />
+</vector>

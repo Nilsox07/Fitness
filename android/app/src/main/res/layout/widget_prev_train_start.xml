@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau Training starten (2×2): dunkle Hauptfläche, nächstes Training, Start-Kapsel -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetFb.Card"
+    android:background="@drawable/widget_bg_hero"
+    tools:ignore="UseAppTint">
+
+    <LinearLayout style="@style/WidgetFb.Content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/WidgetFb.HeroLabel"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Training · Mo" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            style="@style/WidgetFb.HeroTitle"
+            android:text="Push A" />
+
+        <TextView
+            style="@style/WidgetFb.HeroSub"
+            android:layout_marginTop="4dp"
+            android:text="Noch 2 Trainings offen" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp">
+
+            <ImageView
+                style="@style/WidgetFb.ButtonFill"
+                android:src="@drawable/widget_cap" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_widget_play"
+                    android:tint="@color/widget_on_accent" />
+
+                <TextView
+                    style="@style/WidgetFb.ButtonText"
+                    android:layout_marginStart="6dp"
+                    android:text="Starten" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

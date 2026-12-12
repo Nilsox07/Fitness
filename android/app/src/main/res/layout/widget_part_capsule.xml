@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Große Kapsel (Akzent, 44 dp) mit Symbol und Text – höchstens eine je Widget -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/btn"
+    style="@style/WidgetFb.Capsule"
+    tools:ignore="UseAppTint">
+
+    <ImageView
+        android:id="@+id/btn_bg"
+        style="@style/WidgetFb.ButtonFill"
+        android:src="@drawable/widget_cap" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/btn_icon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widget_play"
+            android:tint="@color/widget_on_accent" />
+
+        <TextView
+            android:id="@+id/btn_text"
+            style="@style/WidgetFb.ButtonText"
+            android:layout_marginStart="6dp"
+            android:text="Starten" />
+    </LinearLayout>
+</FrameLayout>

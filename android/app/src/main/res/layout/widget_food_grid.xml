@@ -1,69 +1,139 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Essen eintragen (2×2): Knöpfe im Raster, ab ca. 160 dp Höhe mit Mahlzeit oben -->
+<!-- Essen eintragen (2×2): Raster aus vier großen Kacheln, mit genug Höhe oben die Mahlzeit -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
-    style="@style/WidgetFb.Hero">
-
-    <ImageView android:id="@+id/art" style="@style/WidgetFb.Art" />
-
-    <include
-        android:id="@+id/empty"
-        layout="@layout/widget_empty_hero"
-        android:visibility="gone" />
+    style="@style/WidgetFb.Card">
 
     <LinearLayout
         android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="6dp">
+        android:padding="8dp">
 
-        <include layout="@layout/widget_food_header" />
+        <LinearLayout
+            android:id="@+id/header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="vertical"
+            android:paddingStart="6dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="6dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/label"
+                    style="@style/WidgetFb.Label"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="Frühstück" />
+
+                <TextView
+                    android:id="@+id/corner"
+                    style="@style/WidgetFb.Corner"
+                    android:text="1.240 kcal" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/strip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/food_ai_row"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginBottom="6dp"
             android:layout_weight="1"
             android:orientation="horizontal">
 
-            <include
+            <LinearLayout
                 android:id="@+id/food_photo"
-                layout="@layout/widget_tile_photo"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1" />
+                style="@style/WidgetFb.ActionTile"
+                android:contentDescription="Foto">
 
-            <include
+                <ImageView
+                    android:id="@+id/food_photo_icon"
+                    style="@style/WidgetFb.ActionIcon"
+                    android:src="@drawable/ic_widget_camera" />
+
+                <TextView
+                    style="@style/WidgetFb.ActionLabel"
+                    android:text="Foto" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/food_voice"
-                layout="@layout/widget_tile_voice"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
+                style="@style/WidgetFb.ActionTile"
                 android:layout_marginStart="6dp"
-                android:layout_weight="1" />
+                android:contentDescription="Sagen">
+
+                <ImageView
+                    android:id="@+id/food_voice_icon"
+                    style="@style/WidgetFb.ActionIcon"
+                    android:src="@drawable/ic_widget_mic" />
+
+                <TextView
+                    style="@style/WidgetFb.ActionLabel"
+                    android:text="Sagen" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
+            android:layout_marginTop="6dp"
             android:layout_weight="1"
             android:orientation="horizontal">
 
-            <include
+            <LinearLayout
                 android:id="@+id/food_scan"
-                layout="@layout/widget_tile_scan"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1" />
+                style="@style/WidgetFb.ActionTile"
+                android:contentDescription="Scannen">
 
-            <include
+                <ImageView
+                    android:id="@+id/food_scan_icon"
+                    style="@style/WidgetFb.ActionIcon"
+                    android:src="@drawable/ic_widget_barcode" />
+
+                <TextView
+                    style="@style/WidgetFb.ActionLabel"
+                    android:text="Scannen" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/food_search"
-                layout="@layout/widget_tile_search"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
+                style="@style/WidgetFb.ActionTile"
                 android:layout_marginStart="6dp"
-                android:layout_weight="1" />
+                android:contentDescription="Suchen">
+
+                <ImageView
+                    android:id="@+id/food_search_icon"
+                    style="@style/WidgetFb.ActionIcon"
+                    android:src="@drawable/ic_widget_search" />
+
+                <TextView
+                    style="@style/WidgetFb.ActionLabel"
+                    android:text="Suchen" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <include layout="@layout/widget_part_empty" />
+    </FrameLayout>
 </FrameLayout>

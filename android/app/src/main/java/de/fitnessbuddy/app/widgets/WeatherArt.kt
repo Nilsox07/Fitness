@@ -7,21 +7,38 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Typeface
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Wettersymbole und Wochenbalken für die Outdoor-Widgets (auf der dunklen Karte: weiß, Sonne gold). */
+/**
+ * Wettersymbole für das Laufwetter. Auf der dunklen Hauptfläche in einem Bild (Linien weiß, Sonne gold).
+ * Auf weißen Karten in zwei Ebenen ([Layer.INK] wird per Tint in Textfarbe gefärbt, [Layer.GOLD] bleibt gold),
+ * damit die Symbole Hell/Dunkel folgen.
+ */
 internal object WeatherArt {
     private const val MAX_PX = 400f
+
+    enum class Layer { ALL, INK, GOLD }
 
     private fun bmp(ctx: Context, wDp: Float, hDp: Float): Triple<Bitmap, Canvas, Float> {
         val sc = min(ctx.resources.displayMetrics.density * 1.0f, MAX_PX / max(wDp, hDp))
         val b = Bitmap.createBitmap((wDp * sc).roundToInt().coerceAtLeast(1), (hDp * sc).roundToInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         return Triple(b, Canvas(b), sc)
+    }
+
+    /** Pinsel je Ebene: Linien/Wolken ([gold] = false) bzw. Sonne/Blitz; was nicht zur Ebene gehört, entfällt. */
+    private class Pens(val ink: Int, val gold: Int, val layer: Layer) {
+        fun ink(fill: Boolean = true, stroke: Float = 0f): Paint? = when (layer) {
+            Layer.GOLD -> if (fill) p(Color.BLACK, true, stroke).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) } else null
+            else -> p(ink, fill, stroke)
+        }
+
+        fun gold(fill: Boolean = true, stroke: Float = 0f): Paint? = if (layer == Layer.INK) null else p(gold, fill, stroke)
     }
 
     private fun p(color: Int, fill: Boolean = true, stroke: Float = 0f) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -33,44 +50,42 @@ internal object WeatherArt {
     }
 
     /** Wettersymbol nach Bright-Sky-Code (clear-day, rain, …); unbekannt = Wolke. */
-    fun icon(ctx: Context, sizeDp: Float, code: String?, gold: Int): Bitmap {
+    fun icon(ctx: Context, sizeDp: Float, code: String?, ink: Int, gold: Int, layer: Layer = Layer.ALL): Bitmap {
         val (b, c, sc) = bmp(ctx, sizeDp, sizeDp)
         val s = sizeDp * sc
-        val white = Color.WHITE
-        val soft = WidgetArt.alpha(Color.WHITE, 0.85f)
+        val pen = Pens(ink, gold, layer)
+        val soft = WidgetArt.alpha(ink, 0.85f * Color.alpha(ink) / 255f)
+        val softPen = Pens(soft, gold, layer)
         when (code) {
-            "clear-day" -> sun(c, s / 2, s / 2, s * 0.22f, s, gold)
-            "clear-night" -> moon(c, s / 2, s / 2, s * 0.3f, white)
+            "clear-day" -> sun(c, s / 2, s / 2, s * 0.22f, s, pen)
+            "clear-night" -> moon(c, s / 2, s / 2, s * 0.3f, pen)
             "partly-cloudy-day" -> {
-                sun(c, s * 0.64f, s * 0.36f, s * 0.15f, s * 0.7f, gold)
-                cloud(c, s * 0.08f, s * 0.38f, s * 0.78f, s * 0.42f, white)
+                sun(c, s * 0.64f, s * 0.36f, s * 0.15f, s * 0.7f, pen)
+                cloud(c, s * 0.08f, s * 0.38f, s * 0.78f, s * 0.42f, pen)
             }
             "partly-cloudy-night" -> {
-                moon(c, s * 0.66f, s * 0.34f, s * 0.2f, soft)
-                cloud(c, s * 0.08f, s * 0.38f, s * 0.78f, s * 0.42f, white)
+                moon(c, s * 0.66f, s * 0.34f, s * 0.2f, softPen)
+                cloud(c, s * 0.08f, s * 0.38f, s * 0.78f, s * 0.42f, pen)
             }
-            "fog" -> {
-                val pl = p(white, false, s * 0.08f)
+            "fog" -> pen.ink(false, s * 0.08f)?.let { pl ->
                 for (i in 0..2) c.drawLine(s * (0.18f + i * 0.05f), s * (0.36f + i * 0.16f), s * (0.82f - i * 0.05f), s * (0.36f + i * 0.16f), pl)
             }
-            "wind" -> {
-                val pl = p(white, false, s * 0.08f)
+            "wind" -> pen.ink(false, s * 0.08f)?.let { pl ->
                 c.drawLine(s * 0.15f, s * 0.35f, s * 0.7f, s * 0.35f, pl)
                 c.drawLine(s * 0.15f, s * 0.52f, s * 0.85f, s * 0.52f, pl)
                 c.drawLine(s * 0.15f, s * 0.69f, s * 0.6f, s * 0.69f, pl)
             }
             "rain", "sleet", "snow", "hail", "thunderstorm" -> {
-                cloud(c, s * 0.1f, s * 0.12f, s * 0.8f, s * 0.42f, white)
+                cloud(c, s * 0.1f, s * 0.12f, s * 0.8f, s * 0.42f, pen)
                 val y0 = s * 0.66f
                 when (code) {
-                    "rain" -> {
-                        val pl = p(soft, false, s * 0.07f)
+                    "rain" -> softPen.ink(false, s * 0.07f)?.let { pl ->
                         for (i in 0..2) {
                             val x = s * (0.3f + i * 0.2f)
                             c.drawLine(x, y0, x - s * 0.06f, y0 + s * 0.2f, pl)
                         }
                     }
-                    "thunderstorm" -> {
+                    "thunderstorm" -> pen.gold()?.let { pg ->
                         val path = Path().apply {
                             moveTo(s * 0.55f, y0 - s * 0.04f)
                             lineTo(s * 0.4f, y0 + s * 0.14f)
@@ -80,21 +95,20 @@ internal object WeatherArt {
                             lineTo(s * 0.52f, y0 + s * 0.08f)
                             close()
                         }
-                        c.drawPath(path, p(gold))
+                        c.drawPath(path, pg)
                     }
-                    else -> {
-                        val pd = p(soft)
+                    else -> softPen.ink()?.let { pd ->
                         for (i in 0..2) c.drawCircle(s * (0.3f + i * 0.2f), y0 + s * (if (i == 1) 0.16f else 0.08f), s * 0.05f, pd)
                     }
                 }
             }
-            else -> cloud(c, s * 0.08f, s * 0.24f, s * 0.84f, s * 0.48f, white)
+            else -> cloud(c, s * 0.08f, s * 0.24f, s * 0.84f, s * 0.48f, pen)
         }
         return b
     }
 
-    private fun sun(c: Canvas, cx: Float, cy: Float, r: Float, s: Float, gold: Int) {
-        val ray = p(gold, false, s * 0.06f)
+    private fun sun(c: Canvas, cx: Float, cy: Float, r: Float, s: Float, pen: Pens) {
+        val ray = pen.gold(false, s * 0.06f) ?: return
         for (i in 0 until 8) {
             val a = Math.PI / 4 * i
             c.drawLine(
@@ -102,59 +116,23 @@ internal object WeatherArt {
                 cx + (r * 1.95f * cos(a)).toFloat(), cy + (r * 1.95f * sin(a)).toFloat(), ray,
             )
         }
-        c.drawCircle(cx, cy, r, p(gold))
+        c.drawCircle(cx, cy, r, pen.gold() ?: return)
     }
 
-    private fun moon(c: Canvas, cx: Float, cy: Float, r: Float, color: Int) {
+    private fun moon(c: Canvas, cx: Float, cy: Float, r: Float, pen: Pens) {
         val full = Path().apply { addCircle(cx, cy, r, Path.Direction.CW) }
         val cut = Path().apply { addCircle(cx + r * 0.55f, cy - r * 0.35f, r * 0.85f, Path.Direction.CW) }
         full.op(cut, Path.Op.DIFFERENCE)
-        c.drawPath(full, p(color))
+        c.drawPath(full, pen.ink() ?: return)
     }
 
     /** Wolke im Rechteck (x, y, Breite, Höhe). */
-    private fun cloud(c: Canvas, x: Float, y: Float, w: Float, h: Float, color: Int) {
+    private fun cloud(c: Canvas, x: Float, y: Float, w: Float, h: Float, pen: Pens) {
         val path = Path().apply {
             addRoundRect(RectF(x, y + h * 0.45f, x + w, y + h), h * 0.28f, h * 0.28f, Path.Direction.CW)
             addCircle(x + w * 0.32f, y + h * 0.5f, h * 0.32f, Path.Direction.CW)
             addCircle(x + w * 0.6f, y + h * 0.38f, h * 0.38f, Path.Direction.CW)
         }
-        c.drawPath(path, p(color))
-    }
-
-    /**
-     * 7 Balken Mo–So (km je Tag), heute hervorgehoben, Buchstaben darunter.
-     * Leere Tage als kleiner Punkt, damit die Woche lesbar bleibt.
-     */
-    fun week(ctx: Context, wDp: Float, hDp: Float, km: DoubleArray, today: Int, color: Int, track: Int): Bitmap {
-        val (b, c, sc) = bmp(ctx, wDp, hDp)
-        val w = wDp * sc
-        val h = hDp * sc
-        val label = 9f * sc
-        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = label
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val days = arrayOf("M", "D", "M", "D", "F", "S", "S")
-        val max = km.maxOrNull()?.takeIf { it > 0 } ?: 1.0
-        val col = w / 7
-        val barW = min(col * 0.52f, 14f * sc)
-        val barMax = h - label - 6f * sc
-        for (i in 0 until 7) {
-            val cx = col * i + col / 2
-            val v = km.getOrElse(i) { 0.0 }
-            val bh = if (v > 0) max(barW, (v / max * barMax).toFloat()) else barW * 0.6f
-            val top = barMax - bh
-            val fill = when {
-                v <= 0 -> track
-                i == today -> Color.WHITE
-                else -> color
-            }
-            c.drawRoundRect(RectF(cx - barW / 2, top, cx + barW / 2, barMax), barW / 2, barW / 2, p(fill))
-            text.color = if (i == today) Color.WHITE else WidgetArt.alpha(Color.WHITE, if (i > today) 0.4f else 0.65f)
-            c.drawText(days[i], cx, h - 1f * sc, text)
-        }
-        return b
+        c.drawPath(path, pen.ink() ?: return)
     }
 }

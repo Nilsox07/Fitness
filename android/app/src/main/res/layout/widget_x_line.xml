@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Form: Linie in Textfarbe (per Tint, folgt Hell/Dunkel), letzter Punkt in Akzent -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:ignore="UseAppTint">
+
+    <ImageView
+        android:id="@+id/line_ink"
+        style="@style/WidgetFb.Fill"
+        android:tint="@color/widget_text" />
+
+    <ImageView
+        android:id="@+id/line_dot"
+        style="@style/WidgetFb.Fill" />
+</FrameLayout>

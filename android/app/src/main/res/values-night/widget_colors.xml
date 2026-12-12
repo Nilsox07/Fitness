@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget-Farben (dunkel, neutrale Grautöne wie die App) -->
+<!-- Widget-Farben „F2“ (dunkel): Schwarz → Karte #161618 → Graphit (Hauptfläche), wie die App -->
 <resources>
-    <color name="widget_card">#151517</color>
-    <color name="widget_stroke">#1FFFFFFF</color>
+    <color name="widget_ground">#000000</color>
+    <color name="widget_card">#161618</color>
+    <color name="widget_sand">#26262A</color>
+    <color name="widget_bar">#3A3A40</color>
+    <color name="widget_ripple">#1FFFFFFF</color>
+
     <color name="widget_text">#F4F4F5</color>
-    <color name="widget_text2">#D4D4D8</color>
-    <color name="widget_muted">#A1A1AA</color>
-    <color name="widget_sand">#1E1E21</color>
+    <color name="widget_text2">#9C9CA5</color>
+    <color name="widget_muted">#767680</color>
+
+    <color name="widget_hero">#323238</color>
+    <color name="widget_hero_text">#F4F4F5</color>
+    <color name="widget_hero_text2">#A3F4F4F5</color>
+    <color name="widget_hero_track">#1FFFFFFF</color>
+    <color name="widget_hero_bar">#40FFFFFF</color>
+
     <color name="widget_gold">#F5B83D</color>
 </resources>

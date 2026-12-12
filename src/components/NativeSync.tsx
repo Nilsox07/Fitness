@@ -3,7 +3,9 @@ import { useAiGate } from '../hooks/usePremium'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { useHealthActivities, useHealthSync } from '../hooks/useHealth'
+import { useHealthActivities, useHealthDaily, useHealthSleep, useHealthSync } from '../hooks/useHealth'
+import { useTodayPlan } from '../hooks/useTodayPlan'
+import { lastSevenDays, weekDaysSnap, weightTrendSnap } from '../lib/widgetExtras'
 import { WEATHER_LOC_EVENT, cardioSnapshot, getWeatherLoc } from '../lib/outdoorWidget'
 import { useToday } from '../hooks/useToday'
 import { useSetWater } from '../hooks/useWater'
@@ -177,6 +179,10 @@ function NativeSyncInner() {
     return () => window.removeEventListener(WEATHER_LOC_EVENT, on)
   }, [])
   const { data: suppLog = [] } = useSupplementLog(t.day)
+  // Für größere Widgets: Woche als Säulen, letzte Nächte/Tage, Gewichtsverlauf (alles optional)
+  const { week: planWeek } = useTodayPlan(t.trainingDay)
+  const { data: sleepList } = useHealthSleep(30)
+  const { data: dailyList } = useHealthDaily(30)
   useEffect(() => {
     if (t.loading) return
     const qs = [...quests.training.daily, ...(quests.food?.daily ?? [])]
@@ -248,6 +254,10 @@ function NativeSyncInner() {
               cardioDone: prefs.cardioDone,
             })
           : null,
+      weekDays: planWeek.length === 7 ? weekDaysSnap(planWeek, t.trainingDay) : undefined,
+      sleepWeek: hasWatch ? lastSevenDays(sleepList, t.day, (r) => r.asleep_min) : undefined,
+      stepsWeek: hasWatch ? lastSevenDays(dailyList, t.day, (r) => r.steps) : undefined,
+      weightTrend: weightTrendSnap(weights, t.day),
     })
   }, [
     t,
@@ -268,6 +278,10 @@ function NativeSyncInner() {
     cardioActs,
     prefs.cardioPlan,
     prefs.cardioDone,
+    planWeek,
+    sleepList,
+    dailyList,
+    weights,
   ])
 
   // Buddy als Bild für die Widgets (gleiches Aussehen wie in der App)

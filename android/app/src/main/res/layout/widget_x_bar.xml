@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Form: Füllbalken (Spur + Füllung per Level), passt sich jeder Breite an -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="8dp">
+
+    <ImageView
+        android:id="@+id/track"
+        style="@style/WidgetFb.Fill"
+        android:src="@drawable/widget_cap_track" />
+
+    <ImageView
+        android:id="@+id/fill"
+        style="@style/WidgetFb.Fill"
+        android:src="@drawable/widget_fill_h" />
+</FrameLayout>

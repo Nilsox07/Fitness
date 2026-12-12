@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Form: Segmente waagerecht (z. B. Wasser in Gläsern); Segmente kommen als widget_x_seg dazu -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/segs"
+    android:layout_width="match_parent"
+    android:layout_height="8dp"
+    android:layout_marginStart="-1.5dp"
+    android:layout_marginEnd="-1.5dp"
+    android:orientation="horizontal" />

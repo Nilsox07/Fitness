@@ -1,18 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget-Farben (hell). Akzent kommt zur Laufzeit aus der App, "erledigt" folgt ihm. -->
+<!--
+    Widget-Farben „F2“ (hell), Stufen wie in der App: Grund → Karte → erhöhte Fläche.
+    Die Akzentfarbe kommt zur Laufzeit aus der App (widget_accent ist nur der Standard für Vorschauen).
+-->
 <resources>
+    <!-- Stufen -->
+    <color name="widget_ground">#F2F2F4</color>
     <color name="widget_card">#FFFFFF</color>
-    <color name="widget_stroke">#14000000</color>
-    <color name="widget_text">#18181B</color>
-    <color name="widget_text2">#52525B</color>
-    <color name="widget_muted">#71717A</color>
-    <color name="widget_sand">#F1F1F3</color>
-    <color name="widget_gold">#D97706</color>
+    <color name="widget_sand">#ECECF0</color>
+    <color name="widget_bar">#DEDEE4</color>
+    <color name="widget_ripple">#14000000</color>
 
-    <!-- Buddy-Karte: immer dunkel (Hero-Karte), daher ohne Nacht-Variante -->
-    <color name="hero_text">#FFFFFF</color>
-    <color name="hero_text2">#B8FFFFFF</color>
-    <color name="hero_muted">#A6FFFFFF</color>
-    <color name="hero_line">#29FFFFFF</color>
-    <color name="hero_gold">#F5B83D</color>
+    <!-- Text -->
+    <color name="widget_text">#111113</color>
+    <color name="widget_text2">#6B6B74</color>
+    <color name="widget_muted">#8C8C96</color>
+
+    <!-- Hauptfläche (dunkel); im Dunkelmodus Graphit -->
+    <color name="widget_hero">#111113</color>
+    <color name="widget_hero_text">#F2F2F4</color>
+    <color name="widget_hero_text2">#99F2F2F4</color>
+    <color name="widget_hero_track">#24FFFFFF</color>
+    <color name="widget_hero_bar">#47FFFFFF</color>
+    <color name="widget_hero_ripple">#26FFFFFF</color>
+
+    <!-- Akzent (Standard Rubin) und Bewertungen -->
+    <color name="widget_accent">#E11D48</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_gold">#D97706</color>
+    <color name="widget_hero_gold">#F5B83D</color>
 </resources>

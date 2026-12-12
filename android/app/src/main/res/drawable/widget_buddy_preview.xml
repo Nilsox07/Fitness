@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy für die Vorschau in der Widget-Auswahl (in der App ist es dein gestalteter Buddy) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="@color/widget_accent"
+        android:pathData="M60,14C88,14 104,38 104,66C104,94 86,108 60,108C34,108 16,94 16,66C16,38 32,14 60,14Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,58m-9,0a9,10 0,1 1,18 0a9,10 0,1 1,-18 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M70,58m-9,0a9,10 0,1 1,18 0a9,10 0,1 1,-18 0" />
+    <path
+        android:fillColor="#111113"
+        android:pathData="M51,59m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+    <path
+        android:fillColor="#111113"
+        android:pathData="M71,59m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+    <path
+        android:fillColor="#111113"
+        android:pathData="M51,76Q60,86 69,76Q60,80 51,76Z" />
+</vector>

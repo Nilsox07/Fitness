@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Vorlage L (4×2, „Bento“): grauer Grund, links die dunkle Hauptkachel (gleiche IDs wie Vorlage M),
+    rechts eine weiße Karte mit Form, Kennzahlen und kleinem Knopf.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetFb.Ground">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/hero"
+            style="@style/WidgetFb.Tile"
+            android:background="@drawable/widget_tile_hero">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="16dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/label"
+                    style="@style/WidgetFb.HeroLabel"
+                    android:layout_width="0dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/corner"
+                    style="@style/WidgetFb.HeroCorner"
+                    android:visibility="gone" />
+
+                <include layout="@layout/widget_part_round" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/visual"
+                style="@style/WidgetFb.Slot"
+                android:layout_marginTop="6dp" />
+
+            <LinearLayout
+                android:id="@+id/numrow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/numlead"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_marginEnd="8dp"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/num"
+                    style="@style/WidgetFb.HeroNum" />
+
+                <Chronometer
+                    android:id="@+id/timer"
+                    style="@style/WidgetFb.HeroTimer" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/title"
+                style="@style/WidgetFb.HeroTitle"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/sub"
+                style="@style/WidgetFb.HeroSub"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/strip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/foot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:visibility="gone">
+
+                <include layout="@layout/widget_part_capsule" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/side"
+            style="@style/WidgetFb.Tile"
+            android:layout_marginStart="@dimen/widget_gap"
+            android:background="@drawable/widget_tile_card">
+
+            <LinearLayout
+                android:id="@+id/side_head"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="16dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/side_label"
+                    style="@style/WidgetFb.Label"
+                    android:layout_width="0dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/side_corner"
+                    style="@style/WidgetFb.Corner"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/side_visual"
+                style="@style/WidgetFb.Slot"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                android:id="@+id/side_title"
+                style="@style/WidgetFb.Title"
+                android:layout_marginTop="4dp"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/side_sub"
+                style="@style/WidgetFb.Sub"
+                android:layout_marginTop="3dp"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/side_strip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/stats"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/side_foot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:visibility="gone">
+
+                <include layout="@layout/widget_part_ink" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_tile_card"
+        android:visibility="gone">
+
+        <include layout="@layout/widget_part_empty" />
+    </FrameLayout>
+</FrameLayout>

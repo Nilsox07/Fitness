@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ersatz, falls beim Zeichnen etwas fehlt: ruhiger Hinweis statt Absturz -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetFb.Card">
+
+    <include layout="@layout/widget_part_empty" />
+</FrameLayout>

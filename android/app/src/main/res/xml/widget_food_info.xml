@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Größe frei veränderbar; Layout-Stufen siehe WidgetKit.kt (Tier) und docs/DESIGN.md.
+     Vorschau: previewLayout ab Android 12, sonst previewImage (aus dem Layout gerendert, hell/dunkel). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_food_desc"
-    android:initialLayout="@layout/widget_food_row"
-    android:previewLayout="@layout/widget_food_row"
+    android:initialLayout="@layout/widget_loading"
+    android:previewImage="@drawable/widget_prev_img_food"
+    android:previewLayout="@layout/widget_food_tiles"
     android:minWidth="250dp"
     android:minHeight="40dp"
     android:minResizeWidth="110dp"
     android:minResizeHeight="40dp"
+    android:maxResizeWidth="600dp"
+    android:maxResizeHeight="330dp"
     android:targetCellWidth="4"
     android:targetCellHeight="1"
     android:resizeMode="horizontal|vertical"

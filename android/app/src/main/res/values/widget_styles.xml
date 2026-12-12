@@ -1,22 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bausteine der Homescreen-Widgets (Hero-Karten-Look der App) -->
+<!--
+    Bausteine der Homescreen-Widgets im App-Design „F2“ (siehe docs/DESIGN.md, Abschnitt Startbildschirm-Widgets):
+    weiße Karte, eine dunkle Hauptfläche, eine Akzentfarbe, Formen statt Text.
+    Große Zahlen sind Bilder in der App-Schrift (WidgetArt.number), eingefärbt per android:tint.
+-->
 <resources>
     <style name="WidgetFb" />
+
+    <!-- ======== Flächen ======== -->
 
     <style name="WidgetFb.Card">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:background">@drawable/widget_card</item>
+        <item name="android:background">@drawable/widget_bg_card</item>
     </style>
 
-    <!-- Weicher Akzent-Schein oben rechts (Bitmap aus WidgetArt) -->
-    <style name="WidgetFb.Glow">
-        <item name="android:layout_width">170dp</item>
-        <item name="android:layout_height">170dp</item>
-        <item name="android:layout_gravity">top|end</item>
-        <item name="android:scaleType">fitXY</item>
-        <item name="android:src">@drawable/widget_glow_preview</item>
-        <item name="android:importantForAccessibility">no</item>
+    <style name="WidgetFb.Ground">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_bg_ground</item>
+        <item name="android:padding">@dimen/widget_gap</item>
     </style>
 
     <style name="WidgetFb.Content">
@@ -26,250 +29,260 @@
         <item name="android:orientation">vertical</item>
     </style>
 
-    <style name="WidgetFb.Overline">
+    <style name="WidgetFb.Tile">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <!-- Platz für eine Form (Tacho, Säulen …), wächst mit dem Widget -->
+    <style name="WidgetFb.Slot">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <!-- ======== Schrift auf der Karte ======== -->
+
+    <style name="WidgetFb.Label">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">@color/widget_muted</item>
-        <item name="android:textSize">10sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.12</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.06</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="WidgetFb.Corner" parent="WidgetFb.Label">
+        <item name="android:textColor">@color/widget_text2</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:layout_marginStart">6dp</item>
+    </style>
+
+    <!-- Große Zahl als Bild (Geist, fett); Farbe kommt aus android:tint -->
+    <style name="WidgetFb.Num">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:adjustViewBounds">true</item>
+        <item name="android:scaleType">fitStart</item>
+        <item name="android:tint">@color/widget_text</item>
+    </style>
+
+    <style name="WidgetFb.Timer">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.03</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:visibility">gone</item>
     </style>
 
     <style name="WidgetFb.Title">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">@color/widget_text</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:ellipsize">end</item>
-        <item name="android:maxLines">2</item>
+        <item name="android:letterSpacing">-0.01</item>
         <item name="android:lineSpacingMultiplier">0.95</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
     </style>
 
-    <style name="WidgetFb.Number">
-        <item name="android:layout_width">wrap_content</item>
+    <style name="WidgetFb.Sub">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/widget_text2</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="WidgetFb.StatValue">
+        <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">@color/widget_text</item>
-        <item name="android:textSize">30sp</item>
+        <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:fontFamily">sans-serif</item>
-        <item name="android:letterSpacing">-0.02</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
     </style>
 
-    <style name="WidgetFb.Value">
-        <item name="android:layout_width">wrap_content</item>
+    <style name="WidgetFb.StatLabel">
+        <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/widget_text</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:fontFeatureSettings">tnum</item>
-        <item name="android:maxLines">1</item>
-    </style>
-
-    <style name="WidgetFb.Muted">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">3dp</item>
         <item name="android:textColor">@color/widget_muted</item>
         <item name="android:textSize">11sp</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
     </style>
 
-    <!-- Fortschritts-Ring (Bitmap, Platzhalter fürs Vorschaubild) -->
-    <style name="WidgetFb.Ring">
+    <!-- ======== Schrift auf der dunklen Hauptfläche ======== -->
+
+    <style name="WidgetFb.HeroLabel" parent="WidgetFb.Label">
+        <item name="android:textColor">@color/widget_hero_text2</item>
+    </style>
+
+    <style name="WidgetFb.HeroCorner" parent="WidgetFb.Corner">
+        <item name="android:textColor">@color/widget_hero_text2</item>
+    </style>
+
+    <style name="WidgetFb.HeroNum" parent="WidgetFb.Num">
+        <item name="android:tint">@color/widget_hero_text</item>
+    </style>
+
+    <style name="WidgetFb.HeroTimer" parent="WidgetFb.Timer">
+        <item name="android:textColor">@color/widget_hero_text</item>
+    </style>
+
+    <style name="WidgetFb.HeroTitle" parent="WidgetFb.Title">
+        <item name="android:textColor">@color/widget_hero_text</item>
+    </style>
+
+    <style name="WidgetFb.HeroSub" parent="WidgetFb.Sub">
+        <item name="android:textColor">@color/widget_hero_text2</item>
+    </style>
+
+    <!-- ======== Knöpfe ======== -->
+
+    <!-- Runder Symbol-Knopf (Akzent), 40 dp -->
+    <style name="WidgetFb.Round">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:foreground">@drawable/widget_ripple_round</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- Große Kapsel (Akzent), 44 dp, volle Breite -->
+    <style name="WidgetFb.Capsule">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:foreground">@drawable/widget_ripple_cap</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- Kleiner Knopf in Karten: dunkles abgerundetes Rechteck, 36 dp -->
+    <style name="WidgetFb.InkButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:background">@drawable/widget_btn_ink</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- Füllfläche eines Knopfs (Bild, wird zur Laufzeit eingefärbt) -->
+    <style name="WidgetFb.ButtonFill">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:scaleType">fitCenter</item>
-        <item name="android:src">@drawable/widget_ring_preview</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:tint">@color/widget_accent</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
 
-    <style name="WidgetFb.PillText">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:gravity">center</item>
-        <item name="android:textColor">#FFFFFF</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:maxLines">1</item>
-    </style>
-
-    <style name="WidgetFb.Fill">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">0dp</item>
-        <item name="android:layout_weight">1</item>
-    </style>
-
-    <!-- ======== Buddy-Karte (wie die Teilen-Bilder): immer dunkel, Texte weiß ======== -->
-
-    <style name="WidgetFb.Hero">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:background">@drawable/widget_hero</item>
-    </style>
-
-    <!-- Gezeichnete Karte (Verlauf, Lichtschein, große Zahl) aus WidgetArt.card -->
-    <style name="WidgetFb.Art">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:scaleType">centerCrop</item>
-        <item name="android:importantForAccessibility">no</item>
-    </style>
-
-    <style name="WidgetFb.HeroContent">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:padding">14dp</item>
-        <item name="android:orientation">vertical</item>
-    </style>
-
-    <style name="WidgetFb.HeroOverline">
+    <style name="WidgetFb.ButtonText">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/hero_text2</item>
-        <item name="android:textSize">10sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.12</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <style name="WidgetFb.HeroTitle">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/hero_text</item>
-        <item name="android:textSize">18sp</item>
-        <item name="android:fontFamily">sans-serif-black</item>
-        <item name="android:letterSpacing">-0.01</item>
-        <item name="android:ellipsize">end</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:lineSpacingMultiplier">0.92</item>
-    </style>
-
-    <style name="WidgetFb.HeroNumber">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/hero_text</item>
-        <item name="android:textSize">32sp</item>
-        <item name="android:fontFamily">sans-serif-black</item>
-        <item name="android:letterSpacing">-0.03</item>
-        <item name="android:fontFeatureSettings">tnum</item>
-        <item name="android:includeFontPadding">false</item>
-        <item name="android:maxLines">1</item>
-    </style>
-
-    <style name="WidgetFb.HeroBody">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">@color/hero_text2</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <style name="WidgetFb.HeroStatValue">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">20dp</item>
-        <item name="android:textColor">@color/hero_text</item>
+        <item name="android:textColor">@color/widget_on_accent</item>
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:maxLines">1</item>
         <item name="android:includeFontPadding">false</item>
-        <item name="android:gravity">bottom|start</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:autoSizeTextType">uniform</item>
-        <item name="android:autoSizeMinTextSize">10sp</item>
-        <item name="android:autoSizeMaxTextSize">15sp</item>
     </style>
 
-    <style name="WidgetFb.HeroStatLabel">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">2dp</item>
-        <item name="android:textColor">@color/hero_muted</item>
-        <item name="android:textSize">8.5sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.1</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <style name="WidgetFb.HeroBar">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">5dp</item>
-        <item name="android:scaleType">fitXY</item>
-        <item name="android:src">@drawable/widget_hero_bar_preview</item>
-        <item name="android:importantForAccessibility">no</item>
-    </style>
-
-    <!-- Goldenes Siegel unten rechts (Bitmap aus WidgetArt.seal) -->
-    <style name="WidgetFb.Seal">
-        <item name="android:layout_width">54dp</item>
-        <item name="android:layout_height">54dp</item>
-        <item name="android:layout_gravity">bottom|end</item>
-        <item name="android:layout_marginEnd">6dp</item>
-        <item name="android:layout_marginBottom">6dp</item>
-        <item name="android:scaleType">fitCenter</item>
-        <item name="android:visibility">gone</item>
-        <item name="android:importantForAccessibility">no</item>
-    </style>
-
-    <!-- ======== Aktions-Widgets: große Knöpfe (mind. 48 dp) auf der dunklen Karte ======== -->
-
-    <style name="WidgetFb.Tile">
+    <!-- Aktions-Kachel (Essen eintragen): erhöhte Fläche, Symbol in Akzent, Text darunter -->
+    <style name="WidgetFb.ActionTile">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:minHeight">48dp</item>
-        <item name="android:background">@drawable/widget_action_tile</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:background">@drawable/widget_tile_sand</item>
         <item name="android:gravity">center</item>
         <item name="android:orientation">vertical</item>
         <item name="android:paddingStart">2dp</item>
         <item name="android:paddingEnd">2dp</item>
     </style>
 
-    <style name="WidgetFb.TileIcon">
+    <style name="WidgetFb.ActionIcon">
         <item name="android:layout_width">22dp</item>
         <item name="android:layout_height">22dp</item>
         <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/widget_accent</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
 
-    <style name="WidgetFb.TileLabel">
+    <style name="WidgetFb.ActionLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">3dp</item>
-        <item name="android:textColor">@color/hero_text</item>
-        <item name="android:textSize">11sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:maxLines">1</item>
     </style>
 
-    <!-- Weiße Pille mit Symbol + Text (Training starten) -->
-    <style name="WidgetFb.PrimaryButton">
+    <!-- ======== Formen ======== -->
+
+    <style name="WidgetFb.Fill">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">48dp</item>
-        <item name="android:background">@drawable/widget_action_primary</item>
-        <item name="android:gravity">center</item>
-        <item name="android:orientation">horizontal</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:importantForAccessibility">no</item>
     </style>
 
-    <style name="WidgetFb.PrimaryText">
+    <!-- ======== Vorschau in der Widget-Auswahl (statisch, Systemschrift) ======== -->
+
+    <style name="WidgetFb.PreviewNum">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginStart">6dp</item>
-        <item name="android:textColor">#9F1239</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.035</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:includeFontPadding">false</item>
         <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="WidgetFb.PreviewUnit">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:alpha">0.6</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="WidgetFb.HeroPreviewNum" parent="WidgetFb.PreviewNum">
+        <item name="android:textColor">@color/widget_hero_text</item>
+    </style>
+
+    <style name="WidgetFb.HeroPreviewUnit" parent="WidgetFb.PreviewUnit">
+        <item name="android:textColor">@color/widget_hero_text</item>
     </style>
 </resources>

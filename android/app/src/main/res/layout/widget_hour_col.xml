@@ -1,47 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Eine Stunde im Outdoor-Widget: Uhrzeit, Symbol, Temperatur, Regen-Balken -->
+<!-- Eine Stunde im Laufwetter: Uhrzeit, Symbol (Linien in Textfarbe, Sonne gold), Temperatur, Regen-Balken -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/col"
     android:layout_width="0dp"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:layout_weight="1"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingTop="4dp"
-    android:paddingBottom="5dp">
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp"
+    tools:ignore="UseAppTint">
 
     <TextView
         android:id="@+id/h_time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="15"
-        android:textColor="@color/hero_text2"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/widget_muted"
         android:textSize="10sp"
         android:textStyle="bold" />
 
-    <ImageView
-        android:id="@+id/h_icon"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginTop="2dp"
-        android:importantForAccessibility="no" />
+    <FrameLayout
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_marginTop="4dp">
+
+        <ImageView
+            android:id="@+id/h_ink"
+            style="@style/WidgetFb.Fill"
+            android:tint="@color/widget_text" />
+
+        <ImageView
+            android:id="@+id/h_gold"
+            style="@style/WidgetFb.Fill" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/h_temp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
+        android:layout_marginTop="3dp"
         android:fontFeatureSettings="tnum"
-        android:text="9°"
-        android:textColor="@color/hero_text"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/widget_text"
         android:textSize="12sp"
         android:textStyle="bold" />
 
-    <ImageView
-        android:id="@+id/h_rain"
-        android:layout_width="22dp"
+    <FrameLayout
+        android:layout_width="20dp"
         android:layout_height="3dp"
-        android:layout_marginTop="3dp"
-        android:importantForAccessibility="no"
-        android:scaleType="fitXY" />
+        android:layout_marginTop="5dp">
+
+        <ImageView
+            style="@style/WidgetFb.Fill"
+            android:src="@drawable/widget_cap_track" />
+
+        <ImageView
+            android:id="@+id/h_rain"
+            style="@style/WidgetFb.Fill"
+            android:src="@drawable/widget_fill_h" />
+    </FrameLayout>
 </LinearLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Senkrechte Säule (Akzent) (Stand per setImageLevel 0–10000, abgerundete Enden bleiben erhalten) -->
+<scale xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/widget_cap"
+    android:scaleGravity="bottom|fill_horizontal"
+    android:scaleHeight="100%" />

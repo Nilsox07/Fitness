@@ -5,15 +5,12 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.util.SizeF
-import android.view.View
 import android.widget.RemoteViews
 import de.fitnessbuddy.app.MainActivity
 import de.fitnessbuddy.app.R
@@ -34,11 +31,11 @@ internal fun openApp(ctx: Context, path: String, req: Int): PendingIntent {
     return PendingIntent.getActivity(ctx, req, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 }
 
-/** „+250 ml“ als Broadcast – bucht, ohne die App zu öffnen. */
-internal fun addWaterIntent(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
+/** „+250 ml“ (bzw. [ml]) als Broadcast – bucht, ohne die App zu öffnen. */
+internal fun addWaterIntent(ctx: Context, ml: Int = 250): PendingIntent = PendingIntent.getBroadcast(
     ctx,
-    Req.WATER_ADD,
-    Intent(ctx, WaterAddReceiver::class.java).setAction(WaterAddReceiver.ACTION),
+    if (ml == 250) Req.WATER_ADD else Req.WATER_ADD_MORE,
+    Intent(ctx, WaterAddReceiver::class.java).setAction(WaterAddReceiver.ACTION).putExtra(WaterAddReceiver.EXTRA_ML, ml),
     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
 )
 
@@ -67,6 +64,7 @@ internal object Req {
     const val OUTDOOR = 27
     const val OUTDOOR_CLOCK = 28
     const val CARDIO = 29
+    const val WATER_ADD_MORE = 30
 }
 
 /** 7:05 */
@@ -105,6 +103,13 @@ internal class Snap(private val j: JSONObject) {
 
     fun color(k: String): Int? = str(k)?.let { runCatching { Color.parseColor(it) }.getOrNull() }
 
+    /** Zahlenreihe (z. B. Gewichte, Schritte der Woche); fehlende oder kaputte Werte → null bzw. 0. */
+    fun nums(k: String): List<Double>? = if (has(k)) {
+        j.optJSONArray(k)?.let { a -> (0 until a.length()).map { i -> a.optDouble(i, 0.0).takeIf { !it.isNaN() } ?: 0.0 } }
+    } else {
+        null
+    }
+
     companion object {
         fun load(ctx: Context) = Snap(WidgetStore.snapshot(ctx))
 
@@ -113,216 +118,143 @@ internal class Snap(private val j: JSONObject) {
     }
 }
 
+
+// ------------------------------------------------------------ Größen
+
 /**
- * Maße einer Buddy-Karte in dp (muss zum Layout passen). [overlap] = so weit ragt Buddy oben
- * über die Karte hinaus; [buddyTop]/[buddyEnd] = Abstand von Buddy zur Widget-Ecke.
+ * Layout-Stufen der Widgets. [minW]/[minH] = ab dieser Größe (dp) greift die Stufe; [typW]/[typH] = übliche
+ * Größe auf dem Handy (für Stufen, die gerade nicht angezeigt werden).
  */
-internal class HeroSpec(
-    val w: Float,
-    val h: Float,
-    val buddy: Float,
-    val overlap: Float = 0f,
-    val buddyTop: Float = 4f,
-    val buddyEnd: Float = 4f,
-) {
-    val cardH get() = h - overlap
+internal enum class Tier(val minW: Float, val minH: Float, val typW: Float, val typH: Float) {
+    /** 1×1 */
+    XS(40f, 40f, 64f, 64f),
+
+    /** 2×1 und breiter in einer Zeile */
+    S(100f, 40f, 170f, 72f),
+
+    /** 4×1 (nur Widgets mit eigener Zeile, z. B. Essen eintragen) */
+    W(220f, 40f, 330f, 72f),
+
+    /** 2×2 */
+    M(100f, 100f, 160f, 160f),
+
+    /** 4×2 */
+    L(220f, 100f, 330f, 160f),
+
+    /** 4×3 */
+    XL(220f, 180f, 330f, 250f),
+    ;
+
+    val size get() = SizeF(minW, minH)
 }
 
-/** Farben + Zeichen-Helfer für einen Durchlauf (ein Snapshot, ein Hell/Dunkel-Zustand). */
-internal class Kit(val ctx: Context, val s: Snap) {
-    val night = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    val accent = s.color("accent") ?: DEFAULT_ACCENT
-    val accentLight = s.color("accentLight") ?: WidgetArt.mix(accent, Color.WHITE, 0.35f)
-    val accentDark = WidgetArt.mix(accent, Color.BLACK, 0.16f)
-    val onAccent = s.color("onAccent") ?: Color.WHITE
-    val track = WidgetArt.alpha(accent, if (night) 0.22f else 0.15f)
-
-    /** „Erledigt“ folgt der App-Farbe (wie in der App). */
-    val success = accent
-    val gold = ctx.getColor(R.color.widget_gold)
-
-    /** Auf der dunklen Karte: Weiß als Füllung, Spur halb durchsichtig. */
-    private val heroTrack = WidgetArt.alpha(Color.WHITE, 0.18f)
-    val heroTrackColor get() = heroTrack
-    val heroGold = ctx.getColor(R.color.hero_gold)
-
-    /** Kurzer Wochentag für die Überzeile („TRAINING · MO“). */
-    val day: String = arrayOf("MO", "DI", "MI", "DO", "FR", "SA", "SO")[LocalDate.now().dayOfWeek.value - 1]
-
-    private val glowBitmap: Bitmap by lazy { WidgetArt.glow(ctx, GLOW_DP, accent, night) }
-
-    /** Neue Ansicht mit ruhiger Karte und Akzent-Schein (kleine Widgets). */
-    fun views(layout: Int): RemoteViews = RemoteViews(ctx.packageName, layout).also { v ->
-        v.setImageViewBitmap(R.id.glow, glowBitmap)
-    }
-
-    /**
-     * Buddy-Karte: [fill] befüllt die Ansicht und gibt die große Hintergrund-Zahl zurück
-     * (null = keine). Danach wird die Karte passend dazu gezeichnet.
-     */
-    fun hero(layout: Int, spec: HeroSpec, fill: (RemoteViews) -> String?): RemoteViews {
-        val v = RemoteViews(ctx.packageName, layout)
-        buddy(v, spec.buddy)
-        val big = fill(v)
-        v.setImageViewBitmap(
-            R.id.art,
-            WidgetArt.card(
-                ctx, spec.w, spec.cardH, accent, accentDark, big,
-                glowX = spec.w - spec.buddyEnd - spec.buddy / 2,
-                glowY = spec.buddyTop - spec.overlap + spec.buddy / 2,
-                glowR = spec.buddy * 1.05f,
-            ),
-        )
-        return v
-    }
-
-    /**
-     * Aktions-Karte ohne Buddy: gleicher Verlauf wie die Buddy-Karte, nur ein leichter Schein oben
-     * rechts. Eine Bitmap für alle Größen-Varianten (wird beim Senden nur einmal übertragen).
-     */
-    fun actionArt(wDp: Float, hDp: Float): Bitmap = WidgetArt.card(
-        ctx, wDp, hDp, accent, accentDark, null,
-        glowX = wDp - 24f,
-        glowY = 8f,
-        glowR = minOf(wDp, hDp) * 0.7f,
-    )
-
-    fun heroBar(v: RemoteViews, id: Int, wDp: Float, hDp: Float, pct: Float, color: Int = Color.WHITE) =
-        v.setImageViewBitmap(id, WidgetArt.bar(ctx, wDp, hDp, pct, color, heroTrack))
-
-    fun heroDots(v: RemoteViews, id: Int, count: Int, done: Int) =
-        v.setImageViewBitmap(id, WidgetArt.dots(ctx, count, done, Color.WHITE, heroTrack, 8f, 5f))
-
-    /** Weißer Knopf auf der Karte (Akzent-Fläche würde unten links im Verlauf verschwinden). */
-    fun heroPill(v: RemoteViews, bgId: Int, textId: Int) {
-        v.setInt(bgId, "setColorFilter", Color.WHITE)
-        v.setTextColor(textId, WidgetArt.mix(accent, Color.BLACK, 0.3f))
-    }
-
-    /**
-     * Überzeile („TRAINING · MI“). Der Wochentag kommt nur dazu, wenn er neben Buddy noch Platz hat
-     * ([endDp] = Abstand rechts im Layout); grob 7 dp je Großbuchstabe.
-     */
-    fun over(v: RemoteViews, title: String, spec: HeroSpec, endDp: Float = 54f) {
-        val full = "$title · $day"
-        v.setTextViewText(R.id.overline, if (full.length * 7f <= spec.w - 28f - endDp) full else title)
-    }
-
-    /** Bis zu drei Kennzahlen (Wert + Label); fehlende Spalten verschwinden, ohne Werte die ganze Zeile. */
-    fun stats(v: RemoteViews, items: List<Pair<String, String>>) {
-        val cols = listOf(
-            Triple(R.id.stat1, R.id.stat1_value, R.id.stat1_label),
-            Triple(R.id.stat2, R.id.stat2_value, R.id.stat2_label),
-            Triple(R.id.stat3, R.id.stat3_value, R.id.stat3_label),
-        )
-        cols.forEachIndexed { i, (col, value, label) ->
-            val st = items.getOrNull(i)
-            if (st == null) {
-                v.setViewVisibility(col, View.GONE)
-            } else {
-                v.setViewVisibility(col, View.VISIBLE)
-                v.setTextViewText(value, st.first)
-                v.setTextViewText(label, st.second)
-            }
-        }
-        if (items.isEmpty()) {
-            v.setViewVisibility(R.id.stats, View.GONE)
-            v.setViewVisibility(R.id.divider, View.GONE)
-        }
-    }
-
-    /** Goldenes Siegel unten rechts (Serie, alles geschafft). Platzhalter in der Kennzahlen-Zeile hält Abstand. */
-    fun seal(v: RemoteViews, value: String, label: String) {
-        v.setImageViewBitmap(R.id.seal, WidgetArt.seal(ctx, SEAL_DP, value, label))
-        v.setViewVisibility(R.id.seal, View.VISIBLE)
-        v.setViewVisibility(R.id.seal_space, View.VISIBLE)
-    }
-
-    fun ring(v: RemoteViews, id: Int, sizeDp: Float, pct: Float, color: Int = accent, light: Int = accentLight) =
-        v.setImageViewBitmap(id, WidgetArt.ring(ctx, sizeDp, pct, color, light, track))
-
-    fun bar(v: RemoteViews, id: Int, wDp: Float, hDp: Float, pct: Float, color: Int = accent) =
-        v.setImageViewBitmap(id, WidgetArt.bar(ctx, wDp, hDp, pct, color, track))
-
-    fun dots(v: RemoteViews, id: Int, count: Int, done: Int, color: Int = accent) =
-        v.setImageViewBitmap(id, WidgetArt.dots(ctx, count, done, color, track))
-
-    /** Akzent-Knopf: Fläche einfärben, Schrift in onAccent. */
-    fun pill(v: RemoteViews, bgId: Int, textId: Int) {
-        v.setInt(bgId, "setColorFilter", accent)
-        v.setTextColor(textId, onAccent)
-    }
-
-    /** Buddy-Bild (der Lichtschein steckt in der Karte); ohne Bild das Emoji. */
-    fun buddy(v: RemoteViews, buddyDp: Float) {
-        val img = WidgetArt.buddy(ctx, buddyDp)
-        if (img != null) {
-            v.setImageViewBitmap(R.id.buddy, img)
-            v.setViewVisibility(R.id.buddy, View.VISIBLE)
-            v.setViewVisibility(R.id.buddy_emoji, View.GONE)
-        } else {
-            v.setViewVisibility(R.id.buddy, View.GONE)
-            v.setViewVisibility(R.id.buddy_emoji, View.VISIBLE)
-            v.setTextViewText(R.id.buddy_emoji, s.str("buddyEmoji") ?: "🐤")
-        }
-    }
-
-    /** Inhalt ausblenden und Hinweis zeigen. */
-    fun empty(v: RemoteViews, title: String, hint: String? = null) {
-        v.setViewVisibility(R.id.content, View.GONE)
-        v.setViewVisibility(R.id.seal, View.GONE)
-        v.setViewVisibility(R.id.empty, View.VISIBLE)
-        v.setTextViewText(R.id.empty_title, title)
-        v.setTextViewText(R.id.empty_hint, hint ?: "")
-        v.setViewVisibility(R.id.empty_hint, if (hint.isNullOrEmpty()) View.GONE else View.VISIBLE)
-    }
-
-    fun click(v: RemoteViews, path: String, req: Int, id: Int = android.R.id.background) =
-        v.setOnClickPendingIntent(id, openApp(ctx, path, req))
-
-    /** Typische Hinweise. true = Hinweis gezeigt, Widget fertig. */
-    fun needsData(v: RemoteViews): Boolean {
-        if (!s.isEmpty) return false
-        empty(v, "Noch keine Daten", "Öffne die App einmal, dann geht's los")
-        click(v, "/", Req.MODULES)
-        return true
-    }
-
-    fun needsNutrition(v: RemoteViews): Boolean {
-        if (s.bool("showNutrition", true)) return false
-        empty(v, "Ernährung ist aus", "Unter Profil → Bereiche einschalten")
-        click(v, "/profile?s=modules", Req.MODULES)
-        return true
-    }
-
-    /** Hybrid aus → Hinweis (fehlt der Wert in älteren Ständen: an). */
-    fun needsHybrid(v: RemoteViews): Boolean {
-        if (s.bool("showHybrid", true)) return false
-        empty(v, "Hybrid ist aus", "Unter Profil → Bereiche einschalten")
-        click(v, "/profile?s=modules", Req.MODULES)
-        return true
-    }
-
-    fun needsWatch(v: RemoteViews): Boolean {
-        if (s.bool("hasWatch", false)) return false
-        empty(v, "Uhr verbinden", "Profil → Bereiche → Smartwatch")
-        click(v, "/profile?s=modules", Req.MODULES)
-        return true
-    }
-
-    companion object {
-        val DEFAULT_ACCENT = Color.parseColor("#E11D48")
-        const val GLOW_DP = 170f
-        const val SEAL_DP = 54f
-    }
+/** Eine Stufe und die Größe in dp, mit der sie gerade gezeigt wird. */
+internal class Frame(val tier: Tier, w: Float, h: Float) {
+    val w = w.coerceIn(tier.minW, 900f)
+    val h = h.coerceIn(tier.minH, 900f)
 }
 
 /**
- * Basis aller Widgets: liest den Snapshot, zeichnet bei Updates und
- * Größenänderung neu. Fehler in einem Widget dürfen die anderen nicht stören.
+ * Größen-Logik an einer Stelle: welche Stufe Android für eine Größe nimmt und wie groß sie gerade ist.
+ * Ab Android 12 bekommt der Launcher alle Stufen (RemoteViews je Größe) und wählt selbst; davor wählen wir
+ * anhand der gemeldeten Größe im Hochformat (onAppWidgetOptionsChanged zeichnet bei jeder Änderung neu).
+ */
+internal object Sizing {
+    /**
+     * Wie Android 12+ (RemoteViews.findBestSize): unter den Stufen, die in die Größe passen, die nächstgelegene;
+     * passt keine, die kleinste.
+     */
+    fun pick(tiers: List<Tier>, w: Float, h: Float): Tier {
+        fun fits(t: Tier) = t.minW <= w + 0.5f && t.minH <= h + 0.5f
+        fun dist(t: Tier) = (w - t.minW) * (w - t.minW) + (h - t.minH) * (h - t.minH)
+        return tiers.filter(::fits).minByOrNull(::dist) ?: tiers.minBy { it.minW * it.minH }
+    }
+
+    /** Gemeldete Größen in dp: ab Android 12 alle (Hoch- und Querformat), sonst aus min/max. Hochformat zuerst. */
+    fun reported(opts: Bundle): List<SizeF> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            @Suppress("DEPRECATION")
+            val list = runCatching { opts.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES) }.getOrNull()
+            if (!list.isNullOrEmpty()) return list.filter { it.width > 0f && it.height > 0f }
+        }
+        val minW = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat()
+        val maxW = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH).toFloat()
+        val minH = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).toFloat()
+        val maxH = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat()
+        return listOfNotNull(
+            SizeF(minW, maxH).takeIf { minW > 0f && maxH > 0f },
+            SizeF(maxW, minH).takeIf { maxW > 0f && minH > 0f },
+        )
+    }
+
+    /** Größe, mit der [tier] gerade gezeigt wird; wird es gerade nicht gezeigt, die übliche Größe. */
+    fun frame(tier: Tier, tiers: List<Tier>, reported: List<SizeF>): Frame {
+        val hit = reported.firstOrNull { pick(tiers, it.width, it.height) == tier }
+        return if (hit != null) Frame(tier, hit.width, hit.height) else Frame(tier, tier.typW, tier.typH)
+    }
+}
+
+// ------------------------------------------------------------ Farben & Hinweise
+
+/** Farben und Helfer für einen Durchlauf (ein Snapshot, ein Hell/Dunkel-Zustand). */
+internal class Kit(val ctx: Context, val s: Snap) {
+    /** Die eine Akzentfarbe – die in der App gewählte, sonst Rubin. */
+    val accent = s.color("accent") ?: ctx.getColor(R.color.widget_accent)
+
+    /** Schrift/Symbol auf Akzentflächen (bei hellen Akzenten wie Lime dunkel). */
+    val onAccent = s.color("onAccent") ?: ctx.getColor(R.color.widget_on_accent)
+
+    /** Gold nur für Warnungen/Überschreitung. */
+    val gold = ctx.getColor(R.color.widget_gold)
+    val heroGold = ctx.getColor(R.color.widget_hero_gold)
+    val text = ctx.getColor(R.color.widget_text)
+    val heroText = ctx.getColor(R.color.widget_hero_text)
+    val heroText2 = ctx.getColor(R.color.widget_hero_text2)
+
+    /** Kurzer Wochentag für die Beschriftung („TRAINING · MO“). */
+    val day: String = arrayOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")[LocalDate.now().dayOfWeek.value - 1]
+
+    fun open(path: String, req: Int): PendingIntent = openApp(ctx, path, req)
+
+    /**
+     * Voraussetzungen prüfen. Fehlt etwas, kommt ein ruhiger Leerzustand mit einer Aktion zurück, sonst null.
+     * [label] = Name des Widgets.
+     */
+    fun gate(
+        label: String,
+        nutrition: Boolean = false,
+        watch: Boolean = false,
+        hybrid: Boolean = false,
+        data: Boolean = true,
+    ): Face? = when {
+        data && s.isEmpty -> Face.empty(label, open("/", Req.MODULES), "Öffne die App", "Dann zeigt das Widget deine Werte")
+        nutrition && !s.bool("showNutrition", true) ->
+            Face.empty(label, open("/profile?s=modules", Req.MODULES), "Ernährung ist aus", "Unter Profil → Bereiche einschalten")
+        hybrid && !s.bool("showHybrid", true) ->
+            Face.empty(label, open("/profile?s=modules", Req.MODULES), "Hybrid ist aus", "Unter Profil → Bereiche einschalten")
+        watch && !s.bool("hasWatch", false) ->
+            Face.empty(label, open("/profile?s=modules", Req.MODULES), "Uhr verbinden", "Profil → Bereiche → Smartwatch")
+        else -> null
+    }
+
+    /** Ersatz, wenn beim Zeichnen etwas schiefgeht: ruhiger Hinweis, Tippen öffnet die App. */
+    fun fallback(): RemoteViews = RemoteViews(ctx.packageName, R.layout.widget_fallback).also {
+        it.setOnClickPendingIntent(android.R.id.background, open("/", Req.MODULES))
+    }
+}
+
+// ------------------------------------------------------------ Basis
+
+/**
+ * Basis aller Widgets: liest den Snapshot und zeichnet bei Updates und Größenänderung neu – je Stufe ein Layout.
+ * Fehler in einem Widget (oder einer Stufe) dürfen die anderen nicht stören: dann kommt der Leerzustand.
  */
 abstract class BaseWidget : AppWidgetProvider() {
-    internal abstract fun render(k: Kit, opts: Bundle): RemoteViews
+    /** Stufen, die das Widget kennt (aufsteigend). */
+    internal abstract val tiers: List<Tier>
+
+    /** Ein Layout für eine Stufe in der gegebenen Größe. */
+    internal abstract fun build(k: Kit, f: Frame): RemoteViews
 
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         val k = Kit(ctx, Snap.load(ctx))
@@ -333,33 +265,34 @@ abstract class BaseWidget : AppWidgetProvider() {
         push(Kit(ctx, Snap.load(ctx)), mgr, id)
     }
 
-    private fun push(k: Kit, mgr: AppWidgetManager, id: Int) {
+    internal fun push(k: Kit, mgr: AppWidgetManager, id: Int) {
         runCatching { mgr.updateAppWidget(id, render(k, mgr.getAppWidgetOptions(id))) }
-            .onFailure { Log.w("Widgets", "${javaClass.simpleName}: ${it.message}") }
+            .onFailure {
+                Log.w("Widgets", "${javaClass.simpleName}: ${it.message}")
+                runCatching { mgr.updateAppWidget(id, k.fallback()) }
+            }
     }
 
-    /**
-     * Mehrere Layouts je Größe. Ab Android 12 wählt der Launcher selbst,
-     * davor entscheiden wir anhand der gemeldeten Größe (Hochformat).
-     */
-    /**
-     * Ungefähre Widget-Größe in dp (Hochformat: Mindestbreite × Höchsthöhe), begrenzt auf den
-     * Bereich der Layout-Variante. Ohne Angabe gilt [defW] × [defH].
-     */
-    internal fun dims(opts: Bundle, defW: Float, defH: Float, minW: Float = 0f, maxW: Float = Float.MAX_VALUE): SizeF {
-        val w = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat().takeIf { it > 0f } ?: defW
-        val h = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).toFloat().takeIf { it > 0f } ?: defH
-        return SizeF(w.coerceIn(minW, maxW), h.coerceIn(80f, 600f))
-    }
-
-    internal fun sized(opts: Bundle, vararg variants: Pair<SizeF, () -> RemoteViews>): RemoteViews {
+    /** Ab Android 12 alle Stufen auf einmal (der Launcher wählt je Größe), davor die passende. */
+    internal fun render(k: Kit, opts: Bundle): RemoteViews {
+        val reported = Sizing.reported(opts)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return RemoteViews(variants.associate { it.first to it.second() })
+            return RemoteViews(tiers.associate { t -> t.size to safe(k, Sizing.frame(t, tiers, reported)) })
         }
-        val w = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-        val h = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-        val fit = variants.filter { w >= it.first.width && h >= it.first.height }
-            .maxByOrNull { it.first.width * it.first.height }
-        return (fit ?: variants.minBy { it.first.width * it.first.height }).second()
+        val size = reported.firstOrNull()
+        val t = if (size != null) Sizing.pick(tiers, size.width, size.height) else tiers.first()
+        return safe(k, if (size != null) Frame(t, size.width, size.height) else Frame(t, t.typW, t.typH))
     }
+
+    private fun safe(k: Kit, f: Frame): RemoteViews = runCatching { build(k, f) }.getOrElse {
+        Log.w("Widgets", "${javaClass.simpleName} ${f.tier}: ${it.message}")
+        k.fallback()
+    }
+}
+
+/** Widget, das seinen Inhalt als [Face] beschreibt; die Vorlagen XS/S/M/L zeigen davon, was in die Größe passt. */
+abstract class FaceWidget : BaseWidget() {
+    internal abstract fun face(k: Kit, f: Frame): Face
+
+    override fun build(k: Kit, f: Frame): RemoteViews = k.render(face(k, f), f)
 }
