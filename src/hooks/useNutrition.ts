@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react'
-import { isMissingParts, splitRows, type FoodPart } from '../lib/foodParts'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { localDate } from '../lib/day'
@@ -18,9 +17,12 @@ import {
   type DietStyle,
 } from '../lib/dietStyle'
 import type { FoodEntry, NutritionSettings } from '../types'
-import { isMissingFluidColumn, rememberFluid } from '../lib/fluid'
-import type { Micros } from '../lib/micros'
 import { foodMethod, track } from '../lib/track'
+import { MK, newId } from '../lib/mutationDefaults'
+
+/** Feste ID schon beim Eintragen – damit ein Offline-Eintrag nach dem Neustart genau einmal ankommt. */
+const withId = <T extends object>(v: T): T & { id: string } => ({ ...v, id: newId() })
+import type { FoodEntryInput } from '../lib/foodInsert'
 
 /** Prüft ein geloggtes Lebensmittel und postet bei echten „Cheats" einen
  *  Freunde-Alarm (Feed + Push). Läuft im Hintergrund, Fehler werden ignoriert. */
@@ -171,97 +173,32 @@ export function useAllFoodEntries(opts: { includePlanned?: boolean } = {}) {
   })
 }
 
-export type FoodEntryInput = Pick<
-  FoodEntry,
-  | 'date'
-  | 'name'
-  | 'amount_g'
-  | 'kcal'
-  | 'protein'
-  | 'carbs'
-  | 'fat'
-  | 'fiber'
-  | 'sugar'
-  | 'sat_fat'
-  | 'salt'
-  | 'barcode'
-  | 'meal'
-> & { fluid_ml?: number | null; micros?: Micros | null; parts?: FoodPart[] | null }
-
-// Spalte fluid_ml (Migration 0029) fehlt? Wird beim ersten Fehler gemerkt.
-let fluidColumnMissing = false
-
-/** Einträge speichern; fehlt die Spalte fluid_ml noch, Getränke-ml lokal merken. */
-// Spalte micros (Migration 0045) fehlt? Dann ohne Vitamine speichern statt zu scheitern.
-let microsColumnMissing = false
-const isMissingMicros = (e: { code?: string; message?: string } | null) =>
-  !!e && (e.code === 'PGRST204' || e.code === '42703') && /micros/.test(e.message ?? '')
-
-// Spalte parts (Migration 0050) fehlt? Dann zusammengesetzte Einträge wieder einzeln speichern.
-let partsColumnMissing = false
-
-async function insertFood(rows: (FoodEntryInput & { user_id: string })[]): Promise<FoodEntry[]> {
-  if (rows.some((r) => r.parts)) {
-    if (!partsColumnMissing) {
-      try {
-        return await insertFoodMicros(rows)
-      } catch (e) {
-        if (!isMissingParts(e as { code?: string; message?: string })) throw e
-        partsColumnMissing = true
-      }
-    }
-    rows = splitRows(rows)
-  }
-  return insertFoodMicros(rows)
-}
-
-async function insertFoodMicros(rows: (FoodEntryInput & { user_id: string })[]): Promise<FoodEntry[]> {
-  const withMicros = rows.some((r) => r.micros)
-  if (withMicros && !microsColumnMissing) {
-    const res = await supabase.from('food_entries').insert(rows).select()
-    if (!res.error) return res.data as FoodEntry[]
-    if (!isMissingMicros(res.error)) {
-      if (!isMissingFluidColumn(res.error)) throw res.error
-    } else microsColumnMissing = true
-  }
-  rows = rows.map(({ micros: _m, ...r }) => (void _m, r))
-  return insertFoodBase(rows)
-}
-
-async function insertFoodBase(rows: (FoodEntryInput & { user_id: string })[]): Promise<FoodEntry[]> {
-  const strip = (r: FoodEntryInput & { user_id: string }) => {
-    const { fluid_ml: _f, ...rest } = r
-    void _f
-    return rest
-  }
-  if (!fluidColumnMissing) {
-    const res = await supabase.from('food_entries').insert(rows).select()
-    if (!res.error) return res.data as FoodEntry[]
-    if (!isMissingFluidColumn(res.error)) throw res.error
-    fluidColumnMissing = true
-  }
-  const res = await supabase.from('food_entries').insert(rows.map(strip)).select()
-  if (res.error) throw res.error
-  const data = res.data as FoodEntry[]
-  data.forEach((d, i) => rememberFluid(d.id, rows[i]?.fluid_ml ?? 0))
-  return data
-}
+export type { FoodEntryInput } from '../lib/foodInsert'
 
 export function useAddFoodEntry() {
   const qc = useQueryClient()
   const { user } = useAuth()
   const share = useShareCheat().enabled
-  return useMutation({
-    mutationFn: async (input: FoodEntryInput) => {
-      const [row] = await insertFood([{ ...input, user_id: user!.id }])
-      return row
-    },
+  // Speichern übernimmt die registrierte Standard-Funktion (MK.foodAdd) – so läuft ein offline
+  // eingetragener Eintrag auch nach einem Neustart der App noch durch.
+  const m = useMutation<FoodEntry, Error, FoodEntryInput & { id: string }>({
+    mutationKey: MK.foodAdd,
     onSuccess: (s) => {
-      qc.invalidateQueries({ queryKey: ['food_entries'] })
       track('food_logged', { method: foodMethod(!!s?.barcode) })
       void maybePostCheat(share, s, user!.id, user?.email?.split('@')[0], qc)
     },
   })
+  const mutate = useCallback(
+    (input: FoodEntryInput, opts?: Parameters<typeof m.mutate>[1]) => m.mutate(withId(input), opts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [m.mutate],
+  )
+  const mutateAsync = useCallback(
+    (input: FoodEntryInput, opts?: Parameters<typeof m.mutateAsync>[1]) => m.mutateAsync(withId(input), opts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [m.mutateAsync],
+  )
+  return { ...m, mutate, mutateAsync }
 }
 
 /** Mehrere Einträge in EINEM Insert (KI-Schätzung, Tagesplan) — alles oder nichts,
@@ -270,17 +207,24 @@ export function useAddFoodEntries() {
   const qc = useQueryClient()
   const { user } = useAuth()
   const share = useShareCheat().enabled
-  return useMutation({
-    mutationFn: async (inputs: FoodEntryInput[]) => {
-      if (inputs.length === 0) return [] as FoodEntry[]
-      return insertFood(inputs.map((i) => ({ ...i, user_id: user!.id })))
-    },
+  const m = useMutation<FoodEntry[], Error, (FoodEntryInput & { id: string })[]>({
+    mutationKey: MK.foodAddMany,
     onSuccess: (rows) => {
-      qc.invalidateQueries({ queryKey: ['food_entries'] })
       if (rows.length) track('food_logged', { method: foodMethod(rows.some((r) => r.barcode)), items: rows.length })
       for (const r of rows) void maybePostCheat(share, r, user!.id, user?.email?.split('@')[0], qc)
     },
   })
+  const mutate = useCallback(
+    (inputs: FoodEntryInput[], opts?: Parameters<typeof m.mutate>[1]) => m.mutate(inputs.map(withId), opts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [m.mutate],
+  )
+  const mutateAsync = useCallback(
+    (inputs: FoodEntryInput[], opts?: Parameters<typeof m.mutateAsync>[1]) => m.mutateAsync(inputs.map(withId), opts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [m.mutateAsync],
+  )
+  return { ...m, mutate, mutateAsync }
 }
 
 export function useDeleteFoodEntry() {

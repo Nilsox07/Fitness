@@ -69,6 +69,9 @@ describe('Zusammengesetzte Einträge', () => {
     const rows = splitRows([row, { date: '2026-12-11', meal: 'lunch', name: 'Apfel', kcal: 50, parts: null }])
     expect(rows.map((r) => r.name)).toEqual(['Mischbrot', 'Mettwurst', 'Apfel'])
     expect(rows.every((r) => !('parts' in r))).toBe(true)
+    // feste ID (offline vergeben) nicht auf mehrere Teile kopieren
+    const withId = splitRows([{ id: 'x1', ...row }])
+    expect(withId.every((r) => !('id' in r))).toBe(true)
     expect(rows[0]).toMatchObject({ date: '2026-12-11', meal: 'lunch', kcal: 110 })
   })
 

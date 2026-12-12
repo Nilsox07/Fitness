@@ -1,6 +1,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { supabase } from './supabase'
-import type { SetWithDate, Workout, WorkoutSet } from '../types'
+import type { FoodEntry, SetWithDate, Workout, WorkoutSet } from '../types'
+import { insertFoodOnce, type FoodEntryInput } from './foodInsert'
 
 // ---------------------------------------------------------------------------
 // Wiederaufnehmbare Schreibvorgänge für den Trainings-Pfad.
@@ -56,6 +57,8 @@ export const MK = {
   setAddMany: ['sets', 'addMany'] as const,
   setUpdate: ['sets', 'update'] as const,
   setDelete: ['sets', 'delete'] as const,
+  foodAdd: ['food_entries', 'add'] as const,
+  foodAddMany: ['food_entries', 'addMany'] as const,
 }
 
 /** Gemeinsamer Scope: alle Trainings-Schreibvorgänge laufen strikt nacheinander. */
@@ -314,5 +317,44 @@ export function registerMutationDefaults(qc: QueryClient) {
     },
     onError: () => qc.invalidateQueries({ queryKey: ['sets'] }),
     onSuccess: refreshWhenIdle,
+  })
+
+  // ---- Essen: offline eintragen, nach Neustart fortsetzen -------------------------------
+  type FoodVar = FoodEntryInput & { id: string }
+  const asEntry = (v: FoodVar, user_id: string): FoodEntry =>
+    ({ user_id, created_at: new Date().toISOString(), fluid_ml: null, micros: null, parts: null, ...v }) as FoodEntry
+  /** Neue Einträge sofort in die Listen im Cache (Tagesliste + „alle“) – auch ohne Netz. */
+  async function addToFoodLists(rows: FoodVar[]) {
+    const { data } = await supabase.auth.getSession()
+    const uid = data.session?.user?.id ?? ''
+    await qc.cancelQueries({ queryKey: ['food_entries'] })
+    for (const r of rows) {
+      const add = (old: FoodEntry[] | undefined) =>
+        old && !old.some((e) => e.id === r.id) ? [...old, asEntry(r, uid)] : old
+      qc.setQueryData<FoodEntry[]>(['food_entries', r.date], add)
+      qc.setQueryData<FoodEntry[]>(['food_entries', 'all'], add)
+    }
+  }
+  const foodCommon = {
+    retry: (count: number, error: unknown) => count < 5 && !isPermanent(error),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['food_entries'] }),
+  }
+  qc.setMutationDefaults(MK.foodAdd, {
+    ...foodCommon,
+    mutationFn: async (v: FoodVar) => {
+      const user_id = await currentUserId()
+      const [row] = await insertFoodOnce([{ ...v, user_id }])
+      return row ?? asEntry(v, user_id)
+    },
+    onMutate: (v: FoodVar) => addToFoodLists([v]),
+  })
+  qc.setMutationDefaults(MK.foodAddMany, {
+    ...foodCommon,
+    mutationFn: async (vs: FoodVar[]) => {
+      if (vs.length === 0) return [] as FoodEntry[]
+      const user_id = await currentUserId()
+      return insertFoodOnce(vs.map((v) => ({ ...v, user_id })))
+    },
+    onMutate: (vs: FoodVar[]) => addToFoodLists(vs),
   })
 }

@@ -110,12 +110,15 @@ export function splitRows<T extends { parts?: FoodPart[] | null; name: string }>
     }
     for (const p of parts) {
       const { micros, fluid_ml, ...vals } = p
-      out.push({
+      const row = {
         ...(rest as T),
         ...vals,
         micros: micros ?? null,
         ...(fluid_ml ? { fluid_ml } : { fluid_ml: undefined }),
-      } as T)
+      } as T & { id?: string }
+      // Jeder Teil wird eine eigene Zeile – eine feste ID des Gesamteintrags darf nicht mehrfach vorkommen
+      delete row.id
+      out.push(row)
     }
   }
   return out.map((r) => {
