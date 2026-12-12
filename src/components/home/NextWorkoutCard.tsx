@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarCheck, Dumbbell, Play, Plus, Sparkles, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, Dumbbell, ListChecks, Play, Plus, Sparkles, type LucideIcon } from 'lucide-react'
 import { estimateMinutes, type RecoveryLevel } from '../../lib/home'
 import type { Exercise, MuscleGroup, PlanWithExercises } from '../../types'
 import { enter } from './motion'
@@ -30,6 +30,8 @@ export function NextWorkoutCard({
   fromRhythm = false,
   buddy,
   extras = [],
+  inPlan,
+  programName = null,
 }: {
   plans: PlanWithExercises[]
   suggested: PlanWithExercises | null
@@ -48,6 +50,10 @@ export function NextWorkoutCard({
   buddy?: HeroBuddyData
   /** Weitere Ziele am Ende der Plan-Reihe (Übungen, Home-Workout …) */
   extras?: { to: string; label: string; sub: string; Icon: LucideIcon }[]
+  /** Trainingstage des aktiven Plans – nur die stehen in der Reihe, alle anderen über „Anderer Trainingstag“ */
+  inPlan?: ReadonlySet<string>
+  /** Name des aktiven Trainingsplans (klein in der Hauptkarte) */
+  programName?: string | null
 }) {
   const navigate = useNavigate()
   const [pickOpen, setPickOpen] = useState(false)
@@ -97,16 +103,26 @@ export function NextWorkoutCard({
 
   const exs = exList(suggested)
   const minutes = estimateMinutes(exs.length)
-  const others = plans.filter((p) => p.id !== suggested.id)
+  const others = plans.filter((p) => p.id !== suggested.id && (!inPlan || inPlan.has(p.id)))
 
   return (
     <section className="space-y-3" style={enter(index)}>
       <div className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
-              {fromRhythm ? <CalendarCheck size={13} /> : <Sparkles size={13} />}
-              {fromRhythm ? 'Heute laut Rhythmus' : 'Nächstes Training'}
+            <p className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
+              {fromRhythm ? (
+                <CalendarCheck size={13} className="shrink-0" />
+              ) : (
+                <Sparkles size={13} className="shrink-0" />
+              )}
+              <span className="truncate">
+                {programName
+                  ? `${fromRhythm ? 'Heute dran' : 'Vorschlag'} · ${programName}`
+                  : fromRhythm
+                    ? 'Heute laut Rhythmus'
+                    : 'Nächstes Training'}
+              </span>
             </p>
             <h2 className="mt-1 truncate text-[32px] font-bold leading-none tracking-[-0.035em]">{suggested.name}</h2>
           </div>
@@ -159,16 +175,26 @@ export function NextWorkoutCard({
         </button>
       </div>
 
-      <button className="btn-ghost w-full gap-2 bg-cream text-[15px]" onClick={onStartFree} disabled={busy}>
-        <Dumbbell size={16} />
-        Freies Training
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          className="btn-ghost w-full gap-2 bg-cream px-3 text-[15px]"
+          onClick={() => setPickOpen(true)}
+          disabled={busy}
+        >
+          <ListChecks size={16} className="shrink-0" />
+          <span className="truncate">Anderer Tag</span>
+        </button>
+        <button className="btn-ghost w-full gap-2 bg-cream px-3 text-[15px]" onClick={onStartFree} disabled={busy}>
+          <Dumbbell size={16} className="shrink-0" />
+          <span className="truncate">Frei trainieren</span>
+        </button>
+      </div>
       {errorLine}
 
       {(others.length > 0 || extras.length > 0) && (
         <div className="space-y-2.5 pt-2">
           <SectionHead
-            title={others.length > 0 ? 'Weitere Pläne' : 'Mehr'}
+            title={others.length > 0 ? 'Weitere Trainingstage' : 'Mehr'}
             action="Alle Pläne"
             onAction={() => navigate('/plans')}
           />
@@ -233,6 +259,8 @@ export function NextWorkoutCard({
           busy={busy}
           onPick={onStartPlan}
           onClose={() => setPickOpen(false)}
+          inPlan={inPlan}
+          programName={programName}
         />
       )}
     </section>

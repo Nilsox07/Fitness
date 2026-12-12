@@ -1,144 +1,163 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Check, ChevronDown, Minus, Moon, Plus, Trash2 } from 'lucide-react'
-import { usePlans } from '../../hooks/usePlans'
-import { useTrainingRhythm, useUserPrefs } from '../../hooks/usePrefsSync'
-import { trainingDay } from '../../lib/day'
 import {
   WEEKDAY_SHORT,
   makeAnchor,
+  perDayTotal,
   rotationPosition,
   sanitizeSchedule,
   upcoming,
   weeklyGoal,
+  type HistoryEntry,
   type RotationAnchor,
   type Schedule,
   type ScheduleStep,
   type ScheduleType,
 } from '../../lib/schedule'
+import { defaultPerDay, prefillWeekdays, syncPerDay } from '../../lib/programs'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { SEG_TRACK, segBtn } from './ui'
 
 const TYPES: { v: ScheduleType; label: string; hint: string }[] = [
-  { v: 'weekdays', label: 'Wochentage', hint: 'Feste Tage, z. B. Mo Push · Mi Pull · Fr Beine.' },
+  { v: 'flexible', label: 'Flexibel', hint: 'Wie oft pro Woche – die App schlägt vor, was noch offen ist.' },
+  { v: 'weekdays', label: 'Wochentage', hint: 'Feste Tage, z. B. Mo Oberkörper · Do Unterkörper.' },
   {
     v: 'rotation',
     label: 'Reihenfolge',
-    hint: 'Eine Schleife, z. B. Push → Pull → Beine → Ruhetag. Das nächste Training richtet sich nach deinem letzten — verpasste Tage verschieben nichts.',
+    hint: 'Eine Schleife – das Nächste richtet sich nach deinem letzten Training.',
   },
-  { v: 'flexible', label: 'Flexibel', hint: 'Nur ein Wochenziel — die App schlägt den passenden Plan vor.' },
 ]
 
 const WEEKDAY_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 
-type PickTarget = { kind: 'weekday'; i: number } | { kind: 'step'; i: number } | { kind: 'add' }
-
-/** Editor für den Trainingsrhythmus (Profil → Trainingsrhythmus). */
-export function RhythmEditor() {
-  const { ready } = useUserPrefs()
-  const { data: plans } = usePlans()
-  // Entwürfe erst anlegen, wenn Einstellungen und Pläne geladen sind
-  if (!ready || plans === undefined) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-sand" aria-hidden />
-  }
-  return <RhythmEditorInner />
+/** Entwurf aller drei Modi – ein Wechsel des Modus verwirft nichts, bis gespeichert wird. */
+export interface RhythmDraft {
+  type: ScheduleType
+  days: ScheduleStep[]
+  steps: ScheduleStep[]
+  anchor: RotationAnchor | null
+  /** Wochenzahl, solange keine Trainingstage gewählt sind */
+  perWeek: number
+  /** Häufigkeit je Trainingstag (flexibel) */
+  perDay: Record<string, number>
+  /** Häufigkeiten selbst gesetzt? Sonst wird die Wochenzahl bei jeder Auswahl neu verteilt. */
+  freqTouched: boolean
 }
 
-function RhythmEditorInner() {
-  const navigate = useNavigate()
-  const { prefs, save, source } = useUserPrefs()
-  const { data: plans } = usePlans()
-  const today = trainingDay()
-  const { history } = useTrainingRhythm(today)
+/** Entwurf aus einem gespeicherten Rhythmus (neu: flexibel). */
+export function draftFrom(s: Schedule | null, dayIds: readonly string[]): RhythmDraft {
+  const goal = weeklyGoal(s)
+  return {
+    type: s?.type ?? 'flexible',
+    days: s?.type === 'weekdays' ? s.days : [null, null, null, null, null, null, null],
+    steps: s?.type === 'rotation' ? s.steps : dayIds.length ? [...dayIds.slice(0, 4), null] : ([] as ScheduleStep[]),
+    anchor: s?.type === 'rotation' ? (s.anchor ?? null) : null,
+    perWeek: s?.type === 'flexible' ? s.perWeek : goal,
+    perDay: s?.type === 'flexible' && s.perDay ? syncPerDay(s.perDay, dayIds) : defaultPerDay(dayIds, goal),
+    freqTouched: s?.type === 'flexible' && !!s.perDay,
+  }
+}
 
-  const planList = useMemo(() => plans ?? [], [plans])
-  const planIds = useMemo(() => new Set(planList.map((p) => p.id)), [planList])
-  const nameOf = (id: string | null) => (id ? (planList.find((p) => p.id === id)?.name ?? 'Plan') : 'Ruhetag')
+/** Auswahl der Trainingstage geändert → Entwurf anpassen (abgewählte fallen raus, neue 1× pro Woche). */
+export function syncDraft(d: RhythmDraft, dayIds: readonly string[]): RhythmDraft {
+  const ids = new Set(dayIds)
+  const rot = sanitizeSchedule({ type: 'rotation', steps: d.steps, anchor: d.anchor }, ids)
+  return {
+    ...d,
+    days: d.days.map((x) => (x && ids.has(x) ? x : null)),
+    steps: rot?.type === 'rotation' ? rot.steps : d.steps,
+    anchor: rot?.type === 'rotation' ? (rot.anchor ?? null) : d.anchor,
+    perDay: d.freqTouched ? syncPerDay(d.perDay, dayIds) : defaultPerDay(dayIds, d.perWeek),
+  }
+}
 
-  // Entwürfe je Typ — ein Wechsel des Typs verwirft nichts, bis gespeichert wird.
-  const initial = plans ? sanitizeSchedule(prefs.schedule, planIds) : prefs.schedule
-  const [type, setType] = useState<ScheduleType>(initial?.type ?? 'weekdays')
-  const [days, setDays] = useState<ScheduleStep[]>(
-    initial?.type === 'weekdays' ? initial.days : [null, null, null, null, null, null, null],
-  )
-  const [steps, setSteps] = useState<ScheduleStep[]>(() => {
-    if (initial?.type === 'rotation') return initial.steps
-    const firstPlans = planList.slice(0, 3).map((p) => p.id)
-    return firstPlans.length ? [...firstPlans, null] : []
-  })
-  const [anchor, setAnchor] = useState<RotationAnchor | null>(
-    initial?.type === 'rotation' ? (initial.anchor ?? null) : null,
-  )
-  const [perWeek, setPerWeek] = useState(initial?.type === 'flexible' ? initial.perWeek : weeklyGoal(initial))
+/** Entwurf → Rhythmus (flexibel mit Häufigkeit je Trainingstag). */
+export function draftToSchedule(d: RhythmDraft, dayIds: readonly string[]): Schedule {
+  if (d.type === 'weekdays') return { type: 'weekdays', days: d.days }
+  if (d.type === 'rotation') return { type: 'rotation', steps: d.steps, anchor: d.anchor }
+  if (dayIds.length === 0) return { type: 'flexible', perWeek: d.perWeek }
+  const perDay = syncPerDay(d.perDay, dayIds)
+  return { type: 'flexible', perWeek: Math.max(1, Math.min(7, perDayTotal(perDay))), perDay }
+}
+
+type PickTarget = { kind: 'weekday'; i: number } | { kind: 'step'; i: number } | { kind: 'add' }
+
+/**
+ * Rhythmus eines Trainingsplans: flexibel (je Trainingstag wie oft pro Woche), feste Wochentage
+ * oder Reihenfolge – mit Vorschau. Zur Auswahl stehen nur die Trainingstage des Plans (`days`).
+ */
+export function RhythmFields({
+  draft,
+  onChange,
+  days,
+  history,
+  today,
+}: {
+  draft: RhythmDraft
+  onChange: (d: RhythmDraft) => void
+  days: { id: string; name: string }[]
+  history: HistoryEntry[]
+  today: string
+}) {
   const [pick, setPick] = useState<PickTarget | null>(null)
-  const [saved, setSaved] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const { type, steps, anchor } = draft
+  const dayIds = days.map((d) => d.id)
+  const nameOf = (id: string | null) => (id ? (days.find((p) => p.id === id)?.name ?? 'Trainingstag') : 'Ruhetag')
+  const set = (patch: Partial<RhythmDraft>) => onChange({ ...draft, ...patch })
 
-  const draft: Schedule =
-    type === 'weekdays' ? { type, days } : type === 'rotation' ? { type, steps, anchor } : { type, perWeek }
-  const goal = weeklyGoal(draft)
-  const preview = upcoming(draft, history, today, 7)
-  const position = type === 'rotation' ? rotationPosition(draft, history, today) : null
-  const hasTraining = type === 'flexible' || (type === 'weekdays' ? days.some(Boolean) : steps.some(Boolean))
-
-  const touch = () => setSaved(false)
+  const schedule = draftToSchedule(draft, dayIds)
+  const goal = weeklyGoal(schedule)
+  const preview = upcoming(schedule, history, today, 7)
+  const position = type === 'rotation' ? rotationPosition(schedule, history, today) : null
+  const hasTraining = type === 'flexible' || (type === 'weekdays' ? draft.days.some(Boolean) : steps.some(Boolean))
+  const total = perDayTotal(syncPerDay(draft.perDay, dayIds))
 
   function choose(id: ScheduleStep) {
     if (!pick) return
-    touch()
-    if (pick.kind === 'weekday') setDays(days.map((d, i) => (i === pick.i ? id : d)))
-    else if (pick.kind === 'step') setSteps(steps.map((s, i) => (i === pick.i ? id : s)))
-    else setSteps([...steps, id])
+    if (pick.kind === 'weekday') set({ days: draft.days.map((d, i) => (i === pick.i ? id : d)) })
+    else if (pick.kind === 'step') set({ steps: steps.map((s, i) => (i === pick.i ? id : s)) })
+    else set({ steps: [...steps, id] })
     setPick(null)
   }
 
   function move(i: number, dir: -1 | 1) {
     const j = i + dir
     if (j < 0 || j >= steps.length) return
-    touch()
     const next = [...steps]
     ;[next[i], next[j]] = [next[j], next[i]]
-    setSteps(next)
     // Der gesetzte Stand wandert mit seinem Schritt
-    if (anchor && (anchor.stepIndex === i || anchor.stepIndex === j)) {
-      setAnchor({ ...anchor, stepIndex: anchor.stepIndex === i ? j : i })
-    }
+    const a = anchor && (anchor.stepIndex === i || anchor.stepIndex === j)
+    set({ steps: next, anchor: a ? { ...anchor!, stepIndex: anchor!.stepIndex === i ? j : i } : anchor })
   }
 
   function remove(i: number) {
-    touch()
-    setSteps(steps.filter((_, k) => k !== i))
-    if (anchor) {
-      const left = steps.length - 1
-      if (left <= 0) setAnchor(null)
-      else
-        setAnchor({
-          ...anchor,
-          stepIndex: Math.min(left - 1, anchor.stepIndex > i ? anchor.stepIndex - 1 : anchor.stepIndex),
-        })
-    }
+    const left = steps.length - 1
+    set({
+      steps: steps.filter((_, k) => k !== i),
+      anchor:
+        anchor && left > 0
+          ? { ...anchor, stepIndex: Math.min(left - 1, anchor.stepIndex > i ? anchor.stepIndex - 1 : anchor.stepIndex) }
+          : null,
+    })
   }
 
-  function setPosition(i: number) {
-    touch()
-    setAnchor(makeAnchor(i, history, today))
+  /** Modus wechseln – leere feste Tage bzw. Reihenfolge mit den gewählten Trainingstagen vorbelegen. */
+  function switchType(v: ScheduleType) {
+    const patch: Partial<RhythmDraft> = { type: v }
+    const flexGoal = weeklyGoal(draftToSchedule({ ...draft, type: 'flexible' }, dayIds))
+    if (v === 'weekdays' && !draft.days.some(Boolean) && dayIds.length)
+      patch.days = prefillWeekdays(dayIds, syncPerDay(draft.perDay, dayIds), flexGoal)
+    if (v === 'rotation' && !steps.some(Boolean) && dayIds.length) patch.steps = [...dayIds.slice(0, 6), null]
+    set(patch)
   }
 
-  async function submit() {
-    setBusy(true)
-    try {
-      await save({ schedule: draft })
-      setSaved(true)
-    } finally {
-      setBusy(false)
-    }
+  function setFreq(id: string, n: number) {
+    set({ perDay: { ...syncPerDay(draft.perDay, dayIds), [id]: Math.max(1, Math.min(7, n)) }, freqTouched: true })
   }
-
-  const noPlans = plans !== undefined && planList.length === 0
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-3 rounded-2xl bg-cream p-4">
+    <div className="space-y-3">
+      <div className="space-y-2.5 rounded-[24px] bg-cream p-4">
         <div className={`${SEG_TRACK} grid-cols-3`} role="radiogroup" aria-label="Art des Rhythmus">
           {TYPES.map((t) => (
             <button
@@ -146,31 +165,63 @@ function RhythmEditorInner() {
               type="button"
               role="radio"
               aria-checked={type === t.v}
-              onClick={() => {
-                touch()
-                setType(t.v)
-              }}
+              onClick={() => switchType(t.v)}
               className={segBtn(type === t.v, 'text-xs')}
             >
               {t.label}
             </button>
           ))}
         </div>
-        <p className="text-xs text-cocoa-light">{TYPES.find((t) => t.v === type)!.hint}</p>
-        {noPlans && type !== 'flexible' && (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-sand px-3 py-2.5 text-sm">
-            <span className="text-cocoa-light">Du hast noch keine Pläne.</span>
-            <button className="shrink-0 font-semibold text-brand" onClick={() => navigate('/plans?new=1')}>
-              Plan anlegen
-            </button>
-          </div>
-        )}
+        <p className="text-xs text-cocoa-light">
+          {days.length === 0 ? 'Wähle oben zuerst Trainingstage aus.' : TYPES.find((t) => t.v === type)!.hint}
+        </p>
       </div>
+
+      {/* ---- Flexibel: je Trainingstag wie oft pro Woche ---- */}
+      {type === 'flexible' && (
+        <div className="overflow-hidden rounded-[24px] bg-cream">
+          {days.length > 0 ? (
+            <ul className="divide-y divide-sand-dark/40">
+              {days.map((d) => {
+                const n = syncPerDay(draft.perDay, dayIds)[d.id] ?? 1
+                return (
+                  <li key={d.id} className="flex min-h-[56px] items-center gap-3 py-2 pl-4 pr-2">
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{d.name}</span>
+                    <Counter
+                      value={n}
+                      perWeek
+                      label={d.name}
+                      canDec={n > 1}
+                      canInc={n < 7 && total < 7}
+                      onChange={(v) => setFreq(d.id, v)}
+                    />
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <div className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-2">
+              <span className="font-semibold">Trainings pro Woche</span>
+              <Counter
+                value={draft.perWeek}
+                label="Trainings pro Woche"
+                canDec={draft.perWeek > 1}
+                canInc={draft.perWeek < 7}
+                onChange={(v) => set({ perWeek: Math.max(1, Math.min(7, v)) })}
+              />
+            </div>
+          )}
+          <div className="flex items-baseline justify-between border-t border-sand-dark/40 px-4 py-3 text-sm">
+            <span className="text-cocoa-light">Wochenziel</span>
+            <span className="tabular font-bold">{goal}× pro Woche</span>
+          </div>
+        </div>
+      )}
 
       {/* ---- Wochentage ---- */}
       {type === 'weekdays' && (
-        <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
-          {days.map((id, i) => (
+        <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
+          {draft.days.map((id, i) => (
             <div key={i} className="flex min-h-[52px] items-center gap-3 px-4 py-2">
               <span className="w-24 shrink-0 font-medium">{WEEKDAY_LONG[i]}</span>
               <PlanChip
@@ -187,63 +238,54 @@ function RhythmEditorInner() {
       {/* ---- Reihenfolge ---- */}
       {type === 'rotation' && (
         <>
-          <div className="space-y-1.5">
-            <h2 className="px-4 text-xs font-semibold uppercase tracking-wide text-cocoa-muted">Schleife</h2>
-            <div className="overflow-hidden rounded-2xl bg-cream">
-              {steps.length === 0 && (
-                <p className="px-4 py-4 text-sm text-cocoa-light">Füge den ersten Schritt hinzu.</p>
-              )}
-              <ol className="divide-y divide-sand-dark/40">
-                {steps.map((id, i) => (
-                  <li key={i} className="flex min-h-[52px] items-center gap-2 py-2 pl-4 pr-2">
-                    <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-[11px] font-bold text-cocoa-light">
-                      {i + 1}
-                    </span>
-                    <PlanChip
-                      id={id}
-                      name={nameOf(id)}
-                      onClick={() => setPick({ kind: 'step', i })}
-                      label={`Schritt ${i + 1}`}
-                    />
-                    <div className="flex shrink-0 items-center">
-                      <IconBtn label={`Schritt ${i + 1} nach oben`} disabled={i === 0} onClick={() => move(i, -1)}>
-                        <ArrowUp size={16} />
-                      </IconBtn>
-                      <IconBtn
-                        label={`Schritt ${i + 1} nach unten`}
-                        disabled={i === steps.length - 1}
-                        onClick={() => move(i, 1)}
-                      >
-                        <ArrowDown size={16} />
-                      </IconBtn>
-                      <IconBtn label={`Schritt ${i + 1} entfernen`} onClick={() => remove(i)}>
-                        <Trash2 size={16} />
-                      </IconBtn>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              {steps.length < 14 && (
-                <button
-                  type="button"
-                  className="flex min-h-[48px] w-full items-center gap-2 border-t border-sand-dark/40 px-4 text-sm font-semibold text-brand active:bg-sand/60"
-                  onClick={() => setPick({ kind: 'add' })}
-                >
-                  <Plus size={16} strokeWidth={2.5} />
-                  Schritt hinzufügen
-                </button>
-              )}
-            </div>
-            <p className="px-4 text-xs text-cocoa-muted">Danach geht es wieder von vorne los.</p>
+          <div className="overflow-hidden rounded-[24px] bg-cream">
+            {steps.length === 0 && <p className="px-4 py-4 text-sm text-cocoa-light">Füge den ersten Schritt hinzu.</p>}
+            <ol className="divide-y divide-sand-dark/40">
+              {steps.map((id, i) => (
+                <li key={i} className="flex min-h-[52px] items-center gap-2 py-2 pl-4 pr-2">
+                  <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-[11px] font-bold text-cocoa-light">
+                    {i + 1}
+                  </span>
+                  <PlanChip
+                    id={id}
+                    name={nameOf(id)}
+                    onClick={() => setPick({ kind: 'step', i })}
+                    label={`Schritt ${i + 1}`}
+                  />
+                  <div className="flex shrink-0 items-center">
+                    <IconBtn label={`Schritt ${i + 1} nach oben`} disabled={i === 0} onClick={() => move(i, -1)}>
+                      <ArrowUp size={16} />
+                    </IconBtn>
+                    <IconBtn
+                      label={`Schritt ${i + 1} nach unten`}
+                      disabled={i === steps.length - 1}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ArrowDown size={16} />
+                    </IconBtn>
+                    <IconBtn label={`Schritt ${i + 1} entfernen`} onClick={() => remove(i)}>
+                      <Trash2 size={16} />
+                    </IconBtn>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {steps.length < 14 && (
+              <button
+                type="button"
+                className="flex min-h-[48px] w-full items-center gap-2 border-t border-sand-dark/40 px-4 text-sm font-semibold text-brand active:bg-sand/60"
+                onClick={() => setPick({ kind: 'add' })}
+              >
+                <Plus size={16} strokeWidth={2.5} />
+                Schritt hinzufügen
+              </button>
+            )}
           </div>
 
           {steps.some(Boolean) && (
-            <div className="space-y-2 rounded-2xl bg-cream p-4">
+            <div className="space-y-2 rounded-[24px] bg-cream p-4">
               <div className="font-semibold">Wo stehe ich gerade?</div>
-              <p className="text-xs text-cocoa-light">
-                Was ist als Nächstes dran? Normalerweise erkennt die App das an deinem letzten Training — hier kannst du
-                es korrigieren.
-              </p>
+              <p className="text-xs text-cocoa-light">Was als Nächstes dran ist – nur ändern, wenn es nicht stimmt.</p>
               <div className="flex flex-wrap gap-1.5">
                 {steps.map((id, i) => {
                   const active = position === i
@@ -252,7 +294,7 @@ function RhythmEditorInner() {
                       key={i}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setPosition(i)}
+                      onClick={() => set({ anchor: makeAnchor(i, history, today) })}
                       className={`flex max-w-full items-center gap-1 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-colors ${
                         active ? 'bg-brand text-on-brand' : 'bg-sand text-cocoa'
                       }`}
@@ -268,100 +310,48 @@ function RhythmEditorInner() {
         </>
       )}
 
-      {/* ---- Flexibel ---- */}
-      {type === 'flexible' && (
-        <div className="flex min-h-[3.5rem] items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3">
-          <div>
-            <div className="font-medium">Trainings pro Woche</div>
-            <div className="text-xs text-cocoa-light">Dein Wochenziel</div>
+      {/* ---- Vorschau (feste Tage / Reihenfolge) ---- */}
+      {type !== 'flexible' && (
+        <div className="space-y-2.5 rounded-[24px] bg-cream p-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="font-semibold">Nächste 7 Tage</div>
+            {hasTraining && (
+              <div className="text-xs text-cocoa-light">
+                Wochenziel <span className="tabular font-semibold text-cocoa">{goal}×</span>
+              </div>
+            )}
           </div>
-          <div className="flex shrink-0 items-center gap-1 rounded-[14px] bg-sand p-1">
-            <IconBtn
-              label="Weniger"
-              disabled={perWeek <= 1}
-              onClick={() => {
-                touch()
-                setPerWeek(Math.max(1, perWeek - 1))
-              }}
-            >
-              <Minus size={16} />
-            </IconBtn>
-            <span className="tabular w-8 text-center text-lg font-bold">{perWeek}</span>
-            <IconBtn
-              label="Mehr"
-              disabled={perWeek >= 7}
-              onClick={() => {
-                touch()
-                setPerWeek(Math.min(7, perWeek + 1))
-              }}
-            >
-              <Plus size={16} />
-            </IconBtn>
-          </div>
-        </div>
-      )}
-
-      {/* ---- Vorschau ---- */}
-      <div className="space-y-2.5 rounded-2xl bg-cream p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="font-semibold">Nächste 7 Tage</div>
-          {hasTraining && (
-            <div className="text-xs text-cocoa-light">
-              Wochenziel <span className="tabular font-semibold text-cocoa">{goal}×</span>
-            </div>
+          {!hasTraining ? (
+            <p className="text-sm text-cocoa-light">Wähle mindestens einen Trainingstag.</p>
+          ) : (
+            <ul className="grid grid-cols-7 gap-1" aria-label="Vorschau der nächsten 7 Tage">
+              {preview.map((d, k) => {
+                const train = d.plan.kind === 'train'
+                const name = d.plan.kind === 'train' ? nameOf(d.plan.planId) : 'Ruhe'
+                return (
+                  <li
+                    key={d.date}
+                    className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 ${
+                      train ? 'bg-cocoa' : 'bg-sand/70'
+                    }`}
+                    aria-label={`${k === 0 ? 'Heute' : WEEKDAY_LONG[d.weekday]}: ${train ? name : 'Ruhetag'}`}
+                  >
+                    <span
+                      className={`text-[11px] font-medium ${k === 0 ? 'text-brand' : train ? 'text-bg/60' : 'text-cocoa-muted'}`}
+                    >
+                      {k === 0 ? 'Heute' : WEEKDAY_SHORT[d.weekday]}
+                    </span>
+                    {train ? (
+                      <span className="w-full truncate text-center text-[11px] font-semibold text-bg">{name}</span>
+                    ) : (
+                      <Moon size={13} className="my-px text-cocoa-muted" aria-hidden />
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
           )}
         </div>
-        {type === 'flexible' ? (
-          <p className="text-sm text-cocoa-light">
-            Keine festen Tage — du trainierst, wann es passt. Die App schlägt jeweils den Plan vor, der am längsten
-            nicht dran war.
-          </p>
-        ) : !hasTraining ? (
-          <p className="text-sm text-cocoa-light">Wähle mindestens einen Trainingstag.</p>
-        ) : (
-          <ul className="grid grid-cols-7 gap-1" aria-label="Vorschau der nächsten 7 Tage">
-            {preview.map((d, k) => {
-              const train = d.plan.kind === 'train'
-              const name = d.plan.kind === 'train' ? nameOf(d.plan.planId) : 'Ruhe'
-              return (
-                <li
-                  key={d.date}
-                  className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 ${
-                    train ? 'bg-cocoa' : 'bg-sand/70'
-                  }`}
-                  aria-label={`${k === 0 ? 'Heute' : WEEKDAY_LONG[d.weekday]}: ${d.plan.kind === 'train' ? name : 'Ruhetag'}`}
-                >
-                  <span
-                    className={`text-[11px] font-medium ${k === 0 ? 'text-brand' : train ? 'text-bg/60' : 'text-cocoa-muted'}`}
-                  >
-                    {k === 0 ? 'Heute' : WEEKDAY_SHORT[d.weekday]}
-                  </span>
-                  {train ? (
-                    <span className="w-full truncate text-center text-[11px] font-semibold text-bg">{name}</span>
-                  ) : (
-                    <Moon size={13} className="my-px text-cocoa-muted" aria-hidden />
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
-
-      <button className="btn-primary w-full gap-2 py-3" onClick={submit} disabled={busy || !hasTraining || saved}>
-        {saved ? (
-          <>
-            <Check size={18} strokeWidth={2.5} />
-            Gespeichert
-          </>
-        ) : busy ? (
-          '…'
-        ) : (
-          'Rhythmus speichern'
-        )}
-      </button>
-      {source === 'local' && (
-        <p className="text-center text-xs text-cocoa-muted">Wird vorerst nur auf diesem Gerät gespeichert.</p>
       )}
 
       {pick && (
@@ -377,8 +367,9 @@ function RhythmEditorInner() {
           onClose={() => setPick(null)}
         >
           <div className="space-y-2">
-            {[null, ...planList.map((p) => p.id)].map((id) => {
-              const current = pick.kind === 'weekday' ? days[pick.i] : pick.kind === 'step' ? steps[pick.i] : undefined
+            {[null, ...dayIds].map((id) => {
+              const current =
+                pick.kind === 'weekday' ? draft.days[pick.i] : pick.kind === 'step' ? steps[pick.i] : undefined
               const active = current !== undefined && current === id
               return (
                 <button
@@ -404,6 +395,39 @@ function RhythmEditorInner() {
           </div>
         </PremiumSheet>
       )}
+    </div>
+  )
+}
+
+/** −/+ in einer kleinen Schiene (abgerundetes Rechteck). */
+function Counter({
+  value,
+  perWeek = false,
+  label,
+  canDec,
+  canInc,
+  onChange,
+}: {
+  value: number
+  /** Vorleser: „pro Woche“ anhängen */
+  perWeek?: boolean
+  label: string
+  canDec: boolean
+  canInc: boolean
+  onChange: (v: number) => void
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-1 rounded-[14px] bg-sand p-1">
+      <IconBtn label={`${label}: weniger`} disabled={!canDec} onClick={() => onChange(value - 1)}>
+        <Minus size={16} />
+      </IconBtn>
+      <span className="tabular min-w-[2.5rem] text-center">
+        <span className="text-lg font-bold">{value}×</span>
+        {perWeek && <span className="sr-only"> pro Woche</span>}
+      </span>
+      <IconBtn label={`${label}: mehr`} disabled={!canInc} onClick={() => onChange(value + 1)}>
+        <Plus size={16} />
+      </IconBtn>
     </div>
   )
 }

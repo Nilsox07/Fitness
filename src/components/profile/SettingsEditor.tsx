@@ -1,10 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, Minus, Plus } from 'lucide-react'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
+import { usePrograms } from '../../hooks/usePrograms'
 import { useNutritionSettings } from '../../hooks/useNutrition'
 import { usePrefs } from '../../lib/prefs'
 import { getRestRules, getRestSeconds, setRestRules, setRestSeconds, type RestRules } from '../../lib/workoutSession'
 import { definesDays, describeSchedule, weeklyGoal } from '../../lib/schedule'
+import { describeProgram } from '../../lib/programs'
 import { DEFAULT_KCAL_BONUS, DEFAULT_MEAL_SPLIT, mealSplitSum, type MealSplit } from '../../lib/userPrefs'
 import { DAY_CUTOFF_H } from '../../lib/day'
 import { fmtLiters } from '../../lib/nutritionHome'
@@ -34,11 +36,16 @@ export function SettingsEditor({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () 
 
 function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () => void; onOpenGoal?: () => void }) {
   const { prefs, save, source } = useUserPrefs()
+  const programs = usePrograms()
   const { showNutrition } = usePrefs()
   const { data: nutrition } = useNutritionSettings()
 
-  const flexible = !definesDays(prefs.schedule)
-  const [perWeek, setPerWeek] = useState(weeklyGoal(prefs.schedule))
+  // Wochenziel kommt aus dem Rhythmus des aktiven Trainingsplans. Direkt änderbar nur ohne feste Tage
+  // und ohne Häufigkeit je Trainingstag – sonst geht's zum Plan.
+  const schedule = programs.active?.schedule ?? null
+  const perDay = schedule?.type === 'flexible' && !!schedule.perDay
+  const flexible = !definesDays(schedule) && !perDay
+  const [perWeek, setPerWeek] = useState(weeklyGoal(schedule))
   const [bonus, setBonus] = useState(prefs.kcalBonus)
   const [bonusMode, setBonusMode] = useState(prefs.kcalBonusMode)
   const [targetMode, setTargetMode] = useState(prefs.kcalTargetMode)
@@ -63,7 +70,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
   const sum = mealSplitSum(split)
   const splitOk = sum === 100
   const dirty =
-    (flexible && perWeek !== weeklyGoal(prefs.schedule)) ||
+    (flexible && perWeek !== weeklyGoal(schedule)) ||
     bonus !== prefs.kcalBonus ||
     bonusMode !== prefs.kcalBonusMode ||
     targetMode !== prefs.kcalTargetMode ||
@@ -101,11 +108,9 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
         showSugar,
         showSalt,
         setScheme: scheme,
-        // Wochenziel nur übernehmen, wenn geändert (sonst bleibt „kein Rhythmus“ bestehen)
-        ...(flexible && perWeek !== weeklyGoal(prefs.schedule)
-          ? { schedule: { type: 'flexible' as const, perWeek } }
-          : {}),
       })
+      // Wochenziel nur übernehmen, wenn geändert (sonst bleibt „kein Rhythmus“ bestehen) – im aktiven Plan
+      if (flexible && perWeek !== weeklyGoal(schedule)) await programs.setActiveSchedule({ type: 'flexible', perWeek })
       setSaved(true)
     } finally {
       setBusy(false)
@@ -118,7 +123,7 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
       <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa" style={enter(1)}>
         <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Wochenziel</p>
         <div className="mt-1 flex items-end justify-between gap-3">
-          <BigNum value={`${flexible ? perWeek : weeklyGoal(prefs.schedule)}×`} unit="Trainings pro Woche" size="xl" />
+          <BigNum value={`${flexible ? perWeek : weeklyGoal(schedule)}×`} unit="Trainings pro Woche" size="xl" />
           {flexible ? (
             <div className="flex shrink-0 gap-2 pb-0.5">
               <button
@@ -146,14 +151,14 @@ function SettingsEditorInner({ onOpenRhythm, onOpenGoal }: { onOpenRhythm: () =>
               onClick={onOpenRhythm}
               className="flex h-11 shrink-0 items-center gap-1 rounded-[12px] bg-bg/10 px-3.5 text-sm font-semibold dark:bg-white/10"
             >
-              Rhythmus <ChevronRight size={16} />
+              Plan <ChevronRight size={16} />
             </button>
           )}
         </div>
         <p className="mt-3 truncate text-[13px] text-bg/60 dark:text-cocoa-light">
           {flexible
             ? 'Ohne feste Tage – trainier, wann es passt'
-            : `Aus deinem Rhythmus · ${describeSchedule(prefs.schedule)}`}
+            : `${programs.active?.name ?? 'Dein Plan'} · ${perDay ? describeProgram(programs.active) : describeSchedule(schedule)}`}
         </p>
       </section>
 

@@ -29,8 +29,10 @@ export type Schedule =
     }
   | {
       type: 'flexible'
-      /** Trainings pro Woche (1–7) */
+      /** Trainings pro Woche (1–7); mit `perDay` = deren Summe */
       perWeek: number
+      /** Häufigkeit je Trainingstag (Plan-ID → 1–7 pro Woche), z. B. Oberkörper 2×, Unterkörper 1× */
+      perDay?: Record<string, number>
     }
 
 export type ScheduleType = Schedule['type']
@@ -76,6 +78,56 @@ export function daysBetween(a: string, b: string): number {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
+const num = (v: unknown, lo: number, hi: number, fallback: number): number => {
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? clamp(Math.round(n), lo, hi) : fallback
+}
+
+/** Summe der Häufigkeiten je Trainingstag (0 = keine festgelegt). */
+export function perDayTotal(perDay: Record<string, number> | undefined): number {
+  return Object.values(perDay ?? {}).reduce((a, b) => a + b, 0)
+}
+
+/** Häufigkeiten je Trainingstag bereinigen (1–7, höchstens 30 Einträge); leer → undefined. */
+function normalizePerDay(v: unknown, keep?: ReadonlySet<string>): Record<string, number> | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+  const out: Record<string, number> = {}
+  for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 30)) {
+    if (!k || k.length > 64 || (keep && !keep.has(k))) continue
+    out[k] = num(x, 1, 7, 1)
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+/** Flexibler Rhythmus mit stimmiger Wochensumme. */
+function flexible(perWeek: unknown, perDay: Record<string, number> | undefined): Schedule {
+  const total = perDayTotal(perDay)
+  return perDay
+    ? { type: 'flexible', perWeek: clamp(total, 1, 7), perDay }
+    : { type: 'flexible', perWeek: num(perWeek, 1, 7, 3) }
+}
+
+/** Beliebiges (DB-/localStorage-)Objekt → gültiger Rhythmus oder null. */
+export function normalizeSchedule(v: unknown): Schedule | null {
+  if (!v || typeof v !== 'object') return null
+  const s = v as Record<string, unknown>
+  const id = (x: unknown) => (typeof x === 'string' && x ? x : null)
+  if (s.type === 'weekdays' && Array.isArray(s.days)) {
+    return { type: 'weekdays', days: Array.from({ length: 7 }, (_, i) => id((s.days as unknown[])[i])) }
+  }
+  if (s.type === 'rotation' && Array.isArray(s.steps)) {
+    const steps = (s.steps as unknown[]).slice(0, 14).map(id)
+    const a = s.anchor as Record<string, unknown> | null | undefined
+    const anchor =
+      a && typeof a.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && steps.length > 0
+        ? { stepIndex: num(a.stepIndex, 0, steps.length - 1, 0), date: a.date }
+        : null
+    return { type: 'rotation', steps, anchor }
+  }
+  if (s.type === 'flexible') return flexible(s.perWeek, normalizePerDay(s.perDay))
+  return null
+}
+
 /** Hat der Rhythmus etwas festgelegt (mind. ein Trainingstag)? Flexibel zählt immer. */
 export function isConfigured(s: Schedule | null | undefined): s is Schedule {
   if (!s) return false
@@ -95,7 +147,11 @@ export function definesDays(s: Schedule | null | undefined): boolean {
  */
 export function sanitizeSchedule(s: Schedule | null | undefined, planIds: ReadonlySet<string>): Schedule | null {
   if (!s) return null
-  if (s.type === 'flexible') return { type: 'flexible', perWeek: clamp(Math.round(s.perWeek) || 1, 1, 7) }
+  if (s.type === 'flexible') {
+    const perDay = normalizePerDay(s.perDay, planIds)
+    // Alle Trainingstage gelöscht → bisherige Wochenzahl behalten
+    return perDay ? flexible(0, perDay) : { type: 'flexible', perWeek: clamp(Math.round(s.perWeek) || 1, 1, 7) }
+  }
   if (s.type === 'weekdays') {
     const days = Array.from({ length: 7 }, (_, i) => {
       const id = s.days[i] ?? null
@@ -277,11 +333,14 @@ export function todayPlan(schedule: Schedule | null | undefined, history: Histor
 /**
  * Wochenziel aus dem Rhythmus: Wochentage = Anzahl Trainingstage, Rotation =
  * Trainingsschritte pro Zyklus auf 7 Tage hochgerechnet (gerundet, 1–7),
- * flexibel = eingestellte Zahl. Ohne Rhythmus: 3.
+ * flexibel = eingestellte Zahl bzw. Summe der Häufigkeiten je Trainingstag. Ohne Rhythmus: 3.
  */
 export function weeklyGoal(schedule: Schedule | null | undefined): number {
   if (!isConfigured(schedule)) return DEFAULT_WEEKLY_GOAL
-  if (schedule.type === 'flexible') return clamp(Math.round(schedule.perWeek) || DEFAULT_WEEKLY_GOAL, 1, 7)
+  if (schedule.type === 'flexible') {
+    const total = perDayTotal(schedule.perDay)
+    return clamp(total || Math.round(schedule.perWeek) || DEFAULT_WEEKLY_GOAL, 1, 7)
+  }
   if (schedule.type === 'weekdays') return schedule.days.filter(Boolean).length
   const train = schedule.steps.filter(Boolean).length
   return clamp(Math.round((train * 7) / schedule.steps.length), 1, 7)

@@ -87,10 +87,8 @@ export function useToday(): TodaySummary {
     const week = weekDates(tday)
     const totals = sumEntries(entries ?? [])
     const trainedToday = trainedOn(tday, allSets)
-    const planName =
-      rhythm.today.kind === 'train'
-        ? ((plans ?? []).find((p) => rhythm.today.kind === 'train' && p.id === rhythm.today.planId)?.name ?? null)
-        : null
+    // Laut Rhythmus oder (flexibel) Vorschlag aus dem aktiven Trainingsplan – an Ruhetagen keiner
+    const planName = rhythm.pick.rest ? null : ((plans ?? []).find((p) => p.id === rhythm.pick.planId)?.name ?? null)
 
     // Uhr: letzte Nacht, Schritte heute, Tagesform
     const sleep = hasWatch ? ((sleepList ?? []).find((s) => s.date === day) ?? null) : null
@@ -181,6 +179,7 @@ export function useToday(): TodaySummary {
     allSets,
     plans,
     streakState,
+    rhythm.pick,
     rhythm.today,
     rhythm.goal,
     targetOn,

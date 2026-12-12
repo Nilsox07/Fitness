@@ -24,6 +24,8 @@ export function RestDayCard({
   onStartFree,
   index,
   buddy,
+  inPlan,
+  programName = null,
 }: {
   plans: PlanWithExercises[]
   /** Nächstes geplantes Training, z. B. { name: 'Pull', when: 'morgen' } */
@@ -39,6 +41,10 @@ export function RestDayCard({
   index: number
   /** Buddy sitzt oben rechts auf der Karte, sein Spruch steht oben in der Karte. */
   buddy?: HeroBuddyData
+  /** Trainingstage des aktiven Plans (stehen in der Auswahl oben) */
+  inPlan?: ReadonlySet<string>
+  /** Name des aktiven Trainingsplans */
+  programName?: string | null
 }) {
   const [pickOpen, setPickOpen] = useState(false)
 
@@ -52,7 +58,9 @@ export function RestDayCard({
               <Moon size={22} />
             </span>
             <div className="min-w-0">
-              <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Laut Rhythmus</p>
+              <p className="truncate text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
+                Laut Rhythmus{programName && ` · ${programName}`}
+              </p>
               <h2 className="text-[32px] font-bold leading-none tracking-[-0.035em]">Heute Ruhetag</h2>
             </div>
           </div>
@@ -109,6 +117,8 @@ export function RestDayCard({
           busy={busy}
           onPick={onStartPlan}
           onClose={() => setPickOpen(false)}
+          inPlan={inPlan}
+          programName={programName}
         />
       )}
     </section>

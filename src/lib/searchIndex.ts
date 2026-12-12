@@ -72,6 +72,22 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
       'einrichtung intro neu anfangen ziel trainingsplan cardio ausdauer plan erstellen zuhause draußen geräte kurzhanteln trainingsdauer schwerpunkt verletzung beschwerden alltag',
   },
   {
+    id: 'program-switch',
+    label: 'Trainingsplan wechseln',
+    sub: 'Einen Plan aktivieren, die anderen pausieren',
+    section: 'Training',
+    to: '/plans',
+    keywords: 'plan wechseln pausieren aktivieren aktiv inaktiv deaktivieren trainingsplan programm vorschlag',
+  },
+  {
+    id: 'program-new',
+    label: 'Neuer Trainingsplan',
+    sub: 'Trainingstage wählen, Rhythmus festlegen',
+    section: 'Training',
+    to: '/plans?program=new',
+    keywords: 'trainingsplan erstellen anlegen neu programm trainingstage häufigkeit pro woche zweimal rhythmus',
+  },
+  {
     id: 'rhythm',
     label: 'Trainingsrhythmus',
     sub: 'Welche Tage du trainierst',
