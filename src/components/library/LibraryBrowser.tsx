@@ -15,6 +15,7 @@ import { figureForLibraryId } from '../../lib/figure/catalog'
 import { ExerciseAnimation } from './ExerciseAnimation'
 import { Cues, Steps } from './ExerciseHowTo'
 import { useAddFromLibrary, useLibrary, useLibraryLinks } from './useLibrary'
+import { VariantsCard } from './VariantsCard'
 
 const PAGE = 40
 
@@ -229,6 +230,15 @@ export function LibraryBrowser({
             <Plus size={18} /> {busy ? 'Füge hinzu…' : 'Zu meinen Übungen hinzufügen'}
           </button>
         )}
+        <VariantsCard
+          libraryId={selected.id}
+          onPick={(item) => {
+            // Von Detail zu Detail: Listenposition für „Zurück“ behalten
+            setSelected(item)
+            requestAnimationFrame(() => scroller().to(0))
+          }}
+          surface={inline ? 'page' : 'sheet'}
+        />
         {footer}
       </div>
     )

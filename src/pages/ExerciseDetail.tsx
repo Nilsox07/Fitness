@@ -29,6 +29,7 @@ import { BigNum, CapsuleBars, Label, SectionHead } from '../components/ui/f2'
 import { enter } from '../components/home/motion'
 import { useLibrary, useLibraryMatch } from '../components/library/useLibrary'
 import { LibrarySheet } from '../components/library/LibrarySheet'
+import { VariantsCard } from '../components/library/VariantsCard'
 import { setLink, suggestLinks } from '../lib/exerciseLibrary'
 import { askConfirm } from '../components/ui/ConfirmHost'
 
@@ -621,6 +622,8 @@ export default function ExerciseDetail() {
           </button>
         )
       )}
+
+      <VariantsCard libraryId={howTo?.id} exercise={exercise} style={enter(3)} />
 
       {/* Einstellungen (eingeklappt) */}
       <section className="space-y-2">

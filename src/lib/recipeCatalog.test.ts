@@ -5,8 +5,8 @@ const count = (pred: (r: CatalogRecipe) => boolean) => RECIPE_CATALOG.filter(pre
 const formulaKcal = (r: CatalogRecipe) => 4 * r.protein + 4 * r.carbs + 9 * r.fat + 2 * r.fiber
 
 describe('RECIPE_CATALOG', () => {
-  it('hat mindestens 160 Rezepte mit eindeutigen, stabilen IDs und Titeln', () => {
-    expect(RECIPE_CATALOG.length).toBeGreaterThanOrEqual(160)
+  it('hat mindestens 190 Rezepte mit eindeutigen, stabilen IDs und Titeln', () => {
+    expect(RECIPE_CATALOG.length).toBeGreaterThanOrEqual(190)
     const ids = RECIPE_CATALOG.map((r) => r.id)
     expect(new Set(ids).size).toBe(ids.length)
     for (const id of ids) expect(id).toMatch(/^c-[a-z0-9]+(-[a-z0-9]+)*$/)
@@ -44,6 +44,22 @@ describe('RECIPE_CATALOG', () => {
       const diff = Math.abs(formulaKcal(r) - r.kcal) / r.kcal
       expect(diff, r.id).toBeLessThanOrEqual(0.12)
     }
+  })
+
+  it('Makros sind in sich stimmig (Eiweiß, Kohlenhydrate und Fett erklären die kcal)', () => {
+    for (const r of RECIPE_CATALOG) {
+      const macroKcal = 4 * r.protein + 4 * r.carbs + 9 * r.fat
+      // Ballaststoffe liefern ca. 2 kcal/g – ohne sie darf die Summe nur knapp darunter liegen.
+      expect(macroKcal, r.id).toBeLessThanOrEqual(r.kcal * 1.1)
+      expect(macroKcal + 2 * r.fiber, r.id).toBeGreaterThanOrEqual(r.kcal * 0.88)
+      expect(r.fiber, r.id).toBeLessThanOrEqual(30)
+    }
+  })
+
+  it('Meal-Prep-Rezepte ergeben mehrere Portionen', () => {
+    const prep = RECIPE_CATALOG.filter((r) => /Meal-Prep|zum Vorbereiten/.test(r.title))
+    expect(prep.length).toBeGreaterThanOrEqual(4)
+    for (const r of prep) expect(r.servings, r.id).toBeGreaterThanOrEqual(3)
   })
 
   it('Makro-Tags sind konsistent mit den Nährwerten', () => {
