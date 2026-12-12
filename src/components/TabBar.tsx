@@ -102,6 +102,13 @@ function isTabActive(t: Tab, pathname: string): boolean {
 }
 
 /**
+ * Fläche von Menüleiste und Buddy-Knopf: hebt sich vom Inhalt ab – hell mit feiner Kontur und weichem
+ * Schatten, dunkel eine Stufe heller (Graphit wie Hauptkarten) mit heller Haarlinie.
+ */
+const BAR_SURFACE =
+  'bg-cream ring-1 ring-black/[0.07] shadow-[0_2px_6px_rgb(0_0_0/0.06),0_16px_36px_-10px_rgb(0_0_0/0.30)] dark:bg-[rgb(var(--c-raised))] dark:ring-white/[0.13] dark:shadow-[0_16px_36px_-8px_rgb(0_0_0/0.9)]'
+
+/**
  * Schwebende Kapsel-Leiste: aktiver Bereich als dunkle Kapsel mit Namen (gleitet weich auf),
  * daneben ein eigener runder Buddy-Knopf – er liegt nie über dem Inhalt.
  */
@@ -116,8 +123,13 @@ function FloatingTabBar({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
         overlay ? 'translate-y-[140%]' : ''
       }`}
     >
+      {/* Neutrale Abblendung: Inhalt läuft hinter der Leiste in den grauen Grund aus (kein Farbverlauf) */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[calc(100%+32px)] bg-gradient-to-t from-bg from-40% to-transparent"
+      />
       <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-2">
-        <div className="flex h-16 min-w-0 flex-1 items-center justify-between rounded-full bg-cream p-2 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.04] dark:shadow-none dark:ring-white/[0.06]">
+        <div className={`flex h-16 min-w-0 flex-1 items-center justify-between rounded-full p-2 ${BAR_SURFACE}`}>
           {tabs.map((t, i) => {
             const on = i === active
             return (
@@ -129,7 +141,7 @@ function FloatingTabBar({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
                 aria-current={on ? 'page' : undefined}
                 onClick={() => !on && void haptic()}
                 className={`flex h-12 min-w-11 items-center justify-center rounded-full text-sm font-semibold transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] active:scale-95 ${
-                  on ? 'bg-cocoa px-3.5 text-bg' : 'px-2.5 text-cocoa-muted hover:text-cocoa'
+                  on ? 'bg-cocoa px-3.5 text-bg' : 'px-2.5 text-cocoa-muted hover:text-cocoa dark:text-cocoa-light'
                 }`}
               >
                 <t.Icon className="h-[22px] w-[22px] shrink-0" />
@@ -144,7 +156,7 @@ function FloatingTabBar({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
             )
           })}
         </div>
-        <BuddyButton />
+        <BuddyButton className={BAR_SURFACE} />
       </div>
     </nav>
   )

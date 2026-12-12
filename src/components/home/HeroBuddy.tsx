@@ -4,11 +4,18 @@ import { BuddyBubble } from '../buddy/BuddyBubble'
 
 export interface HeroBuddyData {
   mood: BuddyMood
+  /** Kernaussage (fett, kurz) */
   line: string
+  /** Unterzeile mit dem konkreten Vorschlag */
+  sub?: string
   stage: number
   skin: string
-  /** Sprechblase antippbar (z. B. „Frag Buddy“ oder passende Aktion) */
+  /** Hinweis antippbar (Buddy mit passender KI-Frage öffnen) */
   onLine?: () => void
+  /** Knopf für die Handlung (z. B. „Starten“, „Eintragen“) */
+  action?: { label: string; run: () => void; plus?: boolean }
+  /** „Später“: Hinweis für heute ausblenden */
+  onLater?: () => void
   /** true = Seiten-Tipp (passt zur Seite), false = allgemeiner Spruch */
   fromTip?: boolean
 }

@@ -12,9 +12,17 @@ import { useLeaderboard } from '../../hooks/useSocial'
 import { useAuth } from '../../lib/auth'
 import { usePrefs } from '../../lib/prefs'
 import { baseline } from '../../lib/health'
-import { pageTip, type Tip, type TipPage } from '../../lib/buddyTips'
+import { findMuscleGap, pageTips, type Tip, type TipPage } from '../../lib/buddyTips'
 import { useAiGate } from '../../hooks/usePremium'
 import { useSleepPlan } from '../../hooks/useRecovery'
+import { useAllSets } from '../../hooks/useWorkouts'
+import { useExercises } from '../../hooks/useExercises'
+import { usePlans } from '../../hooks/usePlans'
+import { useBodyWeights } from '../../hooks/useBodyWeight'
+import { useDietStyle } from '../../hooks/useNutrition'
+import { lastTrainedPerMuscle, sessionDates } from '../../lib/analytics'
+import { daysBetween, weekdayIndex } from '../../lib/schedule'
+import { localDate } from '../../lib/day'
 
 const HIDDEN_KEY = 'buddy_tip_hidden'
 
@@ -123,6 +131,12 @@ export function hideTip(key: string, day: string): void {
 
 /** Tipp für eine Seite aus den echten Daten (ohne KI). */
 export function usePageTip(page: TipPage | null): { tip: Tip | null; day: string; loading: boolean } {
+  const { tips, day, loading } = usePageTips(page)
+  return { tip: tips[0] ?? null, day, loading }
+}
+
+/** Alle passenden Hinweise einer Seite, das Wichtigste zuerst (für „Später“ → nächster Hinweis). */
+export function usePageTips(page: TipPage | null): { tips: Tip[]; day: string; loading: boolean } {
   const t = useToday()
   const { user } = useAuth()
   const { showNutrition, showSocial, hasWatch } = usePrefs()
@@ -130,10 +144,47 @@ export function usePageTip(page: TipPage | null): { tip: Tip | null; day: string
   const { data: board } = useLeaderboard()
   const gate = useAiGate()
   const plan = useSleepPlan()
-  const tip = useMemo(
+  const { data: allSets } = useAllSets()
+  const { data: exercises } = useExercises()
+  const { data: plans } = usePlans()
+  const { data: weights } = useBodyWeights()
+  const diet = useDietStyle()
+
+  // Training: Tage seit dem letzten Training und die größte Lücke bei einer Hauptmuskelgruppe
+  const training = useMemo(() => {
+    if (!allSets) return { daysSince: undefined, gap: null }
+    const dates = sessionDates(allSets).filter((d) => d <= t.trainingDay)
+    const last = dates.sort().pop()
+    const daysSince = last ? daysBetween(last, t.trainingDay) : null
+    if (!exercises || !plans) return { daysSince, gap: null }
+    const muscleOf = new Map(exercises.map((e) => [e.id, e.muscle_group as string]))
+    const gap = findMuscleGap(
+      lastTrainedPerMuscle(allSets, exercises, new Date(t.trainingDay + 'T12:00:00')),
+      plans.map((p) => ({
+        id: p.id,
+        name: p.name,
+        muscles: p.exercise_ids.map((id) => muscleOf.get(id)).filter((m): m is string => !!m),
+      })),
+      new Set(muscleOf.values()),
+    )
+    return { daysSince, gap }
+  }, [allSets, exercises, plans, t.trainingDay])
+
+  const daysSinceWeigh = useMemo(() => {
+    if (!weights) return undefined
+    const last = weights[weights.length - 1]?.date
+    return last ? daysBetween(last, localDate()) : null
+  }, [weights])
+
+  const dietKind = diet.restrictions.includes('vegan')
+    ? ('vegan' as const)
+    : diet.restrictions.includes('vegetarian')
+      ? ('vegetarian' as const)
+      : null
+  const tips = useMemo(
     () =>
       page
-        ? pageTip(page, {
+        ? pageTips(page, {
             hour: new Date().getHours(),
             kcalEaten: t.kcalEaten,
             kcalTarget: t.kcalTarget,
@@ -158,9 +209,28 @@ export function usePageTip(page: TipPage | null): { tip: Tip | null; day: string
             aiPlus: gate.canUse,
             bedAt: plan?.bedAt ?? null,
             recovery: t.recovery?.value ?? null,
+            weekday: weekdayIndex(t.trainingDay),
+            daysSinceTraining: training.daysSince,
+            muscleGap: training.gap,
+            diet: dietKind,
+            daysSinceWeigh,
           })
-        : null,
-    [page, t, daily, board, user, showNutrition, showSocial, hasWatch, gate.canUse, plan],
+        : [],
+    [
+      page,
+      t,
+      daily,
+      board,
+      user,
+      showNutrition,
+      showSocial,
+      hasWatch,
+      gate.canUse,
+      plan,
+      training,
+      dietKind,
+      daysSinceWeigh,
+    ],
   )
-  return { tip, day: t.day, loading: t.loading }
+  return { tips, day: t.day, loading: t.loading }
 }

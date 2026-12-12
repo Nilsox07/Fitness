@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import {
   Activity,
   Armchair,
-  Bandage,
+  Bell,
   Bike,
   Check,
   ChevronLeft,
+  CircleSlash,
+  Download,
   Droplet,
   Dumbbell,
   Flame,
@@ -15,8 +17,8 @@ import {
   HeartPulse,
   House,
   Info,
-  ShieldCheck,
   Sprout,
+  Target,
   Timer,
   Trees,
   TrendingUp,
@@ -27,13 +29,15 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { MyBuddy } from '../buddy/MyBuddy'
-import { Hero } from '../health/ui'
+import { HERO_CLS, HERO_SUB } from '../health/ui'
 import type { BuddyMood } from '../../lib/buddyMood'
 import { usePrefs } from '../../lib/prefs'
+import { useAuth } from '../../lib/auth'
 import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { useCreateExercise, useExercises } from '../../hooks/useExercises'
 import { nextPlanPosition, useAddPlanExercise, useCreatePlan, usePlans } from '../../hooks/usePlans'
 import { useNutritionSettings, useUpsertNutritionSettings } from '../../hooks/useNutrition'
+import { useUpsertBodyWeight } from '../../hooks/useBodyWeight'
 import { useLibrary } from '../library/useLibrary'
 import { getLinks, normalize, setLinks } from '../../lib/exerciseLibrary'
 import { planStarter } from '../../lib/starterSets'
@@ -42,6 +46,9 @@ import { withWidget } from '../../lib/dashboard'
 import { markSeen } from '../../lib/whatsnew'
 import { isNative, requestNotifyPermission } from '../../lib/native'
 import { computeTargets, defaultWaterTarget } from '../../lib/nutrition'
+import { useBackClose } from '../../lib/backStack'
+import { consentFromMeta, hasValidConsent } from '../../lib/consent'
+import { localDate } from '../../lib/day'
 import {
   CARDIO_KINDS,
   DAILY,
@@ -56,8 +63,8 @@ import {
   buildCardioPlan,
   buildSchedule,
   buildTemplate,
-  cardioHowTo,
   cardioTitle,
+  dayList,
   nutritionGoalFor,
   starterProgramName,
   suggestCardioPerWeek,
@@ -69,10 +76,19 @@ import {
   type CardioSession,
   type Daily,
   type Experience,
-  type FitGoal,
   type Focus,
   type OnboardingAnswers,
 } from '../../lib/onboarding'
+import {
+  EMPTY_BODY,
+  bodyFieldError,
+  normalizeDraft,
+  parseBody,
+  stepOrder,
+  type BodyText,
+  type IntroDraft,
+  type IntroStep,
+} from '../../lib/onboardingFlow'
 import type { Sex } from '../../types'
 import { errText } from '../../lib/errorText'
 
@@ -93,16 +109,14 @@ const OB_ICON: Record<string, LucideIcon> = {
   bike: Bike,
   walk: Footprints,
   any: Timer,
-  none: Dumbbell,
+  none: CircleSlash,
   new: Sprout,
   some: TrendingUp,
   pro: Trophy,
-  no: ShieldCheck,
-  yes: Bandage,
 }
-function obIcon(id: string) {
+function obIcon(id: string, size = 20) {
   const I = OB_ICON[id] ?? Dumbbell
-  return <I size={20} />
+  return <I size={size} />
 }
 export const OPEN_ONBOARDING_EVENT = 'open-onboarding'
 
@@ -111,16 +125,22 @@ export function openPlanWizard(): void {
   window.dispatchEvent(new Event(OPEN_ONBOARDING_EVENT))
 }
 
-/** Zeigt das Intro beim ersten Start – und auf Wunsch erneut. */
+/**
+ * Zeigt die Einführung beim ersten Start – und auf Wunsch die Plan-Fragen erneut.
+ * Automatisch erst, wenn die echten Einstellungen geladen sind (nicht nur Cache, offline oder Fehler –
+ * sonst sähen bestehende Konten die Einführung) und die Einwilligung vorliegt (die kommt zuerst).
+ */
 export function OnboardingHost() {
-  const { prefs, ready } = useUserPrefs()
+  const { user } = useAuth()
+  const { prefs, source } = useUserPrefs()
   const [manual, setManual] = useState(false)
   const [closed, setClosed] = useState(false)
   // Einmal geöffnet, bleibt es offen bis zum Schließen (auch wenn „onboarded“ beim Speichern wechselt)
   const [auto, setAuto] = useState(false)
+  const consentOk = hasValidConsent(prefs.consent) || hasValidConsent(consentFromMeta(user?.user_metadata))
   useEffect(() => {
-    if (ready && !prefs.onboarded) setAuto(true)
-  }, [ready, prefs.onboarded])
+    if (source !== null && consentOk && !prefs.onboarded) setAuto(true)
+  }, [source, consentOk, prefs.onboarded])
   useEffect(() => {
     const on = () => {
       setClosed(false)
@@ -143,31 +163,51 @@ export function OnboardingHost() {
   )
 }
 
-type Step =
-  | 'hello'
-  | 'goal'
-  | 'level'
-  | 'place'
-  | 'days'
-  | 'cardio'
-  | 'focus'
-  | 'limits'
-  | 'modules'
-  | 'daily'
-  | 'body'
-  | 'plan'
-  | 'done'
+type Step = IntroStep
 
 const LIMITS_HINT =
   'Bitte kläre dein Training vorher mit Ärztin/Arzt oder Physio ab. Wir erstellen keinen medizinischen Plan.'
 
+/** Zwischenstand der Einführung (pro Gerät) – Weitermachen, wenn die App mittendrin geschlossen wurde. */
+const DRAFT_KEY = 'onboarding_draft'
+function readDraft(uid: string | undefined): IntroDraft | null {
+  if (!uid) return null
+  try {
+    return normalizeDraft(JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'), uid)
+  } catch {
+    return null
+  }
+}
+function writeDraft(d: IntroDraft | null) {
+  try {
+    if (d) localStorage.setItem(DRAFT_KEY, JSON.stringify(d))
+    else localStorage.removeItem(DRAFT_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Was Buddy pro Schritt sagt (eine Zeile) und die Frage dazu. */
+const SAY: Record<Exclude<Step, 'hello' | 'done'>, { mood: BuddyMood; say: string; title: string }> = {
+  goal: { mood: 'focus', say: 'Dann weiß ich, worauf wir hinarbeiten.', title: 'Was ist dein Ziel?' },
+  body: { mood: 'happy', say: 'Für Kalorien, Pulszonen und Verlauf.', title: 'Ein bisschen über dich' },
+  where: { mood: 'focus', say: 'Danach suche ich die Übungen aus.', title: 'Wo trainierst du?' },
+  week: { mood: 'cheer', say: 'Ich verteile alles sinnvoll.', title: 'Deine Trainingswoche' },
+  fine: { mood: 'focus', say: 'Fast geschafft – noch der Feinschliff.', title: 'Worauf soll ich achten?' },
+  modules: { mood: 'happy', say: 'Alles andere blende ich aus.', title: 'Was möchtest du nutzen?' },
+  daily: { mood: 'happy', say: 'Ohne Sport – für dein Kalorienziel.', title: 'Wie aktiv ist dein Alltag?' },
+  plan: { mood: 'proud', say: 'Fertig! So sieht deine Woche aus.', title: 'Dein Plan steht' },
+}
+
 function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => void }) {
   const planOnly = mode === 'plan'
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { prefs, save } = useUserPrefs()
   const mods = usePrefs()
   const { data: settings } = useNutritionSettings()
   const upsertNutrition = useUpsertNutritionSettings()
+  const upsertWeight = useUpsertBodyWeight()
   const { list } = useLibrary()
   const { data: mine } = useExercises()
   const { data: plans } = usePlans()
@@ -175,57 +215,68 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
   const createPlan = useCreatePlan()
   const addPlanEx = useAddPlanExercise()
 
-  const [step, setStep] = useState<Step>(planOnly ? 'goal' : 'hello')
-  const [a, setA] = useState<OnboardingAnswers>({
-    ...DEFAULT_ANSWERS,
-    goal: prefs.fitGoal ?? 'muscle',
-    gymDays: suggestDays(3),
-  })
-  const [limitsNote, setLimitsNote] = useState('')
-  const [useNutrition, setUseNutrition] = useState(mods.showNutrition)
-  const [useWatch, setUseWatch] = useState(mods.hasWatch)
-  const [useSocial, setUseSocial] = useState(mods.showSocial)
-  const [useCycle, setUseCycle] = useState(mods.hasCycle)
-  const [body, setBody] = useState({
-    sex: (settings?.sex === 'f' ? 'f' : 'm') as Sex,
-    age: settings?.age ?? 30,
-    height: settings?.height_cm ?? 175,
-    weight: settings?.weight_kg ?? 75,
-  })
+  // Zwischenstand vom letzten Mal (nur Einführung)
+  const [draft] = useState(() => (planOnly ? null : readDraft(user?.id)))
+  const [step, setStep] = useState<Step>(draft?.step ?? (planOnly ? 'goal' : 'hello'))
+  const [a, setA] = useState<OnboardingAnswers>(
+    () =>
+      draft?.answers ?? {
+        ...DEFAULT_ANSWERS,
+        goal: prefs.fitGoal ?? 'muscle',
+        gymDays: suggestDays(3),
+      },
+  )
+  const [limitsNote, setLimitsNote] = useState(draft?.limitsNote ?? '')
+  const [useNutrition, setUseNutrition] = useState(draft?.modules.nutrition ?? mods.showNutrition)
+  const [useWatch, setUseWatch] = useState(draft?.modules.watch ?? mods.hasWatch)
+  const [useSocial, setUseSocial] = useState(draft?.modules.social ?? mods.showSocial)
+  const [useCycle, setUseCycle] = useState(draft?.modules.cycle ?? mods.hasCycle)
+  const [sex, setSex] = useState<Sex | null>(draft?.sex ?? settings?.sex ?? null)
+  const [bodyText, setBodyText] = useState<BodyText>(draft?.body ?? EMPTY_BODY)
   const [busy, setBusy] = useState<string | null>(null)
-  const [notifyAsk, setNotifyAsk] = useState<'open' | 'done'>('open')
+  const [notify, setNotify] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
-  // Alltag nur, wenn ein Kalorienziel berechnet wird (beim neuen Plan mit gespeicherten Körperdaten)
-  const order: Step[] = planOnly
-    ? [
-        'goal',
-        'level',
-        'place',
-        'days',
-        'cardio',
-        'focus',
-        'limits',
-        ...(useNutrition && settings ? ['daily' as const] : []),
-        'plan',
-      ]
-    : [
-        'hello',
-        'goal',
-        'level',
-        'place',
-        'days',
-        'cardio',
-        'focus',
-        'limits',
-        'modules',
-        ...(useNutrition ? (['daily', 'body'] as const) : []),
-        'plan',
-      ]
-  const idx = order.indexOf(step)
+  // Vorhandene Körperdaten (z. B. aus dem Ernährungsmodul) übernehmen, solange nichts eingetragen ist
+  useEffect(() => {
+    if (!settings || draft) return
+    setBodyText((t) =>
+      t.age || t.height || t.weight
+        ? t
+        : { ...t, age: String(settings.age), height: String(settings.height_cm), weight: String(settings.weight_kg) },
+    )
+    setSex(settings.sex === 'f' ? 'f' : 'm')
+  }, [settings, draft])
+  const bodyVals = sex ? parseBody(sex, bodyText) : null
+  // Form wie bisher (für das Kalorienziel beim Speichern)
+  const body = {
+    sex: sex ?? 'm',
+    age: bodyVals?.age ?? 30,
+    height: bodyVals?.height ?? 175,
+    weight: bodyVals?.weight ?? 75,
+  }
+
+  const order: Step[] = stepOrder(planOnly, useNutrition && !!settings)
+  const idx = Math.max(0, order.indexOf(step))
   const next = () => setStep(order[Math.min(order.length - 1, idx + 1)])
   const back = () => idx > 0 && setStep(order[idx - 1])
   const set = <K extends keyof OnboardingAnswers>(k: K, v: OnboardingAnswers[K]) => setA((x) => ({ ...x, [k]: v }))
+  // Android-Zurück: einen Schritt zurück (im ersten Schritt normal zurück)
+  useBackClose(() => !busy && back(), idx > 0 && step !== 'done')
+
+  // Zwischenstand merken – beim nächsten Start geht es hier weiter
+  useEffect(() => {
+    if (planOnly || !user?.id || step === 'done') return
+    writeDraft({
+      uid: user.id,
+      step,
+      answers: a,
+      sex,
+      body: bodyText,
+      limitsNote,
+      modules: { nutrition: useNutrition, watch: useWatch, social: useSocial, cycle: useCycle },
+    })
+  }, [planOnly, user?.id, step, a, sex, bodyText, limitsNote, useNutrition, useWatch, useSocial, useCycle])
 
   const template = useMemo(() => buildTemplate(a), [a])
   const cardio = useMemo(() => buildCardioPlan(a), [a])
@@ -233,12 +284,108 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
     template.plans.map((p) => p.name),
     a.gymDays,
   )
+  // Kalorienziel für die Vorschau (gleiche Rechnung wie beim Speichern)
+  const kcalPreview = useMemo(() => {
+    if (!useNutrition) return null
+    const b = planOnly
+      ? settings
+        ? { sex: settings.sex, age: settings.age, height: settings.height_cm, weight: settings.weight_kg }
+        : null
+      : bodyVals
+    if (!b) return null
+    return computeTargets({
+      sex: b.sex,
+      age: b.age,
+      height_cm: b.height,
+      weight_kg: b.weight,
+      activity: activityFor(a.gymDays.length + (cardio?.sessions.length ?? 0), a.daily),
+      goal: nutritionGoalFor(a.goal, a.experience),
+    })
+  }, [useNutrition, planOnly, settings, bodyVals, a, cardio])
 
   async function skip() {
     markSeen()
+    writeDraft(null)
     await save({ onboarded: true })
     onClose()
   }
+
+  /** Schon Daten in einer anderen App: Einführung als erledigt merken und zum Import. */
+  async function toImport() {
+    markSeen()
+    writeDraft(null)
+    await save({ onboarded: true })
+    onClose()
+    navigate('/profile?s=import')
+  }
+
+  /**
+   * Körperdaten immer speichern (auch ohne Ernährungsmodul): Gewicht als erster Eintrag im Verlauf,
+   * Körperwerte für Pulszonen und Kalorienverbrauch, Zielgewicht. Mit Ernährung speichert `finish`
+   * die Körperwerte samt Kalorienziel.
+   */
+  async function saveBody() {
+    if (planOnly || !bodyVals) return
+    await upsertWeight.mutateAsync({ date: localDate(), weight_kg: bodyVals.weight })
+    if (!useNutrition) {
+      const goal = nutritionGoalFor(a.goal, a.experience)
+      const activity = activityFor(a.gymDays.length + (cardio?.sessions.length ?? 0), a.daily)
+      const t = computeTargets({
+        sex: bodyVals.sex,
+        age: bodyVals.age,
+        height_cm: bodyVals.height,
+        weight_kg: bodyVals.weight,
+        activity,
+        goal,
+      })
+      await upsertNutrition.mutateAsync({
+        sex: bodyVals.sex,
+        age: bodyVals.age,
+        height_cm: bodyVals.height,
+        weight_kg: bodyVals.weight,
+        activity,
+        goal,
+        kcal_target: t.kcal,
+        protein_target: t.protein,
+        carbs_target: t.carbs,
+        fat_target: t.fat,
+        water_target_ml: settings?.water_target_ml ?? defaultWaterTarget(bodyVals.weight),
+      })
+    }
+    if (bodyVals.target !== null)
+      await save({ targetWeight: bodyVals.target, targetWeightSince: prefs.targetWeightSince ?? localDate() })
+  }
+
+  /** „Los geht’s“: erst Körperdaten, dann Plan anlegen (finish). Offline gar nicht erst anfangen. */
+  async function start() {
+    if (busy) return
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setErr('Du bist offline. Verbinde dich kurz – dann lege ich deinen Plan an.')
+      return
+    }
+    setErr(null)
+    try {
+      setBusy('Körperdaten speichern …')
+      await saveBody()
+    } catch (e) {
+      setBusy(null)
+      setErr(`Das hat nicht geklappt (${errText(e, 'Fehler')}). Nochmal versuchen?`)
+      return
+    }
+    setBusy(null)
+    if (notify) void requestNotifyPermission()
+    await finish()
+  }
+
+  // Fertig: Einführung schließen und los (beim neuen Plan zeigt „done“ eine kurze Bestätigung)
+  useEffect(() => {
+    if (step !== 'done') return
+    writeDraft(null)
+    if (planOnly) return
+    onClose()
+    navigate('/today')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
 
   async function finish() {
     if (!list || !mine || !plans || busy) return
@@ -353,47 +500,39 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
     }
   }
 
-  if (step === 'done')
+  if (step === 'done') {
+    // Einführung: schließt sich direkt (siehe oben). Neuer Plan: kurze Bestätigung.
+    if (!planOnly) return null
     return (
       <Screen>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <MyBuddy size={140} mood="cheer" />
-          <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">
-            {planOnly ? 'Neuer Plan steht!' : 'Alles bereit!'}
-          </h1>
-          <p className="max-w-[18rem] text-[15px] text-cocoa-light">
-            {planOnly
-              ? 'Pläne und Trainingstage sind aktualisiert.'
-              : 'Dein Plan steht. Fragen? Tipp unten rechts auf mich.'}
-          </p>
+          <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">Neuer Plan steht!</h1>
+          <p className="max-w-[18rem] text-[15px] text-cocoa-light">Pläne und Trainingstage sind aktualisiert.</p>
           {a.limits && <LimitsHint note={limitsNote} />}
         </div>
         <button
           className="btn-primary h-[54px] w-full text-base"
           onClick={() => {
             onClose()
-            navigate(planOnly ? '/plans' : '/today')
+            navigate('/plans')
           }}
         >
-          {planOnly ? 'Zu meinen Plänen' : 'Los geht’s'}
+          Zu meinen Plänen
         </button>
-        {!planOnly && isNative() && notifyAsk !== 'done' && (
-          <button
-            className="h-11 w-full text-[15px] font-semibold text-cocoa-light active:opacity-60"
-            onClick={async () => {
-              await requestNotifyPermission()
-              setNotifyAsk('done')
-            }}
-          >
-            Erinnerungen erlauben
-          </button>
-        )}
       </Screen>
     )
+  }
+
+  const fieldErr = bodyFieldError(bodyText)
+  const canNext = step === 'week' ? a.gymDays.length > 0 : step === 'body' ? !!bodyVals : true
+  const ready = !!list && !!mine && !!plans
+  const ask = step !== 'hello' ? SAY[step] : null
+  const questions = order.length - 2
 
   return (
     <Screen>
-      {/* Kopf: zurück · Fortschritt · überspringen */}
+      {/* Kopf: zurück · Fortschritt in Segmenten · überspringen */}
       <div className="flex items-center gap-3">
         <button
           aria-label="Zurück"
@@ -403,11 +542,20 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
         >
           <ChevronLeft size={20} />
         </button>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand-dark/60">
-          <div
-            className="h-full rounded-full bg-brand transition-all duration-500"
-            style={{ width: `${((idx + 1) / order.length) * 100}%` }}
-          />
+        <div
+          className="flex flex-1 gap-1"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={order.length}
+          aria-valuenow={idx + 1}
+          aria-label={`Schritt ${idx + 1} von ${order.length}`}
+        >
+          {order.map((s, i) => (
+            <span
+              key={s}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${i <= idx ? 'bg-brand' : 'bg-sand-dark/70'}`}
+            />
+          ))}
         </div>
         <button
           className="py-2 text-sm font-semibold text-cocoa-light"
@@ -418,63 +566,128 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
         </button>
       </div>
 
-      <div key={step} className="anim-fade -mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 pb-2 pt-6">
+      <div key={step} className="anim-fade -mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-2 pt-4">
+        {ask && <Ask mood={ask.mood} say={ask.say} title={ask.title} compact={step === 'plan'} />}
+
         {step === 'hello' && (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-            <MyBuddy size={150} mood="happy" />
-            <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">Hi, ich bin Buddy!</h1>
-            <p className="max-w-[18rem] text-[15px] text-cocoa-light">
-              Ein paar kurze Fragen – dann bekommst du deinen persönlichen Plan.
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <MyBuddy size={132} mood="happy" />
+            <h1 className="mt-3 text-[32px] font-bold leading-[1.05] tracking-[-0.035em]">Hi, ich bin Buddy!</h1>
+            <p className="mt-2 max-w-[19rem] text-[15px] leading-snug text-cocoa-light">
+              {questions} kurze Fragen, dann steht dein persönlicher Plan. Dauert etwa zwei Minuten.
             </p>
+            <div className="mt-6 w-full divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream text-left">
+              <Perk icon={Dumbbell} title="Dein Trainingsplan" sub="Trainingstage, Übungen, Wiederholungen" />
+              <Perk icon={Target} title="Deine Ziele" sub="Kalorien, Eiweiß und Wunschgewicht" />
+              <Perk icon={TrendingUp} title="Dein Fortschritt" sub="Rekorde, Serien und Verlauf" />
+            </div>
           </div>
         )}
 
         {step === 'goal' && (
           <>
-            <Ask mood="focus">Was ist dein Ziel?</Ask>
-            <Options
-              value={a.goal}
-              onChange={(v: FitGoal) => {
-                set('goal', v)
-                if (a.cardio) set('cardioPerWeek', suggestCardioPerWeek(v))
-              }}
-              items={GOALS.map((g) => ({ id: g.id, label: g.label, icon: obIcon(g.id) }))}
-            />
-          </>
-        )}
-
-        {step === 'level' && (
-          <>
-            <Ask mood="happy">Wie viel Erfahrung hast du mit Krafttraining?</Ask>
-            <Options
-              value={a.experience}
-              onChange={(v: Experience) => set('experience', v)}
-              items={[
-                { id: 'new', label: 'Neu dabei', sub: 'Noch nie oder lange her', icon: obIcon('new') },
-                { id: 'some', label: 'Etwas Erfahrung', sub: 'Unter einem Jahr', icon: obIcon('some') },
-                { id: 'pro', label: 'Fortgeschritten', sub: 'Über ein Jahr regelmäßig', icon: obIcon('pro') },
-              ]}
-            />
-          </>
-        )}
-
-        {step === 'place' && (
-          <>
-            <Ask mood="focus">Wo trainierst du?</Ask>
-            <div className="space-y-2" role="group" aria-label="Orte">
-              {PLACES.map((p) => (
-                <CheckCard
-                  key={p.id}
-                  icon={obIcon(p.id)}
-                  label={p.label}
-                  on={a.places.includes(p.id)}
-                  onClick={() => setA((x) => togglePlace(x, p.id))}
+            <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Ziel">
+              {GOALS.map((g, i) => (
+                <BigTile
+                  key={g.id}
+                  on={a.goal === g.id}
+                  wide={i === GOALS.length - 1 && GOALS.length % 2 === 1}
+                  icon={obIcon(g.id)}
+                  label={g.label}
+                  onClick={() => {
+                    set('goal', g.id)
+                    if (a.cardio) set('cardioPerWeek', suggestCardioPerWeek(g.id))
+                  }}
                 />
               ))}
             </div>
-            {a.places.includes('home') ? (
-              <div className="space-y-2">
-                <p className="px-1 text-sm font-semibold text-cocoa-light">Was hast du zuhause?</p>
+            <Group label="Erfahrung mit Krafttraining">
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Erfahrung">
+                {LEVELS.map((l) => (
+                  <SmallTile
+                    key={l.id}
+                    on={a.experience === l.id}
+                    label={l.label}
+                    sub={l.sub}
+                    onClick={() => set('experience', l.id)}
+                  />
+                ))}
+              </div>
+            </Group>
+          </>
+        )}
+
+        {step === 'body' && (
+          <>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Geschlecht">
+              {(
+                [
+                  ['m', 'Mann'],
+                  ['f', 'Frau'],
+                ] as const
+              ).map(([id, l]) => (
+                <SmallTile key={id} on={sex === id} label={l} onClick={() => setSex(id)} />
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <NumTile
+                label="Alter"
+                unit="Jahre"
+                placeholder="z. B. 30"
+                value={bodyText.age}
+                error={fieldErr.age}
+                onChange={(v) => setBodyText((t) => ({ ...t, age: v }))}
+              />
+              <NumTile
+                label="Größe"
+                unit="cm"
+                placeholder="z. B. 175"
+                value={bodyText.height}
+                error={fieldErr.height}
+                onChange={(v) => setBodyText((t) => ({ ...t, height: v }))}
+              />
+              <NumTile
+                label="Gewicht"
+                unit="kg"
+                placeholder="z. B. 75"
+                decimal
+                value={bodyText.weight}
+                error={fieldErr.weight}
+                onChange={(v) => setBodyText((t) => ({ ...t, weight: v }))}
+              />
+              <NumTile
+                label="Zielgewicht"
+                unit="kg"
+                placeholder="optional"
+                decimal
+                value={bodyText.target}
+                error={fieldErr.target}
+                onChange={(v) => setBodyText((t) => ({ ...t, target: v }))}
+              />
+            </div>
+            <Group label="Dein Alltag (ohne Sport)">
+              <DailyPicker value={a.daily} onChange={(v) => set('daily', v)} />
+            </Group>
+          </>
+        )}
+
+        {step === 'where' && (
+          <>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Orte">
+              {PLACES.map((p) => (
+                <SmallTile
+                  key={p.id}
+                  role="checkbox"
+                  on={a.places.includes(p.id)}
+                  icon={obIcon(p.id, 22)}
+                  label={PLACE_SHORT[p.id]}
+                  onClick={() => setA((x) => togglePlace(x, p.id))}
+                  tall
+                />
+              ))}
+            </div>
+            {a.places.includes('home') && (
+              <Group label="Was hast du zuhause?">
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Geräte zuhause">
                   {EQUIPMENT.map((e) => {
                     const on = a.equipment.includes(e.id)
@@ -483,7 +696,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                         key={e.id}
                         aria-pressed={on}
                         onClick={() => set('equipment', toggleEquip(a.equipment, e.id))}
-                        className={`rounded-full px-4 py-2.5 text-[15px] font-semibold transition ${
+                        className={`h-10 rounded-[12px] px-3.5 text-[14px] font-semibold transition-colors ${
                           on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
                         }`}
                       >
@@ -492,253 +705,174 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                     )
                   })}
                 </div>
-              </div>
-            ) : (
-              <p className="text-center text-sm text-cocoa-light">Mehrfachauswahl möglich.</p>
+              </Group>
             )}
-          </>
-        )}
-
-        {step === 'days' && (
-          <>
-            <Ask mood="focus">An welchen Tagen trainierst du Kraft?</Ask>
-            <div className="flex gap-2">
-              {[2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  onClick={() => set('gymDays', suggestDays(n))}
-                  className={`flex-1 rounded-2xl py-3 text-[15px] font-bold transition ${
-                    a.gymDays.length === n ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
-                  }`}
-                >
-                  {n}×
-                </button>
-              ))}
-            </div>
-            <DayPicker
-              value={a.gymDays}
-              onChange={(d) => set('gymDays', d)}
-              label={(d) => (a.gymDays.includes(d) ? 'Gym' : '')}
-            />
-            <p className="text-center text-sm text-cocoa-light">Tipp auf einen Tag, um ihn an- oder abzuwählen.</p>
-            <div className="space-y-2">
-              <p className="px-1 text-sm font-semibold text-cocoa-light">Wie lange pro Training?</p>
-              <div className="flex gap-2" role="radiogroup" aria-label="Zeit pro Training">
+            <Group label="Wie lange pro Training?">
+              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Zeit pro Training">
                 {MINUTES.map((m) => (
-                  <button
-                    key={m}
-                    role="radio"
-                    aria-checked={a.minutes === m}
-                    onClick={() => set('minutes', m)}
-                    className={`flex-1 rounded-2xl py-3 text-[15px] font-bold transition ${
-                      a.minutes === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
-                    }`}
-                  >
-                    {m} Min
-                  </button>
+                  <SmallTile key={m} on={a.minutes === m} label={`${m} Min`} onClick={() => set('minutes', m)} />
                 ))}
               </div>
-            </div>
+            </Group>
           </>
         )}
 
-        {step === 'cardio' && (
+        {step === 'week' && (
           <>
-            <Ask mood="cheer">Möchtest du auch Ausdauer machen?</Ask>
-            <Options
-              value={a.cardio ?? 'none'}
-              onChange={(v: CardioKind | 'none') => {
-                if (v === 'none') setA((x) => ({ ...x, cardio: null, cardioPerWeek: 0 }))
-                else setA((x) => ({ ...x, cardio: v, cardioPerWeek: x.cardioPerWeek || suggestCardioPerWeek(x.goal) }))
-              }}
-              items={[
-                ...CARDIO_KINDS.map((c) => ({ id: c.id as CardioKind | 'none', label: c.label, icon: obIcon(c.id) })),
-                { id: 'none', label: 'Nein, nur Kraft', icon: obIcon('none') },
-              ]}
-            />
-            {a.cardio && (
-              <div className="space-y-2">
-                <p className="px-1 text-sm font-semibold text-cocoa-light">Wie oft pro Woche?</p>
-                <div className="flex gap-2">
+            <Group label="Krafttraining pro Woche" right={a.gymDays.length ? dayList(a.gymDays) : 'Tage wählen'}>
+              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Trainings pro Woche">
+                {[2, 3, 4, 5].map((n) => (
+                  <SmallTile
+                    key={n}
+                    on={a.gymDays.length === n}
+                    label={`${n}×`}
+                    onClick={() => set('gymDays', suggestDays(n))}
+                  />
+                ))}
+              </div>
+              <DayPicker value={a.gymDays} onChange={(d) => set('gymDays', d)} />
+            </Group>
+            <Group label="Ausdauer dazu?" right={a.cardio ? `${a.cardioPerWeek}× pro Woche` : undefined}>
+              <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="Ausdauer">
+                {(['none', ...CARDIO_KINDS.map((c) => c.id)] as (CardioKind | 'none')[]).map((id) => (
+                  <SmallTile
+                    key={id}
+                    on={(a.cardio ?? 'none') === id}
+                    icon={obIcon(id)}
+                    label={CARDIO_SHORT[id]}
+                    tall
+                    compact
+                    onClick={() =>
+                      id === 'none'
+                        ? setA((x) => ({ ...x, cardio: null, cardioPerWeek: 0 }))
+                        : setA((x) => ({
+                            ...x,
+                            cardio: id,
+                            cardioPerWeek: x.cardioPerWeek || suggestCardioPerWeek(x.goal),
+                          }))
+                    }
+                  />
+                ))}
+              </div>
+              {a.cardio && (
+                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Ausdauer pro Woche">
                   {[1, 2, 3, 4].map((n) => (
-                    <button
+                    <SmallTile
                       key={n}
+                      on={a.cardioPerWeek === n}
+                      label={`${n}×`}
                       onClick={() => set('cardioPerWeek', n)}
-                      className={`flex-1 rounded-2xl py-3 text-[15px] font-bold transition ${
-                        a.cardioPerWeek === n ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
-                      }`}
-                    >
-                      {n}×
-                    </button>
+                    />
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </Group>
           </>
         )}
 
-        {step === 'focus' && (
+        {step === 'fine' && (
           <>
-            <Ask mood="focus">Hast du einen Schwerpunkt?</Ask>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Schwerpunkt">
-              {FOCUSES.map((f) => {
-                const on = a.focus === f.id
-                return (
-                  <button
+            <Group label="Schwerpunkt – eine Übung extra">
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Schwerpunkt">
+                {FOCUSES.map((f) => (
+                  <SmallTile
                     key={f.id}
-                    role="radio"
-                    aria-checked={on}
+                    on={a.focus === f.id}
+                    label={f.label}
                     onClick={() => set('focus', f.id as Focus)}
-                    className={`min-w-0 rounded-2xl px-3 py-3.5 text-center transition active:scale-[0.97] ${
-                      on ? 'bg-cream ring-2 ring-cocoa' : 'bg-cream'
-                    }`}
-                  >
-                    <span className="block truncate text-[15px] font-semibold">{f.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-            <p className="text-center text-sm text-cocoa-light">Dafür kommt eine Übung extra dazu.</p>
+                  />
+                ))}
+              </div>
+            </Group>
+            <Group label="Verletzungen oder Beschwerden?">
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Beschwerden">
+                <SmallTile on={!a.limits} label="Nein" onClick={() => set('limits', false)} />
+                <SmallTile on={a.limits} label="Ja – leichter planen" onClick={() => set('limits', true)} />
+              </div>
+              {a.limits && (
+                <>
+                  <textarea
+                    value={limitsNote}
+                    onChange={(e) => setLimitsNote(e.target.value.slice(0, 200))}
+                    rows={2}
+                    placeholder="Was genau? (optional)"
+                    aria-label="Beschwerden (optional)"
+                    className="w-full resize-none rounded-[18px] bg-cream px-4 py-3 text-[16px] outline-none placeholder:text-cocoa-muted focus:ring-2 focus:ring-cocoa"
+                  />
+                  <LimitsHint />
+                </>
+              )}
+            </Group>
           </>
         )}
 
-        {step === 'limits' && (
-          <>
-            <Ask mood="happy">Hast du Verletzungen oder Beschwerden?</Ask>
-            <Options
-              value={a.limits ? 'yes' : 'no'}
-              onChange={(v: 'yes' | 'no') => set('limits', v === 'yes')}
-              items={[
-                { id: 'no', label: 'Nein', icon: obIcon('no') },
-                { id: 'yes', label: 'Ja', sub: 'Dein Plan wird leichter', icon: obIcon('yes') },
-              ]}
-            />
-            {a.limits && (
-              <>
-                <textarea
-                  value={limitsNote}
-                  onChange={(e) => setLimitsNote(e.target.value.slice(0, 200))}
-                  rows={2}
-                  placeholder="Was genau? (optional)"
-                  aria-label="Beschwerden (optional)"
-                  className="w-full resize-none rounded-2xl bg-cream px-4 py-3 text-[16px] outline-none placeholder:text-cocoa-muted focus:ring-2 focus:ring-brand"
-                />
-                <LimitsHint />
-              </>
-            )}
-          </>
-        )}
-
-        {step === 'daily' && (
-          <>
-            <Ask mood="happy">Wie aktiv ist dein Alltag?</Ask>
-            <Options
-              value={a.daily}
-              onChange={(v: Daily) => set('daily', v)}
-              items={DAILY.map((d) => ({ id: d.id, label: d.label, sub: d.sub, icon: obIcon(d.id) }))}
-            />
-            <p className="text-center text-sm text-cocoa-light">Ohne Sport – für dein Kalorienziel.</p>
-          </>
-        )}
+        {step === 'daily' && <DailyPicker value={a.daily} onChange={(v) => set('daily', v)} />}
 
         {step === 'modules' && (
-          <>
-            <Ask mood="happy">Was möchtest du noch nutzen?</Ask>
-            <div className="space-y-2">
+          <div className="space-y-2">
+            <ToggleCard
+              icon={<Utensils size={20} />}
+              label="Ernährung"
+              sub="Kalorien & Eiweiß im Blick"
+              on={useNutrition}
+              onChange={setUseNutrition}
+            />
+            <ToggleCard
+              icon={<Watch size={20} />}
+              label="Uhr & Health Connect"
+              sub="Schlaf, Puls und Schritte"
+              on={useWatch}
+              onChange={setUseWatch}
+            />
+            <ToggleCard
+              icon={<Users size={20} />}
+              label="Freunde"
+              sub="Duelle & Bestenliste"
+              on={useSocial}
+              onChange={setUseSocial}
+            />
+            <ToggleCard
+              icon={<Droplet size={20} />}
+              label="Zyklus"
+              sub="Periode & Phase, privat"
+              on={useCycle}
+              onChange={setUseCycle}
+            />
+            {isNative() && (
               <ToggleCard
-                icon={<Utensils size={20} />}
-                label="Ernährung"
-                sub="Kalorien & Eiweiß im Blick"
-                on={useNutrition}
-                onChange={setUseNutrition}
+                icon={<Bell size={20} />}
+                label="Erinnerungen"
+                sub="Training, Trinken, Schlafenszeit"
+                on={notify}
+                onChange={setNotify}
               />
-              <ToggleCard
-                icon={<Watch size={20} />}
-                label="Uhr & Health Connect"
-                sub="Schlaf & Puls – Schritte auch vom Handy"
-                on={useWatch}
-                onChange={setUseWatch}
-              />
-              <ToggleCard
-                icon={<Users size={20} />}
-                label="Freunde"
-                sub="Duelle & Bestenliste"
-                on={useSocial}
-                onChange={setUseSocial}
-              />
-              <ToggleCard
-                icon={<Droplet size={20} />}
-                label="Zyklus"
-                sub="Für Frauen – Periode & Phase, privat"
-                on={useCycle}
-                onChange={setUseCycle}
-              />
-            </div>
-            <p className="text-center text-sm text-cocoa-light">Kannst du jederzeit im Profil ändern.</p>
-          </>
-        )}
-
-        {step === 'body' && (
-          <>
-            <Ask mood="focus">Für dein Kalorienziel brauche ich noch kurz das:</Ask>
-            <div className="flex gap-2">
-              {(
-                [
-                  ['m', 'Mann'],
-                  ['f', 'Frau'],
-                ] as const
-              ).map(([id, l]) => (
-                <button
-                  key={id}
-                  onClick={() => setBody((b) => ({ ...b, sex: id }))}
-                  className={`flex-1 rounded-2xl py-3 text-[15px] font-bold transition ${
-                    body.sex === id ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
-                  }`}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
-            <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
-              <NumRow
-                label="Alter"
-                unit="Jahre"
-                value={body.age}
-                min={14}
-                max={99}
-                onChange={(v) => setBody((b) => ({ ...b, age: v }))}
-              />
-              <NumRow
-                label="Größe"
-                unit="cm"
-                value={body.height}
-                min={120}
-                max={230}
-                onChange={(v) => setBody((b) => ({ ...b, height: v }))}
-              />
-              <NumRow
-                label="Gewicht"
-                unit="kg"
-                value={body.weight}
-                min={35}
-                max={250}
-                onChange={(v) => setBody((b) => ({ ...b, weight: v }))}
-              />
-            </div>
-          </>
+            )}
+          </div>
         )}
 
         {step === 'plan' && (
           <>
-            <Ask mood="proud">Dein Plan ist fertig!</Ask>
-            <Hero overline="Dein Training" index={0}>
-              <p className="mt-1 text-2xl font-bold">{template.title}</p>
-              <p className="text-sm text-bg/70 dark:text-cocoa-light">
-                {a.gymDays.length}× Kraft à {a.minutes} Min{cardio ? ` · ${cardio.sessions.length}× Ausdauer` : ''} pro
-                Woche
+            <PlanHero
+              title={template.title}
+              sub={`${a.gymDays.length}× Kraft à ${a.minutes} Min${cardio ? ` · ${cardio.sessions.length}× Ausdauer` : ''}`}
+              week={week}
+              cardio={cardio?.sessions ?? []}
+              kcal={kcalPreview ? { kcal: kcalPreview.kcal, protein: kcalPreview.protein } : null}
+            />
+            <PlanList
+              plans={template.plans.map((p) => ({
+                name: p.name,
+                days: dayList(a.gymDays.filter((d) => week[d] === p.name)),
+                exercises: p.exercises.map((e) => e.name),
+              }))}
+              cardio={cardio?.sessions ?? []}
+            />
+            {a.limits && (
+              <p className="flex items-start gap-2 px-1 text-[13px] leading-snug text-cocoa-light">
+                <Info size={15} className="mt-0.5 shrink-0 text-gold" />
+                Leichterer Plan wegen Beschwerden – bitte vorher ärztlich abklären.
               </p>
-            </Hero>
-            <WeekView week={week} cardio={cardio?.sessions ?? []} />
+            )}
             {err && <p className="text-center text-sm text-red-500">{err}</p>}
           </>
         )}
@@ -747,22 +881,46 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
       {step === 'plan' ? (
         <button
           className="btn-primary h-[54px] w-full text-base"
-          onClick={finish}
-          disabled={!!busy || !list || !mine || !plans || a.gymDays.length === 0}
+          onClick={planOnly ? finish : start}
+          disabled={!!busy || !ready || a.gymDays.length === 0}
         >
-          {busy ?? (list ? 'Plan übernehmen' : 'Lädt …')}
+          {busy ?? (ready ? (planOnly ? 'Plan übernehmen' : 'Los geht’s') : 'Lädt …')}
         </button>
       ) : (
-        <button
-          className="btn-primary h-[54px] w-full text-base"
-          onClick={next}
-          disabled={step === 'days' && a.gymDays.length === 0}
-        >
+        <button className="btn-primary h-[54px] w-full text-base" onClick={next} disabled={!canNext}>
           {step === 'hello' ? 'Los geht’s' : 'Weiter'}
+        </button>
+      )}
+      {step === 'hello' && (
+        <button
+          className="-mt-1 flex h-10 items-center justify-center gap-1.5 text-[14px] text-cocoa-light active:opacity-60"
+          onClick={() => void toImport()}
+        >
+          <Download size={15} />
+          Schon Daten in einer anderen App? <span className="font-semibold text-cocoa">Übernehmen</span>
         </button>
       )}
     </Screen>
   )
+}
+
+const LEVELS: { id: Experience; label: string; sub: string }[] = [
+  { id: 'new', label: 'Neu dabei', sub: 'Neu oder Pause' },
+  { id: 'some', label: 'Etwas', sub: 'Unter 1 Jahr' },
+  { id: 'pro', label: 'Erfahren', sub: 'Über 1 Jahr' },
+]
+const PLACE_SHORT: Record<string, string> = { gym: 'Studio', home: 'Zuhause', outdoor: 'Draußen' }
+const CARDIO_SHORT: Record<CardioKind | 'none', string> = {
+  none: 'Nein',
+  run: 'Laufen',
+  bike: 'Rad',
+  walk: 'Gehen',
+  any: 'Egal',
+}
+const DAILY_SHORT: Record<Daily, { label: string; sub: string }> = {
+  sitting: { label: 'Sitzend', sub: 'Büro, Homeoffice' },
+  mixed: { label: 'Teils aktiv', sub: 'Viel auf den Beinen' },
+  active: { label: 'Aktiv', sub: 'Handwerk, Pflege' },
 }
 
 function Screen({ children }: { children: ReactNode }) {
@@ -772,9 +930,228 @@ function Screen({ children }: { children: ReactNode }) {
       role="dialog"
       aria-label="Einrichtung"
     >
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[calc(env(safe-area-inset-top)+16px)]">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 overflow-hidden px-5 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-[calc(env(safe-area-inset-top)+12px)]">
         {children}
       </div>
+    </div>
+  )
+}
+
+/** Buddy sagt eine Zeile, darunter die Frage. `compact`: Buddy neben Titel und Zeile (Plan-Bildschirm). */
+function Ask({
+  mood,
+  say,
+  title,
+  compact = false,
+}: {
+  mood: BuddyMood
+  say: string
+  title: string
+  compact?: boolean
+}) {
+  if (compact)
+    return (
+      <div className="flex items-center gap-3">
+        <span className="shrink-0">
+          <MyBuddy size={52} mood={mood} />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-bold leading-[1.1] tracking-[-0.03em]">{title}</h1>
+          <p className="text-[14px] font-medium text-cocoa-light">{say}</p>
+        </div>
+      </div>
+    )
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-end gap-2">
+        <span className="-mb-1 shrink-0">
+          <MyBuddy size={46} mood={mood} />
+        </span>
+        <p className="anim-bubble origin-bottom-left rounded-[18px] rounded-bl-[6px] bg-cream px-3.5 py-2 text-[14px] font-medium leading-snug">
+          {say}
+        </p>
+      </div>
+      <h1 className="text-[28px] font-bold leading-[1.1] tracking-[-0.03em]">{title}</h1>
+    </div>
+  )
+}
+
+/** Beschriftung über einer Gruppe (wie `Label`), rechts optional ein Wert. */
+function Group({ label, right, children }: { label: string; right?: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-baseline justify-between gap-2 px-1">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">{label}</p>
+        {right && <p className="text-[13px] font-semibold text-cocoa-light">{right}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** Was man bekommt – eine Zeile im Begrüßungs-Bildschirm. */
+function Perk({ icon: I, title, sub }: { icon: LucideIcon; title: string; sub: string }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
+        <I size={19} />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[15px] font-semibold leading-tight">{title}</span>
+        <span className="block text-[13px] text-cocoa-light">{sub}</span>
+      </span>
+    </div>
+  )
+}
+
+/** Große Auswahlkarte (Ziel): gewählt = dunkel mit Haken. */
+function BigTile({
+  on,
+  onClick,
+  icon,
+  label,
+  wide = false,
+}: {
+  on: boolean
+  onClick: () => void
+  icon: ReactNode
+  label: string
+  wide?: boolean
+}) {
+  return (
+    <button
+      role="radio"
+      aria-checked={on}
+      onClick={onClick}
+      className={`press relative flex rounded-[20px] p-3.5 text-left transition-colors duration-200 ${
+        wide ? 'col-span-2 min-h-[64px] items-center gap-3' : 'min-h-[96px] flex-col justify-between'
+      } ${on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'}`}
+    >
+      <span
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-[12px] ${on ? 'bg-bg/15' : 'bg-sand'}`}
+        aria-hidden
+      >
+        {icon}
+      </span>
+      <span className={`block pr-5 text-[15px] font-semibold leading-tight ${wide ? '' : 'mt-3'}`}>{label}</span>
+      {on && <Tick />}
+    </button>
+  )
+}
+
+/** Kleiner Haken oben rechts in gewählten Karten. */
+function Tick() {
+  return (
+    <span className="absolute right-3 top-3 grid h-5 w-5 place-items-center rounded-full bg-brand text-on-brand">
+      <Check size={12} strokeWidth={3} />
+    </span>
+  )
+}
+
+/** Kompakte Auswahl (Erfahrung, Minuten, Orte …): gewählt = dunkel. */
+function SmallTile({
+  on,
+  onClick,
+  label,
+  sub,
+  icon,
+  role = 'radio',
+  tall = false,
+  compact = false,
+}: {
+  on: boolean
+  onClick: () => void
+  label: string
+  sub?: string
+  icon?: ReactNode
+  role?: 'radio' | 'checkbox'
+  tall?: boolean
+  compact?: boolean
+}) {
+  return (
+    <button
+      role={role}
+      aria-checked={on}
+      onClick={onClick}
+      className={`press relative flex min-w-0 flex-col items-center justify-center rounded-[16px] px-1.5 text-center transition-colors duration-200 ${
+        tall ? 'min-h-[76px] gap-1.5 py-2.5' : sub ? 'min-h-[60px] py-2' : 'min-h-[46px] py-2'
+      } ${on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'}`}
+    >
+      {icon && <span aria-hidden>{icon}</span>}
+      <span
+        className={`block max-w-full truncate font-semibold leading-tight ${compact ? 'text-[13px]' : 'text-[14px]'}`}
+      >
+        {label}
+      </span>
+      {sub && <span className="block text-[11px] leading-tight opacity-60">{sub}</span>}
+      {on && role === 'checkbox' && (
+        <span className="absolute right-2 top-2 grid h-4 w-4 place-items-center rounded-[5px] bg-brand text-on-brand">
+          <Check size={10} strokeWidth={3.5} />
+        </span>
+      )}
+    </button>
+  )
+}
+
+/** Zahlenfeld als Kachel: Beschriftung, große Zahl, Einheit. Fehler in Gold. */
+function NumTile({
+  label,
+  unit,
+  value,
+  onChange,
+  placeholder,
+  error,
+  decimal = false,
+}: {
+  label: string
+  unit: string
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+  error?: string
+  decimal?: boolean
+}) {
+  return (
+    <label
+      className={`flex flex-col rounded-[20px] bg-cream px-4 py-3 transition-shadow ${
+        error ? 'ring-2 ring-gold' : 'focus-within:ring-2 focus-within:ring-cocoa'
+      }`}
+    >
+      <span className="flex items-baseline justify-between gap-1">
+        <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">{label}</span>
+        {error && <span className="text-[11px] font-semibold text-gold">{error}</span>}
+      </span>
+      <span className="mt-1 flex items-baseline gap-1.5">
+        <input
+          inputMode={decimal ? 'decimal' : 'numeric'}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) =>
+            onChange(e.target.value.replace(decimal ? /[^0-9.,]/g : /[^0-9]/g, '').slice(0, decimal ? 5 : 3))
+          }
+          aria-label={label}
+          className="tabular h-[30px] w-full min-w-0 bg-transparent text-[30px] font-bold leading-none tracking-[-0.03em] outline-none placeholder:text-[17px] placeholder:font-medium placeholder:tracking-normal placeholder:text-cocoa-muted/60"
+        />
+        <span className="shrink-0 text-[14px] font-medium text-cocoa-light">{unit}</span>
+      </span>
+    </label>
+  )
+}
+
+function DailyPicker({ value, onChange }: { value: Daily; onChange: (v: Daily) => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Alltag">
+      {DAILY.map((d) => (
+        <SmallTile
+          key={d.id}
+          on={value === d.id}
+          icon={obIcon(d.id)}
+          label={DAILY_SHORT[d.id].label}
+          sub={DAILY_SHORT[d.id].sub}
+          tall
+          onClick={() => onChange(d.id)}
+        />
+      ))}
     </div>
   )
 }
@@ -782,9 +1159,9 @@ function Screen({ children }: { children: ReactNode }) {
 /** Hinweis bei Beschwerden – kein medizinischer Plan. */
 function LimitsHint({ note }: { note?: string }) {
   return (
-    <div className="flex gap-3 rounded-[24px] bg-cream p-4 text-left">
+    <div className="flex gap-3 rounded-[20px] bg-cream p-3.5 text-left">
       <Info size={18} className="mt-0.5 shrink-0 text-gold" />
-      <div className="space-y-1 text-sm text-cocoa">
+      <div className="space-y-1 text-[13px] leading-snug text-cocoa">
         <p className="font-semibold">{LIMITS_HINT}</p>
         {note?.trim() && <p className="text-cocoa-light">Deine Angabe: {note.trim()}</p>}
       </div>
@@ -792,110 +1169,23 @@ function LimitsHint({ note }: { note?: string }) {
   )
 }
 
-/** Mehrfachauswahl als große Karte. */
-function CheckCard({ icon, label, on, onClick }: { icon: ReactNode; label: string; on: boolean; onClick: () => void }) {
+function DayPicker({ value, onChange }: { value: number[]; onChange: (d: number[]) => void }) {
   return (
-    <button
-      role="checkbox"
-      aria-checked={on}
-      onClick={onClick}
-      className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition active:scale-[0.99] ${
-        on ? 'bg-cream ring-2 ring-cocoa' : 'bg-cream'
-      }`}
-    >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">{icon}</span>
-      <span className="min-w-0 flex-1 text-[16px] font-semibold">{label}</span>
-      <span
-        className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg ${
-          on ? 'bg-brand text-on-brand' : 'border-2 border-sand-dark'
-        }`}
-      >
-        {on && <Check size={14} strokeWidth={3} />}
-      </span>
-    </button>
-  )
-}
-
-/** Buddy stellt die Frage. */
-function Ask({ children, mood }: { children: ReactNode; mood: BuddyMood }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="shrink-0">
-        <MyBuddy size={64} mood={mood} />
-      </span>
-      <h2 className="text-2xl font-extrabold leading-tight">{children}</h2>
-    </div>
-  )
-}
-
-function Options<T extends string>({
-  value,
-  onChange,
-  items,
-}: {
-  value: T
-  onChange: (v: T) => void
-  items: { id: T; label: string; sub?: string; icon: ReactNode }[]
-}) {
-  return (
-    <div className="space-y-2" role="radiogroup">
-      {items.map((it) => {
-        const on = it.id === value
-        return (
-          <button
-            key={it.id}
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(it.id)}
-            className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition active:scale-[0.99] ${
-              on ? 'bg-cream ring-2 ring-cocoa' : 'bg-cream'
-            }`}
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
-              {it.icon}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-semibold">{it.label}</span>
-              {it.sub && <span className="block text-sm text-cocoa-light">{it.sub}</span>}
-            </span>
-            <span
-              className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
-                on ? 'bg-brand text-on-brand' : 'border-2 border-sand-dark'
-              }`}
-            >
-              {on && <Check size={14} strokeWidth={3} />}
-            </span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function DayPicker({
-  value,
-  onChange,
-  label,
-}: {
-  value: number[]
-  onChange: (d: number[]) => void
-  label: (d: number) => string
-}) {
-  return (
-    <div className="grid grid-cols-7 gap-1.5">
+    <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Trainingstage">
       {WEEKDAYS.map((w, d) => {
         const on = value.includes(d)
         return (
           <button
             key={w}
             aria-pressed={on}
+            aria-label={`${w}${on ? ' – Training' : ''}`}
             onClick={() => onChange(on ? value.filter((x) => x !== d) : [...value, d].sort((x, y) => x - y))}
-            className={`flex aspect-[3/4] flex-col items-center justify-center rounded-2xl text-sm font-bold transition ${
+            className={`flex h-[58px] flex-col items-center justify-center rounded-[14px] text-[14px] font-bold transition-colors duration-200 ${
               on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
             }`}
           >
             {w}
-            {on && <Dumbbell size={14} className="mt-1 opacity-80" aria-label={label(d)} />}
+            {on ? <Dumbbell size={13} className="mt-1 opacity-80" /> : <span className="mt-1 h-[13px]" />}
           </button>
         )
       })}
@@ -921,17 +1211,22 @@ function ToggleCard({
       role="switch"
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition ${
-        on ? 'bg-cream ring-2 ring-cocoa' : 'bg-cream'
+      className={`press flex w-full items-center gap-3 rounded-[20px] px-4 py-3 text-left transition-colors duration-200 ${
+        on ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
       }`}
     >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">{icon}</span>
+      <span
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-[14px] ${on ? 'bg-bg/15' : 'bg-sand'}`}
+        aria-hidden
+      >
+        {icon}
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[16px] font-semibold">{label}</span>
-        <span className="block text-sm text-cocoa-light">{sub}</span>
+        <span className="block text-[16px] font-semibold leading-tight">{label}</span>
+        <span className={`block text-[13px] ${on ? 'opacity-60' : 'text-cocoa-light'}`}>{sub}</span>
       </span>
       <span
-        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
+        className={`grid h-6 w-6 shrink-0 place-items-center rounded-[8px] ${
           on ? 'bg-brand text-on-brand' : 'border-2 border-sand-dark'
         }`}
       >
@@ -941,76 +1236,112 @@ function ToggleCard({
   )
 }
 
-function NumRow({
-  label,
-  unit,
-  value,
-  min,
-  max,
-  onChange,
+/** Der fertige Plan als Hauptkarte: Name, Umfang, Woche als Säulen, Kalorienziel (mit Ernährung). */
+function PlanHero({
+  title,
+  sub,
+  week,
+  cardio,
+  kcal,
 }: {
-  label: string
-  unit: string
-  value: number
-  min: number
-  max: number
-  onChange: (v: number) => void
+  title: string
+  sub: string
+  week: (string | null)[]
+  cardio: CardioSession[]
+  kcal: { kcal: number; protein: number } | null
 }) {
-  const [text, setText] = useState(String(value))
   return (
-    <label className="flex items-center gap-3 px-4 py-3">
-      <span className="flex-1 text-[16px] font-semibold">{label}</span>
-      <input
-        inputMode="numeric"
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))
-          const n = Number(e.target.value)
-          if (n >= min && n <= max) onChange(n)
-        }}
-        onBlur={() => setText(String(value))}
-        className="w-16 rounded-xl bg-sand px-2 py-1.5 text-right text-[16px] font-bold outline-none focus:ring-2 focus:ring-brand"
-        aria-label={label}
-      />
-      <span className="w-12 text-sm text-cocoa-light">{unit}</span>
-    </label>
+    <section className={HERO_CLS}>
+      <p className={`text-[12px] font-semibold uppercase tracking-[0.06em] ${HERO_SUB}`}>Dein Training</p>
+      <p className="mt-1 text-[26px] font-bold leading-tight tracking-[-0.03em]">{title}</p>
+      <p className={`text-[14px] ${HERO_SUB}`}>{sub}</p>
+      <div className="mt-3 grid grid-cols-7 gap-1.5" aria-label="Deine Woche">
+        {WEEKDAYS.map((w, d) => {
+          const gym = !!week[d]
+          const c = cardio.some((s) => s.day === d)
+          return (
+            <div key={w} className="flex flex-col items-center gap-1.5">
+              <div className="flex h-11 w-full items-end">
+                {gym || c ? (
+                  <span
+                    className={`anim-grow-y grid w-full place-items-center gap-0.5 rounded-[12px] ${
+                      gym ? 'h-11 bg-brand text-on-brand' : 'h-8 bg-white/15'
+                    }`}
+                    style={{ animationDelay: `${100 + d * 50}ms` }}
+                    aria-label={`${w}: ${gym ? 'Kraft' : ''}${gym && c ? ' + ' : ''}${c ? 'Ausdauer' : ''}`}
+                  >
+                    <span className="flex items-center gap-0.5">
+                      {gym && <Dumbbell size={c ? 12 : 15} />}
+                      {c && <HeartPulse size={c && gym ? 12 : 15} />}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="h-2.5 w-full rounded-full bg-white/10" aria-label={`${w}: Ruhetag`} />
+                )}
+              </div>
+              <span className={`text-[11px] font-semibold ${HERO_SUB}`}>{w}</span>
+            </div>
+          )
+        })}
+      </div>
+      {kcal && (
+        <div className="mt-3 grid grid-cols-2 gap-3 border-t border-bg/10 pt-3 dark:border-sand-dark/50">
+          <p>
+            <span className="tabular block text-[22px] font-bold leading-none tracking-[-0.03em]">
+              {kcal.kcal.toLocaleString('de-DE')}
+              <span className={`ml-1 text-[12px] font-medium tracking-normal ${HERO_SUB}`}>kcal</span>
+            </span>
+            <span className={`text-[12px] ${HERO_SUB}`}>Kalorienziel pro Tag</span>
+          </p>
+          <p>
+            <span className="tabular block text-[22px] font-bold leading-none tracking-[-0.03em]">
+              {kcal.protein}
+              <span className={`ml-1 text-[12px] font-medium tracking-normal ${HERO_SUB}`}>g</span>
+            </span>
+            <span className={`text-[12px] ${HERO_SUB}`}>Eiweiß pro Tag</span>
+          </p>
+        </div>
+      )}
+    </section>
   )
 }
 
-/** Die Woche auf einen Blick; Ausdauer-Erklärung nur auf Tippen. */
-function WeekView({ week, cardio }: { week: (string | null)[]; cardio: CardioSession[] }) {
-  const [open, setOpen] = useState<number | null>(null)
+/** Pläne mit Tagen und Übungen; Ausdauer als eigene Zeile. */
+function PlanList({
+  plans,
+  cardio,
+}: {
+  plans: { name: string; days: string; exercises: string[] }[]
+  cardio: CardioSession[]
+}) {
   return (
-    <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-2xl bg-cream">
-      {WEEKDAYS.map((w, d) => {
-        const gym = week[d]
-        const c = cardio.find((s) => s.day === d)
-        return (
-          <div key={w} className="px-4 py-2.5">
-            <div className="flex items-center gap-3">
-              <span className="w-7 text-sm font-bold text-cocoa-muted">{w}</span>
-              <span className="min-w-0 flex-1 space-y-0.5">
-                {gym && (
-                  <span className="flex items-center gap-1.5 text-[15px] font-semibold">
-                    <Dumbbell size={14} className="shrink-0 text-brand" /> {gym}
-                  </span>
-                )}
-                {c && (
-                  <button
-                    className="flex items-center gap-1.5 text-left text-[15px] font-semibold"
-                    onClick={() => setOpen(open === d ? null : d)}
-                  >
-                    <HeartPulse size={14} className="shrink-0 text-brand" /> {cardioTitle(c)}
-                    <Info size={13} className="shrink-0 text-cocoa-muted" />
-                  </button>
-                )}
-                {!gym && !c && <span className="text-[15px] text-cocoa-muted">Ruhetag</span>}
-              </span>
-            </div>
-            {c && open === d && <p className="anim-fade mt-1.5 pl-10 text-sm text-cocoa-light">{cardioHowTo(c)}</p>}
+    <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
+      {plans.map((p) => (
+        <div key={p.name} className="px-4 py-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="flex min-w-0 items-center gap-1.5 truncate text-[15px] font-bold">
+              <Dumbbell size={14} className="shrink-0 text-brand" />
+              {p.name}
+            </p>
+            <p className="shrink-0 text-[12px] font-semibold text-cocoa-muted">{p.days}</p>
           </div>
-        )
-      })}
+          <p className="truncate text-[13px] text-cocoa-light">
+            {p.exercises.length} Übungen · {p.exercises.join(', ')}
+          </p>
+        </div>
+      ))}
+      {cardio.length > 0 && (
+        <div className="px-4 py-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="flex min-w-0 items-center gap-1.5 truncate text-[15px] font-bold">
+              <HeartPulse size={14} className="shrink-0 text-brand" />
+              Ausdauer
+            </p>
+            <p className="shrink-0 text-[12px] font-semibold text-cocoa-muted">{dayList(cardio.map((s) => s.day))}</p>
+          </div>
+          <p className="truncate text-[13px] text-cocoa-light">{[...new Set(cardio.map(cardioTitle))].join(' · ')}</p>
+        </div>
+      )}
     </div>
   )
 }

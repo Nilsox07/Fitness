@@ -879,6 +879,13 @@ if (process.env.SOCIAL) {
   ]
 }
 
+// ONBOARD=1: frischer Nutzer direkt nach der Registrierung – noch keine Daten, Einführung startet.
+// (Einwilligung liegt schon vor, wie nach dem Registrieren.)
+if (process.env.ONBOARD) {
+  for (const k of Object.keys(tables)) if (k !== 'profiles') tables[k] = []
+  tables.profiles[0].prefs = { consent: tables.profiles[0].prefs.consent }
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   const ctx = await browser.newContext({
@@ -1050,6 +1057,13 @@ if (process.env.SOCIAL) {
   const click = val('click')
   // mehrere Klicks mit || trennen, z. B. --click='nav >> text=Training||text=Verlauf'
   for (const c of click ? click.split('||') : []) {
+    // fill:<selector>=><text> tippt Text in ein Feld (z. B. Körperdaten in der Einführung)
+    if (c.startsWith('fill:')) {
+      const [sel, text] = c.slice(5).split('=>')
+      await page.fill(sel, text)
+      await page.waitForTimeout(200)
+      continue
+    }
     await page.click(c)
     await page.waitForTimeout(1200)
   }
@@ -1080,6 +1094,20 @@ if (process.env.SOCIAL) {
   for (const c of val('then') ? val('then').split('||') : []) {
     await page.click(c)
     await page.waitForTimeout(1500)
+  }
+  // --reload: nach den Klicks neu laden (localStorage bleibt) – z. B. Einführung mittendrin geschlossen
+  if (flag('reload')) {
+    await page.reload()
+    await page.waitForTimeout(Number(val('wait', 2500)))
+  }
+  // --padtop=px: Inhalt nach unten schieben (z. B. damit die dunkle Hauptkarte hinter der Menüleiste liegt)
+  const padTop = val('padtop')
+  if (padTop) {
+    await page.evaluate((px) => {
+      const m = document.querySelector('main')
+      if (m) m.style.paddingTop = px + 'px'
+    }, Number(padTop))
+    await page.waitForTimeout(300)
   }
   const sc = val('scroll')
   if (sc) {
