@@ -354,7 +354,7 @@ export function SavedPlansSheet({
                       )}
                     </span>
                     <span className="tabular block truncate text-xs text-cocoa-muted">
-                      {p.days} Tage · {items} Artikel
+                      {p.days} {p.days === 1 ? 'Tag' : 'Tage'} · {items} Artikel
                     </span>
                   </span>
                 </button>

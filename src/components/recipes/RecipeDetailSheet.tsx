@@ -1,8 +1,28 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChefHat, Ellipsis, Loader2, Minus, Plus, Share2, Trash2, TriangleAlert, X, Heart } from 'lucide-react'
+import {
+  CalendarCheck,
+  CalendarPlus,
+  Check,
+  ChefHat,
+  Ellipsis,
+  Loader2,
+  Minus,
+  Plus,
+  Share2,
+  ShoppingBasket,
+  Trash2,
+  TriangleAlert,
+  X,
+  Heart,
+} from 'lucide-react'
 import { scoreMeal } from '../../lib/mealScore'
-import { MEALS, MEAL_LABEL, type Meal, type NutritionGoal, type SavedRecipe } from '../../types'
+import { MEALS, MEAL_LABEL, type Meal, type NutritionGoal, type PlanMeal, type SavedRecipe } from '../../types'
+import { useActivePlan } from '../../hooks/useActivePlan'
+import { addToPlan, nextDays } from '../../lib/activePlan'
+import { addToShoppingList } from '../../lib/shoppingExtras'
+import { localDate } from '../../lib/day'
+import { haptic } from '../../lib/native'
 import { ScoreRing, TONE_TEXT } from '../food/ScoreRing'
 import { FiberBar, MacroBar } from '../food/MacroBar'
 import { DEFAULT_FIBER_TARGET } from '../../lib/nutrition'
@@ -76,6 +96,33 @@ export function RecipeDetailSheet({
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [cooking, setCooking] = useState(false)
+  // Verbindung zu Wochenplan und Einkauf
+  const active = useActivePlan()
+  const [planOpen, setPlanOpen] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const [listed, setListed] = useState(false)
+  const today = localDate()
+
+  function planFor(date: string, label: string) {
+    const item: PlanMeal = {
+      meal,
+      name: recipe.title,
+      kcal: Math.round(totals.kcal),
+      protein: Math.round(totals.protein),
+      carbs: Math.round(totals.carbs),
+      fat: Math.round(totals.fat),
+    }
+    void active.setPlan(addToPlan(active.plan, date, item))
+    setPlanOpen(false)
+    setNote(`${label === 'Heute' || label === 'Morgen' ? label : `Am ${label}`} eingeplant · ${MEAL_LABEL[meal]}`)
+    void haptic('success')
+  }
+
+  function toShopping() {
+    for (const it of recipe.ingredients) addToShoppingList(it)
+    setListed(true)
+    void haptic('success')
+  }
 
   const totals = useMemo(() => recipeTotals(recipe, portions), [recipe, portions])
   const score = useMemo(
@@ -346,6 +393,14 @@ export function RecipeDetailSheet({
                     </li>
                   ))}
                 </ul>
+                <button
+                  className="mt-2 flex h-11 items-center gap-2 rounded-full bg-cream px-4 text-sm font-semibold text-cocoa transition active:scale-[0.97] disabled:opacity-60"
+                  onClick={toShopping}
+                  disabled={listed}
+                >
+                  {listed ? <Check size={16} strokeWidth={2.8} /> : <ShoppingBasket size={16} />}
+                  {listed ? 'Auf der Einkaufsliste' : 'Alles auf die Einkaufsliste'}
+                </button>
               </Section>
             )}
 
@@ -383,12 +438,41 @@ export function RecipeDetailSheet({
               </button>
             ))}
           </div>
+          {planOpen && (
+            <div className="anim-fade -mx-5 flex gap-2 overflow-x-auto px-5" aria-label="Tag wählen">
+              {nextDays(today).map((d) => (
+                <button
+                  key={d.date}
+                  className="h-10 shrink-0 rounded-full bg-cocoa px-4 text-sm font-semibold text-bg transition active:scale-95"
+                  onClick={() => planFor(d.date, d.label)}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {note && !planOpen && (
+            <p className="anim-fade flex items-center gap-1.5 text-sm font-medium text-cocoa">
+              <CalendarCheck size={15} className="text-cocoa-light" /> {note}
+            </p>
+          )}
           {error && (
             <p className="text-sm text-red-500 dark:text-red-400" role="alert">
               {error}
             </p>
           )}
           <div className="flex gap-2">
+            <button
+              className={`grid h-12 w-12 shrink-0 place-items-center rounded-full transition active:scale-90 ${
+                planOpen ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa'
+              }`}
+              onClick={() => setPlanOpen((v) => !v)}
+              aria-label="In den Wochenplan"
+              aria-expanded={planOpen}
+              title="Einplanen"
+            >
+              <CalendarPlus size={19} />
+            </button>
             {footerAction}
             <button
               className="btn-primary min-w-0 flex-1 gap-2 whitespace-nowrap py-3 disabled:opacity-60"

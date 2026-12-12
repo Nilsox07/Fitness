@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 import { fluidOf } from '../../lib/fluid'
-import { Bookmark, CalendarPlus, ChevronDown, Plus, RotateCcw } from 'lucide-react'
+import { Bookmark, CalendarCheck, CalendarPlus, Check, ChevronDown, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
-import { MEAL_LABEL, type FoodEntry, type Meal } from '../../types'
+import { MEAL_LABEL, type FoodEntry, type Meal, type PlanMeal } from '../../types'
 import { fmtInt } from '../../lib/nutritionHome'
 import { type MealCopy, type RecentFood } from '../../lib/recentFoods'
 import { haptic } from '../../lib/native'
@@ -25,6 +25,8 @@ export function MealCard({
   onPrep,
   picks,
   onPick,
+  planned,
+  onLogPlanned,
   style,
 }: {
   meal: Meal
@@ -44,6 +46,9 @@ export function MealCard({
   /** Schnellauswahl (leere Mahlzeit): ein Tipp trägt mit derselben Menge ein */
   picks?: RecentFood[]
   onPick?: (e: FoodEntry) => void
+  /** Aus dem aktiven Wochenplan, noch nicht eingetragen */
+  planned?: PlanMeal[]
+  onLogPlanned?: (m: PlanMeal) => void
   style?: CSSProperties
 }) {
   const kcal = entries.reduce((s, e) => s + e.kcal, 0)
@@ -88,7 +93,12 @@ export function MealCard({
         </div>
       )}
 
+      {planned && planned.length > 0 && onLogPlanned && (
+        <PlannedRows planned={planned} onLog={onLogPlanned} first={empty} />
+      )}
+
       {empty ? (
+        !planned?.length &&
         ((picks?.length ?? 0) > 0 || (copy && onCopy)) && (
           <QuickChips picks={picks ?? []} onPick={onPick} copy={copy} onCopy={onCopy} copyBusy={copyBusy} />
         )
@@ -126,6 +136,44 @@ export function MealCard({
         </>
       )}
     </section>
+  )
+}
+
+/** Geplant (Wochenplan): gestrichelt, ein Tipp trägt ein. */
+function PlannedRows({ planned, onLog, first }: { planned: PlanMeal[]; onLog: (m: PlanMeal) => void; first: boolean }) {
+  const [done, setDone] = useState<Set<string>>(new Set())
+  return (
+    <ul className={`space-y-1.5 px-3 ${first ? 'pb-3' : 'pb-1 pt-1'}`}>
+      {planned.map((m) => {
+        const on = done.has(m.name)
+        return (
+          <li key={m.name}>
+            <button
+              className="press flex w-full items-center gap-3 rounded-[16px] border border-dashed border-sand-dark px-3 py-2 text-left disabled:opacity-50"
+              disabled={on}
+              onClick={() => {
+                setDone((s) => new Set(s).add(m.name))
+                void haptic('success')
+                onLog(m)
+              }}
+              aria-label={`${m.name} aus dem Plan eintragen`}
+            >
+              <CalendarCheck size={16} className="shrink-0 text-cocoa-muted" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-cocoa-muted">
+                  Geplant
+                </span>
+                <span className="block truncate text-[14px] font-medium leading-tight">{m.name}</span>
+              </span>
+              <span className="tabular shrink-0 text-sm text-cocoa-light">{fmtInt(m.kcal)}</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cocoa text-bg">
+                {on ? <Check size={15} strokeWidth={3} /> : <Plus size={16} strokeWidth={2.6} />}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

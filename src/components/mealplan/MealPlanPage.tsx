@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   CalendarDays,
   CalendarPlus,
@@ -31,6 +31,8 @@ import {
   type WeeklyPlan,
 } from '../../lib/ai'
 import { localDate } from '../../lib/day'
+import { useActivePlan } from '../../hooks/useActivePlan'
+import { planDayIndex, type ActivePlan } from '../../lib/activePlan'
 import { useAiGate } from '../../hooks/usePremium'
 import { fmtInt } from '../../lib/nutritionHome'
 import { MEAL_LABEL, type Meal, type PlanMeal, type SavedMealPlan } from '../../types'
@@ -127,6 +129,44 @@ export function MealPlanPage() {
   const [recipeKey, setRecipeKey] = useState<string | null>(null)
   const [recipeErr, setRecipeErr] = useState<string | null>(null)
 
+  // Aktiver Plan: beim Öffnen wiederherstellen, Änderungen geräteübergreifend merken
+  // (das Tagebuch zeigt daraus „Geplant“, Rezepte lassen sich einplanen).
+  const active = useActivePlan()
+  const startRef = useRef(localDate())
+  const restored = useRef(false)
+  useEffect(() => {
+    if (restored.current || !active.ready) return
+    restored.current = true
+    const a = active.plan
+    if (!a || plan) return
+    startRef.current = a.start
+    setPlan({ note: '', days: a.days, shopping: a.shopping })
+    setCurrentPlanId(a.savedId)
+    showPlan(a.savedId ?? `active-${a.start}`)
+    setDays(a.days.length)
+    const i = planDayIndex(a, localDate())
+    setSelDay(i >= 0 ? i : initialDay(a.days))
+    setDirty(!a.savedId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active.ready])
+  useEffect(() => {
+    if (!plan || !restored.current) return
+    const t = setTimeout(() => {
+      const next: ActivePlan = {
+        name:
+          savedPlans?.find((p) => p.id === currentPlanId)?.name ??
+          `Plan ${new Date(startRef.current).toLocaleDateString('de-DE')}`,
+        start: startRef.current,
+        days: plan.days,
+        shopping: plan.shopping,
+        savedId: currentPlanId,
+      }
+      if (JSON.stringify(next) !== JSON.stringify(active.plan)) void active.setPlan(next)
+    }, 700)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan, currentPlanId, savedPlans])
+
   // heute ins Tagebuch eingetragen (nur Rückmeldung in dieser Sitzung)
   const [logged, setLogged] = useState<Set<string>>(new Set())
   const [logging, setLogging] = useState<string | null>(null)
@@ -197,6 +237,7 @@ export function MealPlanPage() {
       })
       if (res.days.length === 0) setErr('Kein Plan erzeugt. Versuch es nochmal.')
       else {
+        startRef.current = localDate()
         setPlan(res)
         setCurrentPlanId(null) // neuer, ungespeicherter Plan
         showPlan(`gen-${Date.now()}`) // neue Einkaufsliste → nichts abgehakt
@@ -263,6 +304,7 @@ export function MealPlanPage() {
   }
 
   function loadPlan(p: SavedMealPlan) {
+    startRef.current = localDate()
     setPlan({ note: '', days: p.plan, shopping: p.shopping })
     setCurrentPlanId(p.id)
     showPlan(p.id)
@@ -473,7 +515,7 @@ export function MealPlanPage() {
           <h1 className="text-[34px] font-bold leading-[1.1] tracking-[-0.035em]">Ernährungsplan</h1>
           <p className="tabular mt-0.5 truncate text-sm text-cocoa-light">
             {plan && avg
-              ? `${plan.days.length} Tage · Ø ${fmtInt(avg.kcal)} kcal · ${fmtInt(avg.protein)} g E`
+              ? `${plan.days.length} ${plan.days.length === 1 ? 'Tag' : 'Tage'} · Ø ${fmtInt(avg.kcal)} kcal · ${fmtInt(avg.protein)} g E`
               : 'Planen, kochen, einkaufen'}
           </p>
         </div>

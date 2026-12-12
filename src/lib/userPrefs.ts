@@ -13,6 +13,7 @@ import { normalizeConsent, type Consent } from './consent'
 import { normalizeRuns, type HybridRun } from './hybridSessions'
 import type { BonusMode } from './trainingKcal'
 import type { TargetMode } from './energy'
+import { normalizeActivePlan, type ActivePlan } from './activePlan'
 
 /** Prozent je Mahlzeit (Summe = 100). */
 export type MealSplit = Record<Meal, number>
@@ -84,6 +85,8 @@ export interface UserPrefs {
   kcalTargetMode: TargetMode
   /** Welche Fassung des Heute-Standards zuletzt gegolten hat (alte volle Layouts einmal zurücksetzen) */
   dashboardVersion: number
+  /** Aktiver Essensplan (Wochenplan ↔ Tagebuch ↔ Rezepte ↔ Einkauf); null = keiner */
+  activeMealPlan: ActivePlan | null
 }
 
 export interface Modules {
@@ -134,6 +137,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   kcalBonusMode: 'auto',
   kcalTargetMode: 'fixed',
   dashboardVersion: 0,
+  activeMealPlan: null,
 }
 
 /** Zielgewicht: 30–300 kg, auf 0,1 kg gerundet; sonst null. */
@@ -293,6 +297,7 @@ export function normalizePrefs(raw: unknown): UserPrefs {
     kcalBonusMode: r.kcalBonusMode === 'fixed' ? 'fixed' : 'auto',
     kcalTargetMode: r.kcalTargetMode === 'activity' ? 'activity' : 'fixed',
     dashboardVersion: num(r.dashboardVersion, 0, 99, 0),
+    activeMealPlan: normalizeActivePlan(r.activeMealPlan),
   }
 }
 

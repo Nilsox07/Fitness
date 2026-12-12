@@ -229,6 +229,24 @@ const tables = {
         seenVersion: '3.0',
         consent: { version: '2026-11', at: now },
         favoriteRecipes: ['rc1'],
+        // Aktiver Essensplan: heute Abend ist etwas geplant
+        activeMealPlan: {
+          name: 'Mein Wochenplan',
+          start: iso(new Date()),
+          days: [
+            {
+              label: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][
+                new Date().getDay()
+              ],
+              meals: [
+                { meal: 'dinner', name: 'Lachs mit Ofengemüse', kcal: 620, protein: 42, carbs: 38, fat: 30 },
+                { meal: 'snack', name: 'Skyr mit Beeren', kcal: 180, protein: 20, carbs: 18, fat: 1 },
+              ],
+            },
+          ],
+          shopping: [],
+          savedId: null,
+        },
       },
       created_at: now,
     },

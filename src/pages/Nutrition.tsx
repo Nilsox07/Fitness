@@ -44,7 +44,7 @@ import { MacroTrio } from '../components/food/MacroTrio'
 import { BigNum, Label } from '../components/ui/f2'
 import { defaultPortion, lastAmount, portionPresets } from '../components/food/portion'
 import { haptic } from '../lib/native'
-import { MEALS, MEAL_LABEL, type Meal } from '../types'
+import { MEALS, MEAL_LABEL, type Meal, type PlanMeal } from '../types'
 
 /** Standard-Mahlzeit nach Uhrzeit. */
 function currentMeal(): Meal {
@@ -108,6 +108,8 @@ import { FavoritesStrip } from '../components/nutrition-home/FavoritesStrip'
 import { recipeLogEntry } from '../components/recipes/recipeUtils'
 import { SaveMealSheet, SavedMealChips } from '../components/nutrition-home/SavedMeals'
 import { type SavedMeal } from '../lib/savedMeals'
+import { useActivePlan } from '../hooks/useActivePlan'
+import { plannedOpen } from '../lib/activePlan'
 import { combineParts, entriesFromSavedMeal, partsOf, scaleParts, toPart } from '../lib/foodParts'
 import { WaterRow } from '../components/nutrition-home/WaterRow'
 import { SupplementCard } from '../components/nutrition-home/SupplementCard'
@@ -448,6 +450,37 @@ export default function Nutrition() {
       },
     })
   }
+  /** Geplantes Gericht aus dem aktiven Wochenplan mit einem Tipp eintragen. */
+  function logPlanned(m: PlanMeal) {
+    setError(null)
+    addEntry.mutate(
+      {
+        date: today,
+        meal: m.meal,
+        name: m.name,
+        amount_g: null,
+        kcal: Math.round(m.kcal),
+        protein: m.protein,
+        carbs: m.carbs,
+        fat: m.fat,
+        fiber: 0,
+        sugar: 0,
+        sat_fat: 0,
+        salt: 0,
+        barcode: null,
+      },
+      {
+        onError: (err) => setError(saveError(err)),
+        onSuccess: (row) => {
+          if (!row) return
+          setUndo({ text: `${m.name} · ${MEAL_LABEL[m.meal]}`, row })
+          clearTimeout(undoTimer.current)
+          undoTimer.current = setTimeout(() => setUndo(null), 5000)
+        },
+      },
+    )
+  }
+  const activePlan = useActivePlan().plan
   const [undo, setUndo] = useState<{ text: string; row: FoodEntry } | null>(null)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -1342,6 +1375,8 @@ export default function Nutrition() {
               onPrep={() => setPrepFor(meal)}
               picks={recentFor(meal)}
               onPick={(e) => quickRepeat(e, meal)}
+              planned={plannedOpen(activePlan, today, meal, entries ?? [])}
+              onLogPlanned={logPlanned}
               style={stagger(4 + i)}
             />
           ))}

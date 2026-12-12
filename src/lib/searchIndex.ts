@@ -388,6 +388,15 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'plan anlegen erstellen vorlage push pull beine oberkörper unterkörper ganzkörper routine neu',
   },
   {
+    id: 'plan-recipe',
+    label: 'Rezept einplanen',
+    sub: 'Rezept › Kalender-Knopf: Tag wählen, erscheint im Tagebuch als „Geplant“',
+    section: 'Ernährung',
+    to: '/recipes',
+    keywords: 'einplanen wochenplan rezept planen tag essen vorplanen einkaufsliste zutaten',
+    needs: 'nutrition',
+  },
+  {
     id: 'recovery',
     label: 'Erholung',
     sub: 'Heute › Regler von erschöpft bis ausgeruht',
