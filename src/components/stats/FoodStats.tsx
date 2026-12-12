@@ -11,7 +11,6 @@ import { KcalChartCard } from '../food-progress/KcalChartCard'
 import { WeightTrendCard } from '../food-progress/WeightTrendCard'
 import { BodyScanCard } from '../body/BodyScanCard'
 import { ProteinDotsCard } from '../food-progress/ProteinDotsCard'
-import { NutritionGameCard } from '../food-progress/NutritionGameCard'
 import { ProgressHeader, Segmented } from '../progress/ProgressHeader'
 import { useProgressPeriod } from '../../lib/progressPeriod'
 import { periodRange, PERIOD_LABELS, type Period } from '../../lib/periods'
@@ -203,8 +202,6 @@ export function FoodStats({ embedded = false }: { embedded?: boolean } = {}) {
       <WeightTrendCard style={stagger(i++)} />
 
       <BodyScanCard style={stagger(i++)} />
-
-      {stats.hasAny && <NutritionGameCard style={stagger(i++)} />}
     </div>
   )
 }
