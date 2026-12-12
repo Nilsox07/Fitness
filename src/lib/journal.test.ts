@@ -39,7 +39,7 @@ describe('habitImpacts', () => {
     expect(alc.main!.better).toBe(false)
     const s = alc.effects.find((e) => e.outcome === 'sleep')!
     expect(Math.round(s.diff)).toBe(-45)
-    expect(effectText(s)).toBe('45 min weniger Schlaf')
+    expect(effectText(s)).toBe('45 Min weniger Schlaf')
     const h = alc.effects.find((e) => e.outcome === 'hrv')!
     expect(effectText(h)).toBe('HRV 15 % niedriger')
     // Alkohol mit Wirkung steht vor Stress

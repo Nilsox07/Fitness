@@ -576,7 +576,8 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     sub: 'Muster in deinen Daten',
     section: 'Fortschritt',
     to: '/insights',
-    keywords: 'muster trends belastung fitnessalter vo2max verbrauch tdee who minuten schritte',
+    keywords:
+      'muster trends belastung fitnessalter vo2max verbrauch tdee who minuten schritte schlaf ruhepuls hrv sonst woche',
   },
   {
     id: 'badges',

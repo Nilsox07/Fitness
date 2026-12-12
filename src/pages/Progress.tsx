@@ -294,7 +294,7 @@ export default function Progress({ embedded = false }: { embedded?: boolean }) {
           >
             Erkenntnisse
           </SectionLabel>
-          <InsightList items={top} />
+          <InsightList items={top} compact />
         </section>
       )}
     </div>
