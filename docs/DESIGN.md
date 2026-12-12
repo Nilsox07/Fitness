@@ -22,7 +22,8 @@ BigNum) und `src/components/buddy/BuddyBubble.tsx`.
   Kennzahl). Dazu gern **1–2 kleine dunkle Kacheln** (`ink`, z. B. eine Kennzahl, eine Aktion, ein Tipp) weiter
   unten, damit lange Seiten nicht nur aus weißen Karten bestehen. Nie zwei große dunkle Blöcke direkt
   übereinander; dunkle Kacheln sind Highlights, keine Regel.
-- `ink`-Kachel: `ink rounded-[24px] bg-cocoa p-4 text-bg` (Nebentext `opacity-60`), im Dunkelmodus automatisch Graphit.
+- `ink`-Kachel: `ink rounded-[24px] bg-cocoa p-4 text-bg dark:text-cocoa` (Nebentext `opacity-60`), im Dunkelmodus
+  automatisch Graphit mit heller Schrift.
 
 ## Reihenfolge auf jeder Seite
 
