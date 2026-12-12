@@ -262,7 +262,7 @@ export function BuddyChatComposer({ chat, chips = true }: { chat: BuddyChatState
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
-          <MicButton variant="round" onResult={(t) => setInput((v) => (v ? v + ' ' + t : t))} />
+          <MicButton variant="round" prompt="Frag Buddy" onResult={(t) => setInput((v) => (v ? v + ' ' + t : t))} />
         </div>
         <button
           type="submit"

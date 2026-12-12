@@ -26,7 +26,6 @@ import {
   CalendarDays,
   ChevronDown,
   ShoppingBasket,
-  Image as ImageIcon,
 } from 'lucide-react'
 import { Sheet } from '../components/workout/Sheet'
 import { InfoTip } from '../components/ui/InfoTip'
@@ -36,6 +35,7 @@ import { useAuth } from '../lib/auth'
 import { useAddRecipe } from '../hooks/useRecipes'
 import { Stepper } from '../components/Stepper'
 import { BarcodeScanner } from '../components/BarcodeScanner'
+import { FoodCamera } from '../components/camera/FoodCamera'
 import { BodyWeightCard } from '../components/BodyWeightCard'
 import { MicButton } from '../components/MicButton'
 import { useAllSets } from '../hooks/useWorkouts'
@@ -621,7 +621,6 @@ export default function Nutrition() {
   const [aiResults, setAiResults] = useState<FoodEstimate[] | null>(null)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiText, setAiText] = useState('')
-  const [photoHint, setPhotoHint] = useState('')
 
   // „Mahlzeit-Analyse"-Sheet (öffnet sofort, lädt im Sheet)
   type AnalysisSource = { image: string; hint?: string } | { text: string }
@@ -676,20 +675,6 @@ export default function Nutrition() {
       return
     }
     await addEntries.mutateAsync(items.map((it) => ({ ...estimateToEntry(it), meal })))
-  }
-
-  async function handlePhoto(file: File | undefined) {
-    if (!file || !gate.requirePlus()) return
-    setError(null)
-    try {
-      const dataUrl = await fileToDataUrl(file)
-      const hint = photoHint.trim() || undefined
-      setAddMode(null)
-      setPhotoHint('')
-      void runAnalysis({ image: dataUrl, hint })
-    } catch (e) {
-      setError(errText(e, 'Bild konnte nicht gelesen werden'))
-    }
   }
 
   async function handleAiText() {
@@ -2212,58 +2197,15 @@ export default function Nutrition() {
 
       {/* ----- KI: Foto + optionale Notiz ----- */}
       {addMode === 'photo' && (
-        <FlowSheet
-          title="Foto"
-          icon={Camera}
+        <FoodCamera
           onClose={() => go(null)}
-          onBack={() => go('menu')}
-          busy={aiBusy}
-          footer={
-            <div className={`grid grid-cols-2 gap-2 ${aiBusy ? 'pointer-events-none opacity-60' : ''}`}>
-              <label className="btn-primary flex cursor-pointer items-center justify-center gap-2 py-3.5 text-base">
-                {aiBusy ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
-                {aiBusy ? 'Analysiere…' : 'Kamera'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => {
-                    void handlePhoto(e.target.files?.[0])
-                    e.target.value = ''
-                  }}
-                />
-              </label>
-              <label className="btn flex cursor-pointer items-center justify-center gap-2 bg-cream py-3.5 text-base text-cocoa">
-                <ImageIcon size={18} />
-                Galerie
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    void handlePhoto(e.target.files?.[0])
-                    e.target.value = ''
-                  }}
-                />
-              </label>
-            </div>
-          }
-        >
-          <p className="text-sm text-cocoa-light">
-            Foto machen oder aus der Galerie wählen – Buddy schätzt die Nährwerte.
-          </p>
-          <div className="flex gap-2">
-            <input
-              className={BIG_INPUT}
-              placeholder="Optional: z. B. ca. 300 g, mit Reis"
-              value={photoHint}
-              onChange={(e) => setPhotoHint(e.target.value)}
-            />
-            <MicButton onResult={(t) => setPhotoHint((v) => (v ? v + ' ' + t : t))} />
-          </div>
-          <ErrorNote error={error} />
-        </FlowSheet>
+          onCapture={(image, hint) => {
+            go(null)
+            if (!gate.requirePlus()) return
+            setError(null)
+            void runAnalysis({ image, hint })
+          }}
+        />
       )}
 
       {/* ----- KI: Text beschreiben ----- */}
@@ -2290,7 +2232,7 @@ export default function Nutrition() {
               onChange={(e) => setAiText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleAiText()}
             />
-            <MicButton onResult={(t) => setAiText((v) => (v ? v + ' ' + t : t))} />
+            <MicButton prompt="Was hast du gegessen" onResult={(t) => setAiText((v) => (v ? v + ' ' + t : t))} />
           </div>
           <ErrorNote error={error} />
         </FlowSheet>

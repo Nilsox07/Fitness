@@ -197,6 +197,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Spracheingabe im eigenen Fenster (Live-Text) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Barcode-Scanner (Kamera im WebView) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
