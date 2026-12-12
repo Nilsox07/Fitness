@@ -327,15 +327,17 @@ function RhythmEditorInner() {
                 <li
                   key={d.date}
                   className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 ${
-                    train ? 'bg-brand/10' : 'bg-sand/70'
+                    train ? 'bg-cocoa' : 'bg-sand/70'
                   }`}
                   aria-label={`${k === 0 ? 'Heute' : WEEKDAY_LONG[d.weekday]}: ${d.plan.kind === 'train' ? name : 'Ruhetag'}`}
                 >
-                  <span className={`text-[11px] font-medium ${k === 0 ? 'text-brand' : 'text-cocoa-muted'}`}>
+                  <span
+                    className={`text-[11px] font-medium ${k === 0 ? 'text-brand' : train ? 'text-bg/60' : 'text-cocoa-muted'}`}
+                  >
                     {k === 0 ? 'Heute' : WEEKDAY_SHORT[d.weekday]}
                   </span>
                   {train ? (
-                    <span className="w-full truncate text-center text-[11px] font-semibold text-cocoa">{name}</span>
+                    <span className="w-full truncate text-center text-[11px] font-semibold text-bg">{name}</span>
                   ) : (
                     <Moon size={13} className="my-px text-cocoa-muted" aria-hidden />
                   )}
@@ -384,7 +386,7 @@ function RhythmEditorInner() {
                   type="button"
                   onClick={() => choose(id)}
                   className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition active:scale-[0.98] ${
-                    active ? 'bg-brand/10 ring-1 ring-brand/30' : 'bg-cream'
+                    active ? 'bg-cream ring-2 ring-brand' : 'bg-cream'
                   }`}
                 >
                   <span
