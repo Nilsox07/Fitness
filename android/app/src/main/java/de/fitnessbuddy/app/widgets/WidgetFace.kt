@@ -11,9 +11,9 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /*
- * Vorlagen der Widgets im App-Design „F2“ (docs/DESIGN.md, „Startbildschirm-Widgets“):
- *   XS (1×1)  Symbol, Zahl, Form
- *   S  (2×1)  Form links, Beschriftung + große Zahl, Knopf rechts
+ * Vorlagen der Widgets im App-Design „F2“ (docs/DESIGN.md, „Startbildschirm-Widgets“), alles weich gerundet:
+ *   XS (1×1)  rund: Symbol, Zahl, Form
+ *   S  (2×1)  Kapsel: Form links, Beschriftung + große Zahl, runder Knopf rechts
  *   M  (2×2)  Beschriftung, Form (wächst mit), große Zahl, Zeile, Knopf
  *   L  (4×2)  grauer Grund, links dunkle Hauptkachel (wie M), rechts weiße Karte mit Form und Kennzahlen
  * Ein Widget beschreibt seinen Inhalt einmal als [Face]; welche Teile in die Größe passen, entscheidet ein
@@ -173,9 +173,9 @@ private fun Kit.empty(v: RemoteViews, face: Face, label: Boolean): Boolean {
     return true
 }
 
-/** Karte (Vorlage S/M) auf dunkle Hauptfläche umstellen. */
-private fun Kit.heroize(v: RemoteViews) {
-    v.setInt(android.R.id.background, "setBackgroundResource", R.drawable.widget_bg_hero)
+/** Karte (Vorlage S/M) auf dunkle Hauptfläche umstellen; [row] = einzeilig (Kapsel). */
+private fun Kit.heroize(v: RemoteViews, row: Boolean) {
+    v.setInt(android.R.id.background, "setBackgroundResource", if (row) R.drawable.widget_bg_hero_row else R.drawable.widget_bg_hero)
     v.setTextColor(R.id.label, heroText2)
     v.setTextColor(R.id.corner, heroText2)
     v.setTextColor(R.id.title, heroText)
@@ -192,7 +192,7 @@ private fun Kit.tiny(face: Face, f: Frame): RemoteViews {
         v.show(R.id.empty_hint, false)
         return v
     }
-    var room = f.h - 16f
+    var room = f.h - 20f
     val sp = if (f.w < 72f) 15f else 18f
     num(v, R.id.num, face, sp, unitSp = 10f, onDark = false, xmlDark = false)
     room -= numH(sp)
@@ -204,25 +204,25 @@ private fun Kit.tiny(face: Face, f: Frame): RemoteViews {
         room -= 20f
     }
     val flat = face.flat
-    if (flat != null && room >= 14f) slot(v, R.id.strip, flat, false, f.w - 16f, 8f)
+    if (flat != null && room >= 14f) slot(v, R.id.strip, flat, false, f.w - 32f, 10f)
     return v
 }
 
-/** S (2×1): Form links, Beschriftung + Zahl (oder Text), Zeile oder flache Form, Knopf rechts. */
+/** S (2×1, Kapsel): Form links, Beschriftung + Zahl (oder Text), Zeile oder flache Form, runder Knopf rechts. */
 private fun Kit.small(face: Face, f: Frame): RemoteViews {
     val v = base(R.layout.widget_s, face)
     face.desc?.let { v.setContentDescription(android.R.id.background, it) }
     if (empty(v, face, label = f.h >= 90f)) {
         // Eine Zeile: Hinweis nur, wenn Platz ist
         val px = ctx.resources.displayMetrics.density
-        v.setViewPadding(R.id.empty_body, (14 * px).toInt(), (6 * px).toInt(), (12 * px).toInt(), (6 * px).toInt())
+        v.setViewPadding(R.id.empty_body, (20 * px).toInt(), (6 * px).toInt(), (16 * px).toInt(), (6 * px).toInt())
         v.setInt(R.id.empty_title, "setMaxLines", 1)
         v.setInt(R.id.empty_hint, "setMaxLines", 1)
         if (f.h < 66f) v.show(R.id.empty_hint, false)
         return v
     }
     val dark = face.dark
-    if (dark) heroize(v)
+    if (dark) heroize(v, row = true)
 
     val action = face.action
     val lead = (face.lead ?: face.visual?.takeIf { it.round })
@@ -232,7 +232,7 @@ private fun Kit.small(face: Face, f: Frame): RemoteViews {
     var room = f.h - 16f
     val sp = if (f.h < 64f) 20f else 24f
     // Platz für die Zahl: ohne Form links und ohne Knopf mehr; passt die Einheit nicht, entfällt sie
-    val textW = f.w - 24f - (if (lead != null) 50f else 0f) - (if (action != null) 48f else 0f)
+    val textW = f.w - 38f - (if (lead != null) 52f else 0f) - (if (action != null) 48f else 0f)
     when {
         face.value != null -> {
             val unit = face.unit.takeIf { numW(face, sp) <= textW }
@@ -258,13 +258,14 @@ private fun Kit.small(face: Face, f: Frame): RemoteViews {
     val sub = !strip && face.sub != null && room >= 19f
     v.text(R.id.label, face.label.takeIf { label })
     v.text(R.id.sub, face.sub.takeIf { sub })
-    slot(v, R.id.strip, flat.takeIf { strip }, dark, f.w - (if (lead != null) 80f else 30f), 10f)
+    slot(v, R.id.strip, flat.takeIf { strip }, dark, textW, 10f)
 
+    // Knopf rund (Akzent bzw. dunkel); nur in breiten Zeilen als dunkle Kapsel mit Text
     if (action != null) {
-        if (action.primary || dark) {
-            round(v, action)
-        } else {
-            ink(v, action, withText = f.w >= 200f)
+        when {
+            action.primary || dark -> round(v, action)
+            f.w >= 200f -> ink(v, action, withText = true)
+            else -> round(v, action, ink = true)
         }
     }
     return v
@@ -275,8 +276,8 @@ private fun Kit.medium(face: Face, f: Frame): RemoteViews {
     val v = base(R.layout.widget_m, face)
     face.desc?.let { v.setContentDescription(android.R.id.background, it) }
     if (empty(v, face, label = true)) return v
-    if (face.dark) heroize(v)
-    main(v, face, f.w - 32f, f.h - 32f, face.dark, xmlDark = false, inkAllowed = !face.dark)
+    if (face.dark) heroize(v, row = false)
+    main(v, face, f.w - 36f, f.h - 36f, face.dark, xmlDark = false, inkAllowed = !face.dark)
     return v
 }
 
@@ -285,10 +286,11 @@ private fun Kit.large(face: Face, f: Frame): RemoteViews {
     val v = base(R.layout.widget_l, face)
     face.desc?.let { v.setContentDescription(android.R.id.background, it) }
     if (empty(v, face, label = true)) return v
-    val tileW = (f.w - 18f) / 2f
-    val tileH = f.h - 12f
-    main(v, face, tileW - 28f, tileH - 28f, dark = true, xmlDark = true, inkAllowed = false)
-    side(v, face, tileW - 28f, tileH - 28f)
+    // Grund 8 dp rundum und zwischen den Kacheln, Kacheln 16 dp Innenabstand
+    val tileW = (f.w - 24f) / 2f
+    val tileH = f.h - 16f
+    main(v, face, tileW - 32f, tileH - 32f, dark = true, xmlDark = true, inkAllowed = false)
+    side(v, face, tileW - 32f, tileH - 32f)
     return v
 }
 
@@ -303,14 +305,14 @@ private fun Kit.main(v: RemoteViews, face: Face, w: Float, h: Float, dark: Boole
     // Knopf: groß unten (Kapsel / dunkler Knopf) oder rund neben der Beschriftung
     val action = face.action
     val extra = if (face.visual != null) 50f else 0f
-    val ink = action != null && !action.primary && inkAllowed && h >= 96f + extra
-    val capsule = action != null && !ink && h >= 118f + extra
+    val ink = action != null && !action.primary && inkAllowed && h >= 100f + extra
+    val capsule = action != null && !ink && h >= 110f + extra
     val round = action != null && !ink && !capsule
     room -= if (round) 40f else 16f
     if (action != null) {
         when {
             capsule -> capsule(v, action).also { room -= 54f }
-            ink -> ink(v, action, withText = true).also { room -= 46f }
+            ink -> ink(v, action, withText = true).also { room -= 54f }
             else -> round(v, action)
         }
     }
@@ -324,48 +326,54 @@ private fun Kit.main(v: RemoteViews, face: Face, w: Float, h: Float, dark: Boole
         w < 140f || h < 120f -> 30f
         else -> 34f
     }
-    val inGauge = visual is Gauge && face.value != null && room >= 70f
+    val inGauge = visual is Gauge && face.value != null && room >= 62f
     when {
         inGauge -> v.show(R.id.numrow, false)
         face.value != null -> {
             val unit = face.unit.takeIf { numW(face, sp) <= w - (if (face.lead != null) 38f else 0f) }
             num(v, R.id.num, face, sp, unit = unit, onDark = dark, xmlDark = xmlDark)
             slot(v, R.id.numlead, face.lead, dark, 30f, 30f)
-            room -= maxOf(numH(sp), if (face.lead != null) 30f else 0f) + 6f
+            room -= maxOf(numH(sp), if (face.lead != null) 30f else 0f) + 8f
         }
         face.countdownTo != null -> {
             v.show(R.id.num, false)
             timer(v, R.id.timer, face.countdownTo, sp - 2f)
-            room -= sp + 6f
+            room -= sp + 8f
         }
         else -> v.show(R.id.numrow, false)
     }
 
     // Text (z. B. nächstes Training): so viele Zeilen, wie Platz ist (Form in der Mitte behält etwas)
-    val lineH = face.titleSp * 1.2f
+    val lineH = face.titleSp * 1.15f
     val keep = when (visual) {
         null -> 0f
         is Pic -> 60f
         else -> 44f
     }
-    val fit = ((room - 4f - keep) / lineH).toInt().coerceAtMost(if (face.titleSp < 16f && visual == null) 3 else 2)
+    val fit = ((room - 6f - keep) / lineH).toInt().coerceAtMost(if (face.titleSp < 16f && visual == null) 3 else 2)
     // Eine Zeile Text hat Vorrang vor der Form in der Mitte
-    val lines = if (fit < 1 && room - 4f >= lineH) 1 else fit
+    val lines = if (fit < 1 && room - 6f >= lineH) 1 else fit
     if (face.title != null && lines >= 1) {
         v.setInt(R.id.title, "setMaxLines", lines)
         v.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, face.titleSp)
         v.text(R.id.title, face.title)
-        room -= 4f + lines * lineH
+        room -= 6f + lines * lineH
     } else {
         v.show(R.id.title, false)
     }
 
     val flat = face.flat
-    val strip = flat != null && room >= 20f
-    if (strip) room -= 20f
+    val strip = flat != null && room >= 22f
+    if (strip) room -= 22f
     slot(v, R.id.strip, flat.takeIf { strip }, dark, w, 10f)
 
-    val sub = face.sub != null && room >= (if (visual != null) 56f else 20f)
+    // Nebenzeile nur, wenn die Form in der Mitte danach noch gut aussieht (Tacho/Ring/Bild brauchen mehr)
+    val keepVisual = when (visual) {
+        null -> 0f
+        is Gauge, is Ring, is Pic -> 52f
+        else -> 36f
+    }
+    val sub = face.sub != null && room - 20f >= keepVisual
     if (sub) room -= 20f
     v.text(R.id.sub, face.sub.takeIf { sub })
 
@@ -389,7 +397,7 @@ private fun Kit.side(v: RemoteViews, face: Face, w: Float, h: Float) {
     face.sideAction?.let {
         ink(v, it, withText = true)
         v.show(R.id.side_foot, true)
-        room -= 46f
+        room -= 54f
     }
     if (face.stats.isNotEmpty() && room >= 36f) {
         stats(v, face.stats.take(if (w >= 130f) 3 else 2))
@@ -397,8 +405,8 @@ private fun Kit.side(v: RemoteViews, face: Face, w: Float, h: Float) {
     } else {
         v.show(R.id.stats, false)
     }
-    val strip = face.sideStrip?.takeIf { room >= 20f }
-    if (strip != null) room -= 20f
+    val strip = face.sideStrip?.takeIf { room >= 22f }
+    if (strip != null) room -= 22f
     slot(v, R.id.side_strip, strip, false, w, 10f)
     // Nebenzeile vor dem Titel einplanen; der Titel nimmt so viele Zeilen, wie dann noch passen
     val sideSub = face.sideSub != null && room >= 20f
@@ -450,10 +458,11 @@ private fun timer(v: RemoteViews, id: Int, to: Long?, sp: Float) {
     v.show(id, true)
 }
 
-private fun Kit.round(v: RemoteViews, a: Action) {
-    v.setInt(R.id.round_bg, "setColorFilter", accent)
+/** Runder Knopf: Akzent, mit [ink] dunkel wie die Kapsel in Karten (im Dunkelmodus hell). */
+private fun Kit.round(v: RemoteViews, a: Action, ink: Boolean = false) {
+    v.setInt(R.id.round_bg, "setColorFilter", if (ink) text else accent)
     v.setImageViewResource(R.id.round_icon, a.icon)
-    v.setInt(R.id.round_icon, "setColorFilter", onAccent)
+    v.setInt(R.id.round_icon, "setColorFilter", if (ink) card else onAccent)
     v.setOnClickPendingIntent(R.id.round, a.intent)
     v.setContentDescription(R.id.round, a.desc)
     v.show(R.id.round, true)
@@ -513,8 +522,8 @@ private fun Kit.shapeView(sh: Shape, dark: Boolean, w: Float, h: Float, center: 
     val pkg = ctx.packageName
     return when (sh) {
         is Bar -> RemoteViews(pkg, R.layout.widget_x_bar).also { bar(it, R.id.track, R.id.fill, sh.pct, sh.over, dark) }
-        is Segs -> segs(sh, dark)
-        is Cols -> cols(sh, dark, labels = h >= 40f)
+        is Segs -> segs(sh, dark, w)
+        is Cols -> cols(sh, dark, labels = h >= 40f, w, h)
         is Meters -> RemoteViews(pkg, R.layout.widget_x_meters).also { box ->
             for (m in sh.items) {
                 val row = RemoteViews(pkg, R.layout.widget_x_meter)
@@ -569,10 +578,17 @@ private fun Kit.bar(v: RemoteViews, track: Int, fill: Int, pct: Float, over: Boo
     v.setInt(fill, "setImageLevel", lvl(pct))
 }
 
-private fun Kit.segs(sh: Segs, dark: Boolean): RemoteViews {
+/**
+ * Segmente als Kapseln (4 dp Abstand). Würden sie schmaler als 8 dp (fast Striche), kommt stattdessen ein
+ * durchgehender runder Balken – keine kleinteiligen Kanten.
+ */
+private fun Kit.segs(sh: Segs, dark: Boolean, w: Float): RemoteViews {
     val pkg = ctx.packageName
     val n = sh.total.coerceIn(1, 12)
     val done = sh.done.coerceIn(0, n)
+    if ((w - (n - 1) * 4f) / n < 8f) {
+        return RemoteViews(pkg, R.layout.widget_x_bar).also { bar(it, R.id.track, R.id.fill, done / n.toFloat(), false, dark) }
+    }
     val box = RemoteViews(pkg, R.layout.widget_x_segs)
     for (i in 0 until n) {
         val seg = RemoteViews(pkg, R.layout.widget_x_seg)
@@ -587,9 +603,17 @@ private fun Kit.segs(sh: Segs, dark: Boolean): RemoteViews {
     return box
 }
 
-private fun Kit.cols(sh: Cols, dark: Boolean, labels: Boolean): RemoteViews {
+/**
+ * Säulen als Kapseln wie WeekBars in der App (6 dp Abstand). Jede Säule ist mindestens so hoch wie breit,
+ * leere Tage werden so zu Punkten statt zu flachen Strichen. [w]/[h] = Platz in dp.
+ */
+private fun Kit.cols(sh: Cols, dark: Boolean, labels: Boolean, w: Float, h: Float): RemoteViews {
     val pkg = ctx.packageName
     val box = RemoteViews(pkg, R.layout.widget_x_cols)
+    val n = sh.cols.size.coerceAtLeast(1)
+    val colW = (w - (n - 1) * 6f) / n
+    val colH = (if (labels) h - 15f else h).coerceAtLeast(1f)
+    val dot = (colW / colH).coerceIn(0.08f, 1f)
     for (c in sh.cols) {
         val col = RemoteViews(pkg, R.layout.widget_x_col)
         when {
@@ -599,7 +623,7 @@ private fun Kit.cols(sh: Cols, dark: Boolean, labels: Boolean): RemoteViews {
             }
             dark -> col.setImageViewResource(R.id.col_fill, R.drawable.widget_fill_v_bar_hero)
         }
-        col.setInt(R.id.col_fill, "setImageLevel", lvl(c.level.coerceAtLeast(0.08f)))
+        col.setInt(R.id.col_fill, "setImageLevel", lvl(c.level.coerceAtLeast(dot)))
         if (labels && c.label != null) {
             col.text(R.id.col_day, c.label)
             when {

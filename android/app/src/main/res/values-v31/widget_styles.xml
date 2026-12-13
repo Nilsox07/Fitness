@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ab Android 12: Inhalt sauber an den runden Ecken abschneiden -->
+<!-- Ab Android 12: Inhalt sauber an den runden Ecken abschneiden (und der Launcher rundet nicht selbst nach) -->
 <resources>
     <style name="WidgetFb.Card">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:background">@drawable/widget_bg_card</item>
+        <item name="android:clipToOutline">true</item>
+    </style>
+
+    <style name="WidgetFb.Row">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_bg_row</item>
         <item name="android:clipToOutline">true</item>
     </style>
 

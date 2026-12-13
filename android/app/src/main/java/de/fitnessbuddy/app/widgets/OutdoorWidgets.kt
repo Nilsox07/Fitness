@@ -160,13 +160,16 @@ class OutdoorWidget : BaseWidget() {
         v.setImageViewBitmap(R.id.icon, WeatherArt.icon(ctx, 30f, n.icon, Color.WHITE, k.heroGold))
         v.setImageViewBitmap(R.id.num, WidgetArt.number(ctx, deg(n.temp), null, if (f.w >= 300f) 30f else 26f))
         v.setContentDescription(R.id.num, deg(n.temp))
-        v.text(R.id.sub, listOfNotNull(n.feelText, n.wind.takeIf { f.w >= 300f }).joinToString(" · ").ifEmpty { n.wind })
+        val xl = f.tier == Tier.XL
+        // Höhe in der dunklen Kachel (Grund 8 dp, Innenabstand 16 dp, ab 4×3 die Stunden darunter): Wind nur mit Platz
+        val inner = f.h - 48f - (if (xl) 98f else 0f)
+        val sub = listOfNotNull(n.feelText, n.wind.takeIf { f.w >= 300f }).joinToString(" · ").ifEmpty { n.wind }
+        v.text(R.id.sub, sub.takeIf { inner >= 112f })
         v.setTextViewText(R.id.side_label, n.sport.noun)
         v.setTextViewText(R.id.side_title, n.headline)
-        k.slot(v, R.id.strip, Segs(4, n.verdict.level()), false, (f.w - 18f) / 2f - 28f, 10f)
+        k.slot(v, R.id.strip, Segs(4, n.verdict.level()), false, (f.w - 24f) / 2f - 32f, 10f)
         v.text(R.id.side_sub, n.clothes)
         v.text(R.id.best, n.best)
-        val xl = f.tier == Tier.XL
         v.show(R.id.hours, xl)
         if (xl) hourStrip(k, v, n, f.w)
         return v

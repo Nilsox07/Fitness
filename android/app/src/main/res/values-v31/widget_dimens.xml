@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Ab Android 12: Radien wie der Launcher (Material You) -->
-<resources>
-    <dimen name="widget_radius">@android:dimen/system_app_widget_background_radius</dimen>
-    <dimen name="widget_inner_radius">@android:dimen/system_app_widget_inner_radius</dimen>
-    <dimen name="widget_pad">16dp</dimen>
-    <dimen name="widget_gap">6dp</dimen>
-</resources>

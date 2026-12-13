@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Kleiner Knopf in Karten (abgerundetes Rechteck, dunkel – im Dunkelmodus hell), z. B. „+ 250 ml“ -->
+<!-- Knopf in Karten: dunkle Kapsel (im Dunkelmodus hell), z. B. „+ 250 ml“; nur mit Symbol rund -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/ink"
@@ -8,8 +8,8 @@
 
     <ImageView
         android:id="@+id/ink_icon"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_widget_plus"
         android:tint="@color/widget_card" />
@@ -17,8 +17,8 @@
     <TextView
         android:id="@+id/ink_text"
         style="@style/WidgetFb.ButtonText"
-        android:layout_marginStart="4dp"
+        android:layout_marginStart="6dp"
         android:text="250 ml"
         android:textColor="@color/widget_card"
-        android:textSize="13sp" />
+        android:textSize="14sp" />
 </LinearLayout>

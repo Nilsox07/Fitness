@@ -208,6 +208,7 @@ internal class Kit(val ctx: Context, val s: Snap) {
     val gold = ctx.getColor(R.color.widget_gold)
     val heroGold = ctx.getColor(R.color.widget_hero_gold)
     val text = ctx.getColor(R.color.widget_text)
+    val card = ctx.getColor(R.color.widget_card)
     val heroText = ctx.getColor(R.color.widget_hero_text)
     val heroText2 = ctx.getColor(R.color.widget_hero_text2)
 

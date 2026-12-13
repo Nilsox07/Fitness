@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Weiche Formen der Widgets (docs/DESIGN.md, „Startbildschirm-Widgets“): großer Außenradius, Kacheln im
+    Bento genau um den Abstand kleiner (gleichmäßige Rundung), einzeilige Widgets als Kapsel (widget_bg_row).
+    Bewusst fest statt Launcher-Radius: der ist oft kleiner und wirkte eckig.
+-->
 <resources>
-    <!-- Außenradius der Widgets und Radius der Kacheln darin (Grund-Abstand 6 dp) -->
-    <dimen name="widget_radius">24dp</dimen>
-    <dimen name="widget_inner_radius">18dp</dimen>
-    <dimen name="widget_pad">16dp</dimen>
-    <dimen name="widget_gap">6dp</dimen>
+    <dimen name="widget_radius">32dp</dimen>
+    <dimen name="widget_inner_radius">24dp</dimen>
+    <dimen name="widget_pad">18dp</dimen>
+    <dimen name="widget_gap">8dp</dimen>
 </resources>

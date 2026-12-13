@@ -49,7 +49,7 @@
 
                 <TextView
                     style="@style/WidgetFb.PreviewNum"
-                    android:textSize="28sp"
+                    android:textSize="26sp"
                     android:text="1.240" />
 
                 <TextView

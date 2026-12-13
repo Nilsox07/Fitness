@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Vorschau Gewicht (2×1): letzter Wert, runder Knopf zum Eintragen -->
+<!-- Vorschau Gewicht (2×1, Kapsel): letzter Wert, runder Knopf zum Eintragen -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
-    style="@style/WidgetFb.Card"
+    style="@style/WidgetFb.Row"
     tools:ignore="UseAppTint">
 
     <LinearLayout
@@ -11,12 +11,13 @@
         android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingEnd="10dp">
+        android:paddingStart="20dp"
+        android:paddingEnd="14dp">
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 

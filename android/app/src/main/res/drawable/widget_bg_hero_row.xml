@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einzeiliges Widget als dunkle Kapsel (Hauptfläche), im Dunkelmodus Graphit -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_hero" />
+    <corners android:radius="999dp" />
+</shape>
