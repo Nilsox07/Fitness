@@ -122,7 +122,7 @@ function TargetHero({
 }
 
 function FieldError({ msg }: { msg: string | null }) {
-  return msg ? <p className="mt-1 text-xs text-red-500 dark:text-red-400">{msg}</p> : null
+  return msg ? <p className="mt-1 text-xs text-gold">{msg}</p> : null
 }
 
 /**
@@ -247,7 +247,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
         inputMode={mode}
         aria-invalid={!!fieldError[key]}
         className={`tabular h-10 w-20 rounded-[10px] bg-sand px-3 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
-          fieldError[key] ? 'ring-2 ring-red-400' : ''
+          fieldError[key] ? 'ring-2 ring-gold' : ''
         }`}
         value={form[key]}
         onFocus={(e) => e.currentTarget.select()}
@@ -284,7 +284,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
                 role="radio"
                 aria-checked={form.sex === k}
                 onClick={() => setForm({ ...form, sex: k as Sex })}
-                className={`h-10 rounded-full text-sm font-semibold transition-colors duration-200 ${
+                className={`h-10 rounded-[12px] text-sm font-semibold transition-colors duration-200 ${
                   form.sex === k ? 'bg-cocoa text-bg' : 'text-cocoa-light'
                 }`}
               >
@@ -342,7 +342,7 @@ export function GoalEditor({ onSaved, onCancel }: { onSaved?: () => void; onCanc
             placeholder="–"
             aria-invalid={!!fieldError.targetWeight}
             className={`tabular h-10 w-20 rounded-[10px] bg-sand px-3 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
-              fieldError.targetWeight ? 'ring-2 ring-red-400' : ''
+              fieldError.targetWeight ? 'ring-2 ring-gold' : ''
             }`}
             value={targetWeight}
             onFocus={(e) => e.currentTarget.select()}

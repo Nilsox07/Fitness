@@ -88,7 +88,7 @@ export function InboxSheet({ people, today, onClose }: { people: Person[]; today
                           dismiss.mutate(x.id)
                         }}
                       >
-                        👋 Zurückstupsen
+                        Zurückstupsen
                       </button>
                     )}
                   </div>

@@ -138,7 +138,7 @@ export default function QuickWorkout() {
 
       {error && (
         <div className="card space-y-2 text-sm">
-          <p className="flex items-center gap-1.5 text-red-500 dark:text-red-400">
+          <p className="flex items-center gap-1.5 text-gold">
             <TriangleAlert size={16} className="shrink-0" /> {error}
           </p>
           <button className="btn-ghost w-full" onClick={retry}>

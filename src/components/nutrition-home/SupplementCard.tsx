@@ -477,7 +477,7 @@ function ManageSheet({
               />
             </span>
           </button>
-          {save.error && <p className="text-sm text-red-500">{(save.error as Error).message}</p>}
+          {save.error && <p className="text-sm text-gold">{(save.error as Error).message}</p>}
         </>
       )}
     </PremiumSheet>
@@ -527,7 +527,7 @@ function RefillSheet({ s, stockLog, onClose }: { s: StockSupplement; stockLog: S
       <p className="tabular text-sm text-cocoa-light">
         Vorrat danach: <span className="font-semibold text-cocoa">{fmtStock(refill(remaining, n), s.stock_unit)}</span>
       </p>
-      {set.error && <p className="text-sm text-red-500">{(set.error as Error).message}</p>}
+      {set.error && <p className="text-sm text-gold">{(set.error as Error).message}</p>}
     </Sheet>
   )
 }

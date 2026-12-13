@@ -189,7 +189,7 @@ export function ImportRecipeForm({
         </>
       )}
 
-      {error && <p className="text-sm text-red-500 dark:text-red-400">{error}</p>}
+      {error && <p className="text-sm text-gold">{error}</p>}
 
       {recipe && (
         <div className="anim-fade space-y-3">

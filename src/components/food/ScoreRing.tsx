@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import type { ScoreTone } from '../../lib/mealScore'
 import { useCountUp } from './useCountUp'
 
-/** Textfarbe je Bewertung (Ring nutzt currentColor). Rot nur für die Warnstufe. */
+/** Textfarbe je Bewertung (Ring nutzt currentColor). Grün = gut, neutral = okay, Warnfarbe = schwach. */
 export const TONE_TEXT: Record<ScoreTone, string> = {
   great: 'text-good',
   good: 'text-good/75',
-  ok: 'text-gold',
-  poor: 'text-red-500 dark:text-red-400',
+  ok: 'text-cocoa-muted',
+  poor: 'text-gold',
 }
 
 const SIZE = 84

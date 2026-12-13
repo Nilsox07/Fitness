@@ -40,13 +40,13 @@ export function AuthShell({
   )
 }
 
-/** Hinweis-Box (Fehler dezent rot, Info grün). */
+/** Hinweis-Box (Fehler in Warnfarbe, Info neutral). */
 export function AuthNote({ kind, children }: { kind: 'error' | 'info'; children: ReactNode }) {
   return (
     <p
       role={kind === 'error' ? 'alert' : 'status'}
       className={`anim-fade rounded-2xl px-3.5 py-2.5 text-sm ${
-        kind === 'error' ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-cream text-cocoa'
+        kind === 'error' ? 'bg-cream text-gold' : 'bg-cream text-cocoa'
       }`}
     >
       {children}

@@ -431,7 +431,7 @@ function ReadyBody({
 
       <SheetActions>
         {saveError && (
-          <p className="text-sm text-red-500 dark:text-red-400" role="alert">
+          <p className="text-sm text-gold" role="alert">
             {saveError}
           </p>
         )}

@@ -14,13 +14,13 @@ const CHALLENGES = [
 ]
 
 const EXCUSES = [
-  'Meine Hanteln haben heute frei genommen. 🏖️',
-  'Rest Day ist auch Gains Day… sagt man. 😇',
-  'Die Couch hat mich zuerst gesehen. 🛋️',
-  'Muskeln wachsen in der Pause — ich optimiere gerade. 🧠',
-  'Zu viel Motivation, musste sie für morgen aufsparen. 💤',
-  'Mein Trainingspartner ist ein Kissen geworden. 😴',
-  'Beine? Kenne ich nur vom Zur-Bahn-Rennen. 🚌',
+  'Meine Hanteln haben heute frei genommen.',
+  'Rest Day ist auch Gains Day… sagt man.',
+  'Die Couch hat mich zuerst gesehen.',
+  'Muskeln wachsen in der Pause — ich optimiere gerade.',
+  'Zu viel Motivation, musste sie für morgen aufsparen.',
+  'Mein Trainingspartner ist ein Kissen geworden.',
+  'Beine? Kenne ich nur vom Zur-Bahn-Rennen.',
 ]
 
 function daySeed(d = new Date()): number {

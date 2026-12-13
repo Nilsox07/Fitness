@@ -190,7 +190,7 @@ export function StarterSheet({ onClose }: { onClose: () => void }) {
       {loading && <div className="h-20 animate-pulse rounded-2xl bg-sand" aria-hidden />}
       {libError && (
         <div className="space-y-2 rounded-2xl bg-sand-light p-3 text-sm">
-          <p className="flex items-center gap-1.5 text-red-500 dark:text-red-400">
+          <p className="flex items-center gap-1.5 text-gold">
             <TriangleAlert size={16} className="shrink-0" /> {libError}
           </p>
           <button className="btn-ghost w-full" onClick={retry}>
@@ -224,7 +224,7 @@ export function StarterSheet({ onClose }: { onClose: () => void }) {
       )}
 
       {err && (
-        <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+        <p className="flex items-center gap-1.5 text-sm text-gold">
           <TriangleAlert size={16} className="shrink-0" /> {err}
         </p>
       )}

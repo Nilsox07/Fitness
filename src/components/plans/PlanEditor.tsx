@@ -171,7 +171,7 @@ export function PlanEditor({
                       <ChevronDown size={18} />
                     </button>
                     <button
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-red-500 active:bg-sand dark:hover:text-red-400"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-brand active:bg-sand"
                       aria-label="Übung entfernen"
                       onClick={() => removeEx.mutate({ plan_id: plan.id, exercise_id: exId })}
                     >

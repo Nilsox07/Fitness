@@ -58,6 +58,8 @@ import { PremiumSheet, SheetHero } from '../components/ui/PremiumSheet'
 import { BIG_INPUT } from '../components/ui/GroupList'
 import { HomeStart, TRAINING_VIEWS } from '../components/home/HomeStart'
 import { FinishedView } from '../components/workout/FinishedView'
+import { SummaryHero } from '../components/workout/SummaryHero'
+import { exerciseSummary, plausibleMinutes, summaryHeadline } from '../lib/workoutSummary'
 import { usePlanBuilder } from '../hooks/usePlanBuilder'
 import { exerciseOrder, suggestPlanName } from '../lib/planBuilder'
 import { ExerciseOrderSheet } from '../components/workout/ExerciseOrderSheet'
@@ -270,7 +272,7 @@ function MenuIcon({ children, danger = false }: { children: ReactNode; danger?: 
   return (
     <span
       className={`grid h-9 w-9 shrink-0 place-items-center rounded-[12px] ${
-        danger ? 'bg-red-500/10 text-red-500 dark:text-red-400' : 'bg-sand text-cocoa'
+        danger ? 'bg-sand text-brand' : 'bg-sand text-cocoa'
       }`}
     >
       {children}
@@ -564,7 +566,7 @@ export default function Workout() {
             }),
       )
     } catch {
-      setHype('Stark durchgezogen! 💪')
+      setHype('Stark durchgezogen!')
     } finally {
       setHypeBusy(false)
     }
@@ -1215,7 +1217,9 @@ export default function Workout() {
           ...(mins > 0 && mins < 300 ? [{ value: String(mins), label: 'Min' }] : []),
           { value: String(doneSets.length), label: doneSets.length === 1 ? 'Satz' : 'Sätze' },
           { value: Math.round(totalVolume(doneSets)).toLocaleString('de-DE'), label: 'kg' },
-          ...(prCount > 0 ? [{ value: String(prCount), label: prCount === 1 ? 'Rekord' : 'Rekorde' }] : []),
+          ...(prCount > 0
+            ? [{ value: String(prCount), label: prCount === 1 ? 'Rekord' : 'Rekorde', accent: true }]
+            : []),
         ],
       })
     }
@@ -1530,8 +1534,8 @@ export default function Workout() {
       </header>
 
       {saveError && (
-        <div className="flex items-start gap-2 rounded-2xl bg-red-500/10 px-3 py-2.5 text-xs text-red-600 dark:text-red-400">
-          <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+        <div className="flex items-start gap-2 rounded-2xl bg-cream px-3 py-2.5 text-xs text-cocoa">
+          <AlertTriangle size={14} className="mt-0.5 shrink-0 text-gold" />
           <span>{saveError.message} — wird automatisch erneut gesendet, sobald wieder Verbindung besteht.</span>
         </div>
       )}
@@ -1988,7 +1992,7 @@ export default function Workout() {
             )}
             {activeSets.length > 0 && (
               <button
-                className="text-red-500 dark:text-red-400"
+                className="text-brand"
                 onClick={async () => {
                   const ok = await askConfirm({
                     title: `„${active.name}“ entfernen?`,
@@ -2282,7 +2286,7 @@ export default function Workout() {
           bodyClassName="space-y-4"
           hero={
             <SheetHero
-              art={<MyBuddy size={120} mood={prName ? 'proud' : doneCount > 0 ? 'cheer' : 'happy'} />}
+              art={<MyBuddy size={104} mood={prName ? 'proud' : doneCount > 0 ? 'cheer' : 'happy'} />}
               title={doneCount > 0 ? 'Training geschafft!' : 'Training beenden?'}
               subtitle={
                 prName
@@ -2308,56 +2312,43 @@ export default function Workout() {
             </>
           }
         >
-          {/* Zahlen groß, ohne Symbole: Volumen als breite Kachel, darunter drei kleine */}
-          <div className="card">
-            <Label>Volumen</Label>
-            <BigNum
-              className="mt-2"
-              size="xl"
-              value={
-                volume >= 1000
-                  ? (volume / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })
-                  : volume.toLocaleString('de-DE')
-              }
-              unit={volume >= 1000 ? 't' : 'kg'}
-            />
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                [minutes > 0 && minutes < 300 ? String(minutes) : '–', 'Minuten'],
-                [String(doneCount), doneCount === 1 ? 'Satz' : 'Sätze'],
-                [
-                  String(
-                    new Set(
-                      (workoutSets ?? []).filter((s) => isSetDone(s, isUni(s.exercise_id))).map((s) => s.exercise_id),
-                    ).size,
-                  ),
-                  'Übungen',
-                ],
-              ] as const
-            ).map(([value, label], i) => (
-              <div key={label} className="card anim-rise px-3.5" style={{ animationDelay: `${80 + i * 50}ms` }}>
-                <Label>{label}</Label>
-                <BigNum className="mt-2" value={value} />
-              </div>
-            ))}
-          </div>
+          {/* Hauptkarte: die große Zahl (meist Volumen), Übungen als Säulen, Sätze als Füllstand */}
+          {(() => {
+            const doneSets = (workoutSets ?? []).filter((s) => isSetDone(s, isUni(s.exercise_id)))
+            const perEx = exerciseSummary(doneSets)
+            const total = workoutSets?.length ?? 0
+            const mins = plausibleMinutes(minutes, 300)
+            return (
+              <SummaryHero
+                className="anim-rise"
+                overline={queuePlan ? queuePlan.name : 'Freies Training'}
+                headline={summaryHeadline({ volumeKg: totalVolume(doneSets), minutes: mins, sets: doneCount })}
+                bars={perEx.map((e) => e.volume)}
+                stats={[
+                  { value: mins != null ? String(mins) : '–', label: 'Minuten' },
+                  openSets.length > 0
+                    ? { value: String(doneCount), label: `von ${total} Sätzen`, pct: total ? doneCount / total : 0 }
+                    : { value: String(doneCount), label: doneCount === 1 ? 'Satz' : 'Sätze' },
+                  { value: String(perEx.length), label: perEx.length === 1 ? 'Übung' : 'Übungen' },
+                ]}
+              />
+            )
+          })()}
 
           {(todayPrs.length > 0 || prName) && (
-            <div className="card">
+            <div className="card anim-rise" style={{ animationDelay: '80ms' }}>
               <span className="flex items-center gap-1.5">
                 <Trophy size={14} strokeWidth={2.5} className="text-brand" />
                 <Label>{todayPrs.length > 1 ? `${todayPrs.length} neue Rekorde` : 'Neuer Rekord'}</Label>
               </span>
-              <ul className="mt-1 divide-y divide-sand-dark/40">
+              <ul className="mt-1 divide-y divide-sand">
                 {(todayPrs.length ? todayPrs : [{ id: 'pr', name: prName ?? '', e1: 0, gain: 0 }]).map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
                     <span className="min-w-0 truncate font-semibold text-cocoa">{p.name}</span>
                     {p.e1 > 0 && (
-                      <span className="tabular shrink-0 text-[17px] font-bold tracking-[-0.02em]">
-                        ~{Math.round(p.e1)} kg
-                        <span className="ml-1.5 text-xs font-semibold text-brand">
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className="tabular text-[17px] font-bold tracking-[-0.02em]">~{Math.round(p.e1)} kg</span>
+                        <span className="tabular rounded-[8px] bg-brand px-1.5 py-0.5 text-xs font-bold text-on-brand">
                           +{Math.max(1, Math.round(p.gain))}
                         </span>
                       </span>

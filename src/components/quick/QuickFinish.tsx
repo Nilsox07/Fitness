@@ -1,5 +1,5 @@
 import { Check, RotateCcw, Save, TriangleAlert } from 'lucide-react'
-import { BigNum, Label } from '../ui/f2'
+import { SummaryHero } from '../workout/SummaryHero'
 import { MyBuddy } from '../buddy/MyBuddy'
 import { useBodyWeights } from '../../hooks/useBodyWeight'
 import { useNutritionSettings } from '../../hooks/useNutrition'
@@ -40,11 +40,12 @@ export function QuickFinish({
   const { save, ready, saving, saved, error, appending } = useSaveQuickWorkout(list)
   const nothing = result.work.length === 0
 
-  const stats = [
-    { v: exercises, l: exercises === 1 ? 'Übung' : 'Übungen' },
-    { v: `${result.rounds}/${workout.rounds}`, l: 'Runden' },
-    { v: `~${kcal}`, l: 'kcal' },
-  ]
+  // Zeit je Übung (in Trainings-Reihenfolge) für die Säulen
+  const perExercise = [
+    ...result.work
+      .reduce((m, w) => m.set(w.exerciseId, (m.get(w.exerciseId) ?? 0) + w.seconds), new Map<string, number>())
+      .values(),
+  ].slice(0, 12)
 
   return (
     <div className="space-y-4 pb-4">
@@ -62,29 +63,28 @@ export function QuickFinish({
         </p>
       </section>
 
-      {/* Dauer groß, darunter drei kleine Zahlen */}
-      <section className="space-y-3" style={enter(1)}>
-        {/* Hauptkarte: die aktive Zeit */}
-        <div className="hero relative overflow-hidden bg-cocoa p-5 text-bg shadow-[0_18px_40px_-20px_rgb(0_0_0/0.5)] dark:bg-sand-light dark:text-cocoa dark:shadow-none">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
-            Aktive Zeit
-          </p>
-          <BigNum className="mt-2" value={mmss(result.activeSeconds)} unit="min" size="xl" />
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {stats.map((s, i) => (
-            <div key={s.l} className="card anim-rise px-3.5" style={{ animationDelay: `${80 + i * 50}ms` }}>
-              <Label>{s.l}</Label>
-              <BigNum className="mt-2" value={s.v} />
-            </div>
-          ))}
-        </div>
+      {/* Hauptkarte: aktive Zeit groß, Übungen als Säulen (Zeit je Übung), Runden als Füllstand */}
+      <section className="space-y-2" style={enter(1)}>
+        <SummaryHero
+          overline={`Home-Workout · ${workout.config.minutes} Min`}
+          headline={{ label: 'Aktive Zeit', value: mmss(result.activeSeconds), unit: 'min' }}
+          bars={perExercise}
+          stats={[
+            { value: String(exercises), label: exercises === 1 ? 'Übung' : 'Übungen' },
+            {
+              value: `${result.rounds}/${workout.rounds}`,
+              label: 'Runden',
+              pct: workout.rounds ? result.rounds / workout.rounds : 0,
+            },
+            { value: `~${kcal}`, label: 'kcal' },
+          ]}
+        />
         <p className="tabular text-center text-[11px] text-cocoa-muted">kcal geschätzt (MET 8 × {Math.round(kg)} kg)</p>
       </section>
 
       <div className="space-y-2" style={enter(2)}>
         {error && (
-          <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+          <p className="flex items-center gap-1.5 text-sm text-gold">
             <TriangleAlert size={16} className="shrink-0" /> {error}
           </p>
         )}

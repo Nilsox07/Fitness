@@ -108,7 +108,7 @@ export function BarcodeScanner({ onDetected, onClose }: Props) {
       overlay={
         <Viewfinder className="aspect-[1.55] w-[82%]" success={found}>
           {cam.ready && !found && (
-            <span className="absolute inset-x-6 top-1/2 h-[2px] -translate-y-1/2 animate-pulse rounded-full bg-brand shadow-[0_0_12px_rgb(var(--c-ruby))]" />
+            <span className="absolute inset-x-6 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-brand" />
           )}
         </Viewfinder>
       }

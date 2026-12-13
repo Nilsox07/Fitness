@@ -132,7 +132,7 @@ export function AdjustSheet({
         />
         <MicButton onResult={(t) => setText((v) => (v ? v + ' ' + t : t))} />
       </div>
-      {error && <p className="text-sm text-red-500 dark:text-red-400">{error}</p>}
+      {error && <p className="text-sm text-gold">{error}</p>}
     </Sheet>
   )
 }
@@ -185,7 +185,7 @@ export function MealEditSheet({
       footer={
         <div className="flex gap-2">
           <button
-            className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-cream text-cocoa-light transition active:scale-90 active:text-red-500"
+            className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-cream text-cocoa-light transition active:scale-90 active:text-brand"
             onClick={onRemove}
             aria-label="Mahlzeit entfernen"
           >
@@ -304,7 +304,7 @@ export function RecipeSheet({
           </ol>
         </div>
       )}
-      {error && <p className="text-sm text-red-500 dark:text-red-400">{error}</p>}
+      {error && <p className="text-sm text-gold">{error}</p>}
     </Sheet>
   )
 }
@@ -370,7 +370,7 @@ export function SavedPlansSheet({
                   </span>
                 </button>
                 <button
-                  className="mr-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-red-500 active:scale-90"
+                  className="mr-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-brand active:scale-90"
                   aria-label={`„${p.name}" löschen`}
                   onClick={() => onDelete(p)}
                 >

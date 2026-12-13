@@ -213,27 +213,31 @@ export function Segments({
   )
 }
 
-/** Kapsel-Säulen (Verlauf über Wochen); die letzte ist hervorgehoben. */
+/**
+ * Kapsel-Säulen (Verlauf über Wochen); die letzte ist hervorgehoben (`highlight="max"`: die höchste).
+ * `mutedClass` für die übrigen Säulen (auf dunklen Karten z. B. `bg-bg/[0.14] dark:bg-white/10`).
+ */
 export function CapsuleBars({
   values,
   height = 64,
   highlight = 'last',
+  mutedClass = 'bg-sand',
   className = '',
 }: {
   values: number[]
   height?: number
-  highlight?: 'last' | 'none'
+  highlight?: 'last' | 'max' | 'none'
+  mutedClass?: string
   className?: string
 }) {
   const max = Math.max(1, ...values)
+  const hi = highlight === 'last' ? values.length - 1 : highlight === 'max' ? values.indexOf(Math.max(...values)) : -1
   return (
     <div aria-hidden className={`flex items-end gap-1.5 ${className}`} style={{ height }}>
       {values.map((v, i) => (
         <span
           key={i}
-          className={`anim-grow-y flex-1 rounded-full ${
-            highlight === 'last' && i === values.length - 1 ? 'bg-brand' : 'bg-sand'
-          }`}
+          className={`anim-grow-y flex-1 rounded-full ${i === hi ? 'bg-brand' : mutedClass}`}
           style={{ height: `${Math.max(8, (v / max) * 100)}%`, animationDelay: `${i * 45}ms` }}
         />
       ))}

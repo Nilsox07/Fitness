@@ -128,7 +128,7 @@ function RoutinesSheet({
                   </div>
                 </div>
                 <button
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-red-500 active:scale-90"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-brand active:scale-90"
                   aria-label={`Routine „${r.title}" löschen`}
                   onClick={() => onDelete(r.id)}
                 >
@@ -167,7 +167,7 @@ function RoutinesSheet({
           />
           <MicButton onResult={(t) => setText((v) => (v ? v + ' ' + t : t))} />
         </div>
-        {err && <p className="text-sm text-red-500 dark:text-red-400">{err}</p>}
+        {err && <p className="text-sm text-gold">{err}</p>}
       </div>
     </Sheet>
   )

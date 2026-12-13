@@ -41,7 +41,7 @@ export function DeleteAccountSheet({ onClose, revoke = false }: { onClose: () =>
       footer={
         <button
           type="button"
-          className="btn h-[52px] w-full gap-2 bg-red-500 text-base font-semibold text-white disabled:opacity-40"
+          className="btn-primary h-[52px] w-full gap-2 text-base"
           onClick={() => void run()}
           disabled={!ok || busy}
         >

@@ -16,6 +16,8 @@
 // AI_CHAT=1|slow|error (mit AI=1): Antwort im Buddy-Chat · slow = Buddy tippt noch · error = Fehler vom Server
 // WARMUP=1: je Training ein Aufwärmsatz und echte Satz-Zeiten (Dauer im Verlauf)
 // DASH='kcal:large,water:tall,steps': eigene Widgets auf „Heute“ mit Größen (siehe unten)
+// RUNNING=1: ein Training gilt als laufend (Start bleibt auf / statt „Heute“) · WORKOUT_DONE=1 (mit WORKOUT_TODAY=1):
+//   heutiges Training beendet → „Training beendet“ · MOMENT=1: „Training geschafft!“-Feier bleibt offen
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -153,6 +155,17 @@ for (let w = 8; w >= 0; w--) {
           workout: { date },
         })
     }
+  }
+}
+// WORKOUT_DONE=1 (mit WORKOUT_TODAY=1): heutiges Training ist beendet → „Training beendet“-Ansicht auf /
+// (alle Sätze erledigt, ein Rekord bei Bankdrücken, 52 Minuten Dauer) · WORKOUT_PR=1: nur der Rekord (läuft noch)
+if (process.env.WORKOUT_TODAY && (process.env.WORKOUT_DONE || process.env.WORKOUT_PR)) {
+  const w0 = workouts.find((w) => w.id === 'w0_0')
+  if (w0 && process.env.WORKOUT_DONE) w0.finished_at = now
+  for (const s of sets) {
+    if (s.workout_id !== 'w0_0') continue
+    if (!s.reps && process.env.WORKOUT_DONE) s.reps = 7
+    if (s.exercise_id === 'e1') s.weight += 5
   }
 }
 const food = [
@@ -931,8 +944,15 @@ if (process.env.ONBOARD) {
     deviceScaleFactor: Number(val('scale', 1)),
   })
   await ctx.addInitScript(
-    ([dark, mods, review]) => {
+    ([dark, mods, review, running, minutes]) => {
       localStorage.setItem('theme', dark ? 'dark' : 'light')
+      // RUNNING=1: Training läuft (wie nach „Training starten“) – die App springt nicht nach „Heute“
+      if (running) {
+        const d = new Date(Date.now() - 4 * 3600e3)
+        const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        localStorage.setItem('workout_active', JSON.stringify({ date: day, at: Date.now() }))
+      }
+      if (minutes) localStorage.setItem('wo_minutes_w0_0', String(minutes))
       // MODULES: Gerät kennt die Bereiche schon (sonst gleicht die App erst ab)
       if (mods.length) {
         localStorage.setItem('pref_has_watch', String(mods.includes('watch')))
@@ -949,7 +969,7 @@ if (process.env.ONBOARD) {
       localStorage.setItem('weekly_review_seen', `${t.getUTCFullYear()}-W${String(w).padStart(2, '0')}`)
       localStorage.setItem('whatsnew_v', '3.0')
     },
-    [!!flag('dark'), [...MODS], !!process.env.REVIEW],
+    [!!flag('dark'), [...MODS], !!process.env.REVIEW, !!process.env.RUNNING, process.env.WORKOUT_DONE ? 52 : 0],
   )
   await ctx.route('http://localhost:54321/**', async (r) => {
     const u = new URL(r.request().url())
@@ -1103,8 +1123,8 @@ if (process.env.ONBOARD) {
   )
   await page.goto(`http://localhost:${process.env.SHOTS_PORT || 5211}/?p=app&route=${encodeURIComponent(route)}`)
   await page.waitForTimeout(Number(val('wait', 2500)))
-  // Feier-Momente und Wochenrückblick wegklicken
-  for (let i = 0; i < 4; i++) {
+  // Feier-Momente und Wochenrückblick wegklicken (MOMENT=1: offen lassen)
+  for (let i = 0; i < (process.env.MOMENT ? 0 : 4); i++) {
     // Buddys Mitteilung (role=status) bleibt stehen – die soll man im Bild sehen
     const b = page
       .locator('button:visible:not([role=status] button)', { hasText: /^(Weiter|Schließen|Später|Jetzt nicht)$/ })

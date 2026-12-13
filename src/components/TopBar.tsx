@@ -60,7 +60,7 @@ export function TopBar() {
   const prevLabel = prev ? backLabel(prev) : null
 
   return (
-    <header className="sticky top-0 z-20 bg-bg/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header className="sticky top-0 z-20 bg-bg px-4 pt-[env(safe-area-inset-top)]">
       <div className="flex items-center py-1.5">
         <button
           type="button"

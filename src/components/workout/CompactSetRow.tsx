@@ -270,8 +270,8 @@ export function CompactSetRow({
     >
       {dx < 0 && (
         <div
-          className={`absolute inset-0 flex items-center justify-end gap-1.5 rounded-2xl pr-4 text-sm font-semibold text-white transition-colors ${
-            dx <= -SWIPE_DELETE ? 'bg-red-500' : 'bg-red-400/80'
+          className={`absolute inset-0 flex items-center justify-end gap-1.5 rounded-2xl pr-4 text-sm font-semibold transition-colors ${
+            dx <= -SWIPE_DELETE ? 'bg-brand text-on-brand' : 'bg-cocoa-muted text-white'
           }`}
           aria-hidden
         >

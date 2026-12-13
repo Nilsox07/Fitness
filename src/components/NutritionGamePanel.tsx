@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fluidTotal } from '../lib/fluid'
-import { CalendarDays, Check, Flame, Target } from 'lucide-react'
+import { Flame } from 'lucide-react'
 import { useAllFoodEntries, useFoodEntries, useNutritionSettings } from '../hooks/useNutrition'
 import { useAllWater, useWater } from '../hooks/useWater'
 import { useAllSets } from '../hooks/useWorkouts'
 import { sumEntries } from '../lib/nutrition'
 import { localDate } from '../lib/day'
-import { levelInfo, type Quest } from '../lib/xp'
+import { levelInfo } from '../lib/xp'
+import { QuestGroups } from './QuestList'
 import {
   byDay,
   computeNutritionXp,
@@ -25,29 +26,6 @@ function foodMascot(level: number): string {
   if (level >= 8) return '🥗'
   if (level >= 4) return '🍎'
   return '🌱'
-}
-
-function QuestRow({ q }: { q: Quest }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span
-        className={`grid h-4 w-4 shrink-0 place-items-center rounded-full ${
-          q.done ? 'anim-check bg-success text-white' : 'bg-sand-dark/40 text-transparent'
-        }`}
-      >
-        <Check size={11} strokeWidth={3} />
-      </span>
-      <div className="flex-1">
-        <div className="flex justify-between text-xs">
-          <span className={q.done ? 'text-cocoa-light line-through' : 'text-cocoa'}>{q.label}</span>
-          <span className="tabular text-cocoa-muted">+{q.xp} XP</span>
-        </div>
-        <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-sand-dark/40">
-          <div className={`h-full ${q.done ? 'bg-success' : 'bg-brand/60'}`} style={{ width: `${q.progress}%` }} />
-        </div>
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -119,7 +97,7 @@ export function NutritionGamePanel({ compact = false }: { compact?: boolean } = 
     <section className="card space-y-3">
       <Confetti show={celebrate} onDone={() => setCelebrate(false)} />
       {celebrate && (
-        <div className="anim-fade rounded-xl bg-gold/15 p-2.5 text-center font-bold text-cocoa">
+        <div className="anim-fade rounded-2xl bg-sand p-2.5 text-center font-bold text-cocoa">
           Ernährungs-Level <span className="tabular">{g.xp.level}</span> erreicht!
         </div>
       )}
@@ -153,22 +131,7 @@ export function NutritionGamePanel({ compact = false }: { compact?: boolean } = 
         </div>
       )}
 
-      <div className="space-y-2 rounded-xl bg-sand p-3">
-        <div className="flex items-center gap-1.5 text-sm font-semibold">
-          <Target size={16} className="text-cocoa-light" />
-          Tages-Quests
-        </div>
-        {g.daily.map((q) => (
-          <QuestRow key={q.id} q={q} />
-        ))}
-        <div className="flex items-center gap-1.5 pt-1 text-sm font-semibold">
-          <CalendarDays size={16} className="text-cocoa-light" />
-          Wochen-Quests
-        </div>
-        {g.weekly.map((q) => (
-          <QuestRow key={q.id} q={q} />
-        ))}
-      </div>
+      <QuestGroups daily={g.daily} weekly={g.weekly} />
 
       {!compact && (
         <>
@@ -178,9 +141,7 @@ export function NutritionGamePanel({ compact = false }: { compact?: boolean } = 
               <div
                 key={a.id}
                 title={a.label}
-                className={`flex flex-col items-center rounded-xl p-2 text-center ${
-                  a.done ? 'bg-gold/15' : 'bg-sand opacity-40'
-                }`}
+                className={`flex flex-col items-center rounded-xl bg-sand p-2 text-center ${a.done ? '' : 'opacity-40'}`}
               >
                 <span className="text-xl">{a.icon}</span>
                 <span className="mt-0.5 text-[10px] leading-tight text-cocoa-light">{a.label}</span>

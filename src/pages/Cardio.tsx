@@ -17,19 +17,11 @@ import {
   Tile,
 } from '../components/health/ui'
 import { BigNum } from '../components/ui/f2'
+import { ActivityIcon } from '../components/health/ActivityIcon'
 import { useHealthActivities } from '../hooks/useHealth'
 import { localDate, shiftDate, dayLabel, actDay } from '../lib/day'
 import { weekDates } from '../lib/home'
-import {
-  ACTIVITY_EMOJI,
-  ACTIVITY_LABEL,
-  activityBests,
-  cardioSummary,
-  durationText,
-  kmText,
-  paceText,
-  routePath,
-} from '../lib/health'
+import { ACTIVITY_LABEL, activityBests, cardioSummary, durationText, kmText, paceText, routePath } from '../lib/health'
 import type { ActivityType, HealthActivity } from '../types'
 
 const km = (m: number) => (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: m >= 10000 ? 1 : 2 })
@@ -194,7 +186,7 @@ function ActivityRow({ a, onOpen }: { a: HealthActivity; onOpen: () => void }) {
           {d ? (
             <RouteLine d={d} width={40} height={40} strokeWidth={1.8} className="h-10 w-10 text-cocoa" />
           ) : (
-            <span className="text-lg">{ACTIVITY_EMOJI[a.type]}</span>
+            <ActivityIcon type={a.type} size={20} className="text-cocoa" />
           )}
         </IconBox>
       }

@@ -1,13 +1,14 @@
 import { useEffect, useMemo } from 'react'
 import { accentColor } from '../lib/cosmetics'
 
-const COLORS = ['#F59E0B', '#10B981', '#3B82F6', '#A855F7']
+// F2: eine Akzentfarbe – dazu nur neutrale Töne (Weiß, Grau, Graphit), nicht bunt
+const NEUTRALS = ['#FFFFFF', '#A1A1AA', '#52525B']
 
 /** Leichtgewichtiges Konfetti (ohne Abhängigkeit) für PR-Feiern. */
 export function Confetti({ show, onDone }: { show: boolean; onDone?: () => void }) {
   const pieces = useMemo(() => {
-    // Rot-Töne folgen der gewählten Akzentfarbe.
-    const colors = [accentColor(), ...COLORS, accentColor('light')]
+    // Akzent-Töne folgen der gewählten Akzentfarbe.
+    const colors = [accentColor(), NEUTRALS[0], accentColor('light'), NEUTRALS[1], accentColor(), NEUTRALS[2]]
     return Array.from({ length: 60 }, (_, i) => ({
       id: i,
       left: Math.random() * 100,

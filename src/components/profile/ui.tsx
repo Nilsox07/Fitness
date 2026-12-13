@@ -113,18 +113,14 @@ export function Row({
     <>
       {Icon &&
         (danger ? (
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sand text-red-500 dark:text-red-400">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sand text-brand">
             <Icon size={18} strokeWidth={2.2} />
           </span>
         ) : (
           <IconTile icon={Icon} tint={tint} />
         ))}
       <div className="min-w-0 flex-1">
-        <div
-          className={`text-[15px] font-semibold leading-snug ${danger ? 'text-red-500 dark:text-red-400' : 'text-cocoa'}`}
-        >
-          {label}
-        </div>
+        <div className={`text-[15px] font-semibold leading-snug ${danger ? 'text-brand' : 'text-cocoa'}`}>{label}</div>
         {hint && <div className="text-xs leading-snug text-cocoa-light">{hint}</div>}
       </div>
       {value != null && value !== '' && (

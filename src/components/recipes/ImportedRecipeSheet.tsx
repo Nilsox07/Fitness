@@ -110,7 +110,7 @@ export function ImportedRecipeSheet({
               <ExternalLink size={14} /> Original auf {recipe.source} ansehen
             </a>
           )}
-          {error && <p className="text-sm text-red-500 dark:text-red-400">{error}</p>}
+          {error && <p className="text-sm text-gold">{error}</p>}
         </div>
       }
       footerAction={

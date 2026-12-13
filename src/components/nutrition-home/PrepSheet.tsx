@@ -106,7 +106,7 @@ export function PrepSheet({
           })}
         </div>
       </SheetSection>
-      {add.error && <p className="px-1 text-sm text-red-500 dark:text-red-400">{(add.error as Error).message}</p>}
+      {add.error && <p className="px-1 text-sm text-gold">{(add.error as Error).message}</p>}
     </PremiumSheet>
   )
 }

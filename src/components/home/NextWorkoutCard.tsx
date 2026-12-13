@@ -71,7 +71,7 @@ export function NextWorkoutCard({
   const exList = (p: PlanWithExercises) =>
     p.exercise_ids.map((id) => exById.get(id)).filter((e): e is Exercise => Boolean(e))
 
-  const errorLine = error && <p className="text-sm text-red-500 dark:text-red-400">⚠️ {error.message}</p>
+  const errorLine = error && <p className="text-sm text-gold">{error.message}</p>
 
   // ---- Noch keine Pläne ----
   if (!suggested) {

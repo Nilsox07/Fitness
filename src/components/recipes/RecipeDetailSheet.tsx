@@ -251,7 +251,7 @@ export function RecipeDetailSheet({
                         </button>
                         <button
                           role="menuitem"
-                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-red-500 hover:bg-sand-light dark:text-red-400"
+                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-brand hover:bg-sand-light"
                           onClick={() => {
                             setMenu(false)
                             void askConfirm({
@@ -270,7 +270,11 @@ export function RecipeDetailSheet({
                 )}
               </div>
             </div>
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent px-5 pb-4 pt-16">
+            <div
+              className={`absolute inset-x-0 bottom-0 px-5 pb-4 pt-16 ${
+                heroImage ? 'bg-gradient-to-t from-black/60 via-black/25 to-transparent' : ''
+              }`}
+            >
               <h2 id={titleId} className="line-clamp-2 text-2xl font-bold leading-tight text-white drop-shadow-sm">
                 {recipe.title}
               </h2>
@@ -454,7 +458,7 @@ export function RecipeDetailSheet({
             </p>
           )}
           {error && (
-            <p className="text-sm text-red-500 dark:text-red-400" role="alert">
+            <p className="text-sm text-gold" role="alert">
               {error}
             </p>
           )}

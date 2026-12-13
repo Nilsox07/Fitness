@@ -691,7 +691,7 @@ function WorkoutCard({
             {/* Selten Gebrauchtes unten: Löschen, Teilen, Bearbeiten */}
             <div className="flex items-center justify-between gap-2 border-t border-sand-dark/40 pt-3">
               <button
-                className="flex h-10 items-center gap-1.5 rounded-[10px] px-2 text-sm text-cocoa-muted hover:text-red-500 dark:hover:text-red-400"
+                className="flex h-10 items-center gap-1.5 rounded-[10px] px-2 text-sm text-cocoa-muted hover:text-brand"
                 onClick={onDelete}
                 aria-label="Training löschen"
               >

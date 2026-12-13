@@ -2,16 +2,22 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, Plus, Heart } from 'lucide-react'
 import type { MealScore, ScoreTone } from '../../lib/mealScore'
 import type { SavedRecipe } from '../../types'
-import { coverGradient, recipeIcon } from './recipeUtils'
+import { coverTone, recipeIcon, type CoverTone } from './recipeUtils'
 
 const TONE_DOT: Record<ScoreTone, string> = {
   great: 'bg-good',
   good: 'bg-good/75',
-  ok: 'bg-gold',
-  poor: 'bg-red-500 dark:bg-red-400',
+  ok: 'bg-cocoa-muted',
+  poor: 'bg-gold',
 }
 
-/** Farbiger Platzhalter-Kopf (keine Fotos): Verlauf aus dem Titel + großes Icon. */
+const COVER_BG: Record<CoverTone, string> = {
+  brand: 'bg-brand text-on-brand',
+  graphite: 'bg-[#3a3a40] text-white/90',
+  ink: 'bg-[#1f1f23] text-white/90 dark:bg-[#2a2a2f]',
+}
+
+/** Platzhalter-Kopf (keine Fotos): flache Fläche (Akzent oder Graphit) + großes Icon. */
 export function RecipeCover({
   recipe,
   iconSize = 40,
@@ -27,17 +33,9 @@ export function RecipeCover({
 }) {
   const Icon = recipeIcon(recipe.title, recipe.ingredients)
   return (
-    <div className={`relative overflow-hidden ${className}`}>
-      {/* Verlauf (im Dark Mode leicht abgedunkelt) + dezente Lichtkreise für Tiefe */}
-      <div
-        className="pointer-events-none absolute inset-0 dark:brightness-[.85]"
-        style={{ backgroundImage: coverGradient(recipe.title) }}
-      >
-        <div className="absolute -right-6 -top-8 h-28 w-28 rounded-full bg-white/15" />
-        <div className="absolute -bottom-10 -left-6 h-24 w-24 rounded-full bg-black/5" />
-      </div>
-      <div className="pointer-events-none absolute inset-0 grid place-items-center text-white/95">
-        <Icon size={iconSize} strokeWidth={1.6} className={`drop-shadow-sm ${iconClassName}`} aria-hidden="true" />
+    <div className={`relative overflow-hidden ${COVER_BG[coverTone(recipe.title)]} ${className}`}>
+      <div className="pointer-events-none absolute inset-0 grid place-items-center">
+        <Icon size={iconSize} strokeWidth={1.6} className={iconClassName} aria-hidden="true" />
       </div>
       {children}
     </div>

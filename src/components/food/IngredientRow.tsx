@@ -103,7 +103,7 @@ export function IngredientRow({
         </button>
       </div>
       <button
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-cocoa-muted transition-colors hover:text-red-500 dark:hover:text-red-400"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-cocoa-muted transition-colors hover:text-brand"
         onClick={onRemove}
         aria-label={`${value.name} entfernen`}
       >
