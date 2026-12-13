@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -19,9 +20,21 @@ class MainActivity : BridgeActivity() {
         registerPlugin(LiveActivityPlugin::class.java)
         registerPlugin(SpeechPlugin::class.java)
         registerPlugin(AppIconPlugin::class.java)
+        registerPlugin(StartScreenPlugin::class.java)
         shareToDeepLink(intent)
         super.onCreate(savedInstanceState)
+        startGround()
         createChannels()
+    }
+
+    /**
+     * Bis die Web-App ihr erstes Bild (die Start-Animation) zeigt: Fenster und WebView im
+     * App-Grund statt Weiß – passend zum System-Splash, auch bei in der App gewähltem Hell/Dunkel.
+     */
+    private fun startGround() {
+        val ground = StartScreen.ground(this)
+        window.setBackgroundDrawable(ColorDrawable(ground))
+        bridge?.webView?.setBackgroundColor(ground)
     }
 
     override fun onNewIntent(intent: Intent) {

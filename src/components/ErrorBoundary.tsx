@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { PERSIST_KEY } from '../lib/queryClient'
+import { dismissSplash } from '../lib/splash'
 
 /**
  * Fängt Abstürze beim Rendern ab: statt eines leeren Bildschirms gibt es eine
@@ -15,6 +16,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('App-Absturz', error, info.componentStack)
+    // Start-Animation darf die Fehlermeldung nicht verdecken
+    dismissSplash()
   }
 
   render() {

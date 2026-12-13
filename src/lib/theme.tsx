@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { setStartTheme } from './native'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 type Resolved = 'light' | 'dark'
@@ -34,9 +35,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(() => (localStorage.getItem(STORAGE_KEY) as ThemeMode) || 'system')
   const [resolved, setResolved] = useState<Resolved>(() => applyTheme(mode))
 
-  // Bei Moduswechsel anwenden
+  // Bei Moduswechsel anwenden (auch für den Android-Start: Splash und Grund vor dem ersten Bild)
   useEffect(() => {
     setResolved(applyTheme(mode))
+    void setStartTheme(mode)
   }, [mode])
 
   // System-Änderungen verfolgen, solange „system" aktiv ist

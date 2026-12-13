@@ -10,20 +10,156 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Fitness Tracker</title>
     <script>
-      // Theme vor dem Paint setzen (vermeidet Aufblitzen)
-      (function () {
+      // Vor dem ersten Bild: Hell/Dunkel, „Mitternacht“ und die gewählte Akzentfarbe setzen
+      // (vermeidet Aufblitzen; die Start-Animation unten hat so sofort die richtigen Farben).
+      ;(function () {
+        var h = document.documentElement
         try {
           var m = localStorage.getItem('theme') || 'system'
-          var dark =
-            m === 'dark' ||
-            (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          if (dark) document.documentElement.classList.add('dark')
-          if (localStorage.getItem('theme_dark_style') === 'midnight') document.documentElement.classList.add('midnight')
+          var dark = m === 'dark' || (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) h.classList.add('dark')
+          var ds = localStorage.getItem('dark_style') || localStorage.getItem('theme_dark_style')
+          if (ds === 'midnight') h.classList.add('midnight')
+          // Gleiche Werte wie ACCENTS in src/lib/cosmetics.ts (Test: src/lib/splash.test.ts)
+          var A = {
+            ruby: '225 29 72|190 18 60|251 113 133',
+            lime: '163 230 53|101 163 13|190 242 100',
+            ocean: '14 165 233|2 132 199|56 189 248',
+            forest: '16 185 129|5 150 105|52 211 153',
+            violet: '139 92 246|124 58 237|167 139 250',
+            amber: '245 158 11|217 119 6|251 191 36',
+            slate: '100 116 139|71 85 105|148 163 184',
+            teal: '20 184 166|13 148 136|45 212 191',
+            sunset: '249 115 22|234 88 12|251 146 60',
+          }
+          var a = (A[localStorage.getItem('accent')] || A.ruby).split('|')
+          h.style.setProperty('--c-ruby', a[0])
+          h.style.setProperty('--c-ruby-dark', a[1])
+          h.style.setProperty('--c-ruby-light', a[2])
+        } catch (e) {}
+        // Start-Animation nur beim Kaltstart ganz; beim Neuladen in derselben Sitzung nur das Endbild
+        try {
+          if (sessionStorage.getItem('fx_splash')) h.classList.add('fx-again')
+          else sessionStorage.setItem('fx_splash', '1')
         } catch (e) {}
       })()
     </script>
+    <style>
+      /* Grundfarben wie in src/index.css – schon vor dem Laden der App-Styles */
+      :root { --c-bg: 242 242 244; --c-text: 17 17 19; --c-sand-dark: 222 222 228 }
+      .dark { --c-bg: 0 0 0; --c-text: 244 244 245; --c-sand-dark: 52 52 58 }
+      .dark.midnight { --c-bg: 2 4 10; --c-text: 229 233 240; --c-sand-dark: 38 50 82 }
+      html { background: rgb(var(--c-bg)) }
+
+      /* Start-Animation (F2): fünf Säulen springen hoch, werden zur Hantel, Buddy hüpft darauf.
+         Läuft ohne JS ab dem ersten Bild; die App blendet sie aus (src/lib/splash.ts). */
+      #fx-splash {
+        --fx-acc: rgb(var(--c-ruby, 225 29 72));
+        --fx-ink: rgb(var(--c-text));
+        --fx-mut: rgb(var(--c-sand-dark));
+        position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 1000; overflow: hidden;
+        background: rgb(var(--c-bg));
+        transition: opacity 280ms ease-in 60ms;
+      }
+      #fx-logo {
+        position: absolute; left: 50%; top: calc(50% + 20px); width: 0; height: 0;
+        transition: transform 340ms cubic-bezier(.5, 0, .75, 0), opacity 240ms ease-in 60ms;
+      }
+      #fx-breath, #fx-db { position: absolute; left: 0; top: 0; width: 0; height: 0 }
+      #fx-breath { animation: fx-breathe 1.6s ease-in-out 1.25s infinite }
+      /* Grundzustand = Endbild (Hantel wie im App-Symbol: Scheibe · Ring · Stange · Ring · Scheibe) */
+      .fx-p {
+        position: absolute; display: block; box-sizing: border-box;
+        left: calc(var(--x1) - var(--w1) / 2); top: calc(var(--h1) / -2);
+        width: var(--w1); height: var(--h1); border-radius: var(--r1); background: var(--fx-acc);
+        animation: fx-rise 320ms cubic-bezier(.3, .7, .4, 1) var(--d) both, fx-morph 240ms cubic-bezier(.45, 0, .3, 1) 460ms forwards;
+      }
+      /* x0/hs/h0: Säule (Start/Höhe), x1/w1/h1/r1: Teil der Hantel */
+      .fx-p1 { --x0: -64px; --hs: 26px; --h0: 48px; --x1: -73px; --w1: 30px; --h1: 64px; --r1: 12px; --c0: var(--fx-ink); --d: 0ms }
+      .fx-p2 { --x0: -32px; --hs: 38px; --h0: 76px; --x1: -45px; --w1: 18px; --h1: 36px; --r1: 8px; --c0: var(--fx-ink); --d: 35ms }
+      .fx-p3 { --x0: 0px; --hs: 30px; --h0: 60px; --x1: 0px; --w1: 64px; --h1: 14px; --r1: 7px; --c0: var(--fx-ink); --d: 70ms }
+      .fx-p4 { --x0: 32px; --hs: 46px; --h0: 96px; --x1: 45px; --w1: 18px; --h1: 36px; --r1: 8px; --c0: var(--fx-ink); --d: 105ms }
+      .fx-p5 { --x0: 64px; --hs: 58px; --h0: 124px; --x1: 73px; --w1: 30px; --h1: 64px; --r1: 12px; --c0: var(--fx-acc); --d: 140ms }
+      #fx-buddy {
+        position: absolute; display: block; left: -37px; top: -72px; width: 74px; height: 74px; overflow: visible;
+        transform-origin: 50% 88%; animation: fx-hop 460ms linear 560ms both;
+      }
+      #fx-db { animation: fx-dip 240ms ease-out 850ms both }
+      #fx-clock { position: absolute; width: 0; height: 0; animation: fx-clock 1020ms linear both }
+      @keyframes fx-rise {
+        0% { left: calc(var(--x0) - 11px); width: 22px; top: calc(56px - var(--hs)); height: var(--hs); border-radius: 11px; background: var(--fx-mut) }
+        45% { top: calc(56px - var(--h0) * 1.12); height: calc(var(--h0) * 1.12); background: var(--c0) }
+        72% { top: calc(56px - var(--h0) * .96); height: calc(var(--h0) * .96) }
+        100% { left: calc(var(--x0) - 11px); width: 22px; top: calc(56px - var(--h0)); height: var(--h0); border-radius: 11px; background: var(--c0) }
+      }
+      @keyframes fx-morph {
+        0% { left: calc(var(--x0) - 11px); width: 22px; top: calc(56px - var(--h0)); height: var(--h0); border-radius: 11px; background: var(--c0) }
+        45% { background: var(--fx-acc) }
+        72% { left: calc(var(--x1) - var(--w1) * .53); width: calc(var(--w1) * 1.06); top: calc(var(--h1) * -.57); height: calc(var(--h1) * 1.14); border-radius: var(--r1) }
+        100% { left: calc(var(--x1) - var(--w1) / 2); width: var(--w1); top: calc(var(--h1) / -2); height: var(--h1); border-radius: var(--r1); background: var(--fx-acc) }
+      }
+      @keyframes fx-hop {
+        0% { transform: translateY(46px) scale(.3); opacity: 0; animation-timing-function: cubic-bezier(.2, .6, .4, 1) }
+        12% { opacity: 1 }
+        42% { transform: translateY(-30px) scale(.98, 1.04); animation-timing-function: cubic-bezier(.6, 0, .9, .5) }
+        64% { transform: translateY(0) scale(1.14, .84); animation-timing-function: ease-out }
+        82% { transform: translateY(-5px) scale(.97, 1.04); animation-timing-function: ease-in-out }
+        100% { transform: none; opacity: 1 }
+      }
+      @keyframes fx-dip { 0%, 100% { transform: none } 35% { transform: translateY(4px) scale(1.03, .94) } }
+      @keyframes fx-breathe { 0%, 100% { transform: none } 50% { transform: scale(1.04) } }
+      @keyframes fx-clock { to { visibility: hidden } }
+      @keyframes fx-fade { from { opacity: 0 } }
+      @keyframes fx-app { from { transform: scale(.96) } }
+      /* Übergang in die App: Logo zoomt weg, Grund blendet aus, App wächst leicht heran */
+      #fx-splash.fx-out { opacity: 0; pointer-events: none }
+      #fx-splash.fx-out #fx-logo { transform: scale(1.8); opacity: 0 }
+      html.fx-reveal #root { animation: fx-app 440ms cubic-bezier(.2, .8, .2, 1) }
+      /* Neu geladen (gleiche Sitzung) oder „Bewegung reduzieren“: gleich das Endbild, nur kurz ein-/ausblenden */
+      .fx-again #fx-splash * { animation: none }
+      .fx-again #fx-splash #fx-breath { animation: fx-breathe 1.6s ease-in-out .6s infinite }
+      @media (prefers-reduced-motion: reduce) {
+        #fx-splash #fx-logo *, html.fx-reveal #root { animation: none !important }
+        #fx-splash #fx-logo { animation: fx-fade 240ms ease-out both !important }
+        #fx-splash #fx-clock { animation: fx-clock 240ms linear both !important }
+        #fx-splash.fx-out { transition: opacity 220ms ease-out !important }
+        #fx-splash.fx-out #fx-logo { opacity: 1 !important; transform: none !important; transition: none !important }
+        .fx-again #fx-splash #fx-logo, .fx-again #fx-splash #fx-clock { animation: none !important }
+      }
+    </style>
   </head>
   <body>
+    <div id="fx-splash" aria-hidden="true">
+      <div id="fx-logo">
+        <div id="fx-breath">
+          <svg id="fx-buddy" viewBox="0 0 120 120">
+            <defs>
+              <radialGradient id="fx-bg" gradientUnits="userSpaceOnUse" cx="50" cy="44" r="72" fx="46" fy="38"><stop offset="0" style="stop-color: rgb(var(--c-ruby-light, 251 113 133))" /><stop offset=".55" style="stop-color: rgb(var(--c-ruby, 225 29 72))" /><stop offset="1" style="stop-color: rgb(var(--c-ruby-dark, 190 18 60))" /></radialGradient>
+              <clipPath id="fx-bc"><path d="M60 24C84 24 98 46 99 70C100 92 84 106 60 106C36 106 20 92 21 70C22 46 36 24 60 24Z" /></clipPath>
+            </defs>
+            <g style="fill: var(--fx-acc)">
+              <g transform="translate(30 62) rotate(150)"><rect x="-6" y="-6" width="12" height="26" rx="6" /><circle cx="0" cy="21" r="6.6" /></g>
+              <g transform="translate(120 0) scale(-1 1) translate(30 62) rotate(150)"><rect x="-6" y="-6" width="12" height="26" rx="6" /><circle cx="0" cy="21" r="6.6" /></g>
+              <path d="M60 28C54 21 55 13 61 10C59 16 61 21 65 26Z" /><path d="M62 28C64 20 69 16 74 17C70 20 68 24 67 29Z" />
+            </g>
+            <path d="M60 24C84 24 98 46 99 70C100 92 84 106 60 106C36 106 20 92 21 70C22 46 36 24 60 24Z" fill="url(#fx-bg)" />
+            <ellipse cx="60" cy="87" rx="25" ry="17" style="fill: rgb(var(--c-ruby-light, 251 113 133))" opacity=".6" />
+            <ellipse cx="60" cy="87" rx="25" ry="17" fill="#fff" opacity=".2" />
+            <ellipse cx="44" cy="40" rx="11" ry="6.5" transform="rotate(-32 44 40)" fill="#fff" opacity=".32" />
+            <g clip-path="url(#fx-bc)"><rect x="10" y="34" width="100" height="8" style="fill: rgb(var(--c-ruby-dark, 190 18 60))" /><path d="M10 38H110" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" /></g>
+            <path d="M93 37Q101 31 106 33Q101 37 94 40ZM93 40Q100 43 103 49Q97 47 92 42Z" style="fill: rgb(var(--c-ruby-dark, 190 18 60))" />
+            <g fill="#fff" stroke="rgba(0,0,0,.12)" stroke-width=".8"><ellipse cx="47" cy="58" rx="9" ry="10.5" /><ellipse cx="73" cy="58" rx="9" ry="10.5" /></g>
+            <g fill="#1B1F2A"><circle cx="47.9" cy="59.2" r="6.4" /><circle cx="72.1" cy="59.2" r="6.4" /></g>
+            <g fill="#fff"><circle cx="46.1" cy="57.2" r="2.3" /><circle cx="70.3" cy="57.2" r="2.3" /></g>
+            <g fill="#FF8FA3" opacity=".55"><ellipse cx="35" cy="69" rx="6" ry="3.6" /><ellipse cx="85" cy="69" rx="6" ry="3.6" /></g>
+            <path d="M48.5 68.5Q60 70.5 71.5 68.5Q70.5 83.5 60 83.5Q49.5 83.5 48.5 68.5Z" fill="#1B1F2A" />
+            <path d="M53 79.6Q60 74.6 67 79.6Q64 83.5 60 83.5Q56 83.5 53 79.6Z" fill="#FF8FA3" />
+          </svg>
+          <div id="fx-db"><i class="fx-p fx-p1"></i><i class="fx-p fx-p2"></i><i class="fx-p fx-p3"></i><i class="fx-p fx-p4"></i><i class="fx-p fx-p5"></i></div>
+        </div>
+      </div>
+      <i id="fx-clock"></i>
+    </div>
     <div id="root"></div>
     <script>
       // Notfall: Startet die App nicht (z. B. Skriptfehler), statt weißem Bildschirm
@@ -35,13 +171,15 @@
         setTimeout(function () {
           var root = document.getElementById('root')
           if (!root || root.children.length) return
+          var splash = document.getElementById('fx-splash')
+          if (splash) splash.remove()
           var dark = document.documentElement.classList.contains('dark')
           root.innerHTML =
-            '<div style="font-family:system-ui,sans-serif;padding:32px 24px;text-align:center;color:' + (dark ? '#E5E7EB' : '#111827') + ';background:' + (dark ? '#0B0F19' : '#fff') + ';min-height:100vh">' +
-            '<div style="font-size:44px">🥚💥</div><h1 style="font-size:20px;margin:12px 0 8px">Die App startet gerade nicht</h1>' +
-            '<p style="font-size:14px;opacity:.75;margin:0 0 18px">Deine Daten sind sicher gespeichert.</p>' +
-            '<button id="fx-reload" style="display:block;width:100%;max-width:280px;margin:0 auto 10px;padding:12px;border:0;border-radius:12px;background:#E11D48;color:#fff;font-weight:600;font-size:15px">Neu laden</button>' +
-            '<button id="fx-clear" style="display:block;width:100%;max-width:280px;margin:0 auto;padding:12px;border:1px solid #9CA3AF;border-radius:12px;background:transparent;color:inherit;font-weight:600;font-size:15px">Zwischenspeicher leeren &amp; neu laden</button>' +
+            '<div style="font-family:system-ui,sans-serif;padding:32px 24px;text-align:center;color:' + (dark ? '#F4F4F5' : '#111113') + ';background:' + (dark ? '#000' : '#F2F2F4') + ';min-height:100vh;box-sizing:border-box">' +
+            '<h1 style="font-size:20px;margin:24px 0 8px">Die App startet gerade nicht</h1>' +
+            '<p style="font-size:14px;opacity:.7;margin:0 0 18px">Deine Daten sind sicher gespeichert.</p>' +
+            '<button id="fx-reload" style="display:block;width:100%;max-width:280px;margin:0 auto 10px;padding:14px;border:0;border-radius:999px;background:rgb(var(--c-ruby,225 29 72));color:#fff;font-weight:600;font-size:15px">Neu laden</button>' +
+            '<button id="fx-clear" style="display:block;width:100%;max-width:280px;margin:0 auto;padding:14px;border:0;border-radius:999px;background:' + (dark ? '#26262A' : '#fff') + ';color:inherit;font-weight:600;font-size:15px">Zwischenspeicher leeren &amp; neu laden</button>' +
             '<pre style="white-space:pre-wrap;word-break:break-word;font-size:11px;opacity:.7;margin-top:18px;text-align:left">' + (errs.join('\n') || 'Kein Skriptfehler gemeldet – evtl. lädt die neue Version noch.').replace(/</g, '&lt;') + '</pre></div>'
           document.getElementById('fx-reload').onclick = function () { location.reload() }
           document.getElementById('fx-clear').onclick = function () {

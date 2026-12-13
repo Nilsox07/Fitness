@@ -11,7 +11,6 @@ import { registerMutationDefaults } from '../../../src/lib/mutationDefaults'
 import { queryClient } from '../../../src/lib/queryClient'
 
 registerMutationDefaults(queryClient)
-sessionStorage.setItem('splash_shown', '1')
 const route = new URLSearchParams(location.search).get('route') ?? '/today'
 
 createRoot(document.getElementById('root')!).render(

@@ -79,6 +79,28 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 - Tippen: `press` (gibt weich nach). Keine Dauer-Animationen außer Buddy.
 - „Bewegung reduzieren“ schaltet alles ab (global in `index.css`).
 
+## Start
+
+Ein durchgehender Ablauf ohne Zwischenzustände: **System-Splash → Start-Animation → App**. Kein „Lädt…“, keine
+Punkte, kein weißer Blitz.
+
+- **System-Splash (Android)**: nur der App-Grund (`start_ground`: #F2F2F4 / Schwarz), ohne Symbol. Fenster und
+  WebView haben bis zum ersten Bild dieselbe Farbe (`MainActivity`, `StartScreenPlugin`; in der App gewähltes
+  Hell/Dunkel gilt ab Android 13 auch für den System-Splash).
+- **Start-Animation** steht als statisches HTML/CSS in `index.html` (`#fx-splash`) und läuft ohne JS ab dem ersten
+  Bild; Hell/Dunkel und Akzentfarbe setzt das Skript im `<head>` vorher aus `localStorage`.
+  Ablauf (~1 s): fünf Säulen (wie `CapsuleBars`, blass → Textfarbe, letzte in Akzent) springen nacheinander federnd
+  hoch, ziehen sich zur Hantel des App-Symbols zusammen (alles Akzent), Buddy hüpft hinter der Stange hervor und
+  landet darauf (Stange federt nach). Danach zoomt das Logo weg, der Grund blendet aus und die App wächst leicht
+  heran (~0,3 s).
+- Die App blendet aus, wenn Anmeldung und Startseite feststehen (`useStartSplash` → `src/lib/splash.ts`) – frühestens
+  nach dem Intro. Dauert das Laden länger, bleibt das Endbild stehen und atmet ruhig. Seiten zeigen danach ihre
+  eigenen Ladezustände.
+- Ganze Animation nur beim Kaltstart; neu geladen in derselben Sitzung nur das Endbild. „Bewegung reduzieren“: nur
+  kurzes Ein- und Ausblenden.
+- Akzentwerte im `<head>`-Skript müssen zu `ACCENTS` passen, die Grundfarben zu `index.css` (prüft
+  `src/lib/splash.test.ts`).
+
 ## Buddy
 
 - Runder Buddy-Knopf rechts neben der schwebenden Menüleiste (nie über dem Inhalt). Öffnet Aktionen und Fragen
