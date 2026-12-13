@@ -5,6 +5,7 @@
 //   HealthBridge  – Health Connect lesen (Aktivitäten, Schlaf, Tageswerte)
 //   AppWidgets    – Daten für die Homescreen-Widgets, Wasser aus dem Widget
 //   LiveActivity  – laufende Benachrichtigung mit Countdown (Sperrbildschirm)
+//   StartScreen   – Hell/Dunkel für System-Splash und WebView-Grund beim Start
 
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { ActivityType } from '../types'
@@ -551,5 +552,26 @@ export async function haptic(kind: 'light' | 'medium' | 'success' = 'light'): Pr
     else await Haptics.impact({ style: kind === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light })
   } catch {
     /* ignore */
+  }
+}
+
+// ---------- Start (System-Splash) ----------
+
+interface StartScreenPlugin {
+  setTheme(opts: { mode: 'system' | 'light' | 'dark' }): Promise<void>
+}
+
+const StartScreen = registerPlugin<StartScreenPlugin>('StartScreen')
+
+/**
+ * Hell/Dunkel aus der App an Android geben: System-Splash (ab Android 13) und
+ * WebView-Grund vor dem ersten Bild passen dann auch, wenn es vom System abweicht.
+ */
+export async function setStartTheme(mode: 'system' | 'light' | 'dark'): Promise<void> {
+  if (!isNative()) return
+  try {
+    await StartScreen.setTheme({ mode })
+  } catch {
+    /* ältere App-Version ohne Plugin */
   }
 }

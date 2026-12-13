@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Start (System-Splash, Fenster, WebView vor dem ersten Bild): gleicher Grund wie die App (F2) -->
+<resources>
+    <color name="start_ground_light">#F2F2F4</color>
+    <color name="start_ground_dark">#000000</color>
+    <color name="start_ground">@color/start_ground_light</color>
+</resources>

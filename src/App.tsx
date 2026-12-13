@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { isWorkoutRunning } from './lib/activeWorkout'
 import { useAuth } from './lib/auth'
@@ -44,12 +44,12 @@ import ActivityDetail from './pages/ActivityDetail'
 import { NativeNav, NativeSync } from './components/NativeSync'
 import { RestSync } from './components/RestSync'
 import { SearchHost } from './components/search/SearchSheet'
-import { Splash } from './components/Splash'
 import { OnboardingHost } from './components/onboarding/Onboarding'
 import { ConsentGate } from './components/privacy/ConsentGate'
 import Privacy from './pages/Privacy'
 import { useChallengeSync } from './hooks/useChallenges'
 import { useModulesSync } from './hooks/useModulesSync'
+import { useStartSplash } from './hooks/useStartSplash'
 
 /** Module zusätzlich im Konto ablegen (Server-Erinnerungen richten sich danach). */
 function ModulesSync() {
@@ -89,6 +89,8 @@ export default function App() {
   // wieder in den Vordergrund kommt.
   const navigate = useNavigate()
   const startChecked = useRef(false)
+  // Startseite steht fest (ggf. schon auf „Heute“ umgeleitet) → erst dann die Start-Animation ausblenden
+  const [startRouted, setStartRouted] = useState(false)
   const pathRef = useRef(pathname)
   pathRef.current = pathname
   useEffect(() => {
@@ -101,6 +103,7 @@ export default function App() {
       startChecked.current = true
       void launchRoute().then((route) => {
         if (!route) goHome()
+        setStartRouted(true)
       })
     }
     let hiddenAt = 0
@@ -118,8 +121,11 @@ export default function App() {
     else if (FITNESS_ROUTES.includes(pathname) && world !== 'fitness') setWorld('fitness')
   }, [pathname, world, setWorld])
 
+  // Start-Animation (index.html) bleibt stehen, bis Anmeldung und Startseite bereit sind – kein Ladehinweis
+  useStartSplash(!loading && (!session || startRouted))
+
   if (loading) {
-    return <div className="flex h-full items-center justify-center text-cocoa-light">Lädt…</div>
+    return <div className="h-full" aria-busy="true" />
   }
 
   if (recovery) {
@@ -190,7 +196,6 @@ export default function App() {
       <ShareHost />
       <WhatsNew />
       <WeeklyReview />
-      <Splash />
       <OnboardingHost />
       <ConsentGate />
       <TabBar />
