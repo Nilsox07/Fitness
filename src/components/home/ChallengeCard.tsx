@@ -24,7 +24,7 @@ export function ChallengeCard({ index }: { index: number }) {
           className="text-xs text-cocoa-muted underline-offset-2 hover:underline"
           onClick={() => setExcuse(randomExcuse())}
         >
-          Keine Lust? Ausrede generieren 😅
+          Keine Lust? Ausrede generieren
         </button>
         {excuse && <p className="anim-fade text-sm italic text-cocoa-light">„{excuse}"</p>}
       </div>

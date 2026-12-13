@@ -2,7 +2,24 @@ import { useMemo, useState } from 'react'
 import { TabHeader } from '../components/ui/TabHeader'
 import { BigNum, Label } from '../components/ui/f2'
 import { enter } from '../components/home/motion'
-import { Check, Lock, Palette, Share2 } from 'lucide-react'
+import {
+  Award,
+  Check,
+  Crown,
+  Dumbbell,
+  Flame,
+  Gift,
+  Lock,
+  Medal,
+  Mountain,
+  Palette,
+  PartyPopper,
+  Share2,
+  Star,
+  Trophy,
+  Weight,
+  type LucideIcon,
+} from 'lucide-react'
 import { MonthRecapSheet } from '../components/progress/MonthRecapSheet'
 import { Ink, INK_SUB } from '../components/health/Ink'
 import { useAllSets } from '../hooks/useWorkouts'
@@ -16,6 +33,18 @@ import { useAchievements } from '../hooks/useAchievements'
 import { useUserPrefs } from '../hooks/usePrefsSync'
 import { usePrefs } from '../lib/prefs'
 import { milestones } from '../lib/milestones'
+
+/** Meilensteine als Symbole statt Emojis (F2). */
+const MILESTONE_ICON: Record<string, LucideIcon> = {
+  first: PartyPopper,
+  s10: Dumbbell,
+  pr: Trophy,
+  streak4: Flame,
+  s50: Medal,
+  kg100: Weight,
+  streak12: Mountain,
+  s100: Crown,
+}
 import { Buddy } from '../components/buddy/Buddy'
 import { useBuddy, useBuddyLevel, useLookPrefs } from '../components/buddy/useBuddy'
 
@@ -115,7 +144,12 @@ function BuddyPage() {
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {level.prestige > 0 && (
               <span className="rounded-[8px] bg-brand px-2.5 py-0.5 text-xs font-bold text-on-brand">
-                {'⭐'.repeat(Math.min(level.prestige, 5))} Prestige {level.prestige}
+                <span className="inline-flex items-center gap-1">
+                  {Array.from({ length: Math.min(level.prestige, 5) }, (_, i) => (
+                    <Star key={i} size={11} className="fill-current" aria-hidden />
+                  ))}
+                  Prestige {level.prestige}
+                </span>
               </span>
             )}
             {titleLabel(look.title) && (
@@ -194,7 +228,13 @@ function BuddyPage() {
                   <span className="block text-[15px] font-semibold">{a.label}</span>
                   <span className="block text-xs text-cocoa-light">
                     {a.hint}
-                    {reward && ` · 🎁 ${reward.label}`}
+                    {reward && (
+                      <>
+                        {' · '}
+                        <Gift size={11} className="-mt-0.5 inline text-cocoa-muted" aria-label="Belohnung" />{' '}
+                        {reward.label}
+                      </>
+                    )}
                   </span>
                   {!done && a.id !== 'prestige1' && (
                     <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-sand">
@@ -220,25 +260,32 @@ function BuddyPage() {
       <section>
         <Head title="Meilensteine" right={`${doneCount}/${list.length}`} />
         <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {list.map((m, i) => (
-            <li
-              key={m.id}
-              className={`anim-rise flex w-[88px] shrink-0 flex-col items-center rounded-[20px] px-1.5 py-3 text-center ${
-                m.done ? 'bg-cream' : 'ring-1 ring-inset ring-sand-dark'
-              }`}
-              style={{ animationDelay: `${i * 40}ms` }}
-              aria-label={`${m.label}${m.done ? ' – erreicht' : ' – offen'}`}
-            >
-              <span className={`grid h-8 place-items-center text-2xl ${m.done ? '' : 'opacity-50'}`}>
-                {m.done ? m.icon : <Lock size={18} className="text-cocoa-muted" />}
-              </span>
-              <span
-                className={`mt-1 text-[11px] leading-tight ${m.done ? 'font-semibold text-cocoa' : 'text-cocoa-light'}`}
+          {list.map((m, i) => {
+            const Icon = MILESTONE_ICON[m.id] ?? Award
+            return (
+              <li
+                key={m.id}
+                className={`anim-rise flex w-[88px] shrink-0 flex-col items-center rounded-[20px] px-1.5 py-3 text-center ${
+                  m.done ? 'bg-cream' : 'ring-1 ring-inset ring-sand-dark'
+                }`}
+                style={{ animationDelay: `${i * 40}ms` }}
+                aria-label={`${m.label}${m.done ? ' – erreicht' : ' – offen'}`}
               >
-                {m.label}
-              </span>
-            </li>
-          ))}
+                <span
+                  className={`grid h-10 w-10 place-items-center rounded-[14px] ${
+                    m.done ? 'bg-sand text-cocoa' : 'text-cocoa-muted'
+                  }`}
+                >
+                  {m.done ? <Icon size={19} strokeWidth={2.2} /> : <Lock size={18} />}
+                </span>
+                <span
+                  className={`mt-1 text-[11px] leading-tight ${m.done ? 'font-semibold text-cocoa' : 'text-cocoa-light'}`}
+                >
+                  {m.label}
+                </span>
+              </li>
+            )
+          })}
         </ul>
       </section>
 
@@ -247,7 +294,7 @@ function BuddyPage() {
         <section className="card">
           <div className="space-y-2">
             <Label>Prestige {level.prestige + 1}</Label>
-            <h2 className="text-xl font-bold">Level {PRESTIGE_LEVEL} geschafft ⭐</h2>
+            <h2 className="text-xl font-bold">Level {PRESTIGE_LEVEL} geschafft</h2>
             <p className="text-sm leading-snug text-cocoa-light">
               Starte dein Level neu bei 1: Alles Freigeschaltete bleibt, du bekommst einen Stern neben deinem Namen und
               den Prestige-Rahmen.

@@ -352,7 +352,7 @@ function Runner({
         <button
           onClick={next}
           disabled={paused}
-          className="flex h-16 items-center justify-center gap-2 rounded-full bg-brand text-lg font-bold text-on-brand transition active:scale-[0.97] disabled:opacity-50"
+          className="flex h-16 items-center justify-center gap-2 rounded-full bg-brand text-lg font-bold text-on-brand transition active:scale-[0.97] disabled:bg-sand-dark disabled:text-cocoa-muted"
         >
           {idx + 1 >= t.parts.length ? (
             <>

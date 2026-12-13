@@ -153,7 +153,7 @@ export function ConsentGate() {
             </button>
             <button
               type="button"
-              className="h-11 w-full text-sm font-semibold text-red-500 dark:text-red-400"
+              className="h-11 w-full text-sm font-semibold text-brand"
               onClick={() => setDeleteOpen(true)}
               disabled={busy}
             >

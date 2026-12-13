@@ -31,22 +31,14 @@ import { useFoodEntries, useNutritionSettings } from '../../hooks/useNutrition'
 import { sumEntries } from '../../lib/nutrition'
 import { lastSessionStats } from '../../lib/home'
 import { dayLabel, actDay, shiftDate } from '../../lib/day'
-import {
-  ACTIVITY_EMOJI,
-  ACTIVITY_LABEL,
-  STEP_GOAL,
-  durationText,
-  hoursText,
-  kmText,
-  paceText,
-  routePath,
-} from '../../lib/health'
+import { ACTIVITY_LABEL, STEP_GOAL, durationText, hoursText, kmText, paceText, routePath } from '../../lib/health'
 import type { HealthSleep } from '../../types'
 import { shortName } from '../community/communityUtils'
 import { QuestStrip } from '../buddy/QuestStrip'
 import { SupplementCard } from '../nutrition-home/SupplementCard'
 import { FactorChips } from '../health/ReadinessFactors'
 import { STAGE_BG } from '../health/Charts'
+import { ActivityIcon } from '../health/ActivityIcon'
 import { BodyWeightCard } from '../BodyWeightCard'
 import type { WidgetId, WidgetSize } from '../../lib/dashboard'
 import { BigNum, CapsuleBars, Gauge, Label, RecoveryScale, Segments, VFill } from '../ui/f2'
@@ -636,7 +628,8 @@ function LastActivityWidget({ t, size }: { t: TodaySummary; size: WidgetSize }) 
             {a.distance_m ? kmText(a.distance_m) : durationText(a.duration_s)}
           </span>
           <span className="block truncate text-xs text-cocoa-light">
-            {ACTIVITY_EMOJI[a.type]} {a.title || ACTIVITY_LABEL[a.type]} · {dayLabel(actDay(a.started_at))}
+            <ActivityIcon type={a.type} size={12} className="-mt-0.5 mr-1 inline" />
+            {a.title || ACTIVITY_LABEL[a.type]} · {dayLabel(actDay(a.started_at))}
           </span>
         </span>
       </Tile>
@@ -645,7 +638,7 @@ function LastActivityWidget({ t, size }: { t: TodaySummary; size: WidgetSize }) 
   return (
     <Tile
       icon={<Activity size={15} />}
-      title={`${ACTIVITY_EMOJI[a.type]} ${a.title || ACTIVITY_LABEL[a.type]} · ${dayLabel(actDay(a.started_at))}`}
+      title={`${a.title || ACTIVITY_LABEL[a.type]} · ${dayLabel(actDay(a.started_at))}`}
       onClick={() => navigate(`/cardio/${a.id}`)}
       className="justify-between gap-2.5"
     >
@@ -759,7 +752,7 @@ function CardioWeekWidget({ t, size }: { t: TodaySummary; size: WidgetSize }) {
           <span className="min-w-0 space-y-1 text-right">
             {w.byType.slice(0, 2).map((x) => (
               <span key={x.type} className="tabular block truncate text-[13px]">
-                {ACTIVITY_EMOJI[x.type]}{' '}
+                <ActivityIcon type={x.type} size={12} className="-mt-0.5 mr-1 inline text-cocoa-muted" />
                 <b className="font-semibold">{x.distance_m ? kmText(x.distance_m) : durationText(x.duration_s)}</b>
                 <span className="text-cocoa-muted"> · {x.count}×</span>
               </span>
@@ -834,11 +827,7 @@ function CycleWidget({ size }: { size: WidgetSize }) {
 
 function NextWorkoutWidget({ t, size }: { t: TodaySummary; size: WidgetSize }) {
   const navigate = useNavigate()
-  const title = t.trainedToday
-    ? 'Heute schon trainiert 💪'
-    : t.restDay
-      ? 'Ruhetag'
-      : (t.nextWorkout ?? 'Freies Training')
+  const title = t.trainedToday ? 'Heute schon trainiert' : t.restDay ? 'Ruhetag' : (t.nextWorkout ?? 'Freies Training')
   const sub = t.trainedToday
     ? 'Stark!'
     : t.restDay
@@ -1273,7 +1262,6 @@ function FriendsWidget({ t, size }: { t: TodaySummary; size: WidgetSize }) {
                   .join(', ')}
               </b>
               {active.length > 3 && ` +${active.length - 3}`} {active.length === 1 ? 'war' : 'waren'} heute schon im Gym
-              💪
             </>
           ) : (
             <span className="text-cocoa-light">

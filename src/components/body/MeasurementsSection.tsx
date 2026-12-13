@@ -142,7 +142,7 @@ function MeasureSheet({ rows, onClose }: { rows: MeasurementRow[]; onClose: () =
               placeholder={last[key] !== undefined ? String(last[key]).replace('.', ',') : '–'}
               aria-invalid={parsed.errors.includes(key)}
               className={`tabular w-20 rounded-xl bg-sand px-2.5 py-1.5 text-right text-base font-semibold outline-none focus:ring-2 focus:ring-ruby ${
-                parsed.errors.includes(key) ? 'ring-2 ring-red-400' : ''
+                parsed.errors.includes(key) ? 'ring-2 ring-gold' : ''
               }`}
               value={form[key] ?? ''}
               onChange={(e) => setForm({ ...form, [key]: e.target.value.replace(/[^\d,.]/g, '') })}

@@ -666,7 +666,7 @@ export default function ExerciseDetail() {
       <GroupList>
         <button
           type="button"
-          className="flex min-h-[3.25rem] w-full items-center justify-center gap-2 px-4 text-[15px] font-semibold text-red-500 transition-colors active:bg-sand-light disabled:opacity-40 dark:text-red-400"
+          className="flex min-h-[3.25rem] w-full items-center justify-center gap-2 px-4 text-[15px] font-semibold text-brand transition-colors active:bg-sand-light disabled:opacity-40"
           onClick={remove}
           disabled={deleteEx.isPending}
         >

@@ -82,7 +82,7 @@ export default function Login() {
     >
       {!isSupabaseConfigured && (
         <div className="mb-4 flex gap-2 rounded-[24px] bg-cream p-4 text-sm text-cocoa">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-500 dark:text-red-400" />
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-gold" />
           <span>
             Supabase ist nicht konfiguriert. Lege eine <code>.env</code> nach Vorlage
             <code> .env.example</code> an (siehe README).
@@ -103,7 +103,7 @@ export default function Login() {
             role="tab"
             aria-selected={mode === m.id}
             onClick={() => switchMode(m.id)}
-            className={`h-10 rounded-full text-sm font-semibold transition-all duration-200 ${
+            className={`h-10 rounded-[12px] text-sm font-semibold transition-all duration-200 ${
               mode === m.id ? 'bg-cocoa text-bg' : 'text-cocoa-light'
             }`}
           >

@@ -90,7 +90,7 @@ export function SetOptionsSheet({
               onDelete()
               onClose()
             }}
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold text-red-500 transition active:scale-[0.98] dark:text-red-400"
+            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold text-brand transition active:scale-[0.98]"
           >
             <Trash2 size={16} /> Löschen
           </button>

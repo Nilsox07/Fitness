@@ -129,7 +129,7 @@ export function StakeSheet({
       >
         Wer keine {target} {unit} schafft, schuldet: <b className="text-cocoa">{finalStake}</b>
       </InfoTip>
-      {create.error && <p className="text-sm text-red-500">{(create.error as Error).message}</p>}
+      {create.error && <p className="text-sm text-gold">{(create.error as Error).message}</p>}
     </PremiumSheet>
   )
 }

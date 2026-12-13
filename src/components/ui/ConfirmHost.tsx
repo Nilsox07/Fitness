@@ -54,10 +54,7 @@ export function ConfirmHost() {
           <button className="btn-ghost h-12 bg-cream" onClick={() => done(false)}>
             Abbrechen
           </button>
-          <button
-            className={`btn h-12 ${q.danger ? 'bg-red-600 text-white dark:bg-red-500' : 'bg-brand text-on-brand'}`}
-            onClick={() => done(true)}
-          >
+          <button className="btn-primary h-12" onClick={() => done(true)}>
             {q.confirm ?? 'OK'}
           </button>
         </div>

@@ -81,10 +81,7 @@ export function GroupRow({
 export function ErrorNote({ error, className = '' }: { error: string | null | undefined; className?: string }) {
   if (!error) return null
   return (
-    <p
-      role="alert"
-      className={`anim-fade flex items-start gap-2 rounded-xl bg-red-500/10 px-3 py-2.5 text-sm text-red-600 dark:text-red-400 ${className}`}
-    >
+    <p role="alert" className={`anim-fade flex items-start gap-2 text-sm text-gold ${className}`}>
       <AlertCircle size={16} className="mt-0.5 shrink-0" />
       <span className="min-w-0">{error}</span>
     </p>

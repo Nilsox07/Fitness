@@ -103,7 +103,7 @@ export function RestDayCard({
         <Dumbbell size={16} />
         Freies Training
       </button>
-      {error && <p className="text-sm text-red-500 dark:text-red-400">⚠️ {error.message}</p>}
+      {error && <p className="text-sm text-gold">{error.message}</p>}
 
       {pickOpen && (
         <PlanPickerSheet

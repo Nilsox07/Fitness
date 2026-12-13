@@ -91,20 +91,20 @@ function SaveStatusPill({
   if (failed) {
     return (
       <div className={wrap}>
-        <div className={`${pill} bg-red-600 text-white`} role="alert">
+        <div className={`${pill} bg-cocoa text-bg`} role="alert">
           <button
             type="button"
             className="flex min-w-0 items-center gap-1.5"
             onClick={() => setExpanded(!expanded)}
             aria-expanded={expanded}
           >
-            <AlertTriangle size={14} className="shrink-0" />
+            <AlertTriangle size={14} className="shrink-0 text-gold" />
             <span className="truncate">{expanded ? 'Nicht gespeichert – Verbindung prüfen' : 'Nicht gespeichert'}</span>
           </button>
           <button
             type="button"
             onClick={() => void retry()}
-            className="shrink-0 rounded-[8px] bg-white/20 px-2.5 py-0.5"
+            className="shrink-0 rounded-[8px] bg-brand px-2.5 py-0.5 text-on-brand"
           >
             Erneut
           </button>

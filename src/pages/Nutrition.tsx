@@ -191,7 +191,7 @@ function todayLocal(): string {
 /** Fehlermeldung — wird im jeweils offenen Sheet gezeigt, damit sie nicht hinter dem Overlay verschwindet. */
 function ErrorLine({ error }: { error: string | null }) {
   if (!error) return null
-  return <p className="text-sm text-red-500 dark:text-red-400">{error}</p>
+  return <p className="text-sm text-gold">{error}</p>
 }
 
 /** Fehlertext für fehlgeschlagene Speichervorgänge. */
@@ -391,7 +391,7 @@ export default function Nutrition() {
     setParams(next, { replace: true })
     if (!ml) return
     setWater.mutate({ date: realToday, ml: (waterToday?.ml ?? 0) + ml })
-    setWaterNote(`+${ml} ml eingetragen 💧`)
+    setWaterNote(`+${ml} ml eingetragen`)
     const t = setTimeout(() => setWaterNote(null), 3500)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -447,7 +447,7 @@ export default function Nutrition() {
     setParams(next, { replace: true })
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(slotParam)) return
     toggleDose.mutate({ supplementId: suppParam, date: realToday, slot: slotParam, taken: true })
-    setWaterNote('💊 Als genommen abgehakt')
+    setWaterNote('Als genommen abgehakt')
     const t = setTimeout(() => setWaterNote(null), 3500)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2640,7 +2640,7 @@ function EditEntrySheet({
       footer={
         <div className="flex gap-2">
           <button
-            className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-cream text-cocoa-light transition active:scale-90 active:text-red-500"
+            className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-cream text-cocoa-light transition active:scale-90 active:text-brand"
             onClick={onDelete}
             aria-label="Eintrag löschen"
           >

@@ -436,7 +436,7 @@ export default function Exercises() {
             />
           </label>
           {equipErr && (
-            <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+            <p className="flex items-center gap-1.5 text-sm text-gold">
               <TriangleAlert size={16} className="shrink-0" /> {equipErr}
             </p>
           )}
@@ -543,7 +543,7 @@ export default function Exercises() {
             <MicButton onResult={(t) => setAssistText((v) => (v ? v + ' ' + t : t))} />
           </div>
           {assistErr && (
-            <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+            <p className="flex items-center gap-1.5 text-sm text-gold">
               <TriangleAlert size={16} className="shrink-0" /> {assistErr}
             </p>
           )}
@@ -684,7 +684,7 @@ export default function Exercises() {
         >
           <ExerciseForm form={form} setForm={setForm} aiOn={aiOn} autoFocus />
           {saveErr && (
-            <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+            <p className="flex items-center gap-1.5 text-sm text-gold">
               <TriangleAlert size={16} className="shrink-0" /> {saveErr}
             </p>
           )}

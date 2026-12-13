@@ -102,7 +102,7 @@ export function AddFriendSheet({ onClose }: { onClose: () => void }) {
         {msg && (
           <p
             role="status"
-            className={`anim-fade flex items-center gap-1.5 text-sm font-semibold ${msg.ok ? 'text-success' : 'text-red-500 dark:text-red-400'}`}
+            className={`anim-fade flex items-center gap-1.5 text-sm font-semibold ${msg.ok ? 'text-success' : 'text-gold'}`}
           >
             {msg.ok && <Check size={15} strokeWidth={3} />}
             {msg.text}

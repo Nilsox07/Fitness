@@ -873,7 +873,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                 Leichterer Plan wegen Beschwerden – bitte vorher ärztlich abklären.
               </p>
             )}
-            {err && <p className="text-center text-sm text-red-500">{err}</p>}
+            {err && <p className="text-center text-sm text-gold">{err}</p>}
           </>
         )}
       </div>

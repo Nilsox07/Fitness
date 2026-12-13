@@ -169,7 +169,7 @@ export function ActivityCard({
                 <Dumbbell size={15} />
                 {copy.isPending ? 'Wird übernommen…' : 'Training nachmachen'}
               </button>
-              {copy.isError && <p className="text-xs text-red-500">Übernehmen fehlgeschlagen – bitte nochmal.</p>}
+              {copy.isError && <p className="text-xs text-gold">Übernehmen fehlgeschlagen – bitte nochmal.</p>}
             </div>
           )}
         </div>

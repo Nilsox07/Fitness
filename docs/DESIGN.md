@@ -11,6 +11,9 @@ BigNum) und `src/components/buddy/BuddyNotice.tsx` (Buddys Mitteilung von oben).
 - **Eine Akzentfarbe** `brand` (vom Nutzer wählbar, z. B. Rubin oder Lime). `food`/`rest` sind nur noch Aliase
   auf `brand` – keine zusätzlichen Bereichsfarben. Kein Rosa-Tönen (`bg-brand/10`), keine bunten Verläufe.
 - `good` (grün) nur für echte Bewertungen, `gold` für Warnungen/Überschreitung.
+- Kein hartes Rot: Fehlermeldungen in `gold`, Löschen/Entfernen in `brand` (Rückfrage per `askConfirm`).
+- Feiern (Buddy-Moment, Trainingsabschluss): eine dunkle Hauptkarte mit großen Zahlen statt grauer Kacheln,
+  Konfetti nur in Akzent + neutralen Tönen.
 - Auf Akzentflächen immer `text-on-brand` (bei Lime/Gold dunkel).
 - **Dunkelmodus in drei Stufen** (für Spannung wie Schwarz-auf-Grau im hellen Modus): Grund Schwarz → Karten
   `#161618` → hervorgehobene Flächen `--c-raised` (Graphit, deutlich heller). `.hero` und `.ink` bekommen im

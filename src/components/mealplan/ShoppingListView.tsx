@@ -108,7 +108,7 @@ export function ShoppingListView({
                       </span>
                     </button>
                     <button
-                      className="mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-red-500 active:scale-90"
+                      className="mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-brand active:scale-90"
                       aria-label={`${r.name} entfernen`}
                       onClick={() => onRemove(ci, r.ii)}
                     >

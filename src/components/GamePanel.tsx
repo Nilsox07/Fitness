@@ -1,43 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Calendar, Check, ChevronRight, Star, Target } from 'lucide-react'
+import { ChevronRight, Star } from 'lucide-react'
 import { balanceStats, frequencyStats, onlyPerformed, onlyWorking, sessionDates, totalVolume } from '../lib/analytics'
 import { trainingDay } from '../lib/day'
 import { achievements, rankForSessions } from '../lib/gamification'
 import { mascotEmoji } from '../lib/cosmetics'
-import { computeXp, dailyQuests, levelInfo, weeklyQuests, type Quest } from '../lib/xp'
+import { computeXp, dailyQuests, levelInfo, weeklyQuests } from '../lib/xp'
+import { QuestGroups } from './QuestList'
 import { Confetti } from './Confetti'
 import { playChime, playLevelUp } from '../lib/sound'
 import { levelCard } from '../lib/shareCard'
 import { openShareImage } from './share/ShareHost'
 import type { Exercise, SetWithDate } from '../types'
 import { count } from '../lib/plural'
-
-function QuestRow({ q }: { q: Quest }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span
-        className={`grid h-4 w-4 shrink-0 place-items-center rounded-full transition-colors duration-200 ${
-          q.done ? 'anim-check bg-success text-white' : 'bg-sand-dark/40 text-transparent'
-        }`}
-      >
-        <Check size={10} strokeWidth={3} />
-      </span>
-      <div className="flex-1">
-        <div className="flex justify-between text-xs">
-          <span className={q.done ? 'text-cocoa-light line-through' : 'text-cocoa'}>{q.label}</span>
-          <span className="tabular text-cocoa-muted">+{q.xp} XP</span>
-        </div>
-        <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-sand-dark/40">
-          <div
-            className={`h-full ${q.done ? 'bg-success' : 'bg-brand opacity-60'}`}
-            style={{ width: `${q.progress}%` }}
-          />
-        </div>
-      </div>
-    </div>
-  )
-}
 
 /**
  * Quests, Level & Badges (Fitness). `compact` (neue App, unter der Buddy-Level-Karte):
@@ -122,13 +97,13 @@ export function GamePanel({
     <section className="card space-y-3">
       <Confetti show={celebrate} onDone={() => setCelebrate(false)} />
       {celebrate && (
-        <div className="anim-fade flex items-center justify-between gap-2 rounded-xl bg-gold/15 p-2.5 font-bold text-cocoa">
+        <div className="anim-fade flex items-center justify-between gap-2 rounded-2xl bg-sand p-2.5 font-bold text-cocoa">
           <span className="flex items-center gap-1.5">
-            <Star size={18} className="text-gold" />
+            <Star size={18} className="text-brand" />
             Level <span className="tabular">{g.xp.level}</span> erreicht!
           </span>
           <button
-            className="rounded-[8px] bg-gold px-3 py-1 text-sm text-white"
+            className="h-9 rounded-[12px] bg-cocoa px-3 text-sm text-bg"
             onClick={() =>
               openShareImage({
                 title: 'Level teilen',
@@ -173,22 +148,7 @@ export function GamePanel({
       </div>
 
       {/* Quests */}
-      <div className="space-y-2 rounded-xl bg-sand p-3">
-        <div className="flex items-center gap-1.5 text-sm font-semibold">
-          <Target size={16} className="text-cocoa-light" />
-          Tages-Quests
-        </div>
-        {g.daily.map((q) => (
-          <QuestRow key={q.id} q={q} />
-        ))}
-        <div className="flex items-center gap-1.5 pt-1 text-sm font-semibold">
-          <Calendar size={16} className="text-cocoa-light" />
-          Wochen-Quests
-        </div>
-        {g.weekly.map((q) => (
-          <QuestRow key={q.id} q={q} />
-        ))}
-      </div>
+      <QuestGroups daily={g.daily} weekly={g.weekly} />
 
       {/* Achievements (neue App: Meilensteine auf der Buddy-Seite) */}
       {!compact && (
@@ -208,9 +168,7 @@ export function GamePanel({
               <div
                 key={a.id}
                 title={a.label}
-                className={`flex flex-col items-center rounded-xl p-2 text-center ${
-                  a.done ? 'bg-gold/15' : 'bg-sand opacity-35'
-                }`}
+                className={`flex flex-col items-center rounded-xl bg-sand p-2 text-center ${a.done ? '' : 'opacity-35'}`}
               >
                 <span className="text-xl">{a.icon}</span>
                 <span className="mt-0.5 text-[10px] leading-tight text-cocoa-light">{a.label}</span>

@@ -105,7 +105,7 @@ export function LibraryResults({
         </ul>
       )}
       {error && (
-        <p className="flex items-center gap-1.5 px-1 text-xs text-red-500 dark:text-red-400">
+        <p className="flex items-center gap-1.5 px-1 text-xs text-gold">
           <TriangleAlert size={14} className="shrink-0" /> {error}
         </p>
       )}

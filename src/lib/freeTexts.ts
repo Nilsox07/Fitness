@@ -534,24 +534,18 @@ export interface HypeCtx {
 export function hypeLineText(c: HypeCtx): string {
   const seed = (c.seed ?? '') + c.sets + c.volumeKg
   if (c.pr)
-    return pick(
-      [`Neuer Rekord bei ${c.pr}! 🏆`, `${c.pr}: Rekord geknackt. 💪`, `PR bei ${c.pr} – so geht das! 🔥`],
-      seed,
-    )
+    return pick([`Neuer Rekord bei ${c.pr}!`, `${c.pr}: Rekord geknackt.`, `PR bei ${c.pr} – so geht das!`], seed)
   if (c.volumeKg >= 10000)
-    return pick(
-      [`${fmt(c.volumeKg)} kg bewegt – Maschine! 🔥`, `Über ${fmt(c.volumeKg / 1000)} Tonnen heute. 💪`],
-      seed,
-    )
+    return pick([`${fmt(c.volumeKg)} kg bewegt – Maschine!`, `Über ${fmt(c.volumeKg / 1000)} Tonnen heute.`], seed)
   if (c.sets >= 20)
-    return pick([`${c.sets} Sätze durchgezogen. Respekt! 💪`, `${c.sets} Sätze – Fleiß zahlt sich aus.`], seed)
-  if (c.sets === 0) return 'Erscheinen ist der halbe Sieg. 💪'
+    return pick([`${c.sets} Sätze durchgezogen. Respekt!`, `${c.sets} Sätze – Fleiß zahlt sich aus.`], seed)
+  if (c.sets === 0) return 'Erscheinen ist der halbe Sieg.'
   return pick(
     [
-      `${c.sets} Sätze, ${plural(c.exercises, 'Übung', 'Übungen')} – erledigt! 💪`,
+      `${c.sets} Sätze, ${plural(c.exercises, 'Übung', 'Übungen')} – erledigt!`,
       `${fmt(c.volumeKg)} kg Volumen, sauber gemacht.`,
-      'Stark durchgezogen! 💪',
-      'Wieder einen Schritt weiter. 🔥',
+      'Stark durchgezogen!',
+      'Wieder einen Schritt weiter.',
     ],
     seed,
   )

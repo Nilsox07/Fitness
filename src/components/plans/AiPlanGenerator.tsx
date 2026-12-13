@@ -105,7 +105,7 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         {genErr && (
-          <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+          <p className="flex items-center gap-1.5 text-sm text-gold">
             <TriangleAlert size={16} className="shrink-0" /> {genErr}
           </p>
         )}
@@ -135,7 +135,7 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
         ))}
       </ul>
       {applier.error && (
-        <p className="flex items-center gap-1.5 text-sm text-red-500 dark:text-red-400">
+        <p className="flex items-center gap-1.5 text-sm text-gold">
           <TriangleAlert size={16} className="shrink-0" /> {applier.error}
         </p>
       )}

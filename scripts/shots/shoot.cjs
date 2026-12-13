@@ -15,7 +15,9 @@ const opt = Object.fromEntries(
     deviceScaleFactor: Number(opt.scale ?? 1),
   })
   p.on('pageerror', (e) => console.log('Fehler:', e.message))
-  await p.goto(`http://localhost:5211/?p=${page}${opt.dark ? '#dark' : ''}`)
+  await p.goto(
+    `http://localhost:${process.env.SHOTS_PORT || 5211}/?p=${page}${opt.q ? `&${opt.q}` : ''}${opt.dark ? '#dark' : ''}`,
+  )
   await p.waitForFunction(() => document.querySelector('#root')?.children.length, null, { timeout: 60000 })
   await p.waitForTimeout(600)
   if (opt.click) {

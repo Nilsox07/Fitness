@@ -1,4 +1,4 @@
-import { Check, Plus } from 'lucide-react'
+import { Check, Flame, Plus } from 'lucide-react'
 import { effectiveProteinDays, effectiveSessions } from '../../lib/duel'
 import { useBuddySkin } from '../buddy/useBuddy'
 import { PROTEIN_TEAM_DAYS, shortName, type FeedWorld } from '../community/communityUtils'
@@ -61,10 +61,11 @@ export function FriendsRow({
               )}
               {combined && !isMe && jointStreak(me, u) >= 2 && (
                 <span
-                  className="tabular absolute -left-1 -top-1 flex items-center rounded-[8px] bg-cream px-1 text-[11px] font-bold ring-1 ring-sand-dark/50"
+                  className="tabular absolute -left-1 -top-1 flex items-center gap-0.5 rounded-[8px] bg-cream px-1 text-[11px] font-bold ring-1 ring-sand-dark/50"
                   title="Gemeinsame Serie (Wochen)"
                 >
-                  🔥{jointStreak(me, u)}
+                  <Flame size={11} strokeWidth={2.5} className="text-brand" aria-hidden />
+                  {jointStreak(me, u)}
                 </span>
               )}
             </span>

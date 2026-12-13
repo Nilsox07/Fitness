@@ -30,18 +30,16 @@ export function hashString(s: string): number {
   return h >>> 0
 }
 
-/** Weicher Verlauf in der App-Farbe (folgt dem gewählten Farbthema); Winkel und Tiefe je Rezept leicht anders. */
-export function coverGradient(title: string): string {
+export type CoverTone = 'brand' | 'graphite' | 'ink'
+
+/**
+ * Ruhige, flache Cover-Farbe je Rezept (F2: keine Verläufe): jedes dritte in der Akzentfarbe,
+ * die anderen in zwei Graphit-Tönen – gleicher Titel → gleiche Farbe.
+ */
+export function coverTone(title: string): CoverTone {
   const h = hashString(title.trim().toLowerCase())
-  const angle = 110 + (h % 7) * 10 // 110–170°
-  const mid = 40 + ((h >>> 8) % 25) // 40–64 %
-  // Ruhig statt bunt: jedes dritte Cover in der Akzentfarbe, die anderen in Graphit-Tönen
-  if ((h >>> 4) % 3 === 0)
-    return `linear-gradient(${angle}deg, rgb(var(--c-ruby-light)) 0%, rgb(var(--c-ruby)) ${mid}%, rgb(var(--c-ruby-dark)) 100%)`
-  const light = (h >>> 12) % 2 === 0
-  return light
-    ? `linear-gradient(${angle}deg, #6b6b74 0%, #45454c ${mid}%, #2a2a2f 100%)`
-    : `linear-gradient(${angle}deg, #3f3f46 0%, #26262b ${mid}%, #141416 100%)`
+  if ((h >>> 4) % 3 === 0) return 'brand'
+  return (h >>> 12) % 2 === 0 ? 'graphite' : 'ink'
 }
 
 const ICON_RULES: [RegExp, LucideIcon][] = [

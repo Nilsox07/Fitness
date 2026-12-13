@@ -584,7 +584,7 @@ export function MealPlanPage() {
       )}
 
       {err && (
-        <p className="anim-fade flex items-start gap-1.5 text-sm text-red-500 dark:text-red-400">
+        <p className="anim-fade flex items-start gap-1.5 text-sm text-gold">
           <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {err}
         </p>
       )}

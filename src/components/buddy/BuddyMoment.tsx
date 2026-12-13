@@ -6,9 +6,10 @@ import type { BuddyMood } from '../../lib/buddyMood'
 import { MyBuddy } from './MyBuddy'
 import { Buddy } from './Buddy'
 import { useBuddyLook } from './useBuddy'
+import { BigNum } from '../ui/f2'
 
 /**
- * Buddy-Momente — große, bildschirmfüllende Feiern für Schlüsselmomente
+ * Buddy-Momente — große Feiern (dunkle Hauptkarte über abgedunkeltem Bildschirm) für Schlüsselmomente
  * (Wochenziel, Buddy-Entwicklung, Level-up, Training abgeschlossen …).
  *
  * ## API (stabil)
@@ -21,7 +22,7 @@ import { useBuddyLook } from './useBuddy'
  *   mood: 'cheer',                  // optional, Standard 'cheer'
  *   title: 'Training geschafft!',
  *   subtitle: 'Push · 48 Min',      // optional
- *   chips: [{ value: '18', label: 'Sätze' }, '2 Rekorde'], // optional
+ *   chips: [{ value: '18', label: 'Sätze' }, '2 Rekorde'], // optional: Zahlen groß, Texte als Zeile
  * })
  * ```
  *
@@ -40,6 +41,8 @@ export const BUDDY_MOMENT_EVENT = 'buddy-moment'
 export interface BuddyMomentChip {
   value: string
   label: string
+  /** Zahl in der Akzentfarbe (z. B. Rekorde) */
+  accent?: boolean
 }
 
 export interface BuddyMomentOptions {
@@ -121,7 +124,7 @@ export function markBuddyMomentSeen(key: string): void {
 
 const STYLE = `
 @keyframes bm-in{0%{opacity:0;transform:translateY(24px) scale(.92)}100%{opacity:1;transform:none}}
-@keyframes bm-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-16px)}60%{transform:translateY(0) scaleY(.96)}}
+@keyframes bm-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-12px)}60%{transform:translateY(0) scaleY(.96)}}
 @keyframes bm-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .bm-in{animation:bm-in .45s cubic-bezier(.2,.9,.3,1.2) both}
 .bm-hop{animation:bm-hop 1.1s ease-in-out .35s infinite}
@@ -163,9 +166,12 @@ export function BuddyMoment({ moment, onClose }: { moment: BuddyMomentOptions; o
     }
   }, [auto])
 
+  const stats = (moment.chips ?? []).filter((c): c is BuddyMomentChip => typeof c !== 'string').slice(0, 4)
+  const notes = (moment.chips ?? []).filter((c): c is string => typeof c === 'string')
+
   return createPortal(
     <div
-      className="anim-fade fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden bg-black/75 px-6 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-center text-white backdrop-blur-sm"
+      className="anim-fade fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-5 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -174,81 +180,64 @@ export function BuddyMoment({ moment, onClose }: { moment: BuddyMomentOptions; o
       <style>{STYLE}</style>
       {confetti && <Confetti show onDone={confettiDone} />}
 
-      <div className="bm-in relative flex w-full max-w-sm flex-col items-center">
+      {/* F2: eine dunkle Hauptkarte – Buddy, Titel, Kennzahlen als große Zahlen, eine Kapsel */}
+      <div className="hero bm-in relative w-full max-w-sm overflow-hidden rounded-[30px] bg-cocoa px-6 pb-6 pt-6 text-center text-bg dark:bg-sand-light dark:text-cocoa">
         <div className="relative flex items-end justify-center gap-3">
           {moment.fromStage != null && (
             <>
               <Buddy
-                size={76}
+                size={72}
                 mood="happy"
                 stage={moment.fromStage}
                 skin={look.skin}
                 animate={false}
-                className="relative mb-6 opacity-60 grayscale-[40%]"
+                className="relative mb-5 opacity-60 grayscale-[40%]"
               />
-              <ArrowRight size={22} className="relative mb-12 shrink-0 text-white/60" aria-hidden />
+              <ArrowRight size={22} className="relative mb-11 shrink-0 opacity-50" aria-hidden />
             </>
           )}
           <div className="bm-hop relative">
             {moment.stage != null ? (
-              <Buddy size={moment.fromStage != null ? 160 : 180} mood={mood} stage={stage} skin={look.skin} />
+              <Buddy size={moment.fromStage != null ? 136 : 150} mood={mood} stage={stage} skin={look.skin} />
             ) : (
-              <MyBuddy size={moment.fromStage != null ? 160 : 180} mood={mood} />
+              <MyBuddy size={moment.fromStage != null ? 136 : 150} mood={mood} />
             )}
           </div>
         </div>
 
-        <h2 id={titleId} className="relative mt-4 text-3xl font-bold leading-tight tracking-tight">
+        <h2 id={titleId} className="relative mt-3 text-[28px] font-bold leading-tight tracking-[-0.03em]">
           {moment.title}
         </h2>
-        {moment.subtitle && <p className="relative mt-2 text-base text-white/75">{moment.subtitle}</p>}
+        {moment.subtitle && (
+          <p className="relative mt-1.5 text-[15px] text-bg/60 dark:text-cocoa-light">{moment.subtitle}</p>
+        )}
+        {notes.length > 0 && <p className="tabular relative mt-1.5 text-sm font-semibold">{notes.join(' · ')}</p>}
 
-        {moment.chips && moment.chips.length > 0 && (
-          <div className="relative mt-5 flex flex-wrap justify-center gap-2">
-            {moment.chips.map((c, i) =>
-              typeof c === 'string' ? (
-                <span
-                  key={i}
-                  className="rounded-[10px] bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/15"
-                >
-                  {c}
-                </span>
-              ) : (
-                <span
-                  key={i}
-                  className="flex min-w-[4.5rem] flex-col items-center rounded-2xl bg-white/10 px-3.5 py-2 ring-1 ring-white/15"
-                >
-                  <span className="tabular text-lg font-bold leading-tight">{c.value}</span>
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-white/60">{c.label}</span>
-                </span>
-              ),
-            )}
+        {stats.length > 0 && (
+          <div
+            className="relative mt-5 grid divide-x divide-bg/15 dark:divide-white/10"
+            style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
+          >
+            {stats.map((c, i) => (
+              <div key={i} className="min-w-0 px-1">
+                <BigNum
+                  value={c.value}
+                  size={stats.length > 3 ? 'sm' : 'md'}
+                  className={c.accent ? 'text-brand' : ''}
+                />
+                <p className="mt-1.5 truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-bg/60 dark:text-cocoa-light">
+                  {c.label}
+                </p>
+              </div>
+            ))}
           </div>
         )}
 
-        <div className="relative mt-8 w-full max-w-xs space-y-2">
-          <button
-            ref={btnRef}
-            type="button"
-            className="btn-primary relative w-full overflow-hidden py-3.5 text-base"
-            onClick={(e) => {
-              e.stopPropagation()
-              closeRef.current()
-            }}
-          >
-            {moment.buttonLabel ?? 'Weiter'}
-            {auto > 0 && (
-              <span
-                className="bm-bar absolute inset-x-0 bottom-0 h-1 bg-white/35"
-                style={{ animationDuration: `${auto}ms` }}
-                aria-hidden
-              />
-            )}
-          </button>
+        <div className={`relative mt-6 grid gap-2 ${moment.action ? 'grid-cols-[auto_1fr]' : ''}`}>
           {moment.action && (
             <button
               type="button"
-              className="w-full rounded-full py-2.5 text-sm font-semibold text-white/80 transition active:scale-95"
+              className="press h-[52px] rounded-full bg-bg/[0.12] px-5 text-[15px] font-semibold dark:bg-white/10"
               onClick={(e) => {
                 e.stopPropagation()
                 moment.action?.onClick()
@@ -258,6 +247,24 @@ export function BuddyMoment({ moment, onClose }: { moment: BuddyMomentOptions; o
               {moment.action.label}
             </button>
           )}
+          <button
+            ref={btnRef}
+            type="button"
+            className="press relative h-[52px] overflow-hidden rounded-full bg-brand text-[15px] font-semibold text-on-brand outline-none"
+            onClick={(e) => {
+              e.stopPropagation()
+              closeRef.current()
+            }}
+          >
+            {moment.buttonLabel ?? 'Weiter'}
+            {auto > 0 && (
+              <span
+                className="bm-bar absolute inset-x-0 bottom-0 h-1 bg-black/20"
+                style={{ animationDuration: `${auto}ms` }}
+                aria-hidden
+              />
+            )}
+          </button>
         </div>
       </div>
     </div>,

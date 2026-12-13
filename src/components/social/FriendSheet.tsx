@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { titleLabel } from '../../lib/unlocks'
-import { Check, ChevronRight, Hand, Handshake, Send } from 'lucide-react'
+import { Check, ChevronRight, Flame, Hand, Handshake, Send } from 'lucide-react'
 import { StakeSheet } from './StakeSheet'
 import { PremiumSheet, SheetHero } from '../ui/PremiumSheet'
 import { Label } from '../ui/f2'
@@ -122,8 +122,8 @@ export function FriendSheet({
       {/* Gemeinsame Serie: Wochen am Stück, in denen ihr beide trainiert habt */}
       {streak >= 1 && (
         <div className="card anim-rise flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-xl leading-none">
-            🔥
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-brand">
+            <Flame size={19} strokeWidth={2.2} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
             <div className="text-[15px] font-semibold">

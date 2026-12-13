@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ChefHat, Drumstick, Salad } from 'lucide-react'
 import type { SavedRecipe } from '../../types'
-import {
-  coverGradient,
-  fmtPortions,
-  recipeIcon,
-  recipeLogEntry,
-  recipeTotals,
-  recipesForToday,
-} from './recipeUtils'
+import { coverTone, fmtPortions, recipeIcon, recipeLogEntry, recipeTotals, recipesForToday } from './recipeUtils'
 
 function recipe(p: Partial<SavedRecipe>): SavedRecipe {
   return {
@@ -34,9 +27,11 @@ function recipe(p: Partial<SavedRecipe>): SavedRecipe {
 }
 
 describe('recipeUtils', () => {
-  it('liefert stabile Verläufe je Titel', () => {
-    expect(coverGradient('Chili')).toBe(coverGradient(' chili '))
-    expect(coverGradient('Chili')).toMatch(/^linear-gradient/)
+  it('liefert stabile, flache Cover-Farben je Titel', () => {
+    expect(coverTone('Chili')).toBe(coverTone(' chili '))
+    expect(['brand', 'graphite', 'ink']).toContain(coverTone('Chili'))
+    const tones = new Set(['Chili', 'Pasta', 'Salat', 'Curry', 'Omelett', 'Bowl', 'Suppe', 'Wrap'].map(coverTone))
+    expect(tones.size).toBeGreaterThan(1)
   })
 
   it('wählt Icons per Stichwort', () => {

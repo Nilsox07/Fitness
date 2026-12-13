@@ -84,7 +84,7 @@ export function SaveMealSheet({
         />
       </label>
       <p className="px-1 text-xs text-cocoa-muted">Später beim Hinzufügen mit einem Tipp eintragen.</p>
-      {add.error && <p className="text-sm text-red-500 dark:text-red-400">{(add.error as Error).message}</p>}
+      {add.error && <p className="text-sm text-gold">{(add.error as Error).message}</p>}
     </Sheet>
   )
 }
