@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Laufwetter groß (4×2 / 4×3), „Bento“ auf grauem Grund: links dunkle Hauptkachel mit Uhrzeit, Datum und
+    Laufwetter groß (4×2 / 4×3), „Bento“ auf grauem Grund mit Luft zum Rand: links dunkle Hauptkachel mit Uhrzeit, Datum und
     Temperatur, rechts Karte mit Einschätzung (Segmente), Kleidung und bester Stunde.
     Ab 4×3 unten die nächsten Stunden.
 -->
@@ -123,11 +123,11 @@
         <LinearLayout
             android:id="@+id/hours"
             android:layout_width="match_parent"
-            android:layout_height="86dp"
+            android:layout_height="90dp"
             android:layout_marginTop="@dimen/widget_gap"
             android:background="@drawable/widget_tile_card"
             android:orientation="horizontal"
-            android:padding="6dp"
+            android:padding="8dp"
             android:visibility="gone" />
     </LinearLayout>
 

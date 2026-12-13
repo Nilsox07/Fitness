@@ -102,28 +102,34 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 ## Startbildschirm-Widgets (Android)
 
 Gleiches F2 wie in der App, gebaut aus `RemoteViews` (`android/app/src/main/java/de/fitnessbuddy/app/widgets/`).
+Grundgefühl **weich und rund**: große Radien, Kapseln, runde Knöpfe, nichts Eckiges oder Kleinteiliges.
 
 - **Stufen** (Farben in `res/values(-night)/widget_colors.xml`): Grund `widget_ground` (#F2F2F4 / Schwarz) →
   Karte `widget_card` (Weiß / #161618) → erhöhte Fläche `widget_sand` bzw. Hauptfläche `widget_hero`
   (#111113 / Graphit #323238). Hell/Dunkel folgt dem System; alles Neutrale kommt aus Ressourcen, nur der Akzent
   zur Laufzeit (`accent`/`onAccent` aus dem Snapshot = die in der App gewählte Farbe, sonst Rubin).
-- **Radien**: außen `system_app_widget_background_radius`, Kacheln innen `system_app_widget_inner_radius`
-  (vor Android 12: 24 / 18 dp), Abstand 6 dp. Kein Rand, kein Schatten, kein Verlauf, keine Emojis.
+- **Radien** (`res/values/widget_dimens.xml`, bewusst fest statt Launcher-Radius): außen 32 dp, einzeilige Widgets
+  (2×1, 4×1) ganz als Kapsel (`widget_bg_row`), 1×1 damit rund. Kacheln im Bento 24 dp (= außen minus Abstand
+  8 dp, gleichmäßige Rundung), Innenabstand 18 dp (Kacheln 16 dp). Kein Rand, kein Schatten, kein Verlauf,
+  keine Emojis.
 - **Größen** (`Tier` in `WidgetKit.kt`, frei veränderbar): XS 1×1 · S 2×1 · W 4×1 · M 2×2 · L 4×2 · XL 4×3.
   Ab Android 12 bekommt der Launcher alle Stufen (`RemoteViews` je Größe), davor wählt `onAppWidgetOptionsChanged`.
   Ein Widget beschreibt seinen Inhalt einmal als `Face` (`WidgetFace.kt`); ein Höhen-Budget entscheidet je Größe,
   was hineinpasst (Zahl und Knopf zuerst, Nebenzeilen zuletzt) – nichts wird abgeschnitten.
-- **Vorlagen**: S = Form links, Beschriftung + Zahl, Knopf rechts. M = Beschriftung, Form in der Mitte, Zahl,
-  Zeile, flache Form, Knopf. L = „Bento“ auf grauem Grund: links die eine dunkle Hauptkachel, rechts eine weiße
-  Karte mit Form und Kennzahlen. Ganze Widgets dunkel nur, wo sie selbst die Hauptsache sind (Training starten,
-  Laufwetter).
+- **Vorlagen**: S = Kapsel: Form links, Beschriftung + Zahl, runder Knopf rechts. M = Beschriftung, Form in der
+  Mitte, Zahl, Zeile, flache Form, Knopf. L = „Bento“ auf grauem Grund mit Luft zum Rand: links die eine dunkle
+  Hauptkachel, rechts eine weiße Karte mit Form und Kennzahlen. Ganze Widgets dunkel nur, wo sie selbst die
+  Hauptsache sind (Training starten, Laufwetter).
 - **Formen statt Text**: Tacho (`Gauge`), Ring, Balken, Segmente, Säulen (Woche, letzte 7 Tage), Zeilen mit
-  Balken (`Meters`), Linie (Gewicht). Balken/Segmente/Säulen sind Drawables mit Level (passen sich jeder Breite an),
-  Bögen und Linie sind Bitmaps (Linie weiß + `android:tint`, damit sie Hell/Dunkel folgt).
+  Balken (`Meters`), Linie (Gewicht) – alles mit runden Enden: Balken (10 dp) und Segmente als Kapseln (würde ein
+  Segment schmaler als 8 dp, wird es ein durchgehender Balken), Säulen als Kapseln wie `WeekBars`, mindestens so
+  hoch wie breit (leere Tage = Punkte), Bögen mit runden Kappen. Balken/Segmente/Säulen sind Drawables mit Level
+  (passen sich jeder Breite an), Bögen und Linie sind Bitmaps (Linie weiß + `android:tint`, folgt Hell/Dunkel).
 - **Schrift**: große Zahlen als Bild in Geist fett (`WidgetArt.number`, `res/font/`), Einheit klein und blass;
   Launcher laden keine eigenen Schriften, Texte bleiben Systemschrift.
-- **Knöpfe**: große Aktion als Kapsel in Akzent (44 dp), sonst runder Akzent-Knopf; kleine Knöpfe in Karten als
-  dunkles abgerundetes Rechteck (12 dp, z. B. „+ 250 ml“).
+- **Knöpfe**: große Aktion als Kapsel in Akzent (44 dp), sonst runder Akzent-Knopf (40 dp); Knöpfe in Karten als
+  dunkle Kapsel (44 dp, z. B. „+ 250 ml“), ohne Text als runder dunkler Knopf. Aktions-Kacheln (Essen eintragen)
+  sind Kapseln, hohe Kacheln (4×2) 24 dp.
 - **Fehlt etwas** (keine Daten, Modul aus, keine Uhr): ruhiger Leerzustand mit einer Zeile und Hinweis, Tippen
   öffnet die passende Stelle. Uhr-Werte einzeln optional – was fehlt, wird ausgeblendet.
 - **Vorschau** in der Widget-Auswahl: `widget_prev_*.xml` (ab Android 12), davor `widget_prev_img_*.webp`

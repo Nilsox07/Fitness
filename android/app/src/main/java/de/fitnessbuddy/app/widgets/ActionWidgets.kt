@@ -38,7 +38,8 @@ private fun kg(v: Double) = String.format(Locale.GERMANY, "%.1f", v)
 
 /**
  * Essen eintragen: 2×1 eine Kapsel (Auswahl), 4×1 vier Kacheln Foto · Sagen · Scannen · Suchen, 2×2 als Raster,
- * 4×2 Kacheln mit Kopfzeile (Mahlzeit, kcal übrig als Balken).
+ * 4×2 Kacheln mit Kopfzeile (Mahlzeit, kcal übrig als Balken). Kacheln sind Kapseln; einzeilig ist die ganze
+ * Karte eine Kapsel, ab zwei Zeilen eine Karte mit großem Radius.
  */
 class FoodLogWidget : BaseWidget() {
     override val tiers = listOf(Tier.S, Tier.W, Tier.M, Tier.L)
@@ -79,6 +80,13 @@ class FoodLogWidget : BaseWidget() {
     private fun tiles(k: Kit, layout: Int, header: Boolean, wide: Boolean, f: Frame): RemoteViews {
         val v = RemoteViews(k.ctx.packageName, layout)
         val s = k.s
+        // 4×1 bleibt Kapsel (Layout), 4×2 bekommt die normale runde Karte und hohe Kacheln wie im Bento
+        if (layout == R.layout.widget_food_tiles && f.tier != Tier.W) {
+            v.setInt(android.R.id.background, "setBackgroundResource", R.drawable.widget_bg_card)
+            for (id in listOf(R.id.food_photo, R.id.food_voice, R.id.food_scan, R.id.food_search)) {
+                v.setInt(id, "setBackgroundResource", R.drawable.widget_tile_sand_tall)
+            }
+        }
         // Ränder und Kopfzeile öffnen die Auswahl, die Kacheln direkt den Ablauf
         v.setOnClickPendingIntent(android.R.id.background, k.open("/nutrition?add=menu", Req.FOOD_MENU))
         v.setOnClickPendingIntent(R.id.food_photo, k.open("/nutrition?add=photo", Req.FOOD_PHOTO))

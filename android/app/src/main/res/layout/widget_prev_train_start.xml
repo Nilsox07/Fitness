@@ -39,7 +39,7 @@
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="44dp"
-            android:layout_marginTop="10dp">
+            android:layout_marginTop="12dp">
 
             <ImageView
                 style="@style/WidgetFb.ButtonFill"

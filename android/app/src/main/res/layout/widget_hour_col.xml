@@ -51,7 +51,7 @@
 
     <FrameLayout
         android:layout_width="20dp"
-        android:layout_height="3dp"
+        android:layout_height="4dp"
         android:layout_marginTop="5dp">
 
         <ImageView

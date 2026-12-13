@@ -2,5 +2,5 @@
 <!-- Leeres Segment auf der Karte -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/widget_sand" />
-    <corners android:radius="3dp" />
+    <corners android:radius="999dp" />
 </shape>

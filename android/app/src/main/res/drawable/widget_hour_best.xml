@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hervorhebung der besten Stunde im Laufwetter (erhöhte Fläche in der Karte) -->
+<!-- Hervorhebung der besten Stunde im Laufwetter: erhöhte Fläche als hohe Kapsel -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/widget_sand" />
-    <corners android:radius="12dp" />
+    <corners android:radius="999dp" />
 </shape>

@@ -2,7 +2,7 @@
 <!-- Form: Füllbalken (Spur + Füllung per Level), passt sich jeder Breite an -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="8dp">
+    android:layout_height="10dp">
 
     <ImageView
         android:id="@+id/track"

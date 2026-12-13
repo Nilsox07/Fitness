@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Vorlage L (4×2, „Bento“): grauer Grund, links die dunkle Hauptkachel (gleiche IDs wie Vorlage M),
-    rechts eine weiße Karte mit Form, Kennzahlen und kleinem Knopf.
+    Vorlage L (4×2, „Bento“): grauer Grund mit Luft zum Rand, links die dunkle Hauptkachel (gleiche IDs wie
+    Vorlage M), rechts eine weiße Karte mit Form, Kennzahlen und Knopf. Kacheln = Außenradius minus Abstand.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
@@ -48,7 +48,7 @@
                 android:id="@+id/numrow"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -71,7 +71,7 @@
             <TextView
                 android:id="@+id/title"
                 style="@style/WidgetFb.HeroTitle"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
                 android:visibility="gone" />
 
             <TextView
@@ -84,7 +84,7 @@
                 android:id="@+id/strip"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="12dp"
                 android:visibility="gone" />
 
             <FrameLayout

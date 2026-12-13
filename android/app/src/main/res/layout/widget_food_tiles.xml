@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Essen eintragen, breit (4×1 / 4×2): vier große Kacheln Foto · Sagen · Scannen · Suchen.
-    Mit genug Höhe oben die Mahlzeit, kcal übrig und ein Balken.
+    Essen eintragen, breit (4×1 / 4×2): vier große Kacheln als Kapseln Foto · Sagen · Scannen · Suchen.
+    4×1 als Kapsel-Karte; mit genug Höhe (4×2, Karte) oben die Mahlzeit, kcal übrig und ein Balken.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
-    style="@style/WidgetFb.Card">
+    style="@style/WidgetFb.Row">
 
     <LinearLayout
         android:id="@+id/content"
@@ -18,11 +18,11 @@
             android:id="@+id/header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="10dp"
             android:orientation="vertical"
-            android:paddingStart="8dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="8dp"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
             android:visibility="gone">
 
             <LinearLayout
@@ -77,7 +77,7 @@
             <LinearLayout
                 android:id="@+id/food_voice"
                 style="@style/WidgetFb.ActionTile"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="8dp"
                 android:contentDescription="Sagen">
 
                 <ImageView
@@ -93,7 +93,7 @@
             <LinearLayout
                 android:id="@+id/food_scan"
                 style="@style/WidgetFb.ActionTile"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="8dp"
                 android:contentDescription="Scannen">
 
                 <ImageView
@@ -109,7 +109,7 @@
             <LinearLayout
                 android:id="@+id/food_search"
                 style="@style/WidgetFb.ActionTile"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="8dp"
                 android:contentDescription="Suchen">
 
                 <ImageView

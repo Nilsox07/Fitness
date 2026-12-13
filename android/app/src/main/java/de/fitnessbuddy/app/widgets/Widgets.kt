@@ -159,7 +159,12 @@ class TodayWidget : FaceWidget() {
                 side = Meters(listOfNotNull(k.proteinMeter(), k.waterMeter()))
                 sideAction = add
             } else {
-                strip = Segs((wT / 250f).roundToInt().coerceIn(1, 12), (wM / 250f).roundToInt())
+                // In einer Zeile passt der Balken zur Zahl (kcal); ab 2×2 Wasser als Gläser mit Zeile darüber
+                strip = if (f.tier == Tier.M) {
+                    Segs((wT / 250f).roundToInt().coerceIn(1, 12), (wM / 250f).roundToInt())
+                } else {
+                    Bar(ratio(eaten, target), over = left < 0)
+                }
                 sub = "Wasser ${litersNum(wM)} / ${liters(wT)}"
                 action = add
             }
