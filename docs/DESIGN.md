@@ -90,6 +90,15 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
   einmal, nie im Training oder über offenen Fenstern. Danach zeigt ein Punkt am Buddy-Knopf, dass im Buddy-Sheet
   unter „Für dich“ ein Hinweis wartet. Seitenzuordnung in `src/lib/buddyNudge.ts`. Kein Tagesbriefing.
 
+## App-Icon (Android)
+
+- Schräge Hantel aus Kapseln in der Akzentfarbe auf `#111113` (wie `hero`), Monochrom-Ebene für Themed Icons.
+  Eine Quelle für alles (Adaptive Icons, PNG-Fallbacks, Play-Store-Icon, Favicon/PWA): `scripts/build-app-icons.mjs`.
+- **Folgt der App-Farbe:** je Akzentfarbe ein Launcher-Alias `.Launcher<Id>` auf `MainActivity` (genau einer an),
+  `AppIconPlugin` schaltet um, sobald man die App verlässt. Abschaltbar in Profil › Aussehen (`iconFollowsAccent`).
+  Neue Akzentfarbe = Icon erzeugen + Alias + Listen in `AppIconPlugin.kt`/`src/lib/appIcon.ts` (Test prüft das).
+  Aliase nie umbenennen oder löschen.
+
 ## Navigation
 
 - Haupttabs: `TabHeader` (Datum, großer Titel, runde Knöpfe rechts). Unterseiten: Zurück-Zeile (`TopBar`) mit

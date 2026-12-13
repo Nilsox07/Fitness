@@ -12,7 +12,7 @@ export interface SearchEntry {
   to: string
   keywords: string
   /** nur sichtbar, wenn das Modul an ist bzw. KI/Push verfügbar sind */
-  needs?: 'nutrition' | 'social' | 'watch' | 'ai' | 'push' | 'cycle' | 'hybrid'
+  needs?: 'nutrition' | 'social' | 'watch' | 'ai' | 'push' | 'cycle' | 'hybrid' | 'native'
 }
 
 export const SEARCH_ENTRIES: SearchEntry[] = [
@@ -684,6 +684,15 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'farbe theme design outfit kleidung skin freischaltungen akzent',
   },
   {
+    id: 'app-icon',
+    label: 'App-Icon Farbe',
+    sub: 'Icon passt sich der App-Farbe an',
+    section: 'Einstellungen',
+    to: '/profile?s=appearance',
+    keywords: 'icon app icon symbol logo startbildschirm homescreen launcher farbe akzent',
+    needs: 'native',
+  },
+  {
     id: 'settings',
     label: 'Meine Einstellungen',
     sub: 'Kalorien-Bonus, Mahlzeiten, Tageswechsel',
@@ -790,6 +799,8 @@ export interface Modules {
   cycle?: boolean
   /** Hybrid-Bereich an (unbekannt = sichtbar) */
   hybrid?: boolean
+  /** In der Android-App (unbekannt = sichtbar) */
+  native?: boolean
 }
 
 /** Darf der Eintrag bei diesen Modulen/Fähigkeiten gezeigt werden? */

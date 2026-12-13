@@ -110,3 +110,12 @@ describe('Pausen in den Einstellungen', () => {
     })
   })
 })
+
+describe('App-Icon in der App-Farbe', () => {
+  it('ist standardmäßig an und lässt sich abschalten', () => {
+    expect(DEFAULT_PREFS.iconFollowsAccent).toBe(true)
+    expect(normalizePrefs({}).iconFollowsAccent).toBe(true)
+    expect(normalizePrefs({ iconFollowsAccent: 'nein' }).iconFollowsAccent).toBe(true)
+    expect(normalizePrefs({ iconFollowsAccent: false }).iconFollowsAccent).toBe(false)
+  })
+})

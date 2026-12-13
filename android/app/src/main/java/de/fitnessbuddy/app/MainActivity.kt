@@ -18,6 +18,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(AppWidgetsPlugin::class.java)
         registerPlugin(LiveActivityPlugin::class.java)
         registerPlugin(SpeechPlugin::class.java)
+        registerPlugin(AppIconPlugin::class.java)
         shareToDeepLink(intent)
         super.onCreate(savedInstanceState)
         createChannels()

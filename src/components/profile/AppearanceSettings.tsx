@@ -4,11 +4,15 @@ import { MyBuddy } from '../buddy/MyBuddy'
 import { WardrobePart, type LookPart } from '../buddy/Wardrobe'
 import { useBuddy, useBuddyLevel, useLookPrefs } from '../buddy/useBuddy'
 import { useAchievements } from '../../hooks/useAchievements'
+import { useUserPrefs } from '../../hooks/usePrefsSync'
 import { ACCENTS, SKINS, getAccentId } from '../../lib/cosmetics'
 import { useTheme } from '../../lib/theme'
+import { isNative } from '../../lib/native'
 import { UNLOCKS, titleLabel } from '../../lib/unlocks'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { Label } from '../ui/f2'
+import { InfoTip } from '../ui/InfoTip'
+import { Toggle } from './ui'
 import { enter } from '../home/motion'
 
 const PARTS: { part: LookPart; label: string }[] = [
@@ -35,6 +39,7 @@ export function AppearanceSettings({ children }: { children?: ReactNode }) {
   const level = useBuddyLevel()
   const look = useLookPrefs()
   const { earned } = useAchievements()
+  const { prefs, save } = useUserPrefs()
   const [open, setOpen] = useState<LookPart | null>(null)
   const [, rerender] = useState(0)
   const ctx = { level: level.level, prestige: level.prestige, achievements: earned }
@@ -76,6 +81,21 @@ export function AppearanceSettings({ children }: { children?: ReactNode }) {
       <section className="space-y-2" style={enter(3)}>
         <Label className="px-1">App-Farbe</Label>
         <WardrobePart part="accent" ctx={ctx} stage={buddy.stage} onChange={() => rerender((n) => n + 1)} />
+        {isNative() && (
+          <div className="flex min-h-[3.5rem] items-center gap-3 rounded-[24px] bg-cream px-4 py-2.5">
+            <InfoTip
+              className="min-w-0 flex-1 text-[15px] text-cocoa"
+              info="Wechselt, sobald du die App verlässt. Manche Launcher brauchen ein paar Sekunden, Verknüpfungen und Widgets laden kurz neu."
+            >
+              <span className="font-semibold">App-Icon in App-Farbe</span>
+            </InfoTip>
+            <Toggle
+              label="App-Icon in App-Farbe"
+              checked={prefs.iconFollowsAccent}
+              onChange={(v) => void save({ iconFollowsAccent: v })}
+            />
+          </div>
+        )}
       </section>
 
       <section className="space-y-2" style={enter(4)}>

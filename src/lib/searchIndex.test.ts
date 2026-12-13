@@ -34,6 +34,11 @@ describe('App-Suche', () => {
     expect(searchEntries('benachrichtigung', on)[0].id).toBe('notify')
   })
 
+  it('App-Icon-Farbe nur in der Android-App', () => {
+    expect(searchEntries('app icon', { ...ALL, native: true })[0].id).toBe('app-icon')
+    expect(searchEntries('icon', { ...ALL, native: false }).some((e) => e.id === 'app-icon')).toBe(false)
+  })
+
   it('Buddy Plus öffnet das Plus-Sheet', () => {
     const r = searchEntries('plus', { ...ALL, ai: true })
     expect(r[0].id).toBe('plus')

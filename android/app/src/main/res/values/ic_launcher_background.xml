@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Grund des App-Icons (wie die dunkle Hauptkarte) – erzeugt von scripts/build-app-icons.mjs, nicht von Hand ändern -->
 <resources>
-    <color name="ic_launcher_background">#161D2B</color>
+    <color name="ic_launcher_background">#111113</color>
 </resources>

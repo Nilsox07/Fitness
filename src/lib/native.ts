@@ -5,6 +5,7 @@
 //   HealthBridge  – Health Connect lesen (Aktivitäten, Schlaf, Tageswerte)
 //   AppWidgets    – Daten für die Homescreen-Widgets, Wasser aus dem Widget
 //   LiveActivity  – laufende Benachrichtigung mit Countdown (Sperrbildschirm)
+//   AppIcon       – App-Icon in der App-Farbe (Launcher-Alias je Akzentfarbe)
 
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { ActivityType } from '../types'
@@ -267,6 +268,27 @@ export async function takePendingWater(): Promise<{ date: string; ml: number }[]
     return (await AppWidgets.takePendingWater()).entries
   } catch {
     return []
+  }
+}
+
+// ---------- App-Icon in der App-Farbe ----------
+
+interface AppIconPlugin {
+  /** Gewünschte Icon-Farbe; Android wechselt, sobald du die App verlässt (nichts, wenn sie schon stimmt). */
+  setIconColor(opts: { id: string }): Promise<{ current: string; wanted: string; pending: boolean }>
+}
+
+const AppIcon = registerPlugin<AppIconPlugin>('AppIcon')
+
+let lastIcon = ''
+/** Icon-Farbe an Android melden (ID aus `iconColorFor`). Im Browser und bei gleicher Farbe nichts. */
+export async function setAppIconColor(id: string): Promise<void> {
+  if (!isNative() || !id || id === lastIcon) return
+  lastIcon = id
+  try {
+    await AppIcon.setIconColor({ id })
+  } catch {
+    lastIcon = '' // ältere App-Version ohne Plugin – egal
   }
 }
 

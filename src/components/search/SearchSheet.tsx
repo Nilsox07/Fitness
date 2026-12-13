@@ -52,6 +52,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
     push: pushSupported || isNative(),
     cycle: hasCycle,
     hybrid: hasHybrid,
+    native: isNative(),
   }
   const results = useMemo(
     () => (q.trim() ? searchEntries(q, mods) : []),

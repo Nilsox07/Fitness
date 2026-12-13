@@ -41,6 +41,7 @@ import Hybrid from './pages/Hybrid'
 import Vitals from './pages/Vitals'
 import Insights from './pages/Insights'
 import ActivityDetail from './pages/ActivityDetail'
+import { AppIconSync } from './components/AppIconSync'
 import { NativeNav, NativeSync } from './components/NativeSync'
 import { RestSync } from './components/RestSync'
 import { SearchHost } from './components/search/SearchSheet'
@@ -140,6 +141,7 @@ export default function App() {
       {showSocial && <ChallengeSync />}
       <ModulesSync />
       <NativeSync />
+      <AppIconSync />
       <RestSync />
       <NativeNav />
       <main

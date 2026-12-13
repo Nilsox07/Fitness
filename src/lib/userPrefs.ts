@@ -98,6 +98,8 @@ export interface UserPrefs {
   programs: Program[] | null
   /** Der eine aktive Trainingsplan; `schedule` spiegelt dessen Rhythmus (für ältere App-Versionen und den Server). */
   activeProgramId: string | null
+  /** Android: App-Icon passt sich der App-Farbe an – Standard an; aus = Standard-Icon */
+  iconFollowsAccent: boolean
 }
 
 export interface Modules {
@@ -152,6 +154,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   activeMealPlan: null,
   programs: null,
   activeProgramId: null,
+  iconFollowsAccent: true,
 }
 
 /** Zielgewicht: 30–300 kg, auf 0,1 kg gerundet; sonst null. */
@@ -298,6 +301,7 @@ export function normalizePrefs(raw: unknown): UserPrefs {
       typeof r.activeProgramId === 'string' && r.activeProgramId && r.activeProgramId.length < 64
         ? r.activeProgramId
         : null,
+    iconFollowsAccent: r.iconFollowsAccent !== false,
   }
 }
 

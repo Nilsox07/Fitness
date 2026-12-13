@@ -144,8 +144,18 @@ function set(key: string, val: string) {
   }
 }
 
+/** Wird ausgelöst, wenn die App-Farbe gewechselt wurde (z. B. für das App-Icon). */
+export const ACCENT_EVENT = 'accent-change'
+
 export const getAccentId = () => get('accent', 'ruby')
-export const setAccentId = (id: string) => set('accent', id)
+export function setAccentId(id: string) {
+  set('accent', id)
+  try {
+    window.dispatchEvent(new Event(ACCENT_EVENT))
+  } catch {
+    /* kein window (Tests) */
+  }
+}
 export const getSkinId = () => get('skin', 'classic')
 export const setSkinId = (id: string) => set('skin', id)
 
