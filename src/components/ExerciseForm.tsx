@@ -97,24 +97,8 @@ export function ExerciseForm({
   const preset = REP_PRESETS.find((p) => p.min === form.target_rep_min && p.max === form.target_rep_max)
   const [customReps, setCustomReps] = useState(!preset)
 
-  const ladder = splitLadder(form.weight_steps).base
-  const [mode, setMode] = useState<'even' | 'steps'>(ladder.length ? 'steps' : 'even')
-  const initial = evenLadder(ladder)
-  const [gen, setGen] = useState({
-    start: initial ? fmt(initial.start) : ladder.length ? fmt(ladder[0]) : '',
-    step: initial ? fmt(initial.step) : '',
-    max: initial ? fmt(initial.max) : ladder.length ? fmt(ladder[ladder.length - 1]) : '',
-  })
-  const [customStep, setCustomStep] = useState(!STEP_PRESETS.includes(form.increment))
-
   function update(patch: Partial<ExerciseInput>) {
     setForm((f) => ({ ...f, ...patch }))
-  }
-
-  function updateGen(next: typeof gen) {
-    setGen(next)
-    const steps = generateLadder(num(next.start), [num(next.step)], num(next.max))
-    update({ weight_steps: ladderText(steps, splitLadder(form.weight_steps).addons) })
   }
 
   function toggleSecondary(g: MuscleGroup) {
@@ -238,67 +222,7 @@ export function ExerciseForm({
 
       {/* 3. Gewicht */}
       <Block title="Gewicht verstellen">
-        <div className="grid grid-cols-2 gap-1.5">
-          <Seg
-            on={mode === 'even'}
-            onClick={() => {
-              setMode('even')
-              update({ weight_steps: null })
-            }}
-            label="Freie Gewichte"
-            sub="Hanteln, Scheiben"
-          />
-          <Seg
-            on={mode === 'steps'}
-            onClick={() => {
-              setMode('steps')
-              if (gen.start && gen.step && gen.max) updateGen(gen)
-            }}
-            label="Maschine"
-            sub="feste Stufen"
-          />
-        </div>
-
-        {mode === 'even' ? (
-          <>
-            <span className="block pt-1 text-sm text-cocoa-light">Um wie viel kg steigerst du?</span>
-            <div className="grid grid-cols-4 gap-1.5">
-              {STEP_PRESETS.map((s) => (
-                <Seg
-                  key={s}
-                  on={!customStep && form.increment === s}
-                  onClick={() => {
-                    setCustomStep(false)
-                    update({ increment: s })
-                  }}
-                  label={`${fmt(s)} kg`}
-                />
-              ))}
-              <Seg on={customStep} onClick={() => setCustomStep(true)} label="Andere" />
-            </div>
-            {customStep && (
-              <NumField label="kg pro Schritt" value={form.increment} onChange={(v) => update({ increment: v })} />
-            )}
-          </>
-        ) : (
-          <>
-            <span className="block pt-1 text-sm text-cocoa-light">Wie sind die Stufen an der Maschine?</span>
-            <div className="flex items-end gap-2">
-              <TextNum label="leichteste" value={gen.start} onChange={(v) => updateGen({ ...gen, start: v })} />
-              <TextNum label="Abstand" value={gen.step} onChange={(v) => updateGen({ ...gen, step: v })} />
-              <TextNum label="schwerste" value={gen.max} onChange={(v) => updateGen({ ...gen, max: v })} />
-            </div>
-            <LadderEditor
-              ladder={splitLadder(form.weight_steps).base}
-              onChange={(l) => update({ weight_steps: ladderText(l, splitLadder(form.weight_steps).addons) })}
-            />
-            <AddonPicker
-              base={splitLadder(form.weight_steps).base}
-              addons={splitLadder(form.weight_steps).addons}
-              onChange={(a) => update({ weight_steps: ladderText(splitLadder(form.weight_steps).base, a) })}
-            />
-          </>
-        )}
+        <WeightStepsFields form={form} setForm={update} />
       </Block>
 
       {/* 4. Sonstiges */}
@@ -330,6 +254,102 @@ export function ExerciseForm({
         />
       </Block>
     </div>
+  )
+}
+
+/**
+ * Wie das Gewicht verstellt wird: freie Gewichte (Schrittweite) oder Maschine mit festen Stufen
+ * (Stufenleiter + Zusatzgewichte). Eigenständig, damit es auch im laufenden Training (Drei-Punkte-Menü)
+ * angepasst werden kann.
+ */
+export function WeightStepsFields({
+  form,
+  setForm,
+}: {
+  form: Pick<ExerciseInput, 'increment' | 'weight_steps'>
+  setForm: (patch: Partial<ExerciseInput>) => void
+}) {
+  const ladder = splitLadder(form.weight_steps).base
+  const [mode, setMode] = useState<'even' | 'steps'>(ladder.length ? 'steps' : 'even')
+  const initial = evenLadder(ladder)
+  const [gen, setGen] = useState({
+    start: initial ? fmt(initial.start) : ladder.length ? fmt(ladder[0]) : '',
+    step: initial ? fmt(initial.step) : '',
+    max: initial ? fmt(initial.max) : ladder.length ? fmt(ladder[ladder.length - 1]) : '',
+  })
+  const [customStep, setCustomStep] = useState(!STEP_PRESETS.includes(form.increment))
+  const update = setForm
+
+  function updateGen(next: typeof gen) {
+    setGen(next)
+    const steps = generateLadder(num(next.start), [num(next.step)], num(next.max))
+    update({ weight_steps: ladderText(steps, splitLadder(form.weight_steps).addons) })
+  }
+
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-1.5">
+        <Seg
+          on={mode === 'even'}
+          onClick={() => {
+            setMode('even')
+            update({ weight_steps: null })
+          }}
+          label="Freie Gewichte"
+          sub="Hanteln, Scheiben"
+        />
+        <Seg
+          on={mode === 'steps'}
+          onClick={() => {
+            setMode('steps')
+            if (gen.start && gen.step && gen.max) updateGen(gen)
+          }}
+          label="Maschine"
+          sub="feste Stufen"
+        />
+      </div>
+
+      {mode === 'even' ? (
+        <>
+          <span className="block pt-1 text-sm text-cocoa-light">Um wie viel kg steigerst du?</span>
+          <div className="grid grid-cols-4 gap-1.5">
+            {STEP_PRESETS.map((s) => (
+              <Seg
+                key={s}
+                on={!customStep && form.increment === s}
+                onClick={() => {
+                  setCustomStep(false)
+                  update({ increment: s })
+                }}
+                label={`${fmt(s)} kg`}
+              />
+            ))}
+            <Seg on={customStep} onClick={() => setCustomStep(true)} label="Andere" />
+          </div>
+          {customStep && (
+            <NumField label="kg pro Schritt" value={form.increment} onChange={(v) => update({ increment: v })} />
+          )}
+        </>
+      ) : (
+        <>
+          <span className="block pt-1 text-sm text-cocoa-light">Wie sind die Stufen an der Maschine?</span>
+          <div className="flex items-end gap-2">
+            <TextNum label="leichteste" value={gen.start} onChange={(v) => updateGen({ ...gen, start: v })} />
+            <TextNum label="Abstand" value={gen.step} onChange={(v) => updateGen({ ...gen, step: v })} />
+            <TextNum label="schwerste" value={gen.max} onChange={(v) => updateGen({ ...gen, max: v })} />
+          </div>
+          <LadderEditor
+            ladder={splitLadder(form.weight_steps).base}
+            onChange={(l) => update({ weight_steps: ladderText(l, splitLadder(form.weight_steps).addons) })}
+          />
+          <AddonPicker
+            base={splitLadder(form.weight_steps).base}
+            addons={splitLadder(form.weight_steps).addons}
+            onChange={(a) => update({ weight_steps: ladderText(splitLadder(form.weight_steps).base, a) })}
+          />
+        </>
+      )}
+    </>
   )
 }
 

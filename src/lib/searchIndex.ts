@@ -145,6 +145,16 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'tauschen gerät besetzt maschine belegt alternative ersetzen statt übung wechseln',
   },
   {
+    id: 'weight-steps',
+    label: 'Stufen & Schrittweite',
+    sub: 'Gewichtsstaffelung einer Übung – im Training über „…“',
+    section: 'Training',
+    to: '/?do=weights',
+    keywords:
+      'gewichtsstaffelung stufen staffelung schritte schrittweite maschine gewicht plus minus 2,5 kg ' +
+      'zusatzgewicht',
+  },
+  {
     id: 'move-set',
     label: 'Satz verschieben',
     sub: 'Unter den Sätzen „Reihenfolge ändern“',

@@ -128,3 +128,14 @@ export function ladderText(ladder: number[], addons: number[] = []): string | nu
   const base = ladder.map((v) => String(round2(v))).join(' ')
   return addons.length ? `${base} | ${addons.map((v) => String(round2(v))).join(' ')}` : base
 }
+
+/** Kurzbeschreibung der Gewichtsstaffelung, z. B. „Freie Gewichte · in 2,5-kg-Schritten“ oder
+ *  „Maschine · 12 Stufen, 5–60 kg“. */
+export function weightStepsLabel(ex: { increment: number; weight_steps: string | null }): string {
+  const kg = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 })
+  const { base, addons } = splitLadder(ex.weight_steps)
+  if (base.length === 0) return `Freie Gewichte · in ${kg(ex.increment)}-kg-Schritten`
+  const range = base.length > 1 ? `${kg(base[0])}–${kg(base[base.length - 1])} kg` : `${kg(base[0])} kg`
+  const extra = addons.length ? ` · ${addons.length === 1 ? '1 Zusatzgewicht' : `${addons.length} Zusatzgewichte`}` : ''
+  return `Maschine · ${base.length === 1 ? '1 Stufe' : `${base.length} Stufen`}, ${range}${extra}`
+}

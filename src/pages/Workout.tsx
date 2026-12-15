@@ -19,7 +19,7 @@ import {
 } from '../hooks/useWorkouts'
 import { Confetti } from '../components/Confetti'
 import { type RestTimerHandle } from '../components/RestTimer'
-import { parseLadder, snapToLadder } from '../lib/weights'
+import { parseLadder, snapToLadder, weightStepsLabel } from '../lib/weights'
 import {
   frequencyStats,
   isPerformed,
@@ -55,6 +55,7 @@ import { RestControl, useRestTimer } from '../components/workout/RestControl'
 import { SortableSets } from '../components/workout/SortableSets'
 import { SessionClock } from '../components/workout/SessionClock'
 import { PremiumSheet, SheetHero } from '../components/ui/PremiumSheet'
+import { WeightStepsSheet } from '../components/workout/WeightStepsSheet'
 import { BIG_INPUT } from '../components/ui/GroupList'
 import { HomeStart, TRAINING_VIEWS } from '../components/home/HomeStart'
 import { FinishedView } from '../components/workout/FinishedView'
@@ -101,6 +102,7 @@ import {
   Trash2,
   Trophy,
   Unlink,
+  SlidersHorizontal,
 } from 'lucide-react'
 import {
   afterSetDone,
@@ -933,7 +935,7 @@ export default function Workout() {
   }
   const [sessionVer, setSessionVer] = useState(0)
   const bump = () => setSessionVer((v) => v + 1)
-  const [sheet, setSheet] = useState<null | 'picker' | 'pair' | 'menu' | 'alts' | 'finish' | 'order'>(null)
+  const [sheet, setSheet] = useState<null | 'picker' | 'pair' | 'menu' | 'alts' | 'finish' | 'order' | 'weights'>(null)
   // Aus der Suche: ?do=activity | swap | sort öffnet direkt den passenden Dialog (danach Parameter weg)
   const [searchParams, setSearchParams] = useSearchParams()
   const doParam = searchParams.get('do')
@@ -944,6 +946,7 @@ export default function Workout() {
     if (doParam === 'activity') setActivityOpen(true)
     else if (doParam === 'swap') setSheet(selectedExercise ? 'alts' : 'picker')
     else if (doParam === 'sort') setSorting(true)
+    else if (doParam === 'weights' && selectedExercise) setSheet('weights')
     setSearchParams(
       (p) => {
         const n = new URLSearchParams(p)
@@ -1942,6 +1945,16 @@ export default function Workout() {
               <span className="flex-1">Gerät besetzt? Übung tauschen</span>
               <ChevronRight size={16} className="text-cocoa-muted" />
             </button>
+            <button onClick={() => setSheet('weights')}>
+              <MenuIcon>
+                <SlidersHorizontal size={17} />
+              </MenuIcon>
+              <span className="min-w-0 flex-1">
+                <span className="block">Gewichtsstaffelung</span>
+                <span className="block truncate text-xs font-normal text-cocoa-muted">{weightStepsLabel(active)}</span>
+              </span>
+              <ChevronRight size={16} className="text-cocoa-muted" />
+            </button>
             <button
               onClick={() => {
                 addOne()
@@ -2012,6 +2025,8 @@ export default function Workout() {
           </div>
         </PremiumSheet>
       )}
+
+      {sheet === 'weights' && active && <WeightStepsSheet exercise={active} onClose={() => setSheet('menu')} />}
 
       {(sheet === 'picker' || sheet === 'pair') && (
         <PremiumSheet

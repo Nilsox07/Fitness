@@ -51,6 +51,12 @@ describe('App-Suche', () => {
     expect(SEARCH_ENTRIES.find((e) => e.id === 'history')?.section).toBe('Fortschritt')
   })
 
+  it('Gewichtsstaffelung ist auffindbar', () => {
+    for (const q of ['staffelung', 'gewichtsstaffelung', 'schrittweite']) {
+      expect(searchEntries(q, ALL)[0].id).toBe('weight-steps')
+    }
+  })
+
   it('Datenimport aus anderen Apps ist auffindbar', () => {
     for (const q of ['hevy', 'strong', 'myfitnesspal', 'import', 'umziehen']) {
       expect(searchEntries(q, ALL)[0].id).toBe('import')

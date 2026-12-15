@@ -11,6 +11,7 @@ import {
   parseLadder,
   snapToLadder,
   subsetSums,
+  weightStepsLabel,
 } from './weights'
 
 describe('parseLadder', () => {
@@ -96,5 +97,17 @@ describe('Zusatzgewichte an der Maschine', () => {
     expect(parseLadder('5 10 | 2,5')).toEqual([5, 7.5, 10, 12.5])
     expect(ladderText([5, 10], [2.5])).toBe('5 10 | 2.5')
     expect(parseLadder('4 9 13')).toEqual([4, 9, 13])
+  })
+})
+
+describe('weightStepsLabel', () => {
+  it('freie Gewichte mit Schrittweite', () => {
+    expect(weightStepsLabel({ increment: 2.5, weight_steps: null })).toBe('Freie Gewichte · in 2,5-kg-Schritten')
+  })
+  it('Maschine mit Stufen und Zusatzgewichten', () => {
+    const steps = ladderText([5, 10, 15, 20], [1.25, 2.5])
+    expect(weightStepsLabel({ increment: 5, weight_steps: steps })).toBe(
+      'Maschine · 4 Stufen, 5–20 kg · 2 Zusatzgewichte',
+    )
   })
 })
