@@ -22,6 +22,8 @@ import {
   Target,
   Trash2,
   X,
+  Minus,
+  RotateCcw,
   type LucideIcon,
   ChevronDown,
 } from 'lucide-react'
@@ -46,7 +48,7 @@ import {
 import { useAllSets } from '../hooks/useWorkouts'
 import { MealAnalysisSheet, type AnalysisStatus } from '../components/food/MealAnalysisSheet'
 import { Label } from '../components/ui/f2'
-import { defaultPortion, lastAmount, portionPresets } from '../components/food/portion'
+import { defaultPortion, lastAmount, portionPresets, stepAmount } from '../components/food/portion'
 import { haptic } from '../lib/native'
 import { MEALS, MEAL_LABEL, type Meal, type PlanMeal } from '../types'
 
@@ -111,7 +113,16 @@ import { SaveMealSheet, SavedMealChips } from '../components/nutrition-home/Save
 import { type SavedMeal } from '../lib/savedMeals'
 import { useActivePlan } from '../hooks/useActivePlan'
 import { plannedOpen } from '../lib/activePlan'
-import { combineParts, entriesFromSavedMeal, partsOf, scaleParts, toPart } from '../lib/foodParts'
+import {
+  combineParts,
+  editParts,
+  entriesFromSavedMeal,
+  partAmounts,
+  partsOf,
+  scaleParts,
+  toPart,
+  type FoodPart,
+} from '../lib/foodParts'
 import { WaterRow } from '../components/nutrition-home/WaterRow'
 import { SupplementCard } from '../components/nutrition-home/SupplementCard'
 import { useSupplements, useToggleDose } from '../hooks/useSupplements'
@@ -1369,7 +1380,6 @@ export default function Nutrition() {
           style={stagger(1)}
         />
 
-
         {isToday && diet.fasting !== 'none' && <FastingCard entries={entries ?? []} style={stagger(2)} />}
 
         <QuickAddBar
@@ -2615,8 +2625,35 @@ function EditEntrySheet({
   const r1 = (v: number) => Math.round(v * 10) / 10
   const kcal = Math.round(entry.kcal * factor)
 
+  // Zusammengesetzter Eintrag: jede Zutat einzeln ändern (Menge, entfernen) – die Summen rechnen sich neu
+  const startAmounts = useMemo(() => partAmounts(parts), [parts])
+  const [amounts, setAmounts] = useState<(number | null)[]>(startAmounts)
+  const curParts = useMemo(() => editParts(parts, amounts), [parts, amounts])
+  const totals = useMemo(() => combineParts(entry.name, curParts), [entry.name, curParts])
+  const partsChanged = parts.length > 0 && amounts.some((a, i) => a !== startAmounts[i])
+  const setPart = (i: number, v: number | null) => setAmounts((l) => l.map((a, k) => (k === i ? v : a)))
+
   function save() {
     const patch: EntryPatch = { name: name.trim() || entry.name, meal }
+    if (parts.length > 0) {
+      if (partsChanged && curParts.length > 0) {
+        for (const k of NUTRIENTS) patch[k] = totals[k]
+        if (totals.amount_g != null) patch.amount_g = totals.amount_g
+        patch.parts = curParts
+        // Getränk/Vitamine: aus den Teilen, sonst im Verhältnis der Kalorien
+        const ratio = entry.kcal > 0 ? totals.kcal / entry.kcal : 1
+        const ml = fluidOf(entry)
+        if (ml > 0) {
+          const next = totals.fluid_ml ?? Math.round(ml * ratio)
+          if (entry.fluid_ml != null) patch.fluid_ml = next
+          else rememberFluid(entry.id, next)
+        }
+        if (totals.micros) patch.micros = totals.micros
+        else if (entry.micros) patch.micros = scaleMicros(entry.micros, ratio)
+      }
+      onSave(patch)
+      return
+    }
     if (factor !== 1) {
       for (const k of NUTRIENTS) patch[k] = k === 'kcal' ? kcal : r1(entry[k] * factor)
       if (hasGrams) patch.amount_g = Math.round(amount)
@@ -2654,28 +2691,34 @@ function EditEntrySheet({
     >
       <NutritionPreview
         title="Dieser Eintrag"
-        values={{
-          kcal,
-          protein: r1(entry.protein * factor),
-          carbs: r1(entry.carbs * factor),
-          fat: r1(entry.fat * factor),
-          fiber: r1((entry.fiber ?? 0) * factor),
-          sugar: r1((entry.sugar ?? 0) * factor),
-          sat_fat: r1((entry.sat_fat ?? 0) * factor),
-          salt: Math.round((entry.salt ?? 0) * factor * 100) / 100,
-        }}
+        values={
+          parts.length > 0
+            ? totals
+            : {
+                kcal,
+                protein: r1(entry.protein * factor),
+                carbs: r1(entry.carbs * factor),
+                fat: r1(entry.fat * factor),
+                fiber: r1((entry.fiber ?? 0) * factor),
+                sugar: r1((entry.sugar ?? 0) * factor),
+                sat_fat: r1((entry.sat_fat ?? 0) * factor),
+                salt: Math.round((entry.salt ?? 0) * factor * 100) / 100,
+              }
+        }
       />
-      <AmountPicker
-        title={hasGrams ? 'Menge' : 'Portionen'}
-        value={amount}
-        onChange={setAmount}
-        unit={hasGrams ? unit : amount === 1 ? 'Portion' : 'Portionen'}
-        isDrink={isDrink}
-        portions={!hasGrams}
-        presets={hasGrams ? portionPresets(Math.round(entry.amount_g!), isDrink) : [0.5, 1, 1.5, 2]}
-        last={hasGrams ? Math.round(entry.amount_g!) : 1}
-        lastLabel="Wie vorher"
-      />
+      {parts.length === 0 && (
+        <AmountPicker
+          title={hasGrams ? 'Menge' : 'Portionen'}
+          value={amount}
+          onChange={setAmount}
+          unit={hasGrams ? unit : amount === 1 ? 'Portion' : 'Portionen'}
+          isDrink={isDrink}
+          portions={!hasGrams}
+          presets={hasGrams ? portionPresets(Math.round(entry.amount_g!), isDrink) : [0.5, 1, 1.5, 2]}
+          last={hasGrams ? Math.round(entry.amount_g!) : 1}
+          lastLabel="Wie vorher"
+        />
+      )}
       <SheetSection title="Mahlzeit" bare>
         <MealSwitch value={meal} onChange={setMeal} />
       </SheetSection>
@@ -2683,31 +2726,142 @@ function EditEntrySheet({
         <SheetSection
           title="Bestandteile"
           right={
-            onSaveAsMeal && (
+            partsChanged ? (
               <button
                 className="-my-2 flex h-8 items-center gap-1 text-xs font-semibold text-brand"
-                onClick={onSaveAsMeal}
+                onClick={() => setAmounts(startAmounts)}
               >
-                <Bookmark size={13} /> Als Mahlzeit speichern
+                <RotateCcw size={13} /> Zurücksetzen
               </button>
+            ) : (
+              onSaveAsMeal && (
+                <button
+                  className="-my-2 flex h-8 items-center gap-1 text-xs font-semibold text-brand"
+                  onClick={onSaveAsMeal}
+                >
+                  <Bookmark size={13} /> Als Mahlzeit speichern
+                </button>
+              )
             )
           }
           bare
         >
           <GroupList>
-            {scaleParts(parts, factor).map((p, k) => (
-              <div key={k} className="flex min-h-[3rem] items-center gap-3 px-4 py-2 text-sm">
-                <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                {p.amount_g ? <span className="tabular text-xs text-cocoa-muted">{p.amount_g} g</span> : null}
-                <span className="tabular w-16 text-right font-semibold">{p.kcal} kcal</span>
-              </div>
-            ))}
+            {parts.map((base, k) =>
+              amounts[k] == null ? null : (
+                <PartAmountRow
+                  key={k}
+                  part={editParts([base], [amounts[k]])[0] ?? base}
+                  grams={base.amount_g != null && base.amount_g > 0}
+                  value={amounts[k]!}
+                  onChange={(v) => setPart(k, v)}
+                  onRemove={curParts.length > 1 ? () => setPart(k, null) : undefined}
+                />
+              ),
+            )}
           </GroupList>
+          <div className="mt-2 flex items-center gap-1.5 px-1">
+            <span className="mr-1 text-xs text-cocoa-muted">Alles</span>
+            {[0.5, 1, 1.5, 2].map((f) => (
+              <button
+                key={f}
+                type="button"
+                className="tabular h-9 rounded-[10px] bg-cream px-3 text-[13px] font-semibold text-cocoa transition active:scale-95"
+                onClick={() =>
+                  setAmounts((l) =>
+                    l.map((a, i) =>
+                      a == null ? null : parts[i].amount_g ? Math.round(startAmounts[i] * f) : startAmounts[i] * f,
+                    ),
+                  )
+                }
+              >
+                {f.toLocaleString('de-DE')} ×
+              </button>
+            ))}
+          </div>
         </SheetSection>
       )}
       <SheetSection title="Name">
         <input className={BIG_INPUT} aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} />
       </SheetSection>
     </PremiumSheet>
+  )
+}
+
+/** Eine Zutat im Bearbeiten-Fenster: Menge mit −/+ oder eintippen, Nährwerte daneben, entfernen. */
+function PartAmountRow({
+  part,
+  grams,
+  value,
+  onChange,
+  onRemove,
+}: {
+  part: FoodPart
+  grams: boolean
+  value: number
+  onChange: (v: number) => void
+  onRemove?: () => void
+}) {
+  const [text, setText] = useState<string | null>(null)
+  const step = (dir: 1 | -1) =>
+    onChange(grams ? Math.max(1, stepAmount(value, dir)) : Math.max(0.25, Math.round((value + dir * 0.5) * 4) / 4))
+  const shown = grams ? String(Math.round(value)) : value.toLocaleString('de-DE')
+  return (
+    <div className="flex min-h-[3.5rem] items-center gap-2 px-4 py-2">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[15px] font-semibold">{part.name}</p>
+        <p className="tabular text-xs text-cocoa-muted">
+          {part.kcal} kcal · {part.protein.toLocaleString('de-DE')} g Eiweiß
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center rounded-[14px] bg-sand p-1">
+        <button
+          type="button"
+          aria-label={`${part.name} weniger`}
+          className="grid h-9 w-9 place-items-center rounded-[10px] text-cocoa transition active:bg-cream"
+          onClick={() => step(-1)}
+        >
+          <Minus size={16} />
+        </button>
+        <label className="flex items-baseline gap-0.5 px-1">
+          <input
+            className="tabular w-11 bg-transparent text-center text-[15px] font-semibold outline-none"
+            inputMode="decimal"
+            aria-label={`Menge ${part.name}`}
+            value={text ?? shown}
+            onFocus={(e) => {
+              setText(shown)
+              e.currentTarget.select()
+            }}
+            onChange={(e) => setText(e.target.value)}
+            onBlur={() => {
+              const n = parseFloat((text ?? '').replace(',', '.'))
+              if (Number.isFinite(n) && n > 0) onChange(grams ? Math.round(n) : n)
+              setText(null)
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          />
+          <span className="text-xs text-cocoa-muted">{grams ? 'g' : '×'}</span>
+        </label>
+        <button
+          type="button"
+          aria-label={`${part.name} mehr`}
+          className="grid h-9 w-9 place-items-center rounded-[10px] text-cocoa transition active:bg-cream"
+          onClick={() => step(1)}
+        >
+          <Plus size={16} />
+        </button>
+      </div>
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={`${part.name} entfernen`}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted transition active:bg-sand active:text-brand"
+          onClick={onRemove}
+        >
+          <X size={16} />
+        </button>
+      )}
+    </div>
   )
 }

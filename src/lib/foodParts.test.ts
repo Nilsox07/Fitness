@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { combineParts, entriesFromSavedMeal, isMissingParts, partsOf, scaleParts, splitRows, toPart } from './foodParts'
+import {
+  combineParts,
+  editParts,
+  entriesFromSavedMeal,
+  isMissingParts,
+  partAmounts,
+  partsOf,
+  scaleParts,
+  splitRows,
+  toPart,
+} from './foodParts'
 
 const brot = toPart({
   name: 'Mischbrot',
@@ -85,5 +95,33 @@ describe('Zusammengesetzte Einträge', () => {
   it('erkennt die fehlende Spalte', () => {
     expect(isMissingParts({ code: 'PGRST204', message: "Could not find the 'parts' column" })).toBe(true)
     expect(isMissingParts({ code: '23505', message: 'duplicate' })).toBe(false)
+  })
+})
+
+describe('editParts – einzelne Zutaten ändern', () => {
+  const brot = toPart({ name: 'Mischbrot', amount_g: 100, kcal: 220, protein: 7, carbs: 42, fat: 1.5 })
+  const wurst = toPart({ name: 'Mettwurst', amount_g: 40, kcal: 160, protein: 6, carbs: 0, fat: 15 })
+  const sosse = toPart({ name: 'Soße', amount_g: null, kcal: 80, protein: 1, carbs: 6, fat: 6 })
+
+  it('unverändert bleibt alles gleich', () => {
+    expect(editParts([brot, wurst], partAmounts([brot, wurst]))).toEqual([brot, wurst])
+  })
+
+  it('Menge eines Teils ändern rechnet nur diesen Teil um', () => {
+    const [b, w] = editParts([brot, wurst], [150, 40])
+    expect(b.amount_g).toBe(150)
+    expect(b.kcal).toBe(330)
+    expect(w).toEqual(wurst)
+    expect(combineParts('', [b, w]).kcal).toBe(490)
+  })
+
+  it('Teil entfernen', () => {
+    expect(editParts([brot, wurst, sosse], [100, null, 1]).map((p) => p.name)).toEqual(['Mischbrot', 'Soße'])
+  })
+
+  it('Teile ohne Gramm: Menge ist ein Faktor auf die Portion', () => {
+    const [s] = editParts([sosse], [0.5])
+    expect(s.kcal).toBe(40)
+    expect(partAmounts([sosse])).toEqual([1])
   })
 })

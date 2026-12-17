@@ -135,3 +135,24 @@ export function entriesFromSavedMeal(name: string, items: readonly FoodPart[], d
   if (items.length < 2) return entriesFromSaved(items, date, meal)
   return [{ date, meal, ...combineParts(name, [...items]) }]
 }
+
+/**
+ * Bestandteile einzeln ändern: `amounts[i]` ist die neue Menge des i-ten Teils – in Gramm, wenn der Teil
+ * Gramm hat, sonst als Faktor auf die ursprüngliche Portion (1 = wie vorher). `null` = Teil entfernt.
+ * Gerechnet wird immer vom Ausgangsteil aus, damit sich Rundungen nicht aufschaukeln.
+ */
+export function editParts(base: FoodPart[], amounts: (number | null)[]): FoodPart[] {
+  const out: FoodPart[] = []
+  base.forEach((p, i) => {
+    const a = amounts[i]
+    if (a == null || a <= 0) return
+    const f = p.amount_g != null && p.amount_g > 0 ? a / p.amount_g : a
+    out.push(f === 1 ? p : scaleParts([p], f)[0])
+  })
+  return out
+}
+
+/** Ausgangsmengen für `editParts`: Gramm, wo vorhanden, sonst 1 (eine Portion). */
+export function partAmounts(parts: FoodPart[]): number[] {
+  return parts.map((p) => (p.amount_g != null && p.amount_g > 0 ? Math.round(p.amount_g) : 1))
+}
