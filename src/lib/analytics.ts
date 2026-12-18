@@ -1,4 +1,4 @@
-import { FATIGUE_NOTICE, fatigueFactor } from './fatigue'
+import { FATIGUE_NOTICE, fatigueFactor, typicalFatigue } from './fatigue'
 import type { Exercise, MuscleGroup, SetType, SetWithDate, WorkoutSet } from '../types'
 import { localDate } from './day'
 import { parseLadder } from './weights'
@@ -528,7 +528,7 @@ export function progressionSuggestion(
   ctx: ProgressionContext = {},
 ): ProgressionSuggestion {
   const base = progressionCore(exercise, allSets, ctx)
-  const adjusted = adjustForToday(base, exercise.increment, allSets, ctx)
+  const adjusted = adjustForToday(base, exercise.increment, allSets, ctx, parseLadder(exercise.weight_steps))
   return germanKg(onLadder(adjusted, parseLadder(exercise.weight_steps), allSets))
 }
 
@@ -571,19 +571,32 @@ function germanKg(sug: ProgressionSuggestion): ProgressionSuggestion {
   return { ...sug, reason: sug.reason.replace(/(\d+)\.(\d+)(?=\s?kg)/g, '$1,$2') }
 }
 
-/** Heute mehr/weniger vorbelastet als beim letzten Mal? Dann den Vorschlag anpassen. */
+/**
+ * Heute mehr/weniger vorbelastet als beim letzten Mal? Dann den Vorschlag anpassen – in beide Richtungen:
+ * War der Muskel letztes Mal vorbelastet (z. B. Butterfly nach Schrägbank) und ist heute frischer, startet
+ * der Vorschlag beim „ausgeruhten“ Gewicht statt beim gedrückten Wert vom letzten Mal.
+ * Steht heute noch nicht fest (Übungsseite „Nächstes Mal“), gilt die übliche Vorbelastung dieser Übung.
+ */
 function adjustForToday(
   sug: ProgressionSuggestion,
   increment: number,
   allSets: SetWithDate[],
   ctx: ProgressionContext,
+  ladder: number[] = [],
 ): ProgressionSuggestion {
-  if (ctx.todayFatigue == null || !ctx.fatigue || sug.suggestedWeight <= 0 || sug.action === 'start') return sug
+  if (!ctx.fatigue || sug.suggestedWeight <= 0 || sug.action === 'start') return sug
   const working = onlyWorking(allSets)
   const lastDate = working.reduce((d, s) => (s.date > d ? s.date : d), '')
   if (!lastDate) return sug
-  const ratio = fatigueFactor(ctx.todayFatigue) / fatigueFactor(ctx.fatigue.get(lastDate) ?? 0)
+  const known = ctx.todayFatigue != null
+  const lastFatigue = ctx.fatigue.get(lastDate) ?? 0
+  const today = known ? ctx.todayFatigue! : typicalFatigue(ctx.fatigue, [...new Set(working.map((s) => s.date))])
+  const ratio = fatigueFactor(today) / fatigueFactor(lastFatigue)
   const sets = (n: number) => `${String(n).replace('.', ',')} ${n === 1 ? 'Satz' : 'Sätze'}`
+  if (ratio > 1 + FATIGUE_NOTICE && sug.action !== 'deload')
+    return freshUp(sug, increment, ladder, working, ratio, sets(lastFatigue), known)
+  // Ohne Wissen über heute nur nach oben korrigieren – runter erst, wenn die Vorbelastung feststeht
+  if (!known) return sug
   if (ratio < 1 - FATIGUE_NOTICE) {
     const step = increment > 0 ? increment : 2.5
     const want = sug.suggestedWeight * ratio
@@ -594,7 +607,7 @@ function adjustForToday(
     if (sug.suggestedWeight - want < step * 0.6)
       return {
         ...sug,
-        reason: `${lead}Bleib bei ${round1(sug.suggestedWeight)} kg – der Muskel ist heute leicht vorbelastet (${sets(ctx.todayFatigue)} davor), etwas weniger Wdh. sind okay und zählen fair.`,
+        reason: `${lead}Bleib bei ${round1(sug.suggestedWeight)} kg – der Muskel ist heute leicht vorbelastet (${sets(today)} davor), etwas weniger Wdh. sind okay und zählen fair.`,
       }
     // in ganzen Stufen vom bisherigen Gewicht aus (nicht vom Raster 0, 7, 14 …), mindestens eine
     const k = Math.max(1, Math.round((sug.suggestedWeight - want) / step))
@@ -602,12 +615,55 @@ function adjustForToday(
     return {
       ...sug,
       suggestedWeight: weight,
-      reason: `${lead}Heute ist der Muskel schon vorbelastet (${sets(ctx.todayFatigue)} davor) – starte mit ~${weight} kg statt ${round1(sug.suggestedWeight)} kg. Zählt in der Auswertung fair.`,
+      reason: `${lead}Heute ist der Muskel schon vorbelastet (${sets(today)} davor) – starte mit ~${weight} kg statt ${round1(sug.suggestedWeight)} kg. Zählt in der Auswertung fair.`,
     }
   }
-  if (ratio > 1 + FATIGUE_NOTICE)
-    return { ...sug, reason: `${sug.reason} Heute bist du frischer als letztes Mal – da geht eher mehr.` }
   return sug
+}
+
+/**
+ * Letztes Mal vorbelastet, heute frischer: Gewicht auf das „ausgeruhte“ Niveau heben – in ganzen Stufen
+ * (bzw. Maschinenstufen), eher vorsichtig abgerundet, höchstens 4 Stufen über dem letzten Arbeitsgewicht.
+ */
+function freshUp(
+  sug: ProgressionSuggestion,
+  increment: number,
+  ladder: number[],
+  working: SetWithDate[],
+  ratio: number,
+  lastSets: string,
+  known: boolean,
+): ProgressionSuggestion {
+  const step = increment > 0 ? increment : 2.5
+  const lastDate = working.reduce((d, s) => (s.date > d ? s.date : d), '')
+  const top = Math.max(0, ...working.filter((s) => s.date === lastDate).map((s) => s.weight))
+  const cur = sug.suggestedWeight
+  const gain = cur * ratio - cur
+  const cap = Math.max(cur, top + 4 * step)
+  let weight = cur
+  if (ladder.length) {
+    // höchste Maschinenstufe über dem Vorschlag, die nicht deutlich über dem Ziel liegt
+    const fits = ladder.filter((v) => v > cur + 0.01 && v - cur <= gain * 1.25 && v <= cap + 0.01)
+    if (fits.length) weight = Math.max(...fits)
+  } else if (gain >= step * 0.6) {
+    weight = Math.min(round1(cur + Math.max(1, Math.floor(gain / step + 0.4)) * step), round1(cap))
+  }
+  const why = `Da war der Muskel schon vorbelastet (${lastSets} davor)`
+  // zu wenig für eine Stufe: Gewicht und Rat bleiben, nur der Hinweis kommt dazu
+  if (weight <= cur + 0.01)
+    return {
+      ...sug,
+      reason: `${sug.reason} ${why.replace('Da war', 'Letztes Mal war')} – ${known ? 'heute' : 'ohne das'} sind eher mehr Wdh. drin.`,
+    }
+  const head = /^Letztes Mal .*? kg\./.exec(sug.reason)?.[0]
+  const advice = known
+    ? `heute bist du frischer: starte mit ~${weight} kg statt ${round1(cur)} kg.`
+    : `ohne das sind ~${weight} kg drin statt ${round1(cur)} kg.`
+  return {
+    ...sug,
+    suggestedWeight: weight,
+    reason: head ? `${head} ${why} – ${advice}` : `${why.replace('Da war', 'Letztes Mal war')} – ${advice}`,
+  }
 }
 
 function progressionCore(

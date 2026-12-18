@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fairE1RM, fatigueByDate, fatigueFactor, muscleMap, overlap, preFatigueSets } from './fatigue'
+import { fairE1RM, fatigueByDate, fatigueFactor, muscleMap, overlap, preFatigueSets, typicalFatigue } from './fatigue'
 
 const muscles = muscleMap([
   { id: 'incline', muscle_group: 'Brust', secondary_muscles: ['Schultern', 'Trizeps'] },
@@ -65,5 +65,21 @@ describe('Faire Auswertung', () => {
     expect(fairE1RM(90, 0)).toBe(90)
     // 4 Sätze davor → Faktor 0,9 → 90 kg zählen wie 100 kg ausgeruht
     expect(fairE1RM(90, 4)).toBeCloseTo(100)
+  })
+})
+
+describe('typicalFatigue', () => {
+  it('Median der letzten 5 Trainings', () => {
+    const m = new Map([
+      ['2026-01-01', 20],
+      ['2026-01-02', 0],
+      ['2026-01-03', 0],
+      ['2026-01-04', 6],
+      ['2026-01-05', 6],
+      ['2026-01-06', 8],
+    ])
+    expect(typicalFatigue(m, [...m.keys()])).toBe(6)
+    expect(typicalFatigue(m, ['2026-01-02', '2026-01-04'])).toBe(3)
+    expect(typicalFatigue(m, [])).toBe(0)
   })
 })

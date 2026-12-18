@@ -420,6 +420,74 @@ describe('Vorbelastung: kein Widerspruch, keine ganze Stufe für wenig Vorermüd
   })
 })
 
+describe('Vorbelastung beim letzten Mal: Vorschlag nicht nach unten ziehen', () => {
+  const ex = { target_rep_min: 8, target_rep_max: 12, increment: 2.5 }
+  // früher frisch 3×9 @ 60 kg, letztes Mal nach 8 Sätzen Schrägbank nur 3×9 @ 50 kg
+  const sets = [
+    mkSet('2026-11-01', 9, 60, 1),
+    mkSet('2026-11-08', 9, 60, 1),
+    mkSet('2026-11-15', 9, 60, 1),
+    mkSet('2026-11-22', 9, 50, 1),
+  ]
+  const fatigue = new Map([
+    ['2026-11-01', 0],
+    ['2026-11-08', 0],
+    ['2026-11-15', 0],
+    ['2026-11-22', 8],
+  ])
+
+  it('heute frisch → Startgewicht wieder höher, mit Grund', () => {
+    const s = progressionSuggestion(ex, sets, { fatigue, todayFatigue: 0 })
+    expect(s.suggestedWeight).toBeGreaterThan(50)
+    expect(s.suggestedWeight).toBeLessThanOrEqual(60)
+    expect(s.reason).toMatch(/^Letztes Mal 1×9 @ 50 kg\. Da war der Muskel schon vorbelastet \(8 Sätze davor\)/)
+    expect(s.reason).toContain(`starte mit ~${s.suggestedWeight} kg statt 50 kg`)
+  })
+
+  it('heute genauso vorbelastet → bleibt beim letzten Gewicht', () => {
+    expect(progressionSuggestion(ex, sets, { fatigue, todayFatigue: 8 }).suggestedWeight).toBe(50)
+  })
+
+  it('Übungsseite (heute unbekannt): übliche Vorbelastung zählt – frisch ist hier normal', () => {
+    const s = progressionSuggestion(ex, sets, { fatigue })
+    expect(s.suggestedWeight).toBeGreaterThan(50)
+    expect(s.reason).toContain('ohne das sind')
+  })
+
+  it('Übungsseite: kommt die Übung immer nach derselben Vorbelastung, ändert sich nichts', () => {
+    const always = new Map([...fatigue.keys()].map((d) => [d, 8]))
+    const plain = progressionSuggestion(ex, sets)
+    expect(progressionSuggestion(ex, sets, { fatigue: always })).toEqual(plain)
+  })
+
+  it('Übungsseite: heute unbekannt → nie nach unten korrigieren', () => {
+    const freshLast = new Map([...fatigue.keys()].map((d) => [d, d === '2026-11-22' ? 0 : 8]))
+    expect(progressionSuggestion(ex, sets, { fatigue: freshLast }).suggestedWeight).toBe(50)
+  })
+
+  it('kaum Unterschied → Gewicht bleibt, nur der Hinweis kommt dazu', () => {
+    const light = new Map([...fatigue.keys()].map((d) => [d, d === '2026-11-22' ? 1.5 : 0]))
+    // grobe 5-kg-Schritte: 1,5 Sätze Unterschied reichen nicht für eine Stufe
+    const s = progressionSuggestion({ ...ex, increment: 5 }, sets, { fatigue: light, todayFatigue: 0 })
+    expect(s.suggestedWeight).toBe(50)
+    expect(s.reason).toContain('eher mehr Wdh. drin')
+  })
+
+  it('höchstens 4 Stufen über dem letzten Gewicht', () => {
+    const heavy = new Map([...fatigue.keys()].map((d) => [d, d === '2026-11-22' ? 20 : 0]))
+    const s = progressionSuggestion(ex, sets, { fatigue: heavy, todayFatigue: 0 })
+    expect(s.suggestedWeight).toBe(60)
+  })
+
+  it('Maschine mit Stufen: nächste passende Stufe', () => {
+    const fly = { target_rep_min: 5, target_rep_max: 8, increment: 7, weight_steps: '60 67 74 81 88 95 102' }
+    const flySets = [mkSet('2026-11-28', 5, 88, 1, 'working', true), mkSet('2026-11-28', 5, 88, 2, 'working', true)]
+    const s = progressionSuggestion(fly, flySets, { fatigue: new Map([['2026-11-28', 8]]), todayFatigue: 0 })
+    expect([95, 102]).toContain(s.suggestedWeight)
+    expect(s.reason).toContain(`starte mit ~${s.suggestedWeight} kg statt 88 kg`)
+  })
+})
+
 describe('Zeit-Sätze (Home-Workout)', () => {
   it('zählen als Training, aber nicht für Kraft-Werte', () => {
     const timed = { ...mkSet('2026-12-01', 0, 0), duration_s: 40 }

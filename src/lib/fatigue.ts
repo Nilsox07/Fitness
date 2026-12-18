@@ -96,3 +96,18 @@ export function muscleMap(exercises: readonly ({ id: string } & MuscleInfo)[]): 
 export function fairE1RM(e1rm: number, fatigueSets: number): number {
   return e1rm / fatigueFactor(fatigueSets)
 }
+
+/**
+ * Übliche Vorbelastung einer Übung (Median der letzten bis zu 5 Trainings) – für Vorschläge, wenn noch
+ * nicht feststeht, was heute davor kommt (z. B. „Nächstes Mal“ auf der Übungsseite).
+ */
+export function typicalFatigue(fatigue: ReadonlyMap<string, number>, dates: readonly string[]): number {
+  const vals = [...dates]
+    .sort()
+    .slice(-5)
+    .map((d) => fatigue.get(d) ?? 0)
+    .sort((a, b) => a - b)
+  if (!vals.length) return 0
+  const mid = Math.floor(vals.length / 2)
+  return vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2
+}
