@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addLadderStep,
   editLadderStep,
+  ladderFromWeights,
   expandWithAddons,
   ladderText,
   splitLadder,
@@ -109,5 +110,14 @@ describe('weightStepsLabel', () => {
     expect(weightStepsLabel({ increment: 5, weight_steps: steps })).toBe(
       'Maschine · 4 Stufen, 5–20 kg · 2 Zusatzgewichte',
     )
+  })
+})
+
+describe('ladderFromWeights', () => {
+  it('leitet Stufen aus genutzten Gewichten ab (sortiert, ohne Doppelte)', () => {
+    expect(ladderFromWeights([18, 9, 13.5, 9, 0, 22.5])).toEqual([9, 13.5, 18, 22.5])
+  })
+  it('zu wenig verschiedene Gewichte → kein Vorschlag', () => {
+    expect(ladderFromWeights([20, 20, 25])).toEqual([])
   })
 })

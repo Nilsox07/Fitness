@@ -4,7 +4,15 @@ import type { ExerciseInput } from '../hooks/useExercises'
 import { suggestMuscles } from '../lib/ai'
 import { useAiGate } from '../hooks/usePremium'
 import { PlusBadge } from './premium/PlusBadge'
-import { addLadderStep, editLadderStep, generateLadder, ladderText, splitLadder, withAddons } from '../lib/weights'
+import {
+  addLadderStep,
+  editLadderStep,
+  generateLadder,
+  ladderFromWeights,
+  ladderText,
+  splitLadder,
+  withAddons,
+} from '../lib/weights'
 import { MUSCLE_GROUPS, type MuscleGroup } from '../types'
 import { errText } from '../lib/errorText'
 
@@ -83,11 +91,14 @@ export function ExerciseForm({
   setForm,
   aiOn,
   autoFocus = false,
+  usedWeights,
 }: {
   form: ExerciseInput
   setForm: Dispatch<SetStateAction<ExerciseInput>>
   aiOn: boolean
   autoFocus?: boolean
+  /** bisher genutzte Gewichte (Vorschlag, falls die Maschinen-Stufen fehlen) */
+  usedWeights?: number[]
 }) {
   const gate = useAiGate()
   const [suggesting, setSuggesting] = useState(false)
@@ -222,7 +233,7 @@ export function ExerciseForm({
 
       {/* 3. Gewicht */}
       <Block title="Gewicht verstellen">
-        <WeightStepsFields form={form} setForm={update} />
+        <WeightStepsFields form={form} setForm={update} usedWeights={usedWeights} />
       </Block>
 
       {/* 4. Sonstiges */}
@@ -265,12 +276,18 @@ export function ExerciseForm({
 export function WeightStepsFields({
   form,
   setForm,
+  usedWeights = [],
 }: {
   form: Pick<ExerciseInput, 'increment' | 'weight_steps'>
   setForm: (patch: Partial<ExerciseInput>) => void
+  /** bisher genutzte Gewichte dieser Übung – Vorschlag, wenn die Stufen fehlen */
+  usedWeights?: number[]
 }) {
-  const ladder = splitLadder(form.weight_steps).base
+  const current = splitLadder(form.weight_steps)
+  const ladder = current.base
   const [mode, setMode] = useState<'even' | 'steps'>(ladder.length ? 'steps' : 'even')
+  // zuletzt gültige Stufen: „Freie Gewichte“ antippen und zurück zu „Maschine“ verliert nichts
+  const [kept, setKept] = useState<string | null>(form.weight_steps)
   const initial = evenLadder(ladder)
   const [gen, setGen] = useState({
     start: initial ? fmt(initial.start) : ladder.length ? fmt(ladder[0]) : '',
@@ -279,11 +296,19 @@ export function WeightStepsFields({
   })
   const [customStep, setCustomStep] = useState(!STEP_PRESETS.includes(form.increment))
   const update = setForm
+  const fromHistory = ladder.length ? [] : ladderFromWeights(usedWeights)
+
+  function setSteps(text: string | null) {
+    if (text) setKept(text)
+    update({ weight_steps: text })
+  }
 
   function updateGen(next: typeof gen) {
     setGen(next)
     const steps = generateLadder(num(next.start), [num(next.step)], num(next.max))
-    update({ weight_steps: ladderText(steps, splitLadder(form.weight_steps).addons) })
+    // halb getippte Werte (Feld gerade leer, „1“ statt „120“) löschen die Stufen nicht
+    if (steps.length < 2) return
+    setSteps(ladderText(steps, (form.weight_steps ? current : splitLadder(kept)).addons))
   }
 
   return (
@@ -293,6 +318,7 @@ export function WeightStepsFields({
           on={mode === 'even'}
           onClick={() => {
             setMode('even')
+            if (form.weight_steps) setKept(form.weight_steps)
             update({ weight_steps: null })
           }}
           label="Freie Gewichte"
@@ -302,7 +328,9 @@ export function WeightStepsFields({
           on={mode === 'steps'}
           onClick={() => {
             setMode('steps')
-            if (gen.start && gen.step && gen.max) updateGen(gen)
+            if (form.weight_steps) return
+            if (kept) update({ weight_steps: kept })
+            else if (gen.start && gen.step && gen.max) updateGen(gen)
           }}
           label="Maschine"
           sub="feste Stufen"
@@ -338,15 +366,22 @@ export function WeightStepsFields({
             <TextNum label="Abstand" value={gen.step} onChange={(v) => updateGen({ ...gen, step: v })} />
             <TextNum label="schwerste" value={gen.max} onChange={(v) => updateGen({ ...gen, max: v })} />
           </div>
-          <LadderEditor
-            ladder={splitLadder(form.weight_steps).base}
-            onChange={(l) => update({ weight_steps: ladderText(l, splitLadder(form.weight_steps).addons) })}
-          />
-          <AddonPicker
-            base={splitLadder(form.weight_steps).base}
-            addons={splitLadder(form.weight_steps).addons}
-            onChange={(a) => update({ weight_steps: ladderText(splitLadder(form.weight_steps).base, a) })}
-          />
+          {fromHistory.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSteps(ladderText(fromHistory, splitLadder(kept).addons))}
+              className="w-full rounded-2xl bg-sand px-3 py-2.5 text-left text-sm transition active:scale-[0.98]"
+            >
+              <span className="block font-semibold text-cocoa">Aus deinen Sätzen übernehmen</span>
+              <span className="tabular block truncate text-xs text-cocoa-muted">
+                {fromHistory.map(fmt).join(' · ')} kg
+              </span>
+            </button>
+          )}
+          <LadderEditor ladder={ladder} onChange={(l) => setSteps(ladderText(l, current.addons))} />
+          {ladder.length > 0 && (
+            <AddonPicker base={ladder} addons={current.addons} onChange={(a) => setSteps(ladderText(ladder, a))} />
+          )}
         </>
       )}
     </>
@@ -488,17 +523,14 @@ function LadderEditor({ ladder, onChange }: { ladder: number[]; onChange: (l: nu
   const [val, setVal] = useState('')
   const [shift, setShift] = useState(true)
 
-  if (!ladder.length)
-    return <p className="text-xs text-cocoa-muted">Trag die Werte ein – +/− springt dann genau auf diese Stufen.</p>
-
   function open(i: number | 'new') {
     setSel(i)
     setVal(i === 'new' ? '' : fmt(ladder[i]))
   }
   function apply() {
-    const v = num(val)
-    if (sel === 'new') onChange(addLadderStep(ladder, v))
-    else if (sel != null) onChange(editLadderStep(ladder, sel, v, shift))
+    // neue Stufen auch mehrere auf einmal („5 9 14 18“) – praktisch bei ungleichmäßigen Maschinen
+    if (sel === 'new') onChange(splitLadder(val).base.reduce((l, v) => addLadderStep(l, v), ladder))
+    else if (sel != null) onChange(editLadderStep(ladder, sel, num(val), shift))
     setSel(null)
   }
 
@@ -533,7 +565,7 @@ function LadderEditor({ ladder, onChange }: { ladder: number[]; onChange: (l: nu
               autoFocus
               className="input flex-1 text-center"
               inputMode="decimal"
-              placeholder="kg"
+              placeholder={sel === 'new' ? 'kg, z. B. 5 9 14' : 'kg'}
               value={val}
               onChange={(e) => setVal(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && apply()}
@@ -568,7 +600,9 @@ function LadderEditor({ ladder, onChange }: { ladder: number[]; onChange: (l: nu
         </div>
       ) : (
         <p className="text-[11px] text-cocoa-muted">
-          {ladder.length} Stufen · Stimmt eine nicht? Antippen und korrigieren.
+          {ladder.length
+            ? `${ladder.length} Stufen · Stimmt eine nicht? Antippen und korrigieren.`
+            : 'Noch keine Stufen – oben eintragen oder mit „+ Stufe“, auch mehrere auf einmal (5 9 14).'}
         </p>
       )}
     </div>

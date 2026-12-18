@@ -943,6 +943,9 @@ export default function Workout() {
   const [activityOpen, setActivityOpen] = useState(false)
   useEffect(() => {
     if (!doParam) return
+    // Gewichtsstaffelung braucht die aktuelle Übung – warten, bis das Training geladen ist (sonst passiert nichts)
+    if (doParam === 'weights' && !selectedExercise && (!exercises || !workouts || (todaysWorkout && !exerciseId)))
+      return
     if (doParam === 'activity') setActivityOpen(true)
     else if (doParam === 'swap') setSheet(selectedExercise ? 'alts' : 'picker')
     else if (doParam === 'sort') setSorting(true)
@@ -956,7 +959,7 @@ export default function Workout() {
       { replace: true },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doParam])
+  }, [doParam, selectedExercise?.id, exercises, workouts])
   const [pickerQuery, setPickerQuery] = useState('')
   const [pendingPlanId, setPendingPlanId] = useState('')
   const [dropOpenSets, setDropOpenSets] = useState(true)
@@ -2026,7 +2029,13 @@ export default function Workout() {
         </PremiumSheet>
       )}
 
-      {sheet === 'weights' && active && <WeightStepsSheet exercise={active} onClose={() => setSheet('menu')} />}
+      {sheet === 'weights' && active && (
+        <WeightStepsSheet
+          exercise={active}
+          usedWeights={(allSets ?? []).filter((s) => s.exercise_id === active.id && s.reps > 0).map((s) => s.weight)}
+          onClose={() => setSheet('menu')}
+        />
+      )}
 
       {(sheet === 'picker' || sheet === 'pair') && (
         <PremiumSheet

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { accentColor } from '../lib/cosmetics'
 import { useNavigate, useParams } from 'react-router-dom'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -109,9 +109,15 @@ export default function ExerciseDetail() {
   const [historyAll, setHistoryAll] = useState(false)
   const [tipOpen, setTipOpen] = useState(false)
 
-  // Formular mit der geladenen Übung befüllen (und nach dem Speichern synchron halten)
+  // Formular mit der geladenen Übung befüllen (und nach dem Speichern synchron halten). Lädt die Liste im
+  // Hintergrund neu (z. B. beim Zurückkehren in die App), bleiben angefangene Änderungen stehen.
+  const synced = useRef<{ id: string; json: string } | null>(null)
   useEffect(() => {
-    if (exercise) setForm(exerciseToInput(exercise))
+    if (!exercise) return
+    const next = exerciseToInput(exercise)
+    const prev = synced.current
+    setForm((f) => (prev && prev.id === exercise.id && JSON.stringify(f) !== prev.json ? f : next))
+    synced.current = { id: exercise.id, json: JSON.stringify(next) }
   }, [exercise])
 
   // Nur ausgeführte Sätze — leere Vorlagen-Sätze (0 Wdh) zählen nicht.
@@ -220,10 +226,13 @@ export default function ExerciseDetail() {
 
   async function save() {
     if (!exercise || !form.name.trim()) return
-    await updateEx.mutateAsync({
+    const saved = await updateEx.mutateAsync({
       id: exercise.id,
       ...cleanExerciseInput(form),
     })
+    const next = exerciseToInput(saved)
+    synced.current = { id: saved.id, json: JSON.stringify(next) }
+    setForm(next)
     setSaved(true)
     window.setTimeout(() => setSaved(false), 2000)
   }
@@ -651,7 +660,13 @@ export default function ExerciseDetail() {
         </GroupList>
         {settingsOpen && (
           <div className="card anim-fade space-y-3">
-            <ExerciseForm key={exercise.id} form={form} setForm={setForm} aiOn={aiOn} />
+            <ExerciseForm
+              key={exercise.id}
+              form={form}
+              setForm={setForm}
+              aiOn={aiOn}
+              usedWeights={sets.map((s) => s.weight)}
+            />
             <button
               className="btn-primary h-12 w-full"
               onClick={save}

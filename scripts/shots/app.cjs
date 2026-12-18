@@ -18,6 +18,7 @@
 // DASH='kcal:large,water:tall,steps': eigene Widgets auf „Heute“ mit Größen (siehe unten)
 // RUNNING=1: ein Training gilt als laufend (Start bleibt auf / statt „Heute“) · WORKOUT_DONE=1 (mit WORKOUT_TODAY=1):
 //   heutiges Training beendet → „Training beendet“ · MOMENT=1: „Training geschafft!“-Feier bleibt offen
+// LADDER='4.5 9 14 18 23': Maschinen-Stufen für Bankdrücken (e1), z. B. für die Gewichtsstaffelung
 const { chromium } = require('playwright')
 
 const [, , route = '/today', out = '/tmp/app.png', ...rest] = process.argv
@@ -52,7 +53,7 @@ const exercises = [
   target_rep_max: b,
   increment: inc,
   unilateral: false,
-  weight_steps: null,
+  weight_steps: process.env.LADDER && id === 'e1' ? process.env.LADDER : null,
   secondary_muscles: [],
   created_at: now,
 }))

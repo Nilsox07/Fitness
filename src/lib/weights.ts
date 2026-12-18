@@ -122,6 +122,15 @@ export function addLadderStep(ladder: number[], value: number): number[] {
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
+/**
+ * Stufen aus den bisher genutzten Gewichten einer Maschine ableiten (z. B. wenn die eingetragenen Stufen
+ * verloren gegangen sind). Erst ab 3 verschiedenen Gewichten – sonst wäre es kein brauchbarer Vorschlag.
+ */
+export function ladderFromWeights(weights: readonly number[]): number[] {
+  const out = [...new Set(weights.filter((w) => Number.isFinite(w) && w > 0).map(round2))].sort((a, b) => a - b)
+  return out.length >= 3 ? out : []
+}
+
 /** Grundstufen (+ Zusatzgewichte) → Text fürs Speichern. */
 export function ladderText(ladder: number[], addons: number[] = []): string | null {
   if (!ladder.length) return null
