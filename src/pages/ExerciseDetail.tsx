@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { errText } from '../lib/errorText'
 import { accentColor } from '../lib/cosmetics'
 import { useNavigate, useParams } from 'react-router-dom'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -226,10 +227,15 @@ export default function ExerciseDetail() {
 
   async function save() {
     if (!exercise || !form.name.trim()) return
-    const saved = await updateEx.mutateAsync({
-      id: exercise.id,
-      ...cleanExerciseInput(form),
-    })
+    let saved
+    try {
+      saved = await updateEx.mutateAsync({
+        id: exercise.id,
+        ...cleanExerciseInput(form),
+      })
+    } catch {
+      return // Fehler steht unter dem Knopf (updateEx.error)
+    }
     const next = exerciseToInput(saved)
     synced.current = { id: saved.id, json: JSON.stringify(next) }
     setForm(next)
@@ -674,6 +680,12 @@ export default function ExerciseDetail() {
             >
               {updateEx.isPending ? 'Speichere…' : saved && !dirty ? 'Gespeichert' : 'Speichern'}
             </button>
+            {updateEx.isError && dirty && (
+              <p role="alert" className="px-1 text-sm text-gold">
+                Konnte nicht speichern: {errText(updateEx.error, 'Unbekannter Fehler')}. Bitte Verbindung prüfen und
+                nochmal versuchen.
+              </p>
+            )}
           </div>
         )}
       </section>
