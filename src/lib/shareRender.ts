@@ -8,6 +8,8 @@ import {
   shareLayout,
   sharePalette,
   shareSize,
+  stickerNote,
+  stickerStats,
   type Box,
   type ShareCard,
   type ShareFormat,
@@ -473,5 +475,158 @@ export async function renderShareCard(
 
   return new Promise((resolve, reject) =>
     c.toBlob((b) => (b ? resolve(b) : reject(new Error('Bild konnte nicht erstellt werden'))), 'image/png'),
+  )
+}
+
+// ---------------------------------------------------------------- Durchsichtig
+
+/** Buddy als weiße Silhouette (wie ein Logo) fürs durchsichtige Bild. */
+function silhouette(img: HTMLImageElement, size: number): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  c.width = size
+  c.height = size
+  const ctx = c.getContext('2d')!
+  ctx.drawImage(img, 0, 0, size, size)
+  ctx.globalCompositeOperation = 'source-in'
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, size, size)
+  return c
+}
+
+/**
+ * Durchsichtiges PNG zum Drüberlegen auf ein eigenes Foto (Instagram: Sticker › Foto): nur weiße Schrift
+ * mit leichtem Schatten, Kennzahlen als Spalten, Woche/Monat als feine Striche, App-Name klein.
+ * 1080 px breit, so hoch wie der Inhalt.
+ */
+export async function renderShareSticker(
+  card: ShareCard,
+  opts: { buddy?: HTMLImageElement | null } = {},
+): Promise<Blob> {
+  await ensureFont()
+  const W = 1080
+  const pad = 72
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = 1400
+  const ctx = c.getContext('2d') as Ctx
+  const white = (a: number) => `rgba(255, 255, 255, ${a})`
+  // leichter Schatten, damit die Schrift auch auf hellen Fotos lesbar bleibt
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)'
+  ctx.shadowBlur = 12
+  ctx.shadowOffsetY = 2
+  ctx.textAlign = 'left'
+
+  const buddy = card.buddy && opts.buddy ? opts.buddy : null
+  const bs = buddy ? 150 : 0
+  if (buddy) ctx.drawImage(silhouette(buddy, bs), W - pad - bs + 14, 40)
+
+  let y = 64 + 30
+  fitText(ctx, card.kicker.toUpperCase(), pad, y, {
+    size: 30,
+    weight: 600,
+    color: white(0.8),
+    maxW: W - 2 * pad - bs,
+    tracking: 0.08,
+  })
+  y += 26 + 96 * 0.8
+  fitText(ctx, card.title, pad, y, { size: 96, weight: 700, color: '#fff', maxW: W - 2 * pad - bs, tracking: -0.03 })
+
+  y += 48
+  ctx.fillStyle = white(0.45)
+  ctx.fillRect(pad, y, W - 2 * pad, 3)
+
+  // Kennzahlen als Spalten: Wert groß, Beschriftung klein darunter. Breite nach Inhalt, Abstand gleichmäßig
+  // (erste Spalte links bündig, letzte rechts) – lange Werte wie „48,3 t“ stoßen nicht an die nächste Spalte.
+  const stats = stickerStats(card)
+  const avail = W - 2 * pad
+  const minGap = 40
+  let vs = 84
+  const widths = (size: number) =>
+    stats.map((st) => {
+      setFont(ctx, 700, size, -0.035)
+      const vw = ctx.measureText(st.value).width
+      setFont(ctx, 600, 26, 0.08)
+      return Math.max(vw, ctx.measureText(st.label.toUpperCase()).width)
+    })
+  let ws = widths(vs)
+  while (vs > 48 && ws.reduce((a, b) => a + b, 0) + minGap * (stats.length - 1) > avail) ws = widths((vs -= 4))
+  const used = ws.reduce((a, b) => a + b, 0)
+  const gapX = stats.length > 1 ? Math.max(minGap, (avail - used) / (stats.length - 1)) : 0
+  y += 56 + vs * 0.78
+  let x = pad
+  stats.forEach((st, i) => {
+    fitText(ctx, st.value, x, y, { size: vs, weight: 700, color: '#fff', maxW: ws[i] + 2, tracking: -0.035, min: 40 })
+    fitText(ctx, st.label.toUpperCase(), x, y + 48, {
+      size: 26,
+      weight: 600,
+      color: white(0.8),
+      maxW: Math.max(ws[i], avail / stats.length - minGap),
+      tracking: 0.08,
+    })
+    x += ws[i] + gapX
+  })
+  y += 48
+
+  // Woche (Mo–So) bzw. Monat als feine Striche – trainiert weiß, sonst blass
+  const shape = card.shape
+  if (shape && (shape.kind === 'week' || shape.kind === 'days')) {
+    y += 52
+    const n = shape.days.length
+    const gap = shape.kind === 'week' ? 14 : 6
+    const cw = (W - 2 * pad - gap * (n - 1)) / n
+    const h = 14
+    shape.days.forEach((d, i) => {
+      const done = typeof d === 'string' ? d === 'done' : d.done
+      const later = typeof d === 'string' && d === 'later'
+      ctx.fillStyle = done ? '#fff' : white(later ? 0.12 : 0.3)
+      rr(ctx, pad + i * (cw + gap), y, cw, h, h / 2)
+      ctx.fill()
+    })
+    if (shape.kind === 'week') {
+      ctx.textAlign = 'center'
+      shape.days.forEach((d, i) => {
+        setFont(ctx, d.today ? 700 : 600, 24)
+        ctx.fillStyle = d.today ? '#fff' : white(0.75)
+        ctx.fillText(d.label, pad + i * (cw + gap) + cw / 2, y + h + 34)
+      })
+      ctx.textAlign = 'left'
+      y += h + 34
+    } else y += h
+  }
+
+  const note = stickerNote(card)
+  if (note) {
+    y += 64
+    fitText(ctx, note, pad, y, { size: 32, weight: 500, color: white(0.88), maxW: W - 2 * pad })
+  }
+
+  // App-Name klein: Hantel (wie im App-Symbol) in Weiß, daneben der Name
+  y += 64
+  const s = 56 / 64
+  ctx.fillStyle = '#fff'
+  for (const [rx, ry, rw, rh, r] of [
+    [10, 27, 8, 10, 2],
+    [46, 27, 8, 10, 2],
+    [18, 29, 6, 6, 1],
+    [40, 29, 6, 6, 1],
+    [24, 30, 16, 4, 2],
+  ]) {
+    rr(ctx, pad + (rx - 10) * s, y - 10 + (ry - 32) * s, rw * s, rh * s, r * s)
+    ctx.fill()
+  }
+  setFont(ctx, 600, 30)
+  ctx.fillStyle = white(0.88)
+  ctx.textBaseline = 'middle'
+  ctx.fillText(SHARE_BRAND, pad + 44 * s + 18, y - 9)
+  ctx.textBaseline = 'alphabetic'
+  y += 48
+
+  // auf die genutzte Höhe zuschneiden
+  const out = document.createElement('canvas')
+  out.width = W
+  out.height = Math.ceil(y)
+  out.getContext('2d')!.drawImage(c, 0, 0)
+  return new Promise((resolve, reject) =>
+    out.toBlob((b) => (b ? resolve(b) : reject(new Error('Bild konnte nicht erstellt werden'))), 'image/png'),
   )
 }

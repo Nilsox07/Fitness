@@ -147,6 +147,8 @@ export function wrapTwoLines(text: string, maxWidth: number, measure: (s: string
 
 export type ShareFormat = 'story' | 'square'
 export type ShareTheme = 'dark' | 'light'
+/** Stil im Teilen-Sheet: Karte dunkel/hell oder durchsichtig zum Drüberlegen auf ein eigenes Foto. */
+export type ShareLook = ShareTheme | 'clear'
 
 export interface ShareWeekDay {
   label: string
@@ -350,7 +352,7 @@ export function shareSize(format: ShareFormat): { w: number; h: number } {
 }
 
 /** Dateiname ohne Sonderzeichen, z. B. „training-2026-12-12-story.png“. */
-export function shareFilename(base: string, format: ShareFormat): string {
+export function shareFilename(base: string, format: ShareFormat | 'durchsichtig'): string {
   const clean =
     base
       .toLowerCase()
@@ -556,4 +558,22 @@ export function shareLayout(format: ShareFormat, card: Pick<ShareCard, 'stats' |
 function row(x: number, y: number, w: number, h: number, n: number): Box[] {
   const tw = (w - (n - 1) * GAP) / n
   return Array.from({ length: n }, (_, i) => ({ x: x + i * (tw + GAP), y, w: tw, h }))
+}
+
+// ================================================================ Durchsichtig (Sticker)
+
+/**
+ * Kennzahlen fürs durchsichtige Bild: die große Zahl zuerst (mit Einheit), dann die übrigen – höchstens 4
+ * Spalten nebeneinander, leere Werte fallen weg.
+ */
+export function stickerStats(card: Pick<ShareCard, 'big' | 'stats'>): ShareStat[] {
+  const big = { label: card.big.label, value: card.big.unit ? `${card.big.value} ${card.big.unit}` : card.big.value }
+  return [big, ...card.stats].filter((s) => s.value.trim() !== '').slice(0, 4)
+}
+
+/** Eine dezente Zeile unter den Zahlen (z. B. „Rekord · Bankdrücken 100 kg“), sonst die Zeile zur Form. */
+export function stickerNote(card: Pick<ShareCard, 'notes' | 'shapeNote'>): string | null {
+  const n = card.notes?.[0]
+  if (n) return `${n.label} · ${n.value}`
+  return card.shapeNote?.trim() || null
 }

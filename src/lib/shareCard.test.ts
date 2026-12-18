@@ -7,6 +7,8 @@ import {
   monthCard,
   monthDays,
   shareFilename,
+  stickerNote,
+  stickerStats,
   shareLayout,
   sharePalette,
   shareSize,
@@ -215,5 +217,33 @@ describe('Aufteilung des Bildes', () => {
     const few = shareLayout('story', { stats: stats(2), notes: [], subtitle: null })
     expect(few.stats.map((r) => r.length)).toEqual([2])
     expect(few.hero.h).toBeLessThanOrEqual(860)
+  })
+})
+
+describe('durchsichtiges Bild (Sticker)', () => {
+  const card = {
+    big: { label: 'Bewegt', value: '12,4', unit: 't' },
+    stats: [
+      { label: 'Minuten', value: '58' },
+      { label: 'Sätze', value: '16' },
+      { label: 'Übungen', value: '5' },
+      { label: 'Extra', value: '1' },
+    ],
+  }
+  it('große Zahl zuerst mit Einheit, höchstens 4 Spalten', () => {
+    expect(stickerStats(card).map((s) => s.value)).toEqual(['12,4 t', '58', '16', '5'])
+    expect(stickerStats({ big: { label: 'Tage', value: '12' }, stats: [{ label: 'x', value: ' ' }] })).toEqual([
+      { label: 'Tage', value: '12' },
+    ])
+  })
+  it('Zeile darunter: erst die Notiz, sonst die Zeile zur Form', () => {
+    expect(stickerNote({ notes: [{ label: 'Rekord', value: 'Bankdrücken 100 kg' }], shapeNote: 'x' })).toBe(
+      'Rekord · Bankdrücken 100 kg',
+    )
+    expect(stickerNote({ notes: [], shapeNote: '8 Wochen in Folge' })).toBe('8 Wochen in Folge')
+    expect(stickerNote({ notes: [], shapeNote: null })).toBeNull()
+  })
+  it('Dateiname', () => {
+    expect(shareFilename('Training 2026-12-18', 'durchsichtig')).toBe('training-2026-12-18-durchsichtig.png')
   })
 })

@@ -1,6 +1,7 @@
 // Teilen-Sheet und Teilen-Bilder (Training, Monats-Rückblick, Level).
 // ?p=share&card=training|month|level|training-sheet|host[&accent=lime] öffnet das Sheet (host = über openShareImage);
-// window.__shareImage(card, format, theme) liefert das Bild als data-URL (zum Speichern per Playwright).
+// window.__shareImage(card, format, theme) liefert das Bild als data-URL (zum Speichern per Playwright);
+// theme 'clear' = durchsichtiges Bild zum Drüberlegen.
 import { useMemo, useRef } from 'react'
 import { show } from '../shell'
 import { ShareSheet } from '../../../src/components/share/ShareSheet'
@@ -18,9 +19,9 @@ import {
   workoutShare,
   type ShareCard,
   type ShareFormat,
-  type ShareTheme,
+  type ShareLook,
 } from '../../../src/lib/shareCard'
-import { renderShareCard, svgToImage } from '../../../src/lib/shareRender'
+import { renderShareCard, renderShareSticker, svgToImage } from '../../../src/lib/shareRender'
 
 const q = new URLSearchParams(location.search)
 applyAccent(q.get('accent') ?? 'ruby')
@@ -71,11 +72,14 @@ function Page() {
   ;(window as unknown as { __shareImage: unknown }).__shareImage = async (
     name: string,
     format: ShareFormat,
-    theme: ShareTheme,
+    theme: ShareLook,
   ) => {
     const svg = ref.current?.querySelector('svg') ?? null
     const img = svg ? await svgToImage(svg) : null
-    const blob = await renderShareCard(cards[name], { format, theme, buddy: img })
+    const blob =
+      theme === 'clear'
+        ? await renderShareSticker(cards[name], { buddy: img })
+        : await renderShareCard(cards[name], { format, theme, buddy: img })
     return await new Promise<string>((res) => {
       const r = new FileReader()
       r.onload = () => res(String(r.result))

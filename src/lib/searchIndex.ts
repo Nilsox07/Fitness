@@ -134,7 +134,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     sub: 'Bild als Story oder Quadrat, hell oder dunkel',
     section: 'Training',
     to: '/',
-    keywords: 'teilen instagram story whatsapp status bild quadrat post posten speichern galerie',
+    keywords: 'teilen instagram story whatsapp status bild quadrat post posten speichern galerie durchsichtig transparent sticker foto',
   },
   {
     id: 'swap-exercise',
