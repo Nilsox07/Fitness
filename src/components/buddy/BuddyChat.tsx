@@ -3,14 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowUp, Check, Lock, RotateCcw, TriangleAlert } from 'lucide-react'
 import { useAllSets } from '../../hooks/useWorkouts'
 import { useExercises, useCreateExercise } from '../../hooks/useExercises'
-import { useAddFoodEntry, useFoodEntries, useNutritionSettings } from '../../hooks/useNutrition'
+import { useAddFoodEntries, useFoodEntries, useNutritionSettings } from '../../hooks/useNutrition'
 import { useSetGymStatus } from '../../hooks/useSocial'
 import { usePrefs } from '../../lib/prefs'
 import { assistant, type AssistantAction } from '../../lib/ai'
 import { chatHistory, retryHistory, showAvatar, type BuddyMsg } from '../../lib/buddyChat'
 import { trainingSummary } from '../../lib/analytics'
 import { sumEntries } from '../../lib/nutrition'
-import type { Meal } from '../../types'
+import { loggedNote } from '../../lib/buddyMeals'
+import { currentMeal } from '../recipes/recipeUtils'
 import { MicButton } from '../MicButton'
 import { Buddy } from './Buddy'
 import { errText } from '../../lib/errorText'
@@ -18,13 +19,6 @@ import { errText } from '../../lib/errorText'
 function todayLocal(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-function currentMeal(): Meal {
-  const h = new Date().getHours()
-  if (h < 11) return 'breakfast'
-  if (h < 15) return 'lunch'
-  if (h < 21) return 'dinner'
-  return 'snack'
 }
 
 export interface BuddyChatState {
@@ -53,7 +47,7 @@ export function useBuddyChat(onNavigate?: () => void, contextSuggestions?: strin
   const { data: settings } = useNutritionSettings()
   const today = todayLocal()
   const { data: entries } = useFoodEntries(today)
-  const addEntry = useAddFoodEntry()
+  const addEntries = useAddFoodEntries()
   const createEx = useCreateExercise()
   const setGym = useSetGymStatus()
   const { showNutrition } = usePrefs()
@@ -99,8 +93,11 @@ export function useBuddyChat(onNavigate?: () => void, contextSuggestions?: strin
         await setGym.mutateAsync(action.text)
         return `Gym-Status gesetzt: „${action.text}"`
       case 'log_food': {
-        for (const it of action.items) {
-          await addEntry.mutateAsync({
+        // wie gesagt („mittags …“) – nur ohne Angabe nach Uhrzeit
+        const items = action.items.map((it) => ({ ...it, meal: it.meal ?? currentMeal() }))
+        // alles in einem Rutsch: bricht das Netz ab, steht nichts halb drin und „Nochmal“ trägt nichts doppelt ein
+        await addEntries.mutateAsync(
+          items.map((it) => ({
             date: today,
             name: it.name,
             amount_g: it.amount_g,
@@ -113,10 +110,10 @@ export function useBuddyChat(onNavigate?: () => void, contextSuggestions?: strin
             sat_fat: it.sat_fat,
             salt: it.salt,
             barcode: null,
-            meal: currentMeal(),
-          })
-        }
-        return `${action.items.length} Eintrag/Einträge geloggt.`
+            meal: it.meal,
+          })),
+        )
+        return loggedNote(items.map((it) => it.meal))
       }
       case 'add_exercise': {
         const d = action.draft

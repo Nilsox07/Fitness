@@ -8,6 +8,7 @@ import { supabase } from './supabase'
 import { MUSCLE_GROUPS, type MuscleGroup, type Meal, type PlanDay, type ShoppingCat, type Sex } from '../types'
 import { aiBegin, aiEnd } from './aiActivity'
 import { dietPromptText, getActiveDiet, type DietStyle } from './dietStyle'
+import { parseMeal } from './buddyMeals'
 import type { MealFlags } from './mealScore'
 import { toBodyFatEstimate, type BodyFatEstimate } from './bodyScan'
 import { apiUrl } from './native'
@@ -290,7 +291,8 @@ export const ASSISTANT_ROUTES = [
 export type AssistantAction =
   | { type: 'none' }
   | { type: 'navigate'; to: string }
-  | { type: 'log_food'; items: FoodEstimate[] }
+  /** `meal` = vom Nutzer genannte Mahlzeit, `null` = nichts gesagt (dann zählt die Uhrzeit) */
+  | { type: 'log_food'; items: (FoodEstimate & { meal: Meal | null })[] }
   | { type: 'set_gym_status'; text: string }
   | { type: 'add_exercise'; draft: ExerciseDraft }
 
@@ -306,13 +308,18 @@ export async function assistant(history: ChatMsg[], context: unknown): Promise<A
     'Du bist der In-App-Assistent einer Fitness-App. Du beantwortest Fragen kompakt auf ' +
     'Deutsch UND kannst genau EINE Aktion auslösen. Antworte ausschließlich mit JSON ' +
     '{"reply":"...","action":{...}}. action.type ist eines von: ' +
-    '"none" | "navigate" {to} | "log_food" {items:[{name,amount_g,kcal,protein,carbs,fat}]} | ' +
+    '"none" | "navigate" {to} | "log_food" {items:[{meal,name,amount_g,kcal,protein,carbs,fat}]} | ' +
     '"set_gym_status" {text} | "add_exercise" {draft:{name,muscle_group,secondary_muscles,unilateral,weight_steps,target_rep_min,target_rep_max,increment}}. ' +
     `Erlaubte Routen für navigate: ${ASSISTANT_ROUTES.join(', ')}. ` +
     `Erlaubte Muskelgruppen: ${MUSCLE_GROUPS.join(', ')}. ` +
     'Wähle eine Aktion NUR, wenn der Nutzer sie klar will (z. B. "logg …", "leg Übung … an", ' +
     '"bring mich zu …", "ich gehe … ins Gym"). Sonst action.type="none" und beantworte die Frage. ' +
-    'Bei log_food schätze realistische Nährwerte der genannten Menge.' +
+    'Bei log_food schätze realistische Nährwerte der genannten Menge und trage ALLE Lebensmittel ein, ' +
+    'die noch nicht eingetragen sind (✅ = schon erledigt). ' +
+    'meal je Lebensmittel: "breakfast" (früh, morgens), "lunch" (mittags), "dinner" (abends) oder "snack" ' +
+    '(Snack, zwischendurch, vormittags, nachmittags) – genau so zuordnen, wie der Nutzer es sagt, auch wenn er ' +
+    'mehrere Mahlzeiten auf einmal nennt. Eine Angabe gilt für alles danach bis zur nächsten. ' +
+    'Nennt er keine Mahlzeit oder Tageszeit: meal=null (nicht raten).' +
     prefClause()
   const prompt = `Kontext (JSON):\n${JSON.stringify(context)}\n\nGespräch:\n${convo}\n\nAntworte als JSON.`
   const text = await complete({ system, prompt, json: true, temperature: 0.3 })
@@ -325,7 +332,8 @@ export async function assistant(history: ChatMsg[], context: unknown): Promise<A
   } else if (a.type === 'set_gym_status' && typeof a.text === 'string') {
     action = { type: 'set_gym_status', text: a.text }
   } else if (a.type === 'log_food' && Array.isArray(a.items)) {
-    const items = (a.items as Partial<FoodEstimate>[]).map((i) => ({
+    const items = (a.items as (Partial<FoodEstimate> & { meal?: unknown })[]).map((i) => ({
+      meal: parseMeal(i.meal),
       name: String(i.name ?? 'Lebensmittel'),
       amount_g: amountG(i.amount_g),
       kcal: Math.round(nn(i.kcal)),

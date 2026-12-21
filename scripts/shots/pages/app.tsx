@@ -9,7 +9,11 @@ import { ThemeProvider } from '../../../src/lib/theme'
 import { PrefsProvider } from '../../../src/lib/prefs'
 import { registerMutationDefaults } from '../../../src/lib/mutationDefaults'
 import { queryClient } from '../../../src/lib/queryClient'
+import { supabase } from '../../../src/lib/supabase'
 
+// angemeldet auch für Schreibzugriffe (sonst „Nicht angemeldet“ und endloses Wiederholen)
+supabase.auth.getSession = async () =>
+  ({ data: { session: { access_token: 't', user: { id: 'u' } } }, error: null }) as never
 registerMutationDefaults(queryClient)
 const route = new URLSearchParams(location.search).get('route') ?? '/today'
 

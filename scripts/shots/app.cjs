@@ -13,7 +13,7 @@
 // --file=PFAD: Datei ins Datei-Feld legen (z. B. Profil › Daten übernehmen), vor den Klicks; --filewait=ms
 // SLOW_WRITES=ms: Schreibzugriffe verzögert beantworten (z. B. Fortschritt eines Imports zeigen)
 // FREE=1: kostenlose Version (wie Profil › „Kostenlose Version testen“; mit AI=1 sind KI-Funktionen gesperrt)
-// AI_CHAT=1|slow|error (mit AI=1): Antwort im Buddy-Chat · slow = Buddy tippt noch · error = Fehler vom Server
+// AI_CHAT=1|slow|error|food (mit AI=1): Antwort im Buddy-Chat · food = trägt einen ganzen Tag ein · slow = Buddy tippt noch · error = Fehler vom Server
 // WARMUP=1: je Training ein Aufwärmsatz und echte Satz-Zeiten (Dauer im Verlauf)
 // DASH='kcal:large,water:tall,steps': eigene Widgets auf „Heute“ mit Größen (siehe unten)
 // RUNNING=1: ein Training gilt als laufend (Start bleibt auf / statt „Heute“) · WORKOUT_DONE=1 (mit WORKOUT_TODAY=1):
@@ -1080,6 +1080,20 @@ if (process.env.ONBOARD) {
         reply:
           'Heute steht Unterkörper an: Kniebeuge 3×5 und Kreuzheben 3×5. Danach noch 61 g Eiweiß – ein Skyr mit Beeren passt gut.',
         action: { type: 'none' },
+      }
+      if (process.env.AI_CHAT === 'food') {
+        const f = (meal, name, amount_g, kcal) => ({ meal, name, amount_g, kcal, protein: 10, carbs: 30, fat: 8 })
+        reply.reply = 'Alles drin – dein Tag ist nachgetragen.'
+        reply.action = {
+          type: 'log_food',
+          items: [
+            f('breakfast', 'Haferflocken', 80, 300),
+            f('breakfast', 'Banane', 120, 107),
+            f('lunch', 'Nudeln mit Tomatensoße', 400, 520),
+            f('dinner', 'Brot mit Käse', 150, 410),
+            f('snack', 'Apfel', 150, 78),
+          ],
+        }
       }
       return r.fulfill({
         status: 200,
