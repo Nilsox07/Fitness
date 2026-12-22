@@ -14,6 +14,7 @@ export const LAST_USER_KEY = 'last_user_id'
 const USER_KEYS = [
   'weekly_review',
   'weekly_review_seen',
+  'recap_seen',
   'pr_celebrated',
   'seen_level',
   'seen_nutrition_level',

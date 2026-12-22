@@ -82,6 +82,16 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 - Tippen: `press` (gibt weich nach). Keine Dauer-Animationen außer Buddy.
 - „Bewegung reduzieren“ schaltet alles ab (global in `index.css`).
 
+## Rückblick (Monat & Jahr)
+
+- Story zum Durchtippen (`components/recap/RecapStory`), geöffnet über `openRecap('2026-12' | '2026')` oder
+  `?recap=month|year`. Hier darf es laut sein: vollflächiger Grund (Akzent → Schwarz → Grau im Wechsel), riesige
+  Schrift, je Seite eine eigene Form der Daten. Trotzdem keine Verläufe, keine Emojis, nur der eine Akzent.
+- Jede Seite wird in `src/lib/recapDraw.ts` auf Canvas gezeichnet – dieselbe Zeichnung animiert in der App und als
+  Bild (1080×1920). Neue Seite = `RecapSlide` + Logik in `recap.ts` (mit Test) + Zeichenfunktion. Nie Körpergewicht.
+- Karte auf „Heute“ nur, wenn ein Zeitraum fertig ist (Monat: Tag 1–7, Jahr: 27.12.–10.1.), einmal ansehen reicht.
+  Vorschau aller Seiten: `?p=recap&key=2026`.
+
 ## Start
 
 Ein durchgehender Ablauf ohne Zwischenzustände: **System-Splash → Start-Animation → App**. Kein „Lädt…“, keine

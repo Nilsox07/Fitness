@@ -13,6 +13,7 @@ import { BuddyMomentHost } from './components/buddy/BuddyMomentHost'
 import { UnlockRevealHost } from './components/buddy/UnlockReveal'
 import { ConfirmHost } from './components/ui/ConfirmHost'
 import { ShareHost } from './components/share/ShareHost'
+import { RecapHost } from './components/recap/RecapHost'
 import { WhatsNew } from './components/WhatsNew'
 import { WeeklyReview } from './components/WeeklyReview'
 import Login from './pages/Login'
@@ -195,6 +196,7 @@ export default function App() {
       <BuddyMomentHost />
       <UnlockRevealHost />
       <ConfirmHost />
+      <RecapHost />
       <ShareHost />
       <WhatsNew />
       <WeeklyReview />

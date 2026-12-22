@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { outcome, outcomeText, ownValue, weekEnd, weekStartOf, type Challenge } from './stakes'
-import { defaultRecapMonth, monthRecap } from './monthRecap'
 
 const ch = (cv: number, ov: number): Challenge => ({
   id: 'c',
@@ -47,28 +46,5 @@ describe('Wetten', () => {
   it('eigener Stand', () => {
     const sets = [set('2026-10-12'), set('2026-10-12', 'b'), set('2026-10-14'), set('2026-10-20')]
     expect(ownValue('sessions', '2026-10-12', { sets, food: [], proteinTarget: 0 })).toBe(2)
-  })
-})
-
-describe('Monats-Rückblick', () => {
-  it('rechnet den Monat', () => {
-    const r = monthRecap('2026-10', {
-      sets: [set('2026-10-01', 'squat'), set('2026-10-03', 'squat'), set('2026-09-30', 'bench')],
-      exerciseName: (id) => ({ squat: 'Kniebeuge', bench: 'Bankdrücken' })[id],
-      food: [],
-      proteinTarget: 0,
-      weights: [
-        { date: '2026-10-01', kg: 82 },
-        { date: '2026-10-28', kg: 80.6 },
-      ],
-    })
-    expect(r.sessions).toBe(2)
-    expect(r.topExercise).toBe('Kniebeuge')
-    expect(r.weightChange).toBe(-1.4)
-    expect(r.monthName).toContain('Oktober')
-  })
-  it('in den ersten Tagen den Vormonat', () => {
-    expect(defaultRecapMonth(new Date(2026, 10, 3))).toBe('2026-10')
-    expect(defaultRecapMonth(new Date(2026, 10, 20))).toBe('2026-11')
   })
 })

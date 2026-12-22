@@ -38,6 +38,27 @@ export function useHealthActivities(days = 120) {
   })
 }
 
+/** Dauer und Strecke aller Einheiten eines Zeitraums – ohne Strecke/Pulsreihe, damit auch ein Jahr schnell lädt. */
+export function useActivityTotals(start: string, end: string) {
+  const { hasWatch } = usePrefs()
+  return useQuery({
+    queryKey: ['health', 'totals', start, end],
+    enabled: hasWatch,
+    retry: 1,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('health_activities')
+        .select('duration_s, distance_m')
+        .gte('started_at', new Date(`${start}T00:00:00`).toISOString())
+        .lt('started_at', new Date(`${shiftDate(end, 1)}T00:00:00`).toISOString())
+        .order('started_at', { ascending: false })
+      if (missingTable(error)) return []
+      if (error) throw error
+      return (data ?? []) as Pick<HealthActivity, 'duration_s' | 'distance_m'>[]
+    },
+  })
+}
+
 export function useHealthSleep(days = 30) {
   const { hasWatch } = usePrefs()
   return useQuery({

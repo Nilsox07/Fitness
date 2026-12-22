@@ -608,10 +608,18 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   {
     id: 'month-recap',
     label: 'Monats-Rückblick',
-    sub: 'Dein Monat als Bild zum Teilen',
+    sub: 'Dein Monat als Story zum Teilen',
     section: 'Fortschritt',
-    to: '/badges',
-    keywords: 'monat rückblick teilen bild story instagram whatsapp jahresrückblick',
+    to: '/badges?recap=month',
+    keywords: 'monat rückblick recap teilen bild story instagram whatsapp',
+  },
+  {
+    id: 'year-recap',
+    label: 'Jahres-Rückblick',
+    sub: 'Dein Jahr als Story zum Teilen',
+    section: 'Fortschritt',
+    to: '/badges?recap=year',
+    keywords: 'jahr jahresrückblick recap wrapped teilen story instagram whatsapp',
   },
 
   // Community

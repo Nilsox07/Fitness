@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LayoutGrid } from 'lucide-react'
+import { RecapTeaser } from '../components/recap/RecapEntry'
 import { TabHeader } from '../components/ui/TabHeader'
 import { WidgetGrid, type AddableWidget } from '../components/today/WidgetGrid'
 import { enter } from '../components/home/motion'
@@ -137,6 +138,7 @@ export default function Today() {
       />
       <ViewSwitch options={TODAY_VIEWS} />
       <TrainingHero t={t} style={enter(1)} />
+      <RecapTeaser style={enter(2)} />
       {/* Was jetzt ansteht (Check-in, Supplemente, Essen …) vor den Zahlen – erscheint nur, wenn etwas offen ist */}
       <NextUpCard t={t} skip={['workout']} style={enter(3)} />
       <WidgetGrid

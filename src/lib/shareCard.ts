@@ -239,7 +239,7 @@ export function workoutCard(c: ShareContent, week: ShareWeekDay[] | null): Share
   }
 }
 
-/** Das Nötige aus dem Monats-Rückblick (siehe monthRecap.ts). */
+/** Das Nötige aus dem Monats-Rückblick (siehe recap.ts). */
 export interface MonthCardInput {
   monthName: string
   sessions: number

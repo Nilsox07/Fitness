@@ -14,14 +14,12 @@ import {
   Mountain,
   Palette,
   PartyPopper,
-  Share2,
   Star,
   Trophy,
   Weight,
   type LucideIcon,
 } from 'lucide-react'
-import { MonthRecapSheet } from '../components/progress/MonthRecapSheet'
-import { Ink, INK_SUB } from '../components/health/Ink'
+import { RecapShelf } from '../components/recap/RecapEntry'
 import { useAllSets } from '../hooks/useWorkouts'
 import { rankForSessions } from '../lib/gamification'
 import { ACHIEVEMENTS, PRESTIGE_LEVEL, UNLOCKS, nextUnlocks, titleLabel, type UnlockKind } from '../lib/unlocks'
@@ -92,7 +90,6 @@ function BuddyPage() {
   const navigate = useNavigate()
   const next = nextUnlocks(ctx, 3)
   const [confirmPrestige, setConfirmPrestige] = useState(false)
-  const [recapOpen, setRecapOpen] = useState(false)
 
   function startPrestige() {
     void save({ prestige: { count: prefs.prestige.count + 1, xpOffset: level.totalXp } })
@@ -187,7 +184,7 @@ function BuddyPage() {
 
       <SeasonThemeCard />
 
-      {recapOpen && <MonthRecapSheet onClose={() => setRecapOpen(false)} />}
+      <RecapShelf />
 
       {/* Als Nächstes */}
       {next.length > 0 && (
@@ -317,24 +314,18 @@ function BuddyPage() {
         </section>
       )}
 
-      {/* Selten gebraucht ganz unten: Teilen (als dunkle Kachel) und Aussehen (Garderobe liegt unter Profil) */}
-      <div className="grid grid-cols-2 gap-3">
-        <Ink label="Teilen" onClick={() => setRecapOpen(true)} right={<Share2 size={16} className={INK_SUB} />}>
-          <span className="mt-auto block text-[15px] font-bold leading-snug">Monats-Rückblick</span>
-          <span className={`block text-xs ${INK_SUB}`}>Als Bild für Story & Chats</span>
-        </Ink>
-        <button
-          onClick={() => navigate('/profile?s=appearance')}
-          className="card press flex w-full flex-col gap-2 text-left"
-        >
-          <span className="flex min-h-[20px] w-full items-center justify-between gap-2">
-            <Label>Aussehen</Label>
-            <Palette size={16} className="shrink-0 text-cocoa-muted" />
-          </span>
-          <span className="mt-auto block text-[15px] font-bold leading-snug">Buddy & Farben</span>
-          <span className="block text-xs text-cocoa-light">Skins, Rahmen, App-Farbe</span>
-        </button>
-      </div>
+      {/* Selten gebraucht ganz unten: Aussehen (Garderobe liegt unter Profil) */}
+      <button
+        onClick={() => navigate('/profile?s=appearance')}
+        className="card press flex w-full flex-col gap-2 text-left"
+      >
+        <span className="flex min-h-[20px] w-full items-center justify-between gap-2">
+          <Label>Aussehen</Label>
+          <Palette size={16} className="shrink-0 text-cocoa-muted" />
+        </span>
+        <span className="mt-auto block text-[15px] font-bold leading-snug">Buddy & Farben</span>
+        <span className="block text-xs text-cocoa-light">Skins, Rahmen, App-Farbe</span>
+      </button>
     </div>
   )
 }

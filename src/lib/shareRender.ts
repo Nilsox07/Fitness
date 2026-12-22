@@ -21,7 +21,7 @@ import {
 
 const FONT = '"Geist Variable", Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
-type Ctx = CanvasRenderingContext2D & { letterSpacing?: string }
+export type Ctx = CanvasRenderingContext2D & { letterSpacing?: string }
 
 /** Gerendertes Buddy-SVG als Bild laden (CSS-Variablen werden aufgelöst). */
 export async function svgToImage(svg: SVGSVGElement): Promise<HTMLImageElement | null> {
@@ -58,7 +58,7 @@ export function currentAccent(): { base: string; onAccent: string } {
 }
 
 /** App-Schrift laden, bevor gezeichnet wird (sonst nimmt der Canvas die Ersatzschrift). */
-async function ensureFont() {
+export async function ensureFont() {
   try {
     await Promise.all([
       document.fonts?.load(`700 100px "Geist Variable"`),
@@ -71,13 +71,13 @@ async function ensureFont() {
 
 // ---------------------------------------------------------------- Hilfen
 
-function setFont(ctx: Ctx, weight: number, size: number, tracking = 0) {
+export function setFont(ctx: Ctx, weight: number, size: number, tracking = 0) {
   ctx.font = `${weight} ${size}px ${FONT}`
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(tracking * size * 10) / 10}px`
 }
 
 /** Text einzeilig: erst kleiner (bis `min`), dann mit „…“ gekürzt. Liefert die Breite. */
-function fitText(
+export function fitText(
   ctx: Ctx,
   text: string,
   x: number,
@@ -98,7 +98,7 @@ function fitText(
   return ctx.measureText(t).width
 }
 
-function rr(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
+export function rr(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
   const rad = Math.max(0, Math.min(r, w / 2, h / 2))
   ctx.beginPath()
   ctx.moveTo(x + rad, y)
