@@ -486,7 +486,10 @@ const MODS = new Set(
 // gleichbleibende „Zufallswerte“ (Screenshots sollen stabil sein)
 const wob = (i, a = 1) => Math.sin(i * 12.9898 + a * 78.233) * 0.5 + Math.sin(i * 0.7 + a) * 0.5
 // GYM_CASE: Nutzerfall „zwei Trainingstage, Ganzkörper ewig nicht gemacht“ (siehe Kopf)
-if (process.env.GYM_CASE) {
+// GYM_CASE=empty: noch kein einziger Trainingstag (Einstieg „Neuer Plan“)
+if (process.env.GYM_CASE === 'empty') {
+  plans.length = 0
+} else if (process.env.GYM_CASE) {
   plans[1] = {
     ...plans[1],
     name: 'Ganzkörper',
@@ -997,6 +1000,21 @@ if (process.env.ONBOARD) {
       if (row) Object.assign(row, JSON.parse(r.request().postData() || '{}'))
       const body = accept.includes('vnd.pgrst.object') ? JSON.stringify(row ?? {}) : JSON.stringify(row ? [row] : [])
       return r.fulfill({ status: 200, contentType: 'application/json', body })
+    }
+    // Neue Übungen/Trainingstage samt Übungen merken – so lässt sich „Neuer Plan“ durchspielen
+    if (method === 'POST' && ['exercises', 'plans', 'plan_exercises'].includes(m[1])) {
+      const list = [].concat(JSON.parse(r.request().postData() || '[]'))
+      const rows = list.map((x, i) => ({
+        id: `${m[1]}-${Date.now()}-${i}`,
+        created_at: now,
+        ...(m[1] === 'plans' ? { plan_exercises: [] } : {}),
+        ...x,
+      }))
+      if (m[1] === 'plan_exercises')
+        for (const x of rows) tables.plans.find((p) => p.id === x.plan_id)?.plan_exercises.push(x)
+      else tables[m[1]].push(...rows)
+      const one = accept.includes('vnd.pgrst.object')
+      return r.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(one ? rows[0] : rows) })
     }
     if (method !== 'GET' && method !== 'HEAD') {
       if (process.env.SLOW_WRITES) await new Promise((res) => setTimeout(res, Number(process.env.SLOW_WRITES)))

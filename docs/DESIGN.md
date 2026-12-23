@@ -82,6 +82,14 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 - Tippen: `press` (gibt weich nach). Keine Dauer-Animationen außer Buddy.
 - „Bewegung reduzieren“ schaltet alles ab (global in `index.css`).
 
+## Pläne
+
+- **Neuer Plan = eine Seite, zwei Tipps** (`NewPlan`): Wochenzahl, Aufteilung – Trainingstage samt Übungen entstehen
+  beim Anlegen. Alles Weitere (Tage tauschen, eigene Aufteilung) ist freiwillig. Nie erst leere Hüllen anlegen lassen.
+- **Übersicht zeigt jeden Trainingstag nur einmal**: Hauptkarte (Name, Woche, nächster Tag mit Start), darunter die
+  Tage zum Aufklappen mit „Übung“ und „Bearbeiten“. Andere Pläne sehen geöffnet genauso aus. Name und Rhythmus liegen
+  hinter dem Stift (`PlanSettingsSheet`).
+
 ## Rückblick (Monat & Jahr)
 
 - Story zum Durchtippen (`components/recap/RecapStory`), geöffnet über `openRecap('2026-12' | '2026')` oder

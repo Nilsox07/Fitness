@@ -13,6 +13,7 @@ import {
   pickDay,
   prefillWeekdays,
   programsPatch,
+  removeDayFromProgram,
   resolvePrograms,
   restrictSchedule,
   sanitizeProgram,
@@ -310,5 +311,19 @@ describe('Bearbeiten & Texte', () => {
     expect(dayRhythmLabel(wd, 'gk')).toBeNull()
     expect(dayRhythmLabel({ type: 'rotation', steps: ['ok', 'uk', 'ok'] }, 'ok')).toBe('Schritt 1, 3')
     expect(dayRhythmLabel({ type: 'flexible', perWeek: 2, perDay: { ok: 2 } }, 'ok')).toBe('2× pro Woche')
+  })
+})
+
+describe('Trainingstag aus dem Plan nehmen', () => {
+  it('fällt auch aus dem Rhythmus, der Rest bleibt', () => {
+    const p: Program = {
+      id: 'x',
+      name: 'X',
+      dayIds: ['a', 'b'],
+      schedule: { type: 'flexible', perWeek: 3, perDay: { a: 2, b: 1 } },
+    }
+    const r = removeDayFromProgram(p, 'b')
+    expect(r.dayIds).toEqual(['a'])
+    expect(r.schedule).toEqual({ type: 'flexible', perWeek: 2, perDay: { a: 2 } })
   })
 })

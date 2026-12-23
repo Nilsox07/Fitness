@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { ChevronDown, ChevronRight, Pencil, Play, Plus } from 'lucide-react'
+import { ChevronDown, Pencil, Play, Plus, X } from 'lucide-react'
 import { estimateMinutes } from '../../lib/home'
 import { kgText, repTargetLabel, splitParts } from '../../lib/trainingDetail'
 import type { Exercise, PlanWithExercises } from '../../types'
@@ -20,6 +20,9 @@ type DayProps = {
   open: boolean
   onToggle: () => void
   onEdit: () => void
+  onAddExercise: () => void
+  /** aus dem Plan nehmen (Trainingstag bleibt) */
+  onRemove?: () => void
   onStart: () => void
   onOpenExercise: (exerciseId: string) => void
   style?: CSSProperties
@@ -28,7 +31,7 @@ type DayProps = {
 /**
  * Trainingstag als aufklappbare Karte: Dauer-Kachel, Name, Übungen · zuletzt, Muskel-Mix als Segmente und
  * ein klarer Start-Knopf. Antippen klappt die Übungen auf (mit Bildchen, Ziel-Wdh., letztem Gewicht) –
- * gestartet wird nur über den Knopf, bearbeitet über „Trainingstag bearbeiten“.
+ * gestartet wird nur über den Knopf; Übung hinzufügen, bearbeiten und aus dem Plan nehmen stehen darunter.
  */
 export function PlanDayCard({
   plan,
@@ -40,6 +43,8 @@ export function PlanDayCard({
   open,
   onToggle,
   onEdit,
+  onAddExercise,
+  onRemove,
   onStart,
   onOpenExercise,
   style,
@@ -151,19 +156,32 @@ export function PlanDayCard({
                 })}
               </ul>
             )}
-            <button
-              type="button"
-              className={`-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-2 text-left text-[15px] font-semibold text-cocoa transition-colors active:bg-sand-light ${
-                exs.length > 0 ? 'mt-1 border-t border-sand-dark/40' : ''
-              }`}
-              onClick={onEdit}
-            >
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-sand">
-                {count > 0 ? <Pencil size={17} /> : <Plus size={18} strokeWidth={2.5} />}
-              </span>
-              <span className="flex-1">{count > 0 ? 'Trainingstag bearbeiten' : 'Übungen hinzufügen'}</span>
-              <ChevronRight size={17} className="shrink-0 text-cocoa-muted" />
-            </button>
+            <div className={`flex gap-2 pt-2 ${exs.length > 0 ? 'mt-1 border-t border-sand-dark/40' : ''}`}>
+              <button
+                type="button"
+                className="press flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-sand text-sm font-semibold"
+                onClick={onAddExercise}
+              >
+                <Plus size={16} strokeWidth={2.5} /> Übung
+              </button>
+              <button
+                type="button"
+                className="press flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-sand text-sm font-semibold"
+                onClick={onEdit}
+              >
+                <Pencil size={15} /> Bearbeiten
+              </button>
+              {onRemove && (
+                <button
+                  type="button"
+                  className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sand text-cocoa-light"
+                  onClick={onRemove}
+                  aria-label={`${plan.name} aus dem Plan nehmen`}
+                >
+                  <X size={17} />
+                </button>
+              )}
+            </div>
           </div>
         )}
       </Collapse>
@@ -180,6 +198,8 @@ export function PlanDayList({
   noteOf,
   lastDoneOf,
   onEditDay,
+  onAddExercise,
+  onRemoveDay,
   onStartDay,
   onOpenExercise,
 }: {
@@ -190,6 +210,8 @@ export function PlanDayList({
   noteOf?: (plan: PlanWithExercises) => string | null
   lastDoneOf: (plan: PlanWithExercises) => string | null | undefined
   onEditDay: (plan: PlanWithExercises) => void
+  onAddExercise: (plan: PlanWithExercises) => void
+  onRemoveDay?: (plan: PlanWithExercises) => void
   onStartDay: (plan: PlanWithExercises) => void
   onOpenExercise: (exerciseId: string) => void
 }) {
@@ -208,6 +230,8 @@ export function PlanDayList({
           open={openId === plan.id}
           onToggle={() => setOpenId((id) => (id === plan.id ? null : plan.id))}
           onEdit={() => onEditDay(plan)}
+          onAddExercise={() => onAddExercise(plan)}
+          onRemove={onRemoveDay && (() => onRemoveDay(plan))}
           onStart={() => onStartDay(plan)}
           onOpenExercise={onOpenExercise}
           style={{ animationDelay: `${120 + Math.min(i, 8) * 50}ms` }}

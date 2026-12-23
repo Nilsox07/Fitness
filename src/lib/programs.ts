@@ -152,6 +152,12 @@ export function addDayToProgram(p: Program, dayId: string): Program {
   return { ...p, dayIds: [...p.dayIds, dayId], schedule }
 }
 
+/** Trainingstag aus einem Plan nehmen (samt Rhythmus) – der Trainingstag selbst bleibt. */
+export function removeDayFromProgram(p: Program, dayId: string): Program {
+  const dayIds = p.dayIds.filter((id) => id !== dayId)
+  return { ...p, dayIds, schedule: restrictSchedule(p.schedule, dayIds) }
+}
+
 /** Wochenzahl gleichmäßig auf die Trainingstage verteilen (jeder mind. 1×), z. B. 3 auf 2 Tage → 2 + 1. */
 export function defaultPerDay(dayIds: readonly string[], perWeek: number): Record<string, number> {
   const n = dayIds.length

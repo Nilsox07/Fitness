@@ -82,7 +82,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   {
     id: 'program-new',
     label: 'Neuer Trainingsplan',
-    sub: 'Trainingstage wählen, Rhythmus festlegen',
+    sub: 'Wie oft und welche Aufteilung – fertig',
     section: 'Training',
     to: '/plans?program=new',
     keywords: 'trainingsplan erstellen anlegen neu programm trainingstage häufigkeit pro woche zweimal rhythmus',

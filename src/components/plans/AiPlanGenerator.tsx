@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { useExercises } from '../../hooks/useExercises'
-import { nextPlanPosition, useAddPlanExercise, useCreatePlan, usePlans } from '../../hooks/usePlans'
+import { suggestionDays, type DraftDay } from '../../lib/newPlan'
 import { generatePlan, type PlanSuggestion } from '../../lib/ai'
 import { useAiGate } from '../../hooks/usePremium'
 import { errText } from '../../lib/errorText'
@@ -9,54 +9,10 @@ import { errText } from '../../lib/errorText'
 const PRESETS = ['Push / Pull / Beine', 'Oberkörper / Unterkörper', 'Ganzkörper 3×', 'Push / Pull']
 
 /**
- * KI-Vorschläge als Pläne anlegen. Doppelte Übungen (die KI nennt manche zweimal)
- * werden übersprungen — sonst schlägt das Einfügen an (plan_id, exercise_id)
- * unique fehl. Fehler werden sichtbar gemacht, Doppel-Tipps ignoriert.
+ * Inhalt des KI-Plangenerators (Wunsch eingeben → Vorschlag → in den Entwurf übernehmen).
  */
-export function useApplyPlanSuggestions() {
-  const { data: plans } = usePlans()
+export function AiPlanGeneratorBody({ onClose, onUse }: { onClose: () => void; onUse: (days: DraftDay[]) => void }) {
   const { data: exercises } = useExercises()
-  const createPlan = useCreatePlan()
-  const addPlanEx = useAddPlanExercise()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function apply(list: PlanSuggestion[]): Promise<boolean> {
-    if (busy) return false
-    setBusy(true)
-    setError(null)
-    try {
-      let pos = nextPlanPosition(plans)
-      for (const s of list) {
-        const plan = await createPlan.mutateAsync({ name: s.name, position: pos++ })
-        const ids = new Set<string>()
-        for (const name of s.exercises) {
-          const ex = exercises?.find((e) => e.name.toLowerCase() === name.trim().toLowerCase())
-          if (ex) ids.add(ex.id)
-        }
-        let exPos = 0
-        for (const id of ids) {
-          await addPlanEx.mutateAsync({ plan_id: plan.id, exercise_id: id, position: exPos++ })
-        }
-      }
-      return true
-    } catch (e) {
-      setError(`Pläne konnten nicht (vollständig) angelegt werden: ${errText(e, 'Unbekannter Fehler')}`)
-      return false
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return { apply, busy, error }
-}
-
-/**
- * Inhalt des KI-Plangenerators (Wunsch eingeben → Vorschlag → Übernehmen).
- */
-export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
-  const { data: exercises } = useExercises()
-  const applier = useApplyPlanSuggestions()
   const [wish, setWish] = useState('Push / Pull / Beine, 4× pro Woche')
   const [genBusy, setGenBusy] = useState(false)
   const [genErr, setGenErr] = useState<string | null>(null)
@@ -78,13 +34,6 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
       setGenErr(errText(e, 'KI-Fehler'))
     } finally {
       setGenBusy(false)
-    }
-  }
-
-  async function applySuggestions(list: PlanSuggestion[]) {
-    if (await applier.apply(list)) {
-      setSuggestions(null)
-      onClose()
     }
   }
 
@@ -122,7 +71,7 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <p className="text-xs text-cocoa-light">Vorschlag – beim Übernehmen werden die Pläne angelegt.</p>
+      <p className="text-xs text-cocoa-light">Du kannst danach alles noch ändern.</p>
       <ul className="space-y-2">
         {suggestions.map((s, i) => (
           <li key={i} className="anim-rise rounded-2xl bg-sand p-3.5" style={{ animationDelay: `${i * 60}ms` }}>
@@ -134,21 +83,12 @@ export function AiPlanGeneratorBody({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-      {applier.error && (
-        <p className="flex items-center gap-1.5 text-sm text-gold">
-          <TriangleAlert size={16} className="shrink-0" /> {applier.error}
-        </p>
-      )}
       <div className="flex gap-2 pt-1">
-        <button className="btn-ghost h-12 flex-1" onClick={() => setSuggestions(null)} disabled={applier.busy}>
+        <button className="btn-ghost h-12 flex-1" onClick={() => setSuggestions(null)}>
           Zurück
         </button>
-        <button
-          className="btn-primary h-12 flex-1"
-          onClick={() => applySuggestions(suggestions)}
-          disabled={applier.busy}
-        >
-          {applier.busy ? 'Lege an…' : 'Übernehmen'}
+        <button className="btn-primary h-12 flex-1" onClick={() => onUse(suggestionDays(suggestions, exercises ?? []))}>
+          Übernehmen
         </button>
       </div>
     </>

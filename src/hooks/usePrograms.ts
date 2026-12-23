@@ -7,7 +7,7 @@ import { useUserPrefs } from './usePrefsSync'
 import { usePlans } from './usePlans'
 import {
   LEGACY_PROGRAM_NAME,
-  addDayToProgram,
+  addAndActivate,
   materialize,
   newProgramId,
   programsPatch,
@@ -26,8 +26,6 @@ export function usePrograms() {
   const state = useMemo(() => resolvePrograms(prefs, plans), [prefs, plans])
   const plansRef = useRef(plans)
   plansRef.current = plans
-  const derivedRef = useRef(state.derived)
-  derivedRef.current = state.derived
 
   /** Pläne ändern – der abgeleitete „Mein Plan“ wird dabei (mit fester ID) übernommen. */
   const commit = useCallback(
@@ -50,27 +48,19 @@ export function usePrograms() {
     [commit],
   )
 
+  /**
+   * Neu angelegten Plan aufnehmen und aktivieren. `plansBefore` = Trainingstage vor dem Anlegen, damit ein
+   * abgeleiteter „Mein Plan“ die neuen Tage nicht mit übernimmt.
+   */
+  const create = useCallback(
+    (p: Program, plansBefore: readonly { id: string }[]) => save((cur) => addAndActivate(cur, plansBefore, p)),
+    [save],
+  )
+
   /** Nur den Plan löschen – die Trainingstage bleiben. War er aktiv, wird der erste übrige aktiv. */
   const remove = useCallback(
     (id: string) => commit((list, a) => ({ list: list.filter((p) => p.id !== id), activeId: a === id ? null : a })),
     [commit],
-  )
-
-  /** Neuen Trainingstag in den aktiven Plan aufnehmen (der abgeleitete Plan enthält ohnehin alle). */
-  const addDayToActive = useCallback(
-    (dayId: string) =>
-      derivedRef.current
-        ? Promise.resolve()
-        : save((cur) => {
-            const st = resolvePrograms(cur, plansRef.current)
-            if (st.derived || !st.active) return {}
-            const a = st.active
-            return programsPatch(
-              st.programs.map((p) => (p.id === a.id ? addDayToProgram(p, dayId) : p)),
-              a.id,
-            )
-          }),
-    [save],
   )
 
   /** Rhythmus des aktiven Plans setzen (z. B. Wochenziel in den Einstellungen). */
@@ -103,8 +93,8 @@ export function usePrograms() {
     source,
     activate,
     upsert,
+    create,
     remove,
-    addDayToActive,
     setActiveSchedule,
   }
 }

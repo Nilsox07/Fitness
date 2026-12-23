@@ -5,8 +5,9 @@ import { nextPlanPosition, useCreatePlan, usePlans } from './usePlans'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { getLinks, setLinks, type LibraryExercise } from '../lib/exerciseLibrary'
-import { planStarter } from '../lib/starterSets'
-import { uniquePlanName, type PlanPreset } from '../lib/planBuilder'
+import { STARTER_TEMPLATES, planStarter } from '../lib/starterSets'
+import { uniquePlanName } from '../lib/planBuilder'
+import type { DraftDay } from '../lib/newPlan'
 
 export interface Built {
   id: string
@@ -15,8 +16,8 @@ export interface Built {
 }
 
 /**
- * Legt einen fertigen Plan in einem Rutsch an: aus einer Vorlage (fehlende Übungen
- * kommen aus der Bibliothek) oder aus einer Liste eigener Übungen.
+ * Legt Trainingstage in einem Rutsch an: aus Vorlagen (fehlende Übungen kommen aus der
+ * Bibliothek) oder aus einer Liste eigener Übungen.
  */
 export function usePlanBuilder() {
   const { data: mine } = useExercises()
@@ -29,40 +30,69 @@ export function usePlanBuilder() {
 
   const taken = () => (plans ?? []).map((p) => p.name)
 
-  async function fromExercises(wanted: string, ids: string[]): Promise<Built> {
-    const name = uniquePlanName(wanted, taken())
-    const plan = await createPlan.mutateAsync({ name, position: nextPlanPosition(plans) })
+  /** Trainingstag samt Übungen – klappen die Übungen nicht, den halben Tag wieder entfernen. */
+  async function insertDay(name: string, position: number, ids: string[]): Promise<string> {
+    const plan = await createPlan.mutateAsync({ name, position })
     if (ids.length) {
-      // Alle Übungen in einem Rutsch – klappt das nicht, den halben Plan wieder entfernen
       const { error } = await supabase
         .from('plan_exercises')
-        .insert(ids.map((exercise_id, position) => ({ user_id: user!.id, plan_id: plan.id, exercise_id, position })))
+        .insert(ids.map((exercise_id, i) => ({ user_id: user!.id, plan_id: plan.id, exercise_id, position: i })))
       if (error) {
         await supabase.from('plans').delete().eq('id', plan.id)
-        await qc.invalidateQueries({ queryKey: ['plans'] })
         throw error
       }
-      await qc.invalidateQueries({ queryKey: ['plans'] })
     }
-    return { id: plan.id as string, name }
+    return plan.id as string
   }
 
-  async function fromPreset(preset: PlanPreset, library: LibraryExercise[]): Promise<Built> {
-    setBusy(preset.id)
+  /**
+   * Trainingstage aus dem Entwurf anlegen (vorhandene bleiben) – liefert die IDs in Reihenfolge. Übungen, die in
+   * mehreren Vorlagen vorkommen, entstehen nur einmal. Klappt etwas nicht, verschwinden halbe Trainingstage wieder.
+   */
+  async function buildDays(days: DraftDay[], library: LibraryExercise[] | null): Promise<string[]> {
+    setBusy('days')
+    const made: string[] = []
     try {
-      const prep = planStarter(preset.template, mine ?? [], [], library, getLinks())
-      const idByLib = new Map(prep.existing)
-      const links: Record<string, string> = {}
-      for (const c of prep.create) {
-        const created = await createEx.mutateAsync(c.input)
-        idByLib.set(c.lib, created.id)
-        links[created.id] = c.lib
+      const templates = days.flatMap((d) =>
+        d.from.kind === 'template' ? [{ name: d.key, exercises: d.from.exercises }] : [],
+      )
+      const idByLib = new Map<string, string>()
+      if (templates.length) {
+        if (!library) throw new Error('Vorlagen sind noch nicht geladen')
+        const prep = planStarter({ ...STARTER_TEMPLATES[0], plans: templates }, mine ?? [], [], library, getLinks())
+        for (const [lib, id] of prep.existing) idByLib.set(lib, id)
+        const links: Record<string, string> = {}
+        for (const c of prep.create) {
+          const created = await createEx.mutateAsync(c.input)
+          idByLib.set(c.lib, created.id)
+          links[created.id] = c.lib
+        }
+        if (Object.keys(links).length) setLinks(links)
       }
-      if (Object.keys(links).length) setLinks(links)
-      const libs = prep.plans[0]?.libs ?? []
-      const ids = libs.map((l) => idByLib.get(l)).filter((x): x is string => !!x)
-      return await fromExercises(preset.name, ids)
+      const names = taken()
+      let position = nextPlanPosition(plans)
+      const out: string[] = []
+      for (const d of days) {
+        if (d.from.kind === 'own') {
+          out.push(d.from.id)
+          continue
+        }
+        const ids =
+          d.from.kind === 'list'
+            ? d.from.ids
+            : d.from.exercises.map((e) => idByLib.get(e.lib)).filter((x): x is string => !!x)
+        const name = uniquePlanName(d.name, names)
+        names.push(name)
+        const id = await insertDay(name, position++, [...new Set(ids)])
+        made.push(id)
+        out.push(id)
+      }
+      return out
+    } catch (e) {
+      if (made.length) await supabase.from('plans').delete().in('id', made)
+      throw e
     } finally {
+      await qc.invalidateQueries({ queryKey: ['plans'] })
       setBusy(null)
     }
   }
@@ -70,11 +100,13 @@ export function usePlanBuilder() {
   async function fromList(name: string, ids: string[], key = 'list'): Promise<Built> {
     setBusy(key)
     try {
-      return await fromExercises(name, ids)
+      const unique = uniquePlanName(name, taken())
+      return { id: await insertDay(unique, nextPlanPosition(plans), ids), name: unique }
     } finally {
+      await qc.invalidateQueries({ queryKey: ['plans'] })
       setBusy(null)
     }
   }
 
-  return { fromPreset, fromList, busy, ready: !!mine && !!plans }
+  return { buildDays, fromList, busy, ready: !!mine && !!plans }
 }
