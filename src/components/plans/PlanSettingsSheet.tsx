@@ -68,7 +68,7 @@ export function PlanSettingsSheet({
   async function removeProgram() {
     const yes = await askConfirm({
       title: `„${program.name}“ löschen?`,
-      text: 'Nur der Plan wird gelöscht – deine Trainingstage und Trainings bleiben.',
+      text: 'Nur der Plan wird gelöscht – die Trainings darin und dein Verlauf bleiben.',
       confirm: 'Löschen',
       danger: true,
     })
@@ -84,7 +84,7 @@ export function PlanSettingsSheet({
       busy={busy}
       footer={
         <button className="btn-primary h-[54px] w-full text-base" onClick={submit} disabled={busy || !ok}>
-          {ok ? 'Speichern' : 'Wähle mindestens einen Tag'}
+          {ok ? 'Speichern' : 'Wähle mindestens ein Training'}
         </button>
       }
     >
@@ -102,7 +102,7 @@ export function PlanSettingsSheet({
       </section>
       {days.length > 1 && (
         <section className="space-y-2.5">
-          <Label className="px-1">Reihenfolge der Trainingstage</Label>
+          <Label className="px-1">Reihenfolge der Trainings</Label>
           <ExerciseSortList
             rows={days.map((d) => ({ id: d.id, title: d.name }))}
             onMove={(from, to) =>

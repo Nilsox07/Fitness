@@ -18,6 +18,9 @@ import { Step } from './SetPlanSheet'
 
 export const WEEKDAY_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 
+/** „Ganzkörper A“ → „GK A“, damit der Unterschied in schmale Kästchen passt. */
+export const shortDay = (name: string) => (name.startsWith('Ganzkörper ') ? `GK ${name.slice(11)}` : name)
+
 /** Mo–So als Säulen zum Antippen: Training voll, Ruhetag flach. */
 export function WeekTiles({
   labels,
@@ -53,7 +56,7 @@ export function WeekTiles({
             {name ? (
               // hochkant: so passt auch „Oberkörper“ in eine schmale Säule
               <span className="max-h-[76px] rotate-180 truncate text-[12px] font-semibold [writing-mode:vertical-rl]">
-                {name}
+                {shortDay(name)}
               </span>
             ) : (
               <Moon size={14} />

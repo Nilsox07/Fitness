@@ -40,7 +40,7 @@ const NONE: ReadonlySet<number> = new Set()
 /**
  * Pläne: oben der Plan (Hauptkarte mit Start), darunter seine Trainingstage – aufklappen, Übungen direkt
  * hinzufügen, Sätze festlegen –, die Woche, dann weitere Pläne und nicht eingeplante Trainingstage. ?program=<id> zeigt einen anderen Plan
- * genauso, ?program=new legt einen an (ohne Pläne gleich hier), ?rhythm=1 springt zur Woche,
+ * genauso, ?program=new legt einen an, ?rhythm=1 springt zur Woche,
  * ?edit=<id> den Trainingstag-Editor.
  */
 export default function PlansNew() {
@@ -170,9 +170,9 @@ export default function PlansNew() {
   /** Trainingstag anlegen (falls neu) und in den gezeigten Plan aufnehmen. */
   const addDay = (day: DraftDay) =>
     run(async () => {
+      if (!program) return
       const [id] = await builder.buildDays([day], templateItems(day).length ? await loadLibrary() : null)
       setAdding(false)
-      if (!program) return
       const next = addDayToProgram(program, id)
       await programs.upsert(next)
       setAdded({ program: next.id, id })
@@ -184,17 +184,20 @@ export default function PlansNew() {
 
   const editPlan = editId ? plans?.find((p) => p.id === editId) : undefined
 
-  // Links von außen: ?new=1 (Suche) = Trainingstag hinzufügen, ?rhythm=1 = Woche
+  // Links von außen: ?new=1 (Suche) = Training hinzufügen, ?rhythm=1 = Woche
   const wantsNew = params.get('new') === '1'
   const wantsRhythm = params.get('rhythm') === '1'
+  const hasProgram = !!program
   useEffect(() => {
-    if (!wantsNew && !wantsRhythm) return
+    if ((!wantsNew && !wantsRhythm) || !programs.ready) return
+    // Ein Training gehört immer in einen Plan – ohne Plan entsteht erst der
+    if (wantsNew && !hasProgram) return setParams({ program: 'new' }, { replace: true })
     if (wantsNew) setAdding(true)
     // erst scrollen, wenn die Seite steht
-    else if (!programs.ready || !plans) return
+    else if (!plans) return
     else window.setTimeout(() => weekRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 100)
     setParams({}, { replace: true })
-  }, [wantsNew, wantsRhythm, setParams, programs.ready, plans])
+  }, [wantsNew, wantsRhythm, hasProgram, setParams, programs.ready, plans])
 
   // Editor-ID zeigt auf gelöschten/unbekannten Trainingstag → Parameter still entfernen.
   useEffect(() => {
@@ -214,6 +217,7 @@ export default function PlansNew() {
     return (
       <PlanEditor
         plan={editPlan}
+        inPrograms={programs.programs.filter((p) => p.dayIds.includes(editPlan.id)).map((p) => p.name)}
         exercises={exercises ?? []}
         onBack={closeSub}
         onStart={() => startPlan(editPlan)}
@@ -221,10 +225,10 @@ export default function PlansNew() {
       />
     )
 
-  // Neuer Plan – ohne einen einzigen Trainingstag ist das gleich der Einstieg
-  if (programParam === 'new' || (!plans?.length && !programs.programs.length && !adding))
+  if (programParam === 'new')
     return (
       <NewPlan
+        onClose={closeSub}
         onDone={() => {
           setParams({}, { replace: true })
           toTop()
@@ -265,13 +269,15 @@ export default function PlansNew() {
           >
             <List size={19} />
           </button>
-          <button
-            className="press flex h-11 items-center gap-1.5 rounded-full bg-cocoa pl-3.5 pr-4 text-sm font-semibold text-bg"
-            onClick={() => setParams({ program: 'new' })}
-          >
-            <Plus size={17} strokeWidth={2.5} />
-            Neuer Plan
-          </button>
+          {program && (
+            <button
+              className="press flex h-11 items-center gap-1.5 rounded-full bg-cocoa pl-3.5 pr-4 text-sm font-semibold text-bg"
+              onClick={() => setParams({ program: 'new' })}
+            >
+              <Plus size={17} strokeWidth={2.5} />
+              Neuer Plan
+            </button>
+          )}
         </div>
       </header>
 
@@ -294,7 +300,7 @@ export default function PlansNew() {
             style={enter(idx++)}
           />
           <section className="space-y-2.5" style={enter(idx++)}>
-            <SectionHead title="Trainingstage" />
+            <SectionHead title="Trainings in diesem Plan" />
             {dayList(days, program)}
             <button
               type="button"
@@ -302,7 +308,7 @@ export default function PlansNew() {
               onClick={() => setAdding(true)}
             >
               <Plus size={17} strokeWidth={2.5} />
-              Trainingstag hinzufügen
+              Training hinzufügen
             </button>
           </section>
           {days.length > 0 && (
@@ -321,14 +327,16 @@ export default function PlansNew() {
         </>
       ) : (
         <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa" style={enter(idx++)}>
-          <h2 className="text-[28px] font-bold leading-tight tracking-[-0.03em]">Noch kein Plan</h2>
-          <p className="mt-1 text-sm text-bg/60 dark:text-cocoa-light">Zwei Fragen, dann steht er.</p>
+          <h2 className="text-[28px] font-bold leading-tight tracking-[-0.03em]">Dein erster Plan</h2>
+          <p className="mt-1 text-sm text-bg/60 dark:text-cocoa-light">
+            Buddy geht ihn Schritt für Schritt mit dir durch.
+          </p>
           <button
             className="btn-primary mt-4 h-[54px] w-full gap-2 text-base"
             onClick={() => setParams({ program: 'new' })}
           >
             <Plus size={18} strokeWidth={2.5} />
-            Plan anlegen
+            Neuen Plan anlegen
           </button>
         </section>
       )}
@@ -363,7 +371,7 @@ export default function PlansNew() {
               <span>
                 <span className="block text-[15px] font-semibold">Nicht eingeplant</span>
                 <span className="block text-xs text-cocoa-light">
-                  {unplanned.length} {unplanned.length === 1 ? 'Trainingstag' : 'Trainingstage'} in keinem Plan
+                  {unplanned.length} {unplanned.length === 1 ? 'Training' : 'Trainings'} in keinem Plan
                 </span>
               </span>
               <ChevronDown
@@ -372,7 +380,7 @@ export default function PlansNew() {
               />
             </button>
           ) : (
-            <SectionHead title="Trainingstage" />
+            <SectionHead title="Trainings ohne Plan" />
           )}
           {(showUnplanned || !program) && dayList(unplanned, null)}
         </section>

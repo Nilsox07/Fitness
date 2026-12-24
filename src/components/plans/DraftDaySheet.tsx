@@ -79,7 +79,7 @@ export function DraftDaySheet({
 
   return (
     <PremiumSheet
-      title={isNew ? 'Neuer Trainingstag' : 'Trainingstag'}
+      title={isNew ? 'Neues Training' : 'Training'}
       onClose={onClose}
       busy={busy}
       footer={
@@ -96,8 +96,8 @@ export function DraftDaySheet({
       <div className="card">
         <input
           className="input text-[17px] font-semibold"
-          placeholder={`Name, z. B. ${base.name}`}
-          aria-label="Name des Trainingstags"
+          placeholder={isNew ? 'Name, z. B. Push' : base.name}
+          aria-label="Name des Trainings"
           value={name}
           maxLength={60}
           onChange={(e) => setName(e.target.value)}
@@ -150,7 +150,7 @@ export function DraftDaySheet({
       </section>
       {base.from.kind === 'own' && !same && (
         <p className="px-1 text-xs text-cocoa-light">
-          Wird als eigener Tag gespeichert – dein bisheriger „{base.name}“ bleibt, wie er ist.
+          Wird als neues Training gespeichert – dein bisheriges „{base.name}“ bleibt, wie es ist.
         </p>
       )}
     </PremiumSheet>

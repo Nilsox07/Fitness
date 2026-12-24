@@ -84,18 +84,21 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 
 ## Pläne
 
-- **Neuer Plan = eine Seite, zwei Tipps** (`NewPlan`): Wochenzahl, Aufteilung – Trainingstage samt Übungen entstehen
-  beim Anlegen. Alles Weitere (Tage tauschen, eigene Aufteilung) ist freiwillig. Nie erst leere Hüllen anlegen lassen.
-- **Eigener Plan** steht dort an erster Stelle: Tag benennen, Übungen der Reihe nach antippen (Zahl = Platz), am Griff
-  sortieren (`DraftDaySheet`, `ExerciseSortList`). Fehlende Übungen legt man in der Auswahl selbst an.
-- **Übersicht zeigt jeden Trainingstag nur einmal**: Hauptkarte (Name, Woche, nächster Tag mit Start), darunter die
-  Tage zum Aufklappen mit „Übung“ und „Bearbeiten“. Andere Pläne sehen geöffnet genauso aus. Der Name liegt
+- **Begriffe:** Ein **Plan** besteht aus **Trainings** (Push, Pull …). „Trainingstag“ heißt nur noch ein Kalendertag, an
+  dem trainiert wird. Trainings legt man immer in einem Plan an; das Training sagt oben, zu welchem Plan es gehört.
+- **Neuer Plan = Schritt für Schritt** (`NewPlan`, Vollbild über der Seite): eine Frage je Bildschirm, jede mit „Weiter“
+  bestätigt – Start, wie oft, Aufteilung (nur fertiger Plan), Trainings, wann, prüfen. Gespeichert wird erst am Ende,
+  alles auf einmal. Zurück verliert nichts. Ohne Plan zeigt die Seite nur „Neuen Plan anlegen“.
+- **Selbst zusammenstellen:** Training benennen, Übungen der Reihe nach antippen (Zahl = Platz), am Griff sortieren
+  (`DraftDaySheet`, `ExerciseSortList`). Fehlende Übungen legt man in der Auswahl selbst an.
+- **Übersicht zeigt jedes Training nur einmal**: Hauptkarte (Name, Woche, nächstes Training mit Start), darunter die
+  Trainings zum Aufklappen mit „Übung“ und „Bearbeiten“. Andere Pläne sehen geöffnet genauso aus. Der Name liegt
   hinter dem Stift (`PlanSettingsSheet`).
 - **Sätze je Übung** (`SetPlanSheet`): Übung antippen → Arbeits-, Drop- und Aufwärmsätze, bis Versagen, Supersatz.
   Ohne Vorgabe bleibt es automatisch (wie letztes Mal). Als `SetStrip` überall gleich gezeichnet.
 - **Woche** (`WeekPlan`) steht auf der Seite und gilt sofort: „Flexibel“ oder „Feste Tage“ – mehr Modi nur hinter dem
   Stift. Flexibel fragt nur „wie oft pro Woche“, Reihenfolge egal; ein Soll je Training ist freiwillig (Schalter).
-- **Neuer Trainingstag ist sofort dabei** (`addDayToProgram`): flexibel läuft er mit, bei festen Tagen landet er auf
+- **Neues Training ist sofort dabei** (`addDayToProgram`): flexibel läuft es mit, bei festen Tagen landet es auf
   einem freien Tag (Hinweis unter der Woche). Getauschte Trainings gleicht `todayPlan` innerhalb der Woche aus.
 
 ## Rückblick (Monat & Jahr)

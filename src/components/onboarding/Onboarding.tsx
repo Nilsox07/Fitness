@@ -509,7 +509,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <MyBuddy size={140} mood="cheer" />
           <h1 className="text-[30px] font-bold leading-[1.1] tracking-[-0.035em]">Neuer Plan steht!</h1>
-          <p className="max-w-[18rem] text-[15px] text-cocoa-light">Pläne und Trainingstage sind aktualisiert.</p>
+          <p className="max-w-[18rem] text-[15px] text-cocoa-light">Er ist jetzt dein aktiver Plan.</p>
           {a.limits && <LimitsHint note={limitsNote} />}
         </div>
         <button
@@ -578,7 +578,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
               {questions} kurze Fragen, dann steht dein persönlicher Plan. Dauert etwa zwei Minuten.
             </p>
             <div className="mt-6 w-full divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream text-left">
-              <Perk icon={Dumbbell} title="Dein Trainingsplan" sub="Trainingstage, Übungen, Wiederholungen" />
+              <Perk icon={Dumbbell} title="Dein Trainingsplan" sub="Trainings, Übungen, Wiederholungen" />
               <Perk icon={Target} title="Deine Ziele" sub="Kalorien, Eiweiß und Wunschgewicht" />
               <Perk icon={TrendingUp} title="Dein Fortschritt" sub="Rekorde, Serien und Verlauf" />
             </div>
@@ -959,7 +959,7 @@ function Screen({ children }: { children: ReactNode }) {
 }
 
 /** Buddy sagt eine Zeile, darunter die Frage. `compact`: Buddy neben Titel und Zeile (Plan-Bildschirm). */
-function Ask({
+export function Ask({
   mood,
   say,
   title,

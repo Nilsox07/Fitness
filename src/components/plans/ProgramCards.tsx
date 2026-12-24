@@ -133,7 +133,7 @@ export function PausedPrograms({
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-semibold">{p.name}</span>
                 <span className="block truncate text-xs text-cocoa-light">
-                  {names.length ? names.join(' · ') : 'Noch keine Trainingstage'}
+                  {names.length ? names.join(' · ') : 'Noch keine Trainings'}
                 </span>
               </span>
               <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />

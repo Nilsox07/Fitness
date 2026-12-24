@@ -51,7 +51,7 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
     sub = 'Übungen und Gewichte stehen dann bereit'
     button = (
       <div className="grid grid-cols-[1fr_auto] gap-2">
-        <button className="btn-primary h-[54px] gap-2 text-base" onClick={() => navigate('/plans')}>
+        <button className="btn-primary h-[54px] gap-2 text-base" onClick={() => navigate('/plans?program=new')}>
           <Plus size={18} strokeWidth={2.6} /> Plan erstellen
         </button>
         <button
@@ -104,9 +104,9 @@ export function TrainingHero({ t, style }: { t: TodaySummary; style?: CSSPropert
           <button
             className="press h-[54px] rounded-full bg-bg/[0.12] px-5 text-[15px] font-semibold dark:bg-white/10"
             onClick={() => setPickOpen(true)}
-            aria-label="Anderen Trainingstag wählen"
+            aria-label="Anderes Training wählen"
           >
-            Anderer
+            Anderes
           </button>
         )}
       </div>

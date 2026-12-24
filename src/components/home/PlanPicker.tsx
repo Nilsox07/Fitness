@@ -88,18 +88,18 @@ export function PlanPickerSheet({
   }
 
   return (
-    <Sheet title="Trainingstag wählen" onClose={onClose}>
+    <Sheet title="Training wählen" onClose={onClose}>
       <div className="space-y-2">
         {grouped && <Label className="px-1">{programName ? `Aus „${programName}“` : 'Aus deinem Plan'}</Label>}
         {mine.map(row)}
-        {grouped && <Label className="px-1 pt-3">Andere Trainingstage</Label>}
+        {grouped && <Label className="px-1 pt-3">Andere Trainings</Label>}
         {others.map(row)}
         <button
           type="button"
           className="press flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold"
           onClick={() => navigate('/plans?new=1')}
         >
-          <Plus size={17} strokeWidth={2.5} /> Trainingstag hinzufügen
+          <Plus size={17} strokeWidth={2.5} /> Training hinzufügen
         </button>
       </div>
     </Sheet>

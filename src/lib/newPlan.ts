@@ -1,5 +1,5 @@
-// „Neuer Plan“ auf einer Seite: Wie oft? → Aufteilung antippen → fertig. Trainingstage samt Übungen entstehen
-// beim Anlegen in einem Rutsch (usePlanBuilder). Reine Logik – getestet in newPlan.test.ts.
+// „Neuer Plan“ Schritt für Schritt: Start → wie oft → Aufteilung → Trainings → wann → prüfen. Trainings samt Übungen
+// entstehen beim Anlegen in einem Rutsch (usePlanBuilder). Reine Logik – getestet in newPlan.test.ts.
 
 import { normalize } from './exerciseLibrary'
 import { STARTER_TEMPLATES, type StarterTemplate } from './starterSets'
@@ -21,6 +21,13 @@ export interface DraftDay {
     | { kind: 'list'; ids: string[] }
     /** selbst zusammengestellt bzw. eine geänderte Vorlage – in dieser Reihenfolge */
     | { kind: 'items'; items: DraftItem[] }
+}
+
+export type PlanStep = 'start' | 'often' | 'split' | 'trainings' | 'when' | 'check'
+
+/** Fragen beim Anlegen; die Aufteilung gibt es nur beim fertigen Plan. */
+export function planSteps(ready: boolean): PlanStep[] {
+  return ['start', 'often', ...(ready ? (['split'] as const) : []), 'trainings', 'when', 'check']
 }
 
 export type SplitId = 'fullbody' | 'upperlower' | 'ppl' | 'mixed'
@@ -140,12 +147,12 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   return next
 }
 
-/** Nächster freier Name: „Tag 1“, „Tag 2“ … */
+/** Nächster freier Name: „Training 1“, „Training 2“ … */
 export function nextDayName(taken: readonly string[]): string {
   const used = new Set(taken.map(normalize))
   let n = taken.length + 1
-  while (used.has(normalize(`Tag ${n}`))) n++
-  return `Tag ${n}`
+  while (used.has(normalize(`Training ${n}`))) n++
+  return `Training ${n}`
 }
 
 /** Wochenablauf einer Aufteilung, z. B. 4× Ober/Unter → O U O U (für die kleine Vorschau). */

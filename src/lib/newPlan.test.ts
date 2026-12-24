@@ -7,6 +7,7 @@ import {
   splitDays,
   splitsFor,
   startSchedule,
+  planSteps,
   suggestionDays,
   templateItems,
   weekPattern,
@@ -45,6 +46,13 @@ describe('Neuer Plan', () => {
   })
 })
 
+describe('Schritte', () => {
+  it('Aufteilung nur beim fertigen Plan', () => {
+    expect(planSteps(true)).toEqual(['start', 'often', 'split', 'trainings', 'when', 'check'])
+    expect(planSteps(false)).toEqual(['start', 'often', 'trainings', 'when', 'check'])
+  })
+})
+
 describe('Eigener Tag', () => {
   it('Vorlagen-Übungen, die es schon gibt, werden zu eigenen – ohne Doppelte', () => {
     const push = splitDays(splitsFor(6)[0], [])[0]
@@ -59,7 +67,7 @@ describe('Eigener Tag', () => {
   it('verschieben und benennen', () => {
     expect(moveItem(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a'])
     expect(moveItem(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])
-    expect(nextDayName([])).toBe('Tag 1')
-    expect(nextDayName(['Push', 'tag 3'])).toBe('Tag 4')
+    expect(nextDayName([])).toBe('Training 1')
+    expect(nextDayName(['Push', 'training 3'])).toBe('Training 4')
   })
 })

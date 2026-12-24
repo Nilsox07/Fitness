@@ -57,7 +57,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   {
     id: 'plans',
     label: 'Pläne',
-    sub: 'Trainingspläne erstellen & bearbeiten',
+    sub: 'Deine Trainings und Wochen',
     section: 'Training',
     to: '/plans',
     keywords: 'plan split push pull beine ganzkörper ki plan',
@@ -73,7 +73,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   },
   {
     id: 'program-switch',
-    label: 'Trainingsplan wechseln',
+    label: 'Plan wechseln',
     sub: 'Einen Plan aktivieren, die anderen pausieren',
     section: 'Training',
     to: '/plans',
@@ -89,8 +89,8 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   },
   {
     id: 'program-new',
-    label: 'Neuer Trainingsplan',
-    sub: 'Eigene Übungen oder fertige Aufteilung',
+    label: 'Neuer Plan',
+    sub: 'Schritt für Schritt: fertig oder selbst gebaut',
     section: 'Training',
     to: '/plans?program=new',
     keywords: 'trainingsplan erstellen anlegen neu programm eigener selbst eigene übungen reihenfolge trainingstage häufigkeit pro woche zweimal rhythmus',
@@ -437,7 +437,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   },
   {
     id: 'plan-new',
-    label: 'Neuer Trainingstag',
+    label: 'Training zum Plan hinzufügen',
     sub: 'Vorlage antippen, aus einem Training oder selbst',
     section: 'Training',
     to: '/plans?new=1',

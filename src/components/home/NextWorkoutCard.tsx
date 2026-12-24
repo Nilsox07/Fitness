@@ -95,7 +95,7 @@ export function NextWorkoutCard({
             </p>
             <button
               className="btn-primary relative mt-4 w-full gap-2 py-3.5 text-base"
-              onClick={() => navigate('/plans')}
+              onClick={() => navigate('/plans?program=new')}
             >
               <Plus size={18} strokeWidth={2.5} />
               Plan erstellen
@@ -194,7 +194,7 @@ export function NextWorkoutCard({
           disabled={busy}
         >
           <ListChecks size={16} className="shrink-0" />
-          <span className="truncate">Anderer Tag</span>
+          <span className="truncate">Anderes Training</span>
         </button>
         <button className="btn-ghost w-full gap-2 bg-cream px-3 text-[15px]" onClick={onStartFree} disabled={busy}>
           <Dumbbell size={16} className="shrink-0" />
@@ -206,7 +206,7 @@ export function NextWorkoutCard({
       {(others.length > 0 || extras.length > 0) && (
         <div className="space-y-2.5 pt-2">
           <SectionHead
-            title={others.length > 0 ? 'Weitere Trainingstage' : 'Mehr'}
+            title={others.length > 0 ? 'Weitere Trainings' : 'Mehr'}
             action="Alle Pläne"
             onAction={() => navigate('/plans')}
           />

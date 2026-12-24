@@ -23,6 +23,7 @@ export function PlanEditor({
   onBack,
   onStart,
   autoPick = false,
+  inPrograms = [],
 }: {
   plan: PlanWithExercises
   exercises: Exercise[]
@@ -30,6 +31,8 @@ export function PlanEditor({
   onStart: () => void
   /** Neuer leerer Plan: Übungsauswahl sofort öffnen */
   autoPick?: boolean
+  /** Namen der Pläne, in denen das Training steckt */
+  inPrograms?: readonly string[]
 }) {
   const renamePlan = useRenamePlan()
   const deletePlan = useDeletePlan()
@@ -58,7 +61,7 @@ export function PlanEditor({
   async function removePlan() {
     const ok = await askConfirm({
       title: `„${plan.name}“ löschen?`,
-      text: 'Er fällt auch aus deinen Plänen. Deine Übungen und alle Trainings bleiben erhalten.',
+      text: 'Es fällt auch aus deinen Plänen. Deine Übungen und dein Verlauf bleiben erhalten.',
       confirm: 'Löschen',
       danger: true,
     })
@@ -78,10 +81,12 @@ export function PlanEditor({
         style={enter(0)}
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">Trainingstag</p>
+          <p className="min-w-0 truncate text-[13px] font-medium text-bg/60 dark:text-cocoa-light">
+            {inPrograms.length ? `Training in „${inPrograms.join('“ und „')}“` : 'Training ohne Plan'}
+          </p>
           <button
             className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bg/10 transition active:scale-90 dark:bg-white/10"
-            aria-label="Trainingstag löschen"
+            aria-label="Training löschen"
             onClick={removePlan}
             disabled={deletePlan.isPending}
           >
@@ -91,7 +96,7 @@ export function PlanEditor({
         <label className="group relative -mt-1 flex items-center gap-2">
           <input
             className="min-w-0 flex-1 rounded-xl bg-transparent py-0.5 text-[32px] font-bold leading-tight tracking-[-0.035em] outline-none placeholder:text-bg/40 focus:bg-bg/10 focus:px-2 dark:placeholder:text-cocoa-muted dark:focus:bg-white/10"
-            aria-label="Name des Trainingstags"
+            aria-label="Name des Trainings"
             placeholder="Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -162,7 +167,7 @@ export function PlanEditor({
             tapLabel="– Sätze festlegen"
           />
         ) : (
-          <p className="px-1 text-sm text-cocoa-light">Noch keine Übungen an diesem Trainingstag.</p>
+          <p className="px-1 text-sm text-cocoa-light">Noch keine Übungen in diesem Training.</p>
         )}
         <button
           type="button"

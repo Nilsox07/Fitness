@@ -84,7 +84,7 @@ export function DayPickSheet({
 
       {own.length > 0 && (
         <section className="space-y-2.5">
-          <Label className="px-1">Deine Trainingstage</Label>
+          <Label className="px-1">Deine Trainings</Label>
           <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
             {own.map((p) => (
               <Row
@@ -101,7 +101,7 @@ export function DayPickSheet({
 
       {recent.length > 0 && (
         <section className="space-y-2.5">
-          <Label className="px-1">Aus einem Training</Label>
+          <Label className="px-1">Aus deinem Verlauf</Label>
           <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
             {recent.map((r) => (
               <Row

@@ -102,7 +102,7 @@ export function RhythmFields({
   const [pick, setPick] = useState<PickTarget | null>(null)
   const { type, steps, anchor } = draft
   const dayIds = days.map((d) => d.id)
-  const nameOf = (id: string | null) => (id ? (days.find((p) => p.id === id)?.name ?? 'Trainingstag') : 'Ruhetag')
+  const nameOf = (id: string | null) => (id ? (days.find((p) => p.id === id)?.name ?? 'Training') : 'Ruhetag')
   const set = (patch: Partial<RhythmDraft>) => onChange({ ...draft, ...patch })
 
   const schedule = draftToSchedule(draft, dayIds)
@@ -173,7 +173,7 @@ export function RhythmFields({
           ))}
         </div>
         <p className="text-xs text-cocoa-light">
-          {days.length === 0 ? 'Wähle oben zuerst Trainingstage aus.' : TYPES.find((t) => t.v === type)!.hint}
+          {days.length === 0 ? 'Wähle oben zuerst Trainings aus.' : TYPES.find((t) => t.v === type)!.hint}
         </p>
       </div>
 
@@ -322,7 +322,7 @@ export function RhythmFields({
             )}
           </div>
           {!hasTraining ? (
-            <p className="text-sm text-cocoa-light">Wähle mindestens einen Trainingstag.</p>
+            <p className="text-sm text-cocoa-light">Wähle mindestens ein Training.</p>
           ) : (
             <ul className="grid grid-cols-7 gap-1" aria-label="Vorschau der nächsten 7 Tage">
               {preview.map((d, k) => {
