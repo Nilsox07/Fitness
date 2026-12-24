@@ -16,6 +16,7 @@ import {
   todayPlan,
   upcoming,
   weekdayIndex,
+  weeklyGoal,
   type HistoryEntry,
   type Schedule,
 } from './schedule'
@@ -206,6 +207,50 @@ export function prefillWeekdays(
   const n = Math.max(1, Math.min(7, Math.round(goal) || order.length))
   SPREAD[n].forEach((d, i) => (out[d] = order[i % order.length]))
   return out
+}
+
+/** Auf feste Wochentage umstellen – gut verteilt vorbelegt. */
+export function toWeekdays(p: Program): Program {
+  const goal = isConfigured(p.schedule) ? weeklyGoal(p.schedule) : p.dayIds.length
+  const per = p.schedule?.type === 'flexible' ? p.schedule.perDay : undefined
+  return {
+    ...p,
+    schedule: { type: 'weekdays', days: prefillWeekdays(p.dayIds, per ?? defaultPerDay(p.dayIds, goal), goal) },
+  }
+}
+
+/** Zurück auf flexibel: Wochenzahl und Häufigkeit je Trainingstag bleiben, wie sie waren. */
+export function toFlexible(p: Program): Program {
+  const goal = isConfigured(p.schedule) ? weeklyGoal(p.schedule) : p.dayIds.length
+  if (!p.dayIds.length) return { ...p, schedule: { type: 'flexible', perWeek: Math.max(1, goal) } }
+  const days = p.schedule?.type === 'weekdays' ? p.schedule.days : null
+  const perDay = days
+    ? syncPerDay(Object.fromEntries(p.dayIds.map((id) => [id, days.filter((d) => d === id).length])), p.dayIds)
+    : defaultPerDay(p.dayIds, goal)
+  return { ...p, schedule: { type: 'flexible', perWeek: Math.min(7, perDayTotal(perDay)), perDay } }
+}
+
+/** Einen Wochentag belegen (null = Ruhetag). */
+export function setWeekday(p: Program, i: number, dayId: string | null): Program {
+  const days = p.schedule?.type === 'weekdays' ? p.schedule.days : Array<string | null>(7).fill(null)
+  return { ...p, schedule: { type: 'weekdays', days: days.map((d, k) => (k === i ? dayId : d)) } }
+}
+
+/** Häufigkeit eines Trainingstags im flexiblen Plan (1–7, zusammen höchstens 7). */
+export function setDayFrequency(p: Program, dayId: string, n: number): Program {
+  const cur = p.schedule?.type === 'flexible' ? p.schedule : null
+  const perDay = cur?.perDay
+    ? syncPerDay(cur.perDay, p.dayIds)
+    : defaultPerDay(p.dayIds, cur?.perWeek ?? p.dayIds.length)
+  const rest = perDayTotal(perDay) - (perDay[dayId] ?? 0)
+  const next = { ...perDay, [dayId]: Math.max(1, Math.min(7 - rest, n)) }
+  return { ...p, schedule: { type: 'flexible', perWeek: Math.min(7, perDayTotal(next)), perDay: next } }
+}
+
+/** Trainingstage im Wechsel auf angetippte Wochentage verteilen (true = Training). */
+export function spreadOnWeekdays(on: readonly boolean[], dayIds: readonly string[]): (string | null)[] {
+  let k = 0
+  return Array.from({ length: 7 }, (_, i) => (on[i] && dayIds.length ? dayIds[k++ % dayIds.length] : null))
 }
 
 /** Name ohne Doppelung, z. B. „Ganzkörper 3× (2)“. */

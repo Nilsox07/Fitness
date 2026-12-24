@@ -15,15 +15,20 @@ import {
   type SplitId,
   type SplitOption,
 } from '../../lib/newPlan'
-import { LEGACY_PROGRAM_NAME, newProgramId } from '../../lib/programs'
+import { LEGACY_PROGRAM_NAME, newProgramId, prefillWeekdays, spreadOnWeekdays } from '../../lib/programs'
 import { useLibrary } from '../library/useLibrary'
 import { openPlanWizard } from '../onboarding/Onboarding'
 import { PlusBadge } from '../premium/PlusBadge'
+import { SEG_TRACK, segBtn } from '../profile/ui'
 import { Label, SectionHead } from '../ui/f2'
+import { WeekTiles } from './WeekPlan'
 import { enter } from '../exercises/muscle'
 import { Sheet } from '../workout/Sheet'
 import { AiPlanGeneratorBody } from './AiPlanGenerator'
 import { DayPickSheet, exerciseNames } from './DayPickSheet'
+
+/** n gut verteilte Trainingstage in der Woche. */
+const spreadDays = (n: number) => prefillWeekdays(['x'], { x: n }, n).map(Boolean)
 
 /**
  * Neuer Plan auf einer Seite: Wochenzahl antippen, Aufteilung antippen, anlegen. Die Trainingstage samt
@@ -43,6 +48,8 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
   /** null = unverändert aus der Aufteilung */
   const [edited, setEdited] = useState<DraftDay[] | null>(null)
   const [pick, setPick] = useState<null | 'add' | string>(null)
+  /** feste Wochentage (Mo–So, true = Training); null = flexibel */
+  const [fixed, setFixed] = useState<boolean[] | null>(null)
   const [aiOpen, setAiOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -56,6 +63,7 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
 
   function changeWeek(n: number) {
     setPerWeek(n)
+    if (fixed) setFixed(spreadDays(n))
     // Eigene Zusammenstellung bleibt; sonst gilt die Empfehlung, außer die gewählte Aufteilung passt noch
     if (edited) return
     const next = splitsFor(n)
@@ -88,7 +96,9 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
           id: newProgramId(),
           name: split?.title ?? LEGACY_PROGRAM_NAME,
           dayIds: ids,
-          schedule: startSchedule(ids, perWeek),
+          schedule: fixed?.some(Boolean)
+            ? { type: 'weekdays', days: spreadOnWeekdays(fixed, ids) }
+            : startSchedule(ids, perWeek),
         },
         before,
       )
@@ -222,8 +232,52 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
         </div>
       </section>
 
-      {/* Selten: vorschlagen lassen */}
+      {/* 4. Freiwillig: feste Wochentage */}
       <section className="space-y-2.5" style={enter(3)}>
+        <SectionHead title="Wochentage" />
+        <div className="card space-y-4">
+          <div className={`${SEG_TRACK} grid-cols-2`} role="radiogroup" aria-label="Wochentage">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!fixed}
+              onClick={() => setFixed(null)}
+              className={segBtn(!fixed)}
+            >
+              Flexibel
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!!fixed}
+              onClick={() => setFixed((f) => f ?? spreadDays(perWeek))}
+              className={segBtn(!!fixed)}
+            >
+              Feste Tage
+            </button>
+          </div>
+          {fixed ? (
+            <WeekTiles
+              labels={spreadOnWeekdays(
+                fixed,
+                days.map((d) => d.name),
+              )}
+              onTap={(i) => {
+                const next = fixed.map((x, k) => (k === i ? !x : x))
+                const n = next.filter(Boolean).length
+                if (n === 0) return
+                setFixed(next)
+                setPerWeek(n)
+              }}
+            />
+          ) : (
+            <p className="text-sm text-cocoa-light">Du trainierst, wann es passt – Buddy schlägt vor, was dran ist.</p>
+          )}
+        </div>
+      </section>
+
+      {/* Selten: vorschlagen lassen */}
+      <section className="space-y-2.5" style={enter(4)}>
         <Label className="px-1">Lieber vorschlagen lassen</Label>
         <div className="divide-y divide-sand-dark/40 overflow-hidden rounded-[24px] bg-cream">
           <LinkRow

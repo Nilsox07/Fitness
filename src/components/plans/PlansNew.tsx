@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, ChevronDown, ChevronRight, List, Moon, Plus } from 'lucide-react'
+import { ChevronDown, List, Plus } from 'lucide-react'
 import { useExercises } from '../../hooks/useExercises'
 import { usePlans, type PlanWithPositions } from '../../hooks/usePlans'
 import { usePlanBuilder } from '../../hooks/usePlanBuilder'
@@ -10,7 +10,7 @@ import { errText } from '../../lib/errorText'
 import { sessionDates } from '../../lib/analytics'
 import { lastTopWeight } from '../../lib/trainingDetail'
 import { useAllSets } from '../../hooks/useWorkouts'
-import { WEEKDAY_SHORT, definesDays, upcoming, weekdayIndex, weeklyGoal } from '../../lib/schedule'
+import { definesDays, weekdayIndex, weeklyGoal } from '../../lib/schedule'
 import {
   addDayToProgram,
   dayRhythmLabel,
@@ -25,18 +25,22 @@ import type { PlanWithExercises, SetWithDate } from '../../types'
 import { loadLibrary } from '../../lib/exerciseLibrary'
 import { enter } from '../exercises/muscle'
 import { PlanDayList } from './PlanCard'
-import { Label, SectionHead } from '../ui/f2'
+import { SectionHead } from '../ui/f2'
 import { PlanEditor } from './PlanEditor'
 import { NewPlan } from './NewPlan'
 import { DayPickSheet } from './DayPickSheet'
 import { ExercisePickerSheet } from './ExercisePickerSheet'
 import { PlanSettingsSheet } from './PlanSettingsSheet'
+import { SetPlanSheet } from './SetPlanSheet'
+import { WeekPlan } from './WeekPlan'
 import { PausedPrograms, ProgramHero, whenLabel } from './ProgramCards'
+
+const NONE: ReadonlySet<number> = new Set()
 
 /**
  * Pläne: oben der Plan (Hauptkarte mit Start), darunter seine Trainingstage – aufklappen, Übungen direkt
- * hinzufügen –, dann weitere Pläne und nicht eingeplante Trainingstage. ?program=<id> zeigt einen anderen Plan
- * genauso, ?program=new legt einen an (ohne Pläne gleich hier), ?rhythm=1 öffnet Name & Rhythmus,
+ * hinzufügen, Sätze festlegen –, die Woche, dann weitere Pläne und nicht eingeplante Trainingstage. ?program=<id> zeigt einen anderen Plan
+ * genauso, ?program=new legt einen an (ohne Pläne gleich hier), ?rhythm=1 springt zur Woche,
  * ?edit=<id> den Trainingstag-Editor.
  */
 export default function PlansNew() {
@@ -54,7 +58,10 @@ export default function PlansNew() {
   const rhythm = useTrainingRhythm(today)
 
   const [adding, setAdding] = useState(false)
-  const [settings, setSettings] = useState(false)
+  const [settings, setSettings] = useState<false | 'plan' | 'rotation'>(false)
+  const weekRef = useRef<HTMLElement>(null)
+  /** Sätze einer Übung festlegen: Trainingstag + Übung */
+  const [setsFor, setSetsFor] = useState<{ day: string; ex: string } | null>(null)
   /** Trainingstag, zu dem gerade Übungen gewählt werden */
   const [pickFor, setPickFor] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -92,11 +99,16 @@ export default function PlansNew() {
     return n && plan ? { plan, when: whenLabel(n.offset, shiftDate(today, n.offset)) } : null
   }, [program, days, history, lastDone, today, trainedToday, planById])
   const doneWeek = useMemo(() => doneThisWeek(history, today, true), [history, today])
-  const week = useMemo(() => {
+  /** Wochentage (0 = Mo), an denen diese Woche schon trainiert wurde */
+  const trainedDays = useMemo(() => {
     const start = shiftDate(today, -weekdayIndex(today))
-    const done = sessionDates(allSets ?? []).filter((d) => d >= start && d <= today).length
-    return program ? { done, goal: weeklyGoal(program.schedule) } : null
-  }, [allSets, program, today])
+    return new Set(
+      sessionDates(allSets ?? [])
+        .filter((d) => d >= start && d <= today)
+        .map(weekdayIndex),
+    )
+  }, [allSets, today])
+  const week = program ? { done: trainedDays.size, goal: weeklyGoal(program.schedule) } : null
 
   const others = programs.programs.filter((p) => p.id !== program?.id)
   const planned = new Set(programs.programs.flatMap((p) => p.dayIds))
@@ -111,8 +123,10 @@ export default function PlansNew() {
   const startPlan = (plan: PlanWithExercises) => navigate('/', { state: { startPlanId: plan.id } })
   const toTop = () => document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' })
 
-  async function run(fn: () => Promise<unknown>) {
-    if (busy) return
+  /** `quick` = Einstellung, die sofort sichtbar ist: schnelles Tippen (−/+) nicht verschlucken */
+  async function run(fn: () => Promise<unknown>, quick = false) {
+    if (busy && !quick) return
+    if (quick) return void fn().catch((e) => setErr(`Hat nicht geklappt: ${errText(e, 'unbekannter Fehler')}`))
     setBusy(true)
     setErr(null)
     try {
@@ -144,15 +158,17 @@ export default function PlansNew() {
 
   const editPlan = editId ? plans?.find((p) => p.id === editId) : undefined
 
-  // Links von außen: ?new=1 (Suche) = Trainingstag hinzufügen, ?rhythm=1 = Name & Rhythmus
+  // Links von außen: ?new=1 (Suche) = Trainingstag hinzufügen, ?rhythm=1 = Woche
   const wantsNew = params.get('new') === '1'
   const wantsRhythm = params.get('rhythm') === '1'
   useEffect(() => {
     if (!wantsNew && !wantsRhythm) return
     if (wantsNew) setAdding(true)
-    else setSettings(true)
+    // erst scrollen, wenn die Seite steht
+    else if (!programs.ready || !plans) return
+    else window.setTimeout(() => weekRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 100)
     setParams({}, { replace: true })
-  }, [wantsNew, wantsRhythm, setParams])
+  }, [wantsNew, wantsRhythm, setParams, programs.ready, plans])
 
   // Editor-ID zeigt auf gelöschten/unbekannten Trainingstag → Parameter still entfernen.
   useEffect(() => {
@@ -203,9 +219,11 @@ export default function PlansNew() {
       onAddExercise={(p) => setPickFor(p.id)}
       onRemoveDay={inPlan ? (p) => removeDay(inPlan, p.id) : undefined}
       onStartDay={startPlan}
-      onOpenExercise={(id) => navigate(`/exercises/${id}`)}
+      onEditSets={(p, ex) => setSetsFor({ day: p.id, ex })}
     />
   )
+  const setsDay = setsFor ? planById.get(setsFor.day) : undefined
+  const setsEx = setsFor ? exById.get(setsFor.ex) : undefined
   const pickPlan = pickFor ? planById.get(pickFor) : undefined
 
   return (
@@ -244,7 +262,7 @@ export default function PlansNew() {
             next={next}
             week={week}
             busy={busy}
-            onEdit={() => setSettings(true)}
+            onEdit={() => setSettings('plan')}
             onStart={startPlan}
             onActivate={isActive ? undefined : () => activate(program.id)}
             style={enter(idx++)}
@@ -261,7 +279,18 @@ export default function PlansNew() {
               Trainingstag hinzufügen
             </button>
           </section>
-          {isActive && <WeekCard onOpen={() => setSettings(true)} style={enter(idx++)} />}
+          {days.length > 0 && (
+            <WeekPlan
+              program={program}
+              days={days}
+              today={weekdayIndex(today)}
+              done={isActive ? trainedDays : NONE}
+              onChange={(p) => run(() => programs.upsert(p), true)}
+              onRotation={() => setSettings('rotation')}
+              sectionRef={weekRef}
+              style={enter(idx++)}
+            />
+          )}
         </>
       ) : (
         <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa" style={enter(idx++)}>
@@ -335,10 +364,21 @@ export default function PlansNew() {
         />
       )}
       {pickPlan && <ExercisePickerSheet plan={pickPlan} exercises={exercises ?? []} onClose={() => setPickFor(null)} />}
+      {setsDay && setsEx && (
+        <SetPlanSheet
+          key={`${setsDay.id}-${setsEx.id}`}
+          day={setsDay}
+          exercise={setsEx}
+          exById={exById}
+          onOpenExercise={() => navigate(`/exercises/${setsEx.id}`)}
+          onClose={() => setSetsFor(null)}
+        />
+      )}
       {settings && program && (
         <PlanSettingsSheet
           key={program.id}
           program={program}
+          openRotation={settings === 'rotation'}
           onClose={() => setSettings(false)}
           onDeleted={() => {
             setSettings(false)
@@ -356,72 +396,4 @@ function dayNote(p: Program, dayId: string, done: ReadonlyMap<string, number> | 
   const goal = s?.type === 'flexible' ? s.perDay?.[dayId] : undefined
   if (goal && done) return `${Math.min(goal, done.get(dayId) ?? 0)} von ${goal} diese Woche`
   return dayRhythmLabel(s, dayId) ?? (definesDays(s) ? 'Nicht im Rhythmus' : null)
-}
-
-/** Karte „Nächste 7 Tage“ – nur bei festen Tagen oder Reihenfolge. */
-function WeekCard({ onOpen, style }: { onOpen: () => void; style?: CSSProperties }) {
-  const today = trainingDay()
-  const { schedule, history } = useTrainingRhythm(today)
-  const { data: plans } = usePlans()
-  const nameOf = (id: string) => plans?.find((p) => p.id === id)?.name ?? 'Trainingstag'
-  if (!definesDays(schedule)) return null
-  const days = upcoming(schedule, history, today, 7)
-
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      style={style}
-      className="card press block w-full text-left"
-      aria-label="Rhythmus bearbeiten"
-    >
-      <span className="flex items-center justify-between gap-3">
-        <Label>Nächste 7 Tage</Label>
-        <span className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-brand">
-          Ändern
-          <ChevronRight size={15} />
-        </span>
-      </span>
-      <span className="mt-3 grid grid-cols-7 gap-1.5" aria-label="Nächste 7 Tage">
-        {days.map((d, k) => {
-          const train = d.plan.kind === 'train' ? nameOf(d.plan.planId) : null
-          const label = train ?? (d.plan.kind === 'rest' ? 'Ruhetag' : 'frei')
-          return (
-            <span
-              key={d.date}
-              className="flex min-w-0 flex-col items-center gap-1"
-              title={`${WEEKDAY_SHORT[d.weekday]}: ${label}`}
-            >
-              <span className={`text-[11px] font-semibold ${k === 0 ? 'text-cocoa' : 'text-cocoa-muted'}`}>
-                {k === 0 ? 'Heute' : WEEKDAY_SHORT[d.weekday]}
-              </span>
-              <span
-                className={`anim-grow-y grid h-10 w-full place-items-center rounded-xl text-[11px] font-bold ${
-                  d.done
-                    ? 'bg-brand text-on-brand'
-                    : train
-                      ? 'bg-sand text-cocoa'
-                      : 'bg-sand/60 text-cocoa-muted dark:bg-sand/50'
-                } ${k === 0 && !d.done ? 'ring-2 ring-inset ring-cocoa/70' : ''}`}
-                style={{ animationDelay: `${k * 40}ms` }}
-              >
-                {d.done ? (
-                  <Check size={15} strokeWidth={3} />
-                ) : train ? (
-                  train.slice(0, 2)
-                ) : d.plan.kind === 'rest' ? (
-                  <Moon size={13} />
-                ) : (
-                  '·'
-                )}
-              </span>
-              <span className="w-full truncate text-center text-[10px] text-cocoa-light">
-                {train ?? (d.plan.kind === 'rest' ? 'Ruhe' : '')}
-              </span>
-            </span>
-          )
-        })}
-      </span>
-    </button>
-  )
 }

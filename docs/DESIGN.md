@@ -87,8 +87,12 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 - **Neuer Plan = eine Seite, zwei Tipps** (`NewPlan`): Wochenzahl, Aufteilung – Trainingstage samt Übungen entstehen
   beim Anlegen. Alles Weitere (Tage tauschen, eigene Aufteilung) ist freiwillig. Nie erst leere Hüllen anlegen lassen.
 - **Übersicht zeigt jeden Trainingstag nur einmal**: Hauptkarte (Name, Woche, nächster Tag mit Start), darunter die
-  Tage zum Aufklappen mit „Übung“ und „Bearbeiten“. Andere Pläne sehen geöffnet genauso aus. Name und Rhythmus liegen
+  Tage zum Aufklappen mit „Übung“ und „Bearbeiten“. Andere Pläne sehen geöffnet genauso aus. Der Name liegt
   hinter dem Stift (`PlanSettingsSheet`).
+- **Sätze je Übung** (`SetPlanSheet`): Übung antippen → Arbeits-, Drop- und Aufwärmsätze, bis Versagen, Supersatz.
+  Ohne Vorgabe bleibt es automatisch (wie letztes Mal). Als `SetStrip` überall gleich gezeichnet.
+- **Woche** (`WeekPlan`) steht auf der Seite und gilt sofort: „Flexibel“ oder „Feste Tage“ – mehr Modi nur hinter dem
+  Stift.
 
 ## Rückblick (Monat & Jahr)
 

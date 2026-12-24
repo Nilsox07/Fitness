@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { ChevronDown, Trash2 } from 'lucide-react'
 import { usePrograms } from '../../hooks/usePrograms'
 import { useTrainingRhythm } from '../../hooks/usePrefsSync'
 import { usePlans } from '../../hooks/usePlans'
@@ -11,13 +11,18 @@ import { PremiumSheet } from '../ui/PremiumSheet'
 import { Label } from '../ui/f2'
 import { askConfirm } from '../ui/ConfirmHost'
 
-/** Plan-Einstellungen hinter dem Stift: Name, wann trainiert wird, löschen. */
+/**
+ * Plan-Einstellungen hinter dem Stift: Name und löschen. Die Woche steht auf der Plan-Seite selbst; nur die
+ * seltene feste Reihenfolge ohne Wochentage wird hier (eingeklappt) eingestellt.
+ */
 export function PlanSettingsSheet({
   program,
+  openRotation = false,
   onClose,
   onDeleted,
 }: {
   program: Program
+  openRotation?: boolean
   onClose: () => void
   onDeleted: () => void
 }) {
@@ -32,6 +37,7 @@ export function PlanSettingsSheet({
   )
   const [name, setName] = useState(program.name)
   const [rhythm, setRhythm] = useState<RhythmDraft>(() => draftFrom(program.schedule, dayIds))
+  const [advanced, setAdvanced] = useState(openRotation)
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -92,17 +98,33 @@ export function PlanSettingsSheet({
         </div>
       </section>
       <section className="space-y-2.5">
-        <Label className="px-1">Wann trainierst du?</Label>
-        <RhythmFields
-          draft={rhythm}
-          onChange={(d) => {
-            setTouched(true)
-            setRhythm(d)
-          }}
-          days={days.map((d) => ({ id: d.id, name: d.name }))}
-          history={history}
-          today={today}
-        />
+        <button
+          type="button"
+          aria-expanded={advanced}
+          onClick={() => setAdvanced((v) => !v)}
+          className="flex w-full items-center gap-3 rounded-[24px] bg-cream px-4 py-3.5 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">Feste Reihenfolge ohne Wochentage</span>
+            <span className="block truncate text-xs text-cocoa-light">z. B. Push → Pull → Beine → Ruhe</span>
+          </span>
+          <ChevronDown
+            size={18}
+            className={`shrink-0 text-cocoa-muted transition-transform ${advanced ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {advanced && (
+          <RhythmFields
+            draft={rhythm}
+            onChange={(d) => {
+              setTouched(true)
+              setRhythm(d)
+            }}
+            days={days.map((d) => ({ id: d.id, name: d.name }))}
+            history={history}
+            today={today}
+          />
+        )}
       </section>
       <button
         className="flex h-11 w-full items-center justify-center gap-2 text-sm font-semibold text-brand active:opacity-60"

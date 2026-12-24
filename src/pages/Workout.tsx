@@ -33,6 +33,7 @@ import {
 import { fatigueByDate, muscleMap, preFatigueSets } from '../lib/fatigue'
 import { trainingDay } from '../lib/day'
 import { workoutShare, type ShareContent } from '../lib/shareCard'
+import { dropShare, plannedPartner, setPlanTypes, type SetPlan } from '../lib/setPlan'
 import { lastSessionTypes, planSetTypes, recentSessionTypes, warmupHabit, warmupShare } from '../lib/setScheme'
 import { useUserPrefs } from '../hooks/usePrefsSync'
 import { ShareSheet } from '../components/share/ShareSheet'
@@ -204,12 +205,12 @@ function warmedMuscleGroups(
 
 /** Vorschlag je Satz-Typ: Gewicht vorbefüllt (vom Arbeitsgewicht abgeleitet),
  *  Wdh bleiben leer (0) und werden im Gym eingetragen. */
-function deriveSet(type: SetType, base: number): { reps: number; weight: number } {
+function deriveSet(type: SetType, base: number, dropNo = 0): { reps: number; weight: number } {
   switch (type) {
     case 'warmup':
       return { reps: 0, weight: roundHalf(base * 0.5) }
     case 'drop':
-      return { reps: 0, weight: roundHalf(base * 0.7) }
+      return { reps: 0, weight: roundHalf(base * dropShare(dropNo)) }
     default:
       return { reps: 0, weight: base }
   }
@@ -222,14 +223,22 @@ function snapWeight(ex: Exercise, w: number): number {
 }
 
 /** Baut die Sätze für eine Übung (Wdh leer, Gewicht vorbefüllt). */
-function templateInputs(workoutId: string, ex: Exercise, base: number, startNo: number, template: SetType[]) {
+function templateInputs(
+  workoutId: string,
+  ex: Exercise,
+  base: number,
+  startNo: number,
+  template: SetType[],
+  failure = true,
+) {
+  const firstDrop = template.indexOf('drop')
   const warmups = template.filter((t) => t === 'warmup').length
   return template.map((type, i) => {
     // Mehrere Aufwärmsätze: Gewicht steigt an (i = Position unter den Aufwärmsätzen)
     const d =
       type === 'warmup' && warmups > 1
         ? { reps: 0, weight: roundHalf(base * warmupShare(i, warmups)) }
-        : deriveSet(type, base)
+        : deriveSet(type, base, i - firstDrop)
     const weight = snapWeight(ex, d.weight)
     return {
       workout_id: workoutId,
@@ -240,7 +249,7 @@ function templateInputs(workoutId: string, ex: Exercise, base: number, startNo: 
       reps_right: ex.unilateral ? d.reps : null,
       weight_right: ex.unilateral ? weight : null,
       set_type: type,
-      to_failure: type !== 'warmup',
+      to_failure: failure && type !== 'warmup',
     }
   })
 }
@@ -653,7 +662,13 @@ export default function Workout() {
     return small && h.exercise == null && bodyWarm ? { ...h, habit: 0 } : h
   }
 
-  /** Satz-Typen für eine Übung: wie üblich bzw. eigenes Schema (Aufwärmen nur bei kaltem Muskel). */
+  /** Vorgabe aus dem laufenden Trainingstag (direkt gelesen – beim Start ist der Zustand noch nicht neu gerendert). */
+  function setPlanOf(exId: string): SetPlan | undefined {
+    const planId = todaysWorkout && getPlanQueue(todaysWorkout.id)?.planId
+    return planId ? userPrefs.setPlans[planId]?.[exId] : undefined
+  }
+
+  /** Satz-Typen für eine Übung: Vorgabe im Plan, sonst wie üblich bzw. eigenes Schema (Aufwärmen nur bei kaltem Muskel). */
   function typesFor(ex: Exercise): SetType[] {
     const hist = (allSets ?? []).filter((s) => s.exercise_id === ex.id && s.date !== today)
     // Warm ist nur, was heute schon wirklich trainiert wurde – nicht jede kurz geöffnete Übung
@@ -662,13 +677,15 @@ export default function Workout() {
       exercises ?? [],
       secondaryOf,
     )
-    return planSetTypes({
+    const usual = planSetTypes({
       scheme: userPrefs.setScheme,
       last: lastSessionTypes(hist),
       sessions: recentSessionTypes(hist.filter(isPerformed)),
       muscleWarm: !needsWarmup(ex, warmed),
       warmups: warmupsFor(ex),
     })
+    const planned = setPlanOf(ex.id)
+    return planned ? setPlanTypes(planned, usual.filter((t) => t === 'warmup').length) : usual
   }
   /**
    * Aufwärmsätze VOR die bestehenden Sätze setzen (Gewicht steigt bei mehreren an). set_number muss
@@ -745,7 +762,16 @@ export default function Workout() {
     const existing = (workoutSets ?? []).filter((s) => s.exercise_id === id)
     if (existing.length > 0) return
     const hist = (allSets ?? []).filter((s) => s.exercise_id === id && s.date !== today)
-    addSets.mutate(templateInputs(todaysWorkout.id, ex, baseFor(ex, hist, fatigueCtx(ex.id)), 1, typesFor(ex)))
+    addSets.mutate(
+      templateInputs(
+        todaysWorkout.id,
+        ex,
+        baseFor(ex, hist, fatigueCtx(ex.id)),
+        1,
+        typesFor(ex),
+        setPlanOf(ex.id)?.failure,
+      ),
+    )
   }
 
   function addTemplate() {
@@ -754,7 +780,14 @@ export default function Workout() {
       // Schon Sätze da (z. B. Doppel-Tipp, optimistisch eingetragen)? Dann nichts tun.
       if ((latestSets.current ?? []).some((s) => s.exercise_id === selectedExercise.id)) return
       addSets.mutate(
-        templateInputs(todaysWorkout.id, selectedExercise, workingBase, nextSetNumber, typesFor(selectedExercise)),
+        templateInputs(
+          todaysWorkout.id,
+          selectedExercise,
+          workingBase,
+          nextSetNumber,
+          typesFor(selectedExercise),
+          setPlanOf(selectedExercise.id)?.failure,
+        ),
       )
     })
   }
@@ -1091,6 +1124,16 @@ export default function Workout() {
     removingIds.current.delete(id)
     if (woId) appendOrder(woId, [id])
     selectExercise(id)
+    // Im Plan als Supersatz vorgegeben → Partner gleich mit dazu (wie „Supersatz“ im Menü)
+    const queue = woId ? getPlanQueue(woId) : null
+    const partner = queue ? plannedPartner(userPrefs.setPlans[queue.planId], id, queue.ids) : null
+    if (woId && partner && exById.has(partner) && !todayExIds.includes(partner)) {
+      const others = getPairs(woId).filter((p) => !p.includes(id) && !p.includes(partner))
+      setPairs(woId, [...others, [id, partner]])
+      appendOrder(woId, [id, partner])
+      selectExercise(partner)
+      setExerciseId(id)
+    }
     setSheet(null)
     setPickerQuery('')
     bump()

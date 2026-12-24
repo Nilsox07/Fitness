@@ -8,6 +8,7 @@ import { normalizeSchedule, type Schedule } from './schedule'
 import { normalizePrograms, type Program } from './programs'
 import { NOTIFY_DEFAULTS, normalizeNotify, type NotifyPrefs } from './notify'
 import { normalizePrestige, type PrestigeState } from './unlocks'
+import { normalizeSetPlans, type SetPlans } from './setPlan'
 import { DEFAULT_SET_SCHEME, normalizeSetScheme, type SetScheme } from './setScheme'
 import type { CardioKind, CardioPlan, CardioType, FitGoal } from './onboarding'
 import { normalizeConsent, type Consent } from './consent'
@@ -75,6 +76,8 @@ export interface UserPrefs {
   targetWeightSince: string | null
   /** Sätze für neue Übungen (bekannte übernehmen das letzte Mal) */
   setScheme: SetScheme
+  /** Satz-Vorgaben je Übung im Trainingstag (Dropsätze, Supersatz …), siehe setPlan.ts */
+  setPlans: SetPlans
   /** Journal: abgefragte Gewohnheiten (null = Standardauswahl) */
   journalHabits: string[] | null
   /** Grund-Schlafbedarf in Minuten (360–600); dazu kommen Belastung und Schlafschuld */
@@ -144,6 +147,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   targetWeight: null,
   targetWeightSince: null,
   setScheme: DEFAULT_SET_SCHEME,
+  setPlans: {},
   journalHabits: null,
   sleepGoalMin: 480,
   wakeTime: null,
@@ -286,6 +290,7 @@ export function normalizePrefs(raw: unknown): UserPrefs {
         ? r.targetWeightSince
         : null,
     setScheme: normalizeSetScheme(r.setScheme),
+    setPlans: normalizeSetPlans(r.setPlans),
     journalHabits: Array.isArray(r.journalHabits)
       ? [...new Set(r.journalHabits.filter((a): a is string => typeof a === 'string' && a.length < 30))].slice(0, 20)
       : null,

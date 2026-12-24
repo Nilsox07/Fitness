@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ChevronDown, ChevronUp, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
 import { useDeletePlan, useRemovePlanExercise, useRenamePlan, useReorderPlanExercises } from '../../hooks/usePlans'
 import { estimateMinutes } from '../../lib/home'
@@ -7,6 +8,9 @@ import { CoverageBar } from '../exercises/MuscleBits'
 import { BigNum, SectionHead } from '../ui/f2'
 import { CATEGORY_LABEL, CATEGORY_ON_DARK, categoryShares, enter, muscleWeights } from '../exercises/muscle'
 import { ExercisePickerSheet } from './ExercisePickerSheet'
+import { SetPlanSheet } from './SetPlanSheet'
+import { useSetPlans } from '../../hooks/useSetPlans'
+import { describeSets, plannedPartner, setPlanTypes } from '../../lib/setPlan'
 import { askConfirm } from '../ui/ConfirmHost'
 
 /** Trainingstag-Editor: Name inline, Kennzahlen, nummerierte Übungen, fester Start-Knopf. */
@@ -30,6 +34,9 @@ export function PlanEditor({
   const reorder = useReorderPlanExercises()
   const [name, setName] = useState(plan.name)
   const [pickerOpen, setPickerOpen] = useState(autoPick && plan.exercise_ids.length === 0)
+  const navigate = useNavigate()
+  const sets = useSetPlans()
+  const [setsFor, setSetsFor] = useState<Exercise | null>(null)
   const exById = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises])
 
   useEffect(() => setName(plan.name), [plan.name])
@@ -155,10 +162,20 @@ export function PlanEditor({
                     <span className="tabular w-5 shrink-0 text-center text-[15px] font-bold text-cocoa-muted">
                       {i + 1}
                     </span>
-                    <div className="min-w-0 flex-1 py-1 pl-1">
-                      <div className="truncate text-[15px] font-semibold">{ex?.name ?? 'Übung'}</div>
-                      {ex && <div className="truncate text-xs text-cocoa-light">{ex.muscle_group}</div>}
-                    </div>
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 py-1 pl-1 text-left"
+                      onClick={() => ex && setSetsFor(ex)}
+                      aria-label={`${ex?.name ?? 'Übung'}: Sätze festlegen`}
+                    >
+                      <span className="block truncate text-[15px] font-semibold">{ex?.name ?? 'Übung'}</span>
+                      <span className="tabular block truncate text-xs text-cocoa-light">
+                        {describeSets(
+                          setPlanTypes(sets.planned(plan.id, exId) ?? sets.usual(exId), 0),
+                          !!plannedPartner(sets.plans[plan.id], exId, plan.exercise_ids),
+                        )}
+                      </span>
+                    </button>
                     <button className={rowBtn} aria-label="Nach oben" disabled={i === 0} onClick={() => move(i, -1)}>
                       <ChevronUp size={18} />
                     </button>
@@ -217,6 +234,15 @@ export function PlanEditor({
         </button>
       </div>
 
+      {setsFor && (
+        <SetPlanSheet
+          day={plan}
+          exercise={setsFor}
+          exById={exById}
+          onOpenExercise={() => navigate(`/exercises/${setsFor.id}`)}
+          onClose={() => setSetsFor(null)}
+        />
+      )}
       {pickerOpen && <ExercisePickerSheet plan={plan} exercises={exercises} onClose={() => setPickerOpen(false)} />}
     </div>
   )

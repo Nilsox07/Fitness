@@ -80,6 +80,14 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'plan wechseln pausieren aktivieren aktiv inaktiv deaktivieren trainingsplan programm vorschlag',
   },
   {
+    id: 'set-plan',
+    label: 'Sätze im Plan festlegen',
+    sub: 'Dropsätze, Supersatz, Aufwärmen je Übung',
+    section: 'Training',
+    to: '/plans',
+    keywords: 'dropsatz dropsätze drop supersatz superset aufwärmsatz versagen satzanzahl sätze anzahl vorgabe',
+  },
+  {
     id: 'program-new',
     label: 'Neuer Trainingsplan',
     sub: 'Wie oft und welche Aufteilung – fertig',

@@ -15,6 +15,11 @@ import {
   programsPatch,
   removeDayFromProgram,
   resolvePrograms,
+  setDayFrequency,
+  setWeekday,
+  spreadOnWeekdays,
+  toFlexible,
+  toWeekdays,
   restrictSchedule,
   sanitizeProgram,
   suggestDay,
@@ -325,5 +330,44 @@ describe('Trainingstag aus dem Plan nehmen', () => {
     const r = removeDayFromProgram(p, 'b')
     expect(r.dayIds).toEqual(['a'])
     expect(r.schedule).toEqual({ type: 'flexible', perWeek: 2, perDay: { a: 2 } })
+  })
+})
+
+describe('Woche direkt ändern', () => {
+  const p: Program = {
+    id: 'x',
+    name: 'X',
+    dayIds: ['o', 'u'],
+    schedule: { type: 'flexible', perWeek: 3, perDay: { o: 2, u: 1 } },
+  }
+  it('flexibel → feste Tage → zurück behält die Häufigkeit', () => {
+    const w = toWeekdays(p)
+    expect(w.schedule).toEqual({ type: 'weekdays', days: ['o', null, 'u', null, 'o', null, null] })
+    expect(toFlexible(w).schedule).toEqual(p.schedule)
+    expect(setWeekday(w, 4, null).schedule).toEqual({
+      type: 'weekdays',
+      days: ['o', null, 'u', null, null, null, null],
+    })
+  })
+  it('ohne Rhythmus: so oft, wie es Trainingstage gibt', () => {
+    expect(weeklyGoal(toWeekdays({ ...p, schedule: null }).schedule)).toBe(2)
+  })
+  it('Häufigkeit: zusammen höchstens 7', () => {
+    expect(setDayFrequency(p, 'u', 9).schedule).toMatchObject({ perWeek: 7, perDay: { o: 2, u: 5 } })
+    expect(setDayFrequency({ ...p, schedule: { type: 'flexible', perWeek: 3 } }, 'u', 2).schedule).toMatchObject({
+      perWeek: 4,
+      perDay: { o: 2, u: 2 },
+    })
+  })
+  it('Wechsel auf angetippte Tage', () => {
+    expect(spreadOnWeekdays([true, false, true, false, true], ['o', 'u'])).toEqual([
+      'o',
+      null,
+      'u',
+      null,
+      'o',
+      null,
+      null,
+    ])
   })
 })

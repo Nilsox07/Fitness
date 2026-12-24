@@ -54,7 +54,7 @@ export function Collapse({
   if (!mounted) return null
   return (
     <div
-      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${className}`}
+      className={`grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${className}`}
       style={{ gridTemplateRows: shown ? '1fr' : '0fr', opacity: shown ? 1 : 0 }}
     >
       <div className={`min-h-0 ${settled ? '' : 'overflow-hidden'}`}>

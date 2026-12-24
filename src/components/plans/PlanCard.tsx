@@ -7,6 +7,9 @@ import { agoLong, muscleWeights } from '../exercises/muscle'
 import { ExerciseThumbRow } from '../exercises/ExerciseThumbRow'
 import { MuscleSplitBar } from '../exercises/MuscleSplit'
 import { Collapse } from '../ui/Collapse'
+import { useSetPlans } from '../../hooks/useSetPlans'
+import { describeSets, plannedPartner, setPlanTypes } from '../../lib/setPlan'
+import { SetStrip } from './SetPlanSheet'
 
 type DayProps = {
   plan: PlanWithExercises
@@ -24,13 +27,14 @@ type DayProps = {
   /** aus dem Plan nehmen (Trainingstag bleibt) */
   onRemove?: () => void
   onStart: () => void
-  onOpenExercise: (exerciseId: string) => void
+  /** Sätze einer Übung festlegen (Dropsatz, Supersatz …) */
+  onEditSets: (exerciseId: string) => void
   style?: CSSProperties
 }
 
 /**
  * Trainingstag als aufklappbare Karte: Dauer-Kachel, Name, Übungen · zuletzt, Muskel-Mix als Segmente und
- * ein klarer Start-Knopf. Antippen klappt die Übungen auf (mit Bildchen, Ziel-Wdh., letztem Gewicht) –
+ * ein klarer Start-Knopf. Antippen klappt die Übungen auf (mit Bildchen, Sätzen, letztem Gewicht; antippen = Sätze festlegen) –
  * gestartet wird nur über den Knopf; Übung hinzufügen, bearbeiten und aus dem Plan nehmen stehen darunter.
  */
 export function PlanDayCard({
@@ -46,10 +50,13 @@ export function PlanDayCard({
   onAddExercise,
   onRemove,
   onStart,
-  onOpenExercise,
+  onEditSets,
   style,
 }: DayProps) {
   const exs = plan.exercise_ids.map((id) => exById.get(id)).filter((e): e is Exercise => Boolean(e))
+  const sets = useSetPlans()
+  const setTypesOf = (id: string) => setPlanTypes(sets.planned(plan.id, id) ?? sets.usual(id), 0)
+  const supersetOf = (id: string) => !!plannedPartner(sets.plans[plan.id], id, plan.exercise_ids)
   const count = plan.exercise_ids.length
   const minutes = count > 0 ? estimateMinutes(count) : 0
   const parts = splitParts(
@@ -137,7 +144,7 @@ export function PlanDayCard({
                         exercise={ex}
                         name={ex.name}
                         muscle={ex.muscle_group}
-                        sub={[ex.muscle_group, repTargetLabel(ex)].filter(Boolean).join(' · ')}
+                        sub={`${describeSets(setTypesOf(ex.id))} · ${repTargetLabel(ex)}`}
                         right={
                           w != null && (
                             <span className="text-right">
@@ -149,8 +156,15 @@ export function PlanDayCard({
                             </span>
                           )
                         }
-                        onClick={() => onOpenExercise(ex.id)}
-                      />
+                        onClick={() => onEditSets(ex.id)}
+                      >
+                        <span className="flex items-center gap-2">
+                          <SetStrip types={setTypesOf(ex.id)} />
+                          {supersetOf(ex.id) && (
+                            <span className="text-[11px] font-semibold text-cocoa-light">Supersatz</span>
+                          )}
+                        </span>
+                      </ExerciseThumbRow>
                     </li>
                   )
                 })}
@@ -201,7 +215,7 @@ export function PlanDayList({
   onAddExercise,
   onRemoveDay,
   onStartDay,
-  onOpenExercise,
+  onEditSets,
 }: {
   plans: PlanWithExercises[]
   exById: Map<string, Exercise>
@@ -213,7 +227,7 @@ export function PlanDayList({
   onAddExercise: (plan: PlanWithExercises) => void
   onRemoveDay?: (plan: PlanWithExercises) => void
   onStartDay: (plan: PlanWithExercises) => void
-  onOpenExercise: (exerciseId: string) => void
+  onEditSets: (plan: PlanWithExercises, exerciseId: string) => void
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
   return (
@@ -233,7 +247,7 @@ export function PlanDayList({
           onAddExercise={() => onAddExercise(plan)}
           onRemove={onRemoveDay && (() => onRemoveDay(plan))}
           onStart={() => onStartDay(plan)}
-          onOpenExercise={onOpenExercise}
+          onEditSets={(id) => onEditSets(plan, id)}
           style={{ animationDelay: `${120 + Math.min(i, 8) * 50}ms` }}
         />
       ))}
