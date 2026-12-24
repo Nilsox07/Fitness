@@ -85,7 +85,18 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 ## Pläne
 
 - **Begriffe:** Ein **Plan** besteht aus **Trainings** (Push, Pull …). „Trainingstag“ heißt nur noch ein Kalendertag, an
-  dem trainiert wird. Trainings legt man immer in einem Plan an; das Training sagt oben, zu welchem Plan es gehört.
+  dem trainiert wird. Das Training sagt oben, zu welchem Plan es gehört.
+- **„+ Neu“** (`AddTraining`, oben auf Training und Pläne): Training oder Plan. Ein Training stellt man erst zusammen,
+  dann kommt die Frage „In deinen Plan?“ – es geht auch ohne.
+- **Tauschen** (`SwapList`/`SwapSheet`) überall gleich: eigene Übungen, Varianten, Suche, „Mag ich nicht“
+  (`prefs.dislikes`). Im laufenden Training gilt es für heute; ob es in den Plan soll, fragt erst „Training beenden“.
+- **Übungsauswahl** zeigt immer „vor 12 Tagen · 60 kg × 10“, Gemachtes zuerst (`useLastTimes`, `splitByHistory`).
+- **Vorlagen**: nur Geräte und einfache Kurzhantelübungen, die in jedem Studio stehen; freie Langhantel nur für
+  Fortgeschrittene, Ziel Kraft oder über „Tauschen“.
+- **Satzpause** (`lib/restTimer.ts`) startet, sobald Wiederholungen eingetragen sind (−/+, Tastatur, ✓), nicht bei
+  Korrekturen. Sie läuft in der ganzen App weiter (`RestHost`).
+- **Gewicht nach einer Pause** (`lib/comeback.ts`): Muskel hat pausiert → leichter; mit anderer Übung stärker geworden
+  → etwas mehr.
 - **Neuer Plan = Schritt für Schritt** (`NewPlan`, Vollbild über der Seite): eine Frage je Bildschirm, jede mit „Weiter“
   bestätigt – Start, wie oft, Aufteilung (nur fertiger Plan), Trainings, wann, prüfen. Gespeichert wird erst am Ende,
   alles auf einmal. Zurück verliert nichts. Ohne Plan zeigt die Seite nur „Neuen Plan anlegen“.

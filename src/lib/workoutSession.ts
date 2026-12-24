@@ -76,6 +76,15 @@ export function setPlanQueue(workoutId: string, q: PlanQueue | null) {
   write(`wo_plan_${workoutId}`, q)
 }
 
+/** Heute getauschte Übungen (alt → neu) – am Ende fragt die App, ob das in den Plan soll. */
+export function getSwaps(workoutId: string): [string, string][] {
+  return read<[string, string][]>(`wo_swaps_${workoutId}`, [])
+}
+
+export function addSwap(workoutId: string, from: string, to: string) {
+  write(`wo_swaps_${workoutId}`, [...getSwaps(workoutId), [from, to]])
+}
+
 // ---- Supersätze ------------------------------------------------------------
 
 export type Pair = [string, string]

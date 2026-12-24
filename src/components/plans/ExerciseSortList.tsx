@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { GripVertical, X } from 'lucide-react'
+import { GripVertical, RefreshCw, X } from 'lucide-react'
 import { SortableSets, type DragHandle } from '../workout/SortableSets'
 
 export interface SortRow {
@@ -35,12 +35,15 @@ export function ExerciseSortList({
   onMove,
   onRemove,
   onTap,
+  onSwap,
   tapLabel = 'bearbeiten',
 }: {
   rows: readonly SortRow[]
   onMove: (from: number, to: number) => void
   onRemove?: (id: string) => void
   onTap?: (id: string) => void
+  /** Übung durch eine andere ersetzen */
+  onSwap?: (id: string) => void
   tapLabel?: string
 }) {
   return (
@@ -77,6 +80,16 @@ export function ExerciseSortList({
               </button>
             ) : (
               <span className="flex min-w-0 flex-1 items-center gap-3 py-2">{body}</span>
+            )}
+            {onSwap && (
+              <button
+                type="button"
+                className="grid h-11 w-10 shrink-0 place-items-center rounded-full text-cocoa-muted active:bg-sand"
+                aria-label={`${r.title} tauschen`}
+                onClick={() => onSwap(r.id)}
+              >
+                <RefreshCw size={16} />
+              </button>
             )}
             {onRemove && (
               <button

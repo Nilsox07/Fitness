@@ -25,6 +25,8 @@ import {
 } from '../../lib/newPlan'
 import { LEGACY_PROGRAM_NAME, newProgramId, prefillWeekdays, spreadOnWeekdays } from '../../lib/programs'
 import { WEEKDAY_SHORT } from '../../lib/schedule'
+import { useDislikes } from '../../hooks/useDislikes'
+import { likedExercises, type StarterExercise } from '../../lib/starterSets'
 import { useLibrary } from '../library/useLibrary'
 import { Ask, openPlanWizard } from '../onboarding/Onboarding'
 import { PlusBadge } from '../premium/PlusBadge'
@@ -82,9 +84,14 @@ export function NewPlan({ onDone, onClose }: { onDone: () => void; onClose: () =
   const exById = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e])), [exercises])
   const ready = start === 'ready'
   const steps = planSteps(ready)
+  const { dislikes } = useDislikes()
+  const liked = useMemo(() => {
+    const muscle = new Map((library.list ?? []).map((e) => [e.id, e.muscle]))
+    return (l: StarterExercise[]) => likedExercises(l, dislikes, (id) => muscle.get(id) ?? null)
+  }, [library.list, dislikes])
   const idx = steps.indexOf(step)
   const splits = splitsFor(perWeek)
-  const days = edited ?? (ready ? splitDays(split, plans ?? []) : [])
+  const days = edited ?? (ready ? splitDays(split, plans ?? [], liked) : [])
   const needsLibrary = days.some((d) => templateItems(d).length > 0)
   const canSave = builder.ready && programs.ready && !!plans && (!needsLibrary || !!library.list)
   const defaultName = ready ? split.title : LEGACY_PROGRAM_NAME

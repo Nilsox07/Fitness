@@ -24,7 +24,7 @@ export function isSetDone(s: WorkoutSet, unilateral: boolean): boolean {
 
 /**
  * Kleines Zahlenfeld mit −/+ (schmal genug für eine Zeile).
- * onChange bekommt mit, ob der Wert getippt (Feld verlassen) oder per −/+ kam.
+ * Mit `live` zählt Getipptes schon kurz nach der letzten Ziffer (die Pause soll nicht auf „Fertig“ warten).
  */
 function MiniStepper({
   label,
@@ -34,15 +34,17 @@ function MiniStepper({
   steps,
   dim,
   unit,
+  live = false,
 }: {
   label: string
   value: number
-  onChange: (v: number, via: 'input' | 'step') => void
+  onChange: (v: number) => void
   step?: number
   steps?: number[]
   dim?: boolean
   /** Einheit klein unter der Zahl („kg“, „Wdh.“) */
   unit?: string
+  live?: boolean
 }) {
   const hasLadder = !!steps && steps.length > 0
   const [text, setText] = useState(fmtInput(value))
@@ -53,14 +55,24 @@ function MiniStepper({
     const n = parseNum(raw)
     const next = Number.isNaN(n) ? 0 : hasLadder ? snapToLadder(n, steps!) : clamp(n)
     setText(fmtInput(next))
-    if (next !== value) onChange(next, 'input')
+    if (next !== value) onChange(next)
+  }
+  // Getippt, aber Tastatur noch offen: nach kurzer Ruhe übernehmen
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const commitRef = useRef(commit)
+  commitRef.current = commit
+  useEffect(() => () => clearTimeout(settle.current), [])
+  function type(raw: string) {
+    setText(raw)
+    clearTimeout(settle.current)
+    if (live && parseNum(raw) > 0) settle.current = setTimeout(() => commitRef.current(raw), TYPE_SETTLE_MS)
   }
   function adjust(delta: number) {
     const parsed = parseNum(text)
     const base = Number.isNaN(parsed) ? value : parsed
     const next = hasLadder ? ladderStep(base, steps!, delta) : clamp(base + delta)
     setText(fmtInput(next))
-    onChange(next, 'step')
+    onChange(next)
   }
 
   // Große Zahl; lange Werte („102,5") etwas kleiner, damit sie in die Zeile passen
@@ -83,9 +95,14 @@ function MiniStepper({
             dim ? 'text-cocoa-muted' : 'text-cocoa'
           }`}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => type(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          enterKeyHint="done"
           onFocus={(e) => e.currentTarget.select()}
-          onBlur={(e) => commit(e.target.value)}
+          onBlur={(e) => {
+            clearTimeout(settle.current)
+            commit(e.target.value)
+          }}
           aria-label={label}
         />
         {unit && (
@@ -106,8 +123,8 @@ function MiniStepper({
   )
 }
 
-/** So lange nach dem letzten −/+ bei den Wdh warten, bevor der Satz als fertig gilt. */
-export const STEP_SETTLE_MS = 2000
+/** So lange nach der letzten Ziffer gilt eine getippte Zahl als fertig – auch ohne das Feld zu verlassen. */
+const TYPE_SETTLE_MS = 1200
 
 // Satz · Gewicht · Wiederholungen · Haken – Einheiten stehen in den Feldern, „letztes Mal“ darunter.
 const GRID = 'grid grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_3rem] items-center gap-1.5'
@@ -178,8 +195,9 @@ export function CompactSetRow({
   const steps = ladder.length ? ladder : undefined
   const uni = exercise.unilateral
   const done = isSetDone(s, uni)
-  // onDone nur einmal pro Abschluss (z. B. Wdh tippen → Feld verlassen → gleich ✓).
-  const fired = useRef(false)
+  // Fertig ist ein Satz, sobald Wiederholungen drinstehen (−/+, Tastatur, „Letztes Mal“ oder ✓) – und genau dann
+  // startet die Pause, einmal je Satz. War er beim Öffnen schon fertig, ist es nur eine Korrektur: keine Pause.
+  const fired = useRef(done)
   useEffect(() => {
     if (!done) fired.current = false
   }, [done])
@@ -191,9 +209,10 @@ export function CompactSetRow({
   }
 
   function complete() {
-    // Schon grün (Wdh per −/+ eingestellt), aber Pause noch nicht gestartet → ✓ bestätigt den Satz
+    // Schon fertig: ✓ startet die Pause auf Wunsch (noch mal)
     if (done) {
-      fireDone()
+      fired.current = true
+      onDone()
       return
     }
     const reps = prev?.reps || exercise.target_rep_min || 8
@@ -205,10 +224,11 @@ export function CompactSetRow({
     fireDone()
   }
 
-  // Abschluss ist immer ausdrücklich: Werte eintragen (tippen, −/+, „wie letztes Mal“) startet keine Pause –
-  // erst ✓. So lösen Korrekturen und vorbefüllte Werte keinen Timer aus.
-  function setReps(key: 'reps' | 'reps_right', v: number, _via: 'input' | 'step') {
+  function setReps(key: 'reps' | 'reps_right', v: number) {
     update.mutate({ id: s.id, [key]: v })
+    // Einseitig: erst wenn beide Seiten eingetragen sind
+    const other = key === 'reps' ? (s.reps_right ?? 0) : s.reps
+    if (v > 0 && (!uni || other > 0)) fireDone()
   }
 
   // Nach links wischen = löschen (wie Hevy/Strong). Nur waagerechte Gesten zählen,
@@ -318,7 +338,8 @@ export function CompactSetRow({
             value={s.reps}
             dim={!done}
             unit="Wdh."
-            onChange={(v, via) => setReps('reps', v, via)}
+            live
+            onChange={(v) => setReps('reps', v)}
           />
           <button
             type="button"
@@ -355,7 +376,7 @@ export function CompactSetRow({
                       ? { weight_right: prev.weight_right ?? prev.weight, reps_right: prev.reps_right ?? prev.reps }
                       : {}),
                   })
-                  // nur übernehmen, abhaken mit ✓
+                  fireDone()
                 }}
               >
                 Letztes Mal{' '}
@@ -384,7 +405,8 @@ export function CompactSetRow({
               value={s.reps_right ?? 0}
               dim={!done}
               unit="Wdh."
-              onChange={(v, via) => setReps('reps_right', v, via)}
+              live
+              onChange={(v) => setReps('reps_right', v)}
             />
             <span />
           </div>

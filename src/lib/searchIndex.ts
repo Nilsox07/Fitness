@@ -88,6 +88,14 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'dropsatz dropsätze drop supersatz superset aufwärmsatz versagen satzanzahl sätze anzahl vorgabe',
   },
   {
+    id: 'swap-exercise',
+    label: 'Übung tauschen',
+    sub: 'Training aufklappen, Übung antippen, Tauschen',
+    section: 'Training',
+    to: '/plans',
+    keywords: 'ersetzen austauschen alternative andere übung mag ich nicht ausblenden entfernen gerät besetzt',
+  },
+  {
     id: 'program-new',
     label: 'Neuer Plan',
     sub: 'Schritt für Schritt: fertig oder selbst gebaut',
@@ -437,7 +445,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   },
   {
     id: 'plan-new',
-    label: 'Training zum Plan hinzufügen',
+    label: 'Neues Training',
     sub: 'Vorlage antippen, aus einem Training oder selbst',
     section: 'Training',
     to: '/plans?new=1',

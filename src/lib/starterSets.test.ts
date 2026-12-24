@@ -23,22 +23,27 @@ describe('Standard-Übungen', () => {
     expect(p.existing.size).toBe(0)
     expect(p.plans.map((x) => x.name)).toEqual(['Push', 'Pull', 'Beine'])
     expect(p.plans.every((x) => !x.exists && x.libs.length === 5)).toBe(true)
-    const bench = p.create.find((c) => c.lib === 'Barbell_Bench_Press_-_Medium_Grip')!
-    expect(bench.input).toMatchObject({ name: 'Bankdrücken', muscle_group: 'Brust', target_rep_min: 6, target_rep_max: 10 })
+    const bench = p.create.find((c) => c.lib === 'Machine_Bench_Press')!
+    expect(bench.input).toMatchObject({
+      name: 'Brustpresse',
+      muscle_group: 'Brust',
+      target_rep_min: 8,
+      target_rep_max: 12,
+    })
   })
 
   it('ist idempotent: vorhandene Namen, Verknüpfungen und Pläne werden übersprungen', () => {
     const t = STARTER_TEMPLATES.find((x) => x.id === 'ppl')!
     const mine = [
-      { id: 'a', name: 'bankdrücken' },
+      { id: 'a', name: 'brustpresse' },
       { id: 'b', name: 'Mein Latzug' },
-      { id: 'c', name: 'Kniebeuge (Langhantel)' },
+      { id: 'c', name: 'Beinpresse' },
     ]
     const p = planStarter(t, mine, ['push'], list, { b: 'Wide-Grip_Lat_Pulldown' })
-    expect(p.existing.get('Barbell_Bench_Press_-_Medium_Grip')).toBe('a')
+    expect(p.existing.get('Machine_Bench_Press')).toBe('a')
     expect(p.existing.get('Wide-Grip_Lat_Pulldown')).toBe('b')
-    expect(p.existing.get('Barbell_Squat')).toBe('c')
-    expect(p.create.map((c) => c.lib)).not.toContain('Barbell_Bench_Press_-_Medium_Grip')
+    expect(p.existing.get('Leg_Press')).toBe('c')
+    expect(p.create.map((c) => c.lib)).not.toContain('Machine_Bench_Press')
     expect(p.plans.find((x) => x.name === 'Push')!.exists).toBe(true)
     expect(p.plans.find((x) => x.name === 'Pull')!.exists).toBe(false)
 

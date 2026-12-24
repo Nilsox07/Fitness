@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronDown, List, Plus } from 'lucide-react'
 import { useExercises } from '../../hooks/useExercises'
 import { usePlans, type PlanWithPositions } from '../../hooks/usePlans'
-import { usePlanBuilder } from '../../hooks/usePlanBuilder'
 import { usePrograms } from '../../hooks/usePrograms'
 import { trainingDay, shiftDate } from '../../lib/day'
 import { errText } from '../../lib/errorText'
@@ -11,24 +10,15 @@ import { sessionDates } from '../../lib/analytics'
 import { lastTopWeight } from '../../lib/trainingDetail'
 import { useAllSets } from '../../hooks/useWorkouts'
 import { definesDays, upcoming, weekdayIndex, weeklyGoal } from '../../lib/schedule'
-import {
-  addDayToProgram,
-  dayRhythmLabel,
-  doneThisWeek,
-  nextTraining,
-  removeDayFromProgram,
-  type Program,
-} from '../../lib/programs'
-import { nextDayName, templateItems, type DraftDay } from '../../lib/newPlan'
+import { dayRhythmLabel, doneThisWeek, nextTraining, removeDayFromProgram, type Program } from '../../lib/programs'
 import { useTrainingRhythm } from '../../hooks/usePrefsSync'
 import type { PlanWithExercises, SetWithDate } from '../../types'
-import { loadLibrary } from '../../lib/exerciseLibrary'
 import { enter } from '../exercises/muscle'
 import { PlanDayList } from './PlanCard'
 import { SectionHead } from '../ui/f2'
 import { PlanEditor } from './PlanEditor'
 import { NewPlan } from './NewPlan'
-import { DraftDaySheet } from './DraftDaySheet'
+import { AddTraining } from './AddTraining'
 import { ExercisePickerSheet } from './ExercisePickerSheet'
 import { PlanSettingsSheet } from './PlanSettingsSheet'
 import { SetPlanSheet } from './SetPlanSheet'
@@ -53,11 +43,11 @@ export default function PlansNew() {
   const { data: exercises } = useExercises()
   const { data: allSets } = useAllSets()
   const programs = usePrograms()
-  const builder = usePlanBuilder()
   const today = trainingDay()
   const rhythm = useTrainingRhythm(today)
 
-  const [adding, setAdding] = useState(false)
+  /** „+ Neu“ (Training oder Plan), Training frei oder direkt in den gezeigten Plan */
+  const [adding, setAdding] = useState<null | 'choose' | 'training' | 'into'>(null)
   const [settings, setSettings] = useState<false | 'plan' | 'rotation'>(false)
   const weekRef = useRef<HTMLElement>(null)
   /** Sätze einer Übung festlegen: Trainingstag + Übung */
@@ -167,18 +157,14 @@ export default function PlansNew() {
       toTop()
     })
 
-  /** Trainingstag anlegen (falls neu) und in den gezeigten Plan aufnehmen. */
-  const addDay = (day: DraftDay) =>
-    run(async () => {
-      if (!program) return
-      const [id] = await builder.buildDays([day], templateItems(day).length ? await loadLibrary() : null)
-      setAdding(false)
-      const next = addDayToProgram(program, id)
-      await programs.upsert(next)
-      setAdded({ program: next.id, id })
-      if (next.schedule?.type === 'weekdays')
-        window.setTimeout(() => weekRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150)
-    })
+  /** Neues Training gespeichert: im Plan die Woche zeigen, ohne Plan die Liste ganz unten */
+  function onAdded(id: string, into: Program | null) {
+    setAdding(null)
+    if (!into) return setShowUnplanned(true)
+    setAdded({ program: into.id, id })
+    if (into.schedule?.type === 'weekdays')
+      window.setTimeout(() => weekRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150)
+  }
 
   const removeDay = (p: Program, dayId: string) => run(() => programs.upsert(removeDayFromProgram(p, dayId)))
 
@@ -187,17 +173,14 @@ export default function PlansNew() {
   // Links von außen: ?new=1 (Suche) = Training hinzufügen, ?rhythm=1 = Woche
   const wantsNew = params.get('new') === '1'
   const wantsRhythm = params.get('rhythm') === '1'
-  const hasProgram = !!program
   useEffect(() => {
     if ((!wantsNew && !wantsRhythm) || !programs.ready) return
-    // Ein Training gehört immer in einen Plan – ohne Plan entsteht erst der
-    if (wantsNew && !hasProgram) return setParams({ program: 'new' }, { replace: true })
-    if (wantsNew) setAdding(true)
+    if (wantsNew) setAdding('training')
     // erst scrollen, wenn die Seite steht
     else if (!plans) return
     else window.setTimeout(() => weekRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 100)
     setParams({}, { replace: true })
-  }, [wantsNew, wantsRhythm, hasProgram, setParams, programs.ready, plans])
+  }, [wantsNew, wantsRhythm, setParams, programs.ready, plans])
 
   // Editor-ID zeigt auf gelöschten/unbekannten Trainingstag → Parameter still entfernen.
   useEffect(() => {
@@ -269,19 +252,17 @@ export default function PlansNew() {
           >
             <List size={19} />
           </button>
-          {program && (
-            <button
-              className="press flex h-11 items-center gap-1.5 rounded-full bg-cocoa pl-3.5 pr-4 text-sm font-semibold text-bg"
-              onClick={() => setParams({ program: 'new' })}
-            >
-              <Plus size={17} strokeWidth={2.5} />
-              Neuer Plan
-            </button>
-          )}
+          <button
+            className="press flex h-11 items-center gap-1.5 rounded-full bg-cocoa pl-3.5 pr-4 text-sm font-semibold text-bg"
+            onClick={() => setAdding('choose')}
+          >
+            <Plus size={17} strokeWidth={2.5} />
+            Neu
+          </button>
         </div>
       </header>
 
-      {err && !adding && (
+      {err && (
         <p role="alert" className="px-1 text-sm text-gold">
           {err}
         </p>
@@ -305,7 +286,7 @@ export default function PlansNew() {
             <button
               type="button"
               className="press flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold"
-              onClick={() => setAdding(true)}
+              onClick={() => setAdding('into')}
             >
               <Plus size={17} strokeWidth={2.5} />
               Training hinzufügen
@@ -369,9 +350,9 @@ export default function PlansNew() {
               onClick={() => setShowUnplanned((v) => !v)}
             >
               <span>
-                <span className="block text-[15px] font-semibold">Nicht eingeplant</span>
+                <span className="block text-[15px] font-semibold">Trainings ohne Plan</span>
                 <span className="block text-xs text-cocoa-light">
-                  {unplanned.length} {unplanned.length === 1 ? 'Training' : 'Trainings'} in keinem Plan
+                  {unplanned.length} {unplanned.length === 1 ? 'Training' : 'Trainings'}, jederzeit startbar
                 </span>
               </span>
               <ChevronDown
@@ -387,17 +368,11 @@ export default function PlansNew() {
       )}
 
       {adding && (
-        <DraftDaySheet
-          day={{ key: 'new', name: nextDayName(days.map((d) => d.name)), from: { kind: 'items', items: [] } }}
-          isNew
-          exclude={program?.dayIds}
-          busy={busy}
-          error={err}
-          onSave={addDay}
-          onClose={() => {
-            setAdding(false)
-            setErr(null)
-          }}
+        <AddTraining
+          start={adding === 'choose' ? 'choose' : 'training'}
+          into={adding === 'into' ? (program ?? undefined) : undefined}
+          onDone={onAdded}
+          onClose={() => setAdding(null)}
         />
       )}
       {pickPlan && <ExercisePickerSheet plan={pickPlan} exercises={exercises ?? []} onClose={() => setPickFor(null)} />}

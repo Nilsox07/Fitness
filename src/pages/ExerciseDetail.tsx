@@ -3,14 +3,27 @@ import { errText } from '../lib/errorText'
 import { accentColor } from '../lib/cosmetics'
 import { useNavigate, useParams } from 'react-router-dom'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ChevronDown, ChevronRight, Link2, ListOrdered, PlayCircle, Settings2, Trash2, Trophy } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  Link2,
+  ListOrdered,
+  PlayCircle,
+  Settings2,
+  ThumbsDown,
+  Trash2,
+  Trophy,
+} from 'lucide-react'
 import { useDeleteExercise, useExercises, useUpdateExercise, type ExerciseInput } from '../hooks/useExercises'
 import { useAllSets } from '../hooks/useWorkouts'
 import { fairE1RM, fatigueByDate } from '../lib/fatigue'
+import { useDislikes } from '../hooks/useDislikes'
+import { Toggle } from '../components/profile/ui'
 import { useMuscles } from '../hooks/useMuscles'
+import { comebackFor } from '../lib/comeback'
 import { useAiStatus } from '../hooks/useAi'
 import { useTheme } from '../lib/theme'
-import { dayLabel } from '../lib/day'
+import { dayLabel, localDate } from '../lib/day'
 import {
   isPerformed,
   onlyWorking,
@@ -80,6 +93,7 @@ const ACTION_LABEL: Record<string, string> = {
   increase: 'steigern',
   hold: 'halten',
   deload: 'leichter',
+  comeback: 'Wiedereinstieg',
   start: '',
 }
 
@@ -178,9 +192,15 @@ export default function ExerciseDetail() {
       .map((x) => x.row)
   }, [period, sessions, chartData])
 
+  // Lange nicht gemacht: Pause des Muskels oder Fortschritt über eine andere Übung einrechnen
+  const dislikes = useDislikes()
+  const comeback = useMemo(() => {
+    const c = exercise && comebackFor(exercise.id, allSets ?? [], muscles, localDate())
+    return c ? { ...c, via: exercises?.find((e) => e.id === c.viaId)?.name } : null
+  }, [exercise, exercises, allSets, muscles])
   const suggestion = useMemo(
-    () => (exercise ? progressionSuggestion(exercise, sets, { fatigue }) : null),
-    [exercise, sets, fatigue],
+    () => (exercise ? progressionSuggestion(exercise, sets, { fatigue, comeback }) : null),
+    [exercise, sets, fatigue, comeback],
   )
 
   // Verlauf: alle Sätze (inkl. Aufwärmen) je Tag, neueste zuerst
@@ -663,6 +683,20 @@ export default function ExerciseDetail() {
               className={`shrink-0 text-cocoa-muted transition-transform duration-200 ${settingsOpen ? 'rotate-180' : ''}`}
             />
           </button>
+          <div className="flex min-h-[3.5rem] items-center gap-3 px-4 py-2.5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-cocoa">
+              <ThumbsDown size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold text-cocoa">Mag ich nicht</span>
+              <span className="block truncate text-xs text-cocoa-light">Nicht mehr vorschlagen</span>
+            </span>
+            <Toggle
+              checked={dislikes.has(exercise.name)}
+              label={`${exercise.name} nicht mehr vorschlagen`}
+              onChange={() => void dislikes.toggle(exercise.name)}
+            />
+          </div>
         </GroupList>
         {settingsOpen && (
           <div className="card anim-fade space-y-3">

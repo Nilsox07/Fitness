@@ -18,6 +18,7 @@ import { WhatsNew } from './components/WhatsNew'
 import { WeeklyReview } from './components/WeeklyReview'
 import Login from './pages/Login'
 import ResetPassword from './pages/ResetPassword'
+import { RestHost } from './components/workout/RestHost'
 import Workout from './pages/Workout'
 import Exercises from './pages/Exercises'
 import ExerciseDetail from './pages/ExerciseDetail'
@@ -193,6 +194,7 @@ export default function App() {
       </main>
       <Assistant />
       <SearchHost />
+      <RestHost />
       <BuddyMomentHost />
       <UnlockRevealHost />
       <ConfirmHost />

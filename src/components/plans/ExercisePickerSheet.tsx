@@ -2,10 +2,13 @@ import { useMemo, useRef, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { nextExercisePosition, useAddPlanExercise, useRemovePlanExercise } from '../../hooks/usePlans'
 import { useCreateExercise } from '../../hooks/useExercises'
+import { useLastTimes } from '../../hooks/useLastTimes'
 import { errText } from '../../lib/errorText'
+import { splitByHistory } from '../../lib/exerciseHistory'
 import { EMPTY_EXERCISE } from '../ExerciseForm'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type PlanWithExercises } from '../../types'
 import { Sheet } from '../workout/Sheet'
+import { Label } from '../ui/f2'
 import { MuscleAvatar } from '../exercises/MuscleBits'
 import { ExerciseAnimation } from '../library/ExerciseAnimation'
 import { figureForExercise, figureForLibraryId } from '../../lib/figure/catalog'
@@ -52,6 +55,9 @@ export function ExercisePicker({
   onAdd,
   onRemove,
   onClose,
+  single = false,
+  title = 'Übungen wählen',
+  subtitle = 'In der Reihenfolge antippen',
 }: {
   /** gewählte Übungen in Reihenfolge */
   selected: readonly string[]
@@ -59,6 +65,10 @@ export function ExercisePicker({
   onAdd: (id: string) => unknown
   onRemove: (id: string) => unknown
   onClose: () => void
+  /** genau eine wählen (Tauschen): schon Gewähltes ist gesperrt, kein „Fertig“ */
+  single?: boolean
+  title?: string
+  subtitle?: string
 }) {
   const createEx = useCreateExercise()
   const [query, setQuery] = useState('')
@@ -74,12 +84,14 @@ export function ExercisePicker({
 
   const groups = useMemo(() => MUSCLE_GROUPS.filter((g) => exercises.some((e) => e.muscle_group === g)), [exercises])
 
-  const list = useMemo(() => {
+  const { last, line } = useLastTimes()
+  const { done, fresh } = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return exercises
-      .filter((e) => (!group || e.muscle_group === group) && (!q || e.name.toLowerCase().includes(q)))
-      .sort((a, b) => a.name.localeCompare(b.name, 'de'))
-  }, [exercises, query, group])
+    return splitByHistory(
+      exercises.filter((e) => (!group || e.muscle_group === group) && (!q || e.name.toLowerCase().includes(q))),
+      last,
+    )
+  }, [exercises, query, group, last])
   const wanted = query.trim()
   const exists = exercises.some((e) => e.name.trim().toLowerCase() === wanted.toLowerCase())
 
@@ -135,15 +147,68 @@ export function ExercisePicker({
     )
   }
 
+  const rows = (list: Exercise[]) => (
+    <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-sand-light">
+      {list.map((ex) => {
+        const place = selected.indexOf(ex.id) + 1
+        const inPlan = place > 0
+        const busy = pending.has(ex.id)
+        return (
+          <li key={ex.id}>
+            <button
+              className="flex min-h-[3.25rem] w-full items-center gap-3 px-3 py-2 text-left transition-colors active:bg-sand disabled:opacity-60"
+              onClick={() => toggle(ex)}
+              disabled={busy || (single && inPlan)}
+              aria-pressed={inPlan}
+            >
+              {figOf(ex) ? (
+                <ExerciseAnimation figure={figOf(ex)} alt="" still className="h-9 w-9 shrink-0 rounded-xl" />
+              ) : (
+                <MuscleAvatar muscle={ex.muscle_group} size={36} />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[15px] font-semibold">{ex.name}</div>
+                <div className="tabular truncate text-xs text-cocoa-light">
+                  {ex.muscle_group}
+                  {last.has(ex.id) && ` · ${line(ex.id)}`}
+                </div>
+              </div>
+              {inPlan ? (
+                <span
+                  key="on"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cocoa text-sm font-bold text-bg"
+                  style={{ animation: 'check-pop .28s ease-out backwards' }}
+                  aria-label={`Platz ${place}`}
+                >
+                  {place}
+                </span>
+              ) : (
+                <span
+                  key="off"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cream text-cocoa ring-1 ring-sand-dark"
+                  aria-label="hinzufügen"
+                >
+                  <Plus size={15} strokeWidth={2.5} />
+                </span>
+              )}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+
   return (
     <Sheet
-      title="Übungen wählen"
-      subtitle="In der Reihenfolge antippen"
+      title={title}
+      subtitle={subtitle}
       onClose={onClose}
       footer={
-        <button className="btn-primary h-[54px] w-full text-base" onClick={onClose}>
-          Fertig{inPlanCount > 0 && <span className="tabular ml-1 opacity-80">· {inPlanCount} gewählt</span>}
-        </button>
+        single ? undefined : (
+          <button className="btn-primary h-[54px] w-full text-base" onClick={onClose}>
+            Fertig{inPlanCount > 0 && <span className="tabular ml-1 opacity-80">· {inPlanCount} gewählt</span>}
+          </button>
+        )
       }
     >
       <div className="relative">
@@ -167,52 +232,21 @@ export function ExercisePicker({
         ))}
       </div>
 
-      {list.length > 0 ? (
-        <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-sand-light">
-          {list.map((ex) => {
-            const place = selected.indexOf(ex.id) + 1
-            const inPlan = place > 0
-            const busy = pending.has(ex.id)
-            return (
-              <li key={ex.id}>
-                <button
-                  className="flex min-h-[3.25rem] w-full items-center gap-3 px-3 py-2 text-left transition-colors active:bg-sand disabled:opacity-60"
-                  onClick={() => toggle(ex)}
-                  disabled={busy}
-                  aria-pressed={inPlan}
-                >
-                  {figOf(ex) ? (
-                    <ExerciseAnimation figure={figOf(ex)} alt="" still className="h-9 w-9 shrink-0 rounded-xl" />
-                  ) : (
-                    <MuscleAvatar muscle={ex.muscle_group} size={36} />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] font-semibold">{ex.name}</div>
-                    <div className="text-xs text-cocoa-muted">{ex.muscle_group}</div>
-                  </div>
-                  {inPlan ? (
-                    <span
-                      key="on"
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cocoa text-sm font-bold text-bg"
-                      style={{ animation: 'check-pop .28s ease-out backwards' }}
-                      aria-label={`Platz ${place}`}
-                    >
-                      {place}
-                    </span>
-                  ) : (
-                    <span
-                      key="off"
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cream text-cocoa ring-1 ring-sand-dark"
-                      aria-label="hinzufügen"
-                    >
-                      <Plus size={15} strokeWidth={2.5} />
-                    </span>
-                  )}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+      {done.length + fresh.length > 0 ? (
+        <>
+          {done.length > 0 && (
+            <section className="space-y-1.5">
+              <Label className="px-1">Schon gemacht</Label>
+              {rows(done)}
+            </section>
+          )}
+          {fresh.length > 0 && (
+            <section className="space-y-1.5">
+              <Label className="px-1">Noch nie gemacht</Label>
+              {rows(fresh)}
+            </section>
+          )}
+        </>
       ) : (
         <p className="py-3 text-center text-sm text-cocoa-muted">
           {exercises.length ? 'Keine eigene Übung gefunden.' : 'Such eine Übung oder wähle einen Muskel aus.'}

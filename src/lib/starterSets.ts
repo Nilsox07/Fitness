@@ -12,11 +12,12 @@ import {
   type LibraryExercise,
   type LibraryLinks,
 } from './exerciseLibrary'
+import { isDisliked } from './swap'
 
 export type StarterId = 'fullbody' | 'ppl' | 'upperlower'
 
 /** Übung einer Vorlage: Bibliotheks-ID + kurzer, gewohnter deutscher Name. */
-interface StarterExercise {
+export interface StarterExercise {
   lib: string
   name: string
   reps?: [number, number]
@@ -31,6 +32,11 @@ export interface StarterTemplate {
 }
 
 const E = {
+  // Geräte und einfache Kurzhantelübungen: stehen in jedem Studio, ohne Technik-Hürde
+  chestpress: { lib: 'Machine_Bench_Press', name: 'Brustpresse', reps: [8, 12] },
+  shoulderpress: { lib: 'Machine_Shoulder_Military_Press', name: 'Schulterpresse', reps: [8, 12] },
+  rearfly: { lib: 'Reverse_Machine_Flyes', name: 'Reverse Butterfly', reps: [12, 15] },
+  goblet: { lib: 'Goblet_Squat', name: 'Goblet Squat', reps: [10, 12] },
   bench: { lib: 'Barbell_Bench_Press_-_Medium_Grip', name: 'Bankdrücken', reps: [6, 10] },
   incline: { lib: 'Incline_Dumbbell_Press', name: 'Schrägbankdrücken (Kurzhantel)', reps: [8, 12] },
   ohp: { lib: 'Dumbbell_Shoulder_Press', name: 'Schulterdrücken (Kurzhantel)', reps: [8, 12] },
@@ -58,8 +64,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     desc: 'Zwei Pläne im Wechsel, ideal für Einsteiger',
     days: '2–3× pro Woche',
     plans: [
-      { name: 'Ganzkörper A', exercises: [E.squat, E.bench, E.row, E.ohp, E.legcurl, E.crunch] },
-      { name: 'Ganzkörper B', exercises: [E.rdl, E.incline, E.pulldown, E.legpress, E.lateral, E.curl, E.pushdown] },
+      { name: 'Ganzkörper A', exercises: [E.legpress, E.chestpress, E.row, E.lateral, E.legcurl, E.crunch] },
+      { name: 'Ganzkörper B', exercises: [E.goblet, E.pulldown, E.shoulderpress, E.fly, E.legext, E.curl, E.pushdown] },
     ],
   },
   {
@@ -68,9 +74,9 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     desc: 'Drücken, Ziehen und Beine an getrennten Tagen',
     days: '3–6× pro Woche',
     plans: [
-      { name: 'Push', exercises: [E.bench, E.incline, E.ohp, E.lateral, E.pushdown] },
-      { name: 'Pull', exercises: [E.pulldown, E.row, E.facepull, E.curl, E.hammer] },
-      { name: 'Beine', exercises: [E.squat, E.legpress, E.rdl, E.legcurl, E.calf] },
+      { name: 'Push', exercises: [E.chestpress, E.incline, E.shoulderpress, E.lateral, E.pushdown] },
+      { name: 'Pull', exercises: [E.pulldown, E.row, E.rearfly, E.curl, E.hammer] },
+      { name: 'Beine', exercises: [E.legpress, E.goblet, E.legcurl, E.legext, E.calf] },
     ],
   },
   {
@@ -79,11 +85,36 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     desc: 'Zwei Schwerpunkte im Wechsel',
     days: '4× pro Woche',
     plans: [
-      { name: 'Oberkörper', exercises: [E.bench, E.row, E.ohp, E.pulldown, E.curl, E.pushdown] },
-      { name: 'Unterkörper', exercises: [E.squat, E.rdl, E.legpress, E.legcurl, E.calf, E.crunch] },
+      { name: 'Oberkörper', exercises: [E.chestpress, E.row, E.shoulderpress, E.pulldown, E.curl, E.pushdown] },
+      { name: 'Unterkörper', exercises: [E.legpress, E.goblet, E.legcurl, E.legext, E.calf, E.crunch] },
     ],
   },
 ]
+
+/** Gängige Übungen als Tausch-Vorschlag – auch die freien Langhantelübungen, die nicht in den Vorlagen stehen. */
+export const COMMON_LIBS: string[] = Object.values(E).map((e) => e.lib)
+
+/**
+ * Vorlage ohne „Mag ich nicht“-Übungen: an ihre Stelle kommt eine gängige für denselben Muskel, sonst fällt sie weg.
+ * `muscleOf` = Muskelgruppe einer Bibliotheks-ID.
+ */
+export function likedExercises(
+  list: readonly StarterExercise[],
+  dislikes: readonly string[],
+  muscleOf: (lib: string) => string | null,
+): StarterExercise[] {
+  const used = new Set(list.map((e) => e.lib))
+  return list.flatMap((e) => {
+    if (!isDisliked(dislikes, e.name)) return [e]
+    const alt = Object.values(E).find(
+      (x) =>
+        !used.has(x.lib) && !isDisliked(dislikes, x.name) && !!muscleOf(e.lib) && muscleOf(x.lib) === muscleOf(e.lib),
+    )
+    if (!alt) return []
+    used.add(alt.lib)
+    return [alt]
+  })
+}
 
 /** Alle Übungen einer Vorlage (eindeutig, Reihenfolge des ersten Auftretens). */
 export function starterExercises(t: StarterTemplate): StarterExercise[] {

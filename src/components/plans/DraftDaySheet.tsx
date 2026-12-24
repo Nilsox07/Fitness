@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { LayoutTemplate, Plus } from 'lucide-react'
 import { useExercises } from '../../hooks/useExercises'
 import { usePlans } from '../../hooks/usePlans'
+import { SwapSheet, type SwapTarget } from '../exercises/SwapList'
 import { dayItems, itemKey, moveItem, type DraftDay, type DraftItem } from '../../lib/newPlan'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { Label } from '../ui/f2'
@@ -41,6 +42,8 @@ export function DraftDaySheet({
   const [name, setName] = useState(isNew ? '' : day.name)
   const [items, setItems] = useState<DraftItem[]>(() => dayItems(day, plans ?? [], mine))
   const [open, setOpen] = useState<null | 'exercises' | 'ready'>(null)
+  /** Übung, die gerade getauscht wird */
+  const [swap, setSwap] = useState<{ key: string; target: SwapTarget } | null>(null)
 
   const finalName = name.trim() || base.name
   const ids = items.flatMap((i) => ('id' in i ? [i.id] : []))
@@ -53,6 +56,18 @@ export function DraftDaySheet({
     onSave(same ? { ...base, key: day.key } : { key: day.key, name: finalName, from: { kind: 'items', items } })
   }
 
+  if (swap)
+    return (
+      <SwapSheet
+        target={swap.target}
+        exclude={ids}
+        onPick={(id) => {
+          setItems((l) => l.map((i) => (itemKey(i) === swap.key ? { id } : i)))
+          setSwap(null)
+        }}
+        onClose={() => setSwap(null)}
+      />
+    )
   if (open === 'exercises')
     return (
       <ExercisePicker
@@ -128,6 +143,17 @@ export function DraftDaySheet({
               })}
               onMove={(from, to) => setItems((l) => moveItem(l, from, to))}
               onRemove={(id) => setItems((l) => l.filter((i) => itemKey(i) !== id))}
+              onSwap={(key) => {
+                const i = items.find((x) => itemKey(x) === key)!
+                const ex = 'id' in i ? exById.get(i.id) : null
+                setSwap({
+                  key,
+                  target:
+                    'id' in i
+                      ? { id: i.id, name: ex?.name ?? 'Übung', muscle: ex?.muscle_group }
+                      : { name: i.ex.name, lib: i.ex.lib },
+                })
+              }}
             />
           </>
         )}

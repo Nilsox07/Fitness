@@ -56,7 +56,7 @@ describe('Schritte', () => {
 describe('Eigener Tag', () => {
   it('Vorlagen-Übungen, die es schon gibt, werden zu eigenen – ohne Doppelte', () => {
     const push = splitDays(splitsFor(6)[0], [])[0]
-    const items = dayItems(push, [], [{ id: 'mine', name: 'bankdrücken' }])
+    const items = dayItems(push, [], [{ id: 'mine', name: 'brustpresse' }])
     expect(items[0]).toEqual({ id: 'mine' })
     expect(items.length).toBe(5)
     const day = { key: 'x', name: 'X', from: { kind: 'items' as const, items } }

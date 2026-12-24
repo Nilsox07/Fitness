@@ -95,13 +95,17 @@ interface OwnDay {
   exercise_ids: readonly string[]
 }
 
-/** Trainingstage einer Aufteilung; gleichnamige eigene (mit Übungen) werden wiederverwendet statt verdoppelt. */
-export function splitDays(split: SplitOption, own: readonly OwnDay[]): DraftDay[] {
+/** Trainingstage einer Aufteilung; gleichnamige eigene (mit Übungen) werden wiederverwendet statt verdoppelt. `liked` ersetzt „Mag ich nicht“-Übungen. */
+export function splitDays(
+  split: SplitOption,
+  own: readonly OwnDay[],
+  liked: (l: StarterExercises) => StarterExercises = (l) => l,
+): DraftDay[] {
   return split.days.map((name) => {
     const mine = own.find((p) => p.exercise_ids.length > 0 && normalize(p.name) === normalize(name))
     return mine
       ? { key: `own-${mine.id}`, name: mine.name, from: { kind: 'own', id: mine.id } }
-      : { key: `tpl-${name}`, name, from: { kind: 'template', exercises: templateExercises(name) } }
+      : { key: `tpl-${name}`, name, from: { kind: 'template', exercises: liked(templateExercises(name)) } }
   })
 }
 

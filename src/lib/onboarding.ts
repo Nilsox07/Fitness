@@ -176,6 +176,12 @@ const X = {
   squat: ex('Barbell_Squat', 'Kniebeuge', [6, 10]),
   rdl: ex('Romanian_Deadlift', 'Rumänisches Kreuzheben', [8, 10]),
   legpress: ex('Leg_Press', 'Beinpresse', [10, 12]),
+  legext: ex('Leg_Extensions', 'Beinstrecker', [10, 15]),
+  chestpress: ex('Machine_Bench_Press', 'Brustpresse', [8, 12]),
+  shoulderpress: ex('Machine_Shoulder_Military_Press', 'Schulterpresse', [8, 12]),
+  rearfly: ex('Reverse_Machine_Flyes', 'Reverse Butterfly', [12, 15]),
+  butterfly: ex('Butterfly', 'Butterfly', [10, 15]),
+  abductor: ex('Thigh_Abductor', 'Abduktoren-Maschine', [12, 15]),
   legcurl: ex('Lying_Leg_Curls', 'Beinbeuger', [10, 15]),
   calf: ex('Standing_Calf_Raises', 'Wadenheben', [12, 15]),
   crunch: ex('Crunches', 'Crunches', [12, 20]),
@@ -346,6 +352,24 @@ const P: Record<Pattern, Opt[]> = {
   core2: [o(X.deadBug), o(X.reverseCrunch), o(X.climber), o(X.crunch)],
 }
 
+/**
+ * Studio ohne Technik-Hürde: Geräte, die praktisch überall stehen, vor den freien Langhantelübungen. Gilt für alle
+ * außer Fortgeschrittenen und dem Ziel Kraft; die freien Übungen gibt es weiter über „Tauschen“.
+ */
+const SIMPLE: Partial<Record<Pattern, Ex[]>> = {
+  squat: [X.legpress],
+  legpress: [X.legext, X.legpress],
+  hinge: [X.goblet],
+  glute: [X.abductor],
+  push_h: [X.chestpress],
+  push_v: [X.shoulderpress],
+  fly: [X.butterfly],
+  rear: [X.rearfly],
+}
+
+export const prefersMachines = (a: Pick<OnboardingAnswers, 'experience' | 'goal' | 'places'>) =>
+  trainingPlace(a.places) === 'gym' && (a.experience === 'new' || (a.experience === 'some' && a.goal !== 'strength'))
+
 /** Auffüllen, falls mit wenig Geräten zu wenig zusammenkommt (alles ohne Geräte). */
 const FILL: Ex[] = [X.bridge, X.deadBug, X.bwLunge, X.pushup, X.kickback, X.reverseCrunch, X.climber, X.bwSquat]
 
@@ -482,21 +506,31 @@ function focusPatterns(focus: Focus, region: Region): Pattern[] | null {
   }
 }
 
-function pick(patterns: Pattern[], gear: Set<Gear>, skipHeavy: boolean, used: Set<string>): Ex | null {
-  for (const p of patterns)
+function pick(patterns: Pattern[], gear: Set<Gear>, skipHeavy: boolean, used: Set<string>, simple = false): Ex | null {
+  for (const p of patterns) {
+    const easy = simple ? SIMPLE[p]?.find((e) => !used.has(e.lib)) : undefined
+    if (easy) return easy
     for (const c of P[p]) {
       if (used.has(c.ex.lib) || (skipHeavy && c.heavy)) continue
       if (c.needs.every((g) => gear.has(g))) return c.ex
     }
+  }
   return null
 }
 
 /** Übungen eines Plans: Muster auflösen, ggf. auffüllen, auf die Zeit kürzen, Schwerpunkt ergänzen. */
-function planExercises(def: PlanDef, gear: Set<Gear>, count: number, skipHeavy: boolean, focus: Focus): Ex[] {
+function planExercises(
+  def: PlanDef,
+  gear: Set<Gear>,
+  count: number,
+  skipHeavy: boolean,
+  focus: Focus,
+  simple: boolean,
+): Ex[] {
   const used = new Set<string>()
   const list: { ex: Ex; core: boolean }[] = []
   for (const p of def.patterns) {
-    const hit = pick([p], gear, skipHeavy, used)
+    const hit = pick([p], gear, skipHeavy, used, simple)
     if (!hit) continue
     used.add(hit.lib)
     list.push({ ex: hit, core: p === 'core' || p === 'core2' })
@@ -505,7 +539,7 @@ function planExercises(def: PlanDef, gear: Set<Gear>, count: number, skipHeavy: 
   const taken = new Set(out.map((x) => x.ex.lib))
   // Schwerpunkt zuerst wählen, damit das Auffüllen ihm nichts wegnimmt
   const fp = focusPatterns(focus, def.region)
-  const extra = fp ? pick(fp, gear, skipHeavy, taken) : null
+  const extra = fp ? pick(fp, gear, skipHeavy, taken, simple) : null
   if (extra) taken.add(extra.lib)
   for (const f of FILL) {
     if (out.length >= count) break
@@ -560,7 +594,7 @@ export function buildTemplate(a: OnboardingAnswers): StarterTemplate & { split: 
   const skipHeavy = a.limits && a.experience === 'new'
   const plans = planDefs(split, where).map((d) => ({
     name: d.name,
-    exercises: planExercises(d, gear, count, skipHeavy, a.focus).map((e) => ({
+    exercises: planExercises(d, gear, count, skipHeavy, a.focus, prefersMachines(a)).map((e) => ({
       ...e,
       reps: repsFor(a.goal, e.reps, a.limits),
     })),

@@ -7,6 +7,8 @@ import type { Exercise, PlanWithExercises } from '../../types'
 import { CoverageBar } from '../exercises/MuscleBits'
 import { BigNum, SectionHead } from '../ui/f2'
 import { CATEGORY_LABEL, CATEGORY_ON_DARK, categoryShares, enter, muscleWeights } from '../exercises/muscle'
+import { usePlanContent } from '../../hooks/usePlanContent'
+import { SwapSheet } from '../exercises/SwapList'
 import { ExercisePickerSheet } from './ExercisePickerSheet'
 import { SetPlanSheet } from './SetPlanSheet'
 import { ExerciseSortList } from './ExerciseSortList'
@@ -43,6 +45,8 @@ export function PlanEditor({
   const navigate = useNavigate()
   const sets = useSetPlans()
   const [setsFor, setSetsFor] = useState<Exercise | null>(null)
+  const [swapFor, setSwapFor] = useState<Exercise | null>(null)
+  const content = usePlanContent()
   const exById = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises])
 
   useEffect(() => setName(plan.name), [plan.name])
@@ -164,6 +168,7 @@ export function PlanEditor({
             }
             onRemove={(id) => removeEx.mutate({ plan_id: plan.id, exercise_id: id })}
             onTap={(id) => setSetsFor(exById.get(id) ?? null)}
+            onSwap={(id) => setSwapFor(exById.get(id) ?? null)}
             tapLabel="– Sätze festlegen"
           />
         ) : (
@@ -204,6 +209,17 @@ export function PlanEditor({
           exById={exById}
           onOpenExercise={() => navigate(`/exercises/${setsFor.id}`)}
           onClose={() => setSetsFor(null)}
+        />
+      )}
+      {swapFor && (
+        <SwapSheet
+          target={{ id: swapFor.id, name: swapFor.name, muscle: swapFor.muscle_group }}
+          exclude={plan.exercise_ids}
+          onPick={(id) => {
+            setSwapFor(null)
+            void content.swap(plan, swapFor.id, id)
+          }}
+          onClose={() => setSwapFor(null)}
         />
       )}
       {pickerOpen && <ExercisePickerSheet plan={plan} exercises={exercises} onClose={() => setPickerOpen(false)} />}

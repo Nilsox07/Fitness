@@ -1,3 +1,4 @@
+import { BREAK_MIN_DAYS, sinceText, type Comeback } from './comeback'
 import { FATIGUE_NOTICE, fatigueFactor, typicalFatigue } from './fatigue'
 import type { Exercise, MuscleGroup, SetType, SetWithDate, WorkoutSet } from '../types'
 import { localDate } from './day'
@@ -462,7 +463,7 @@ export function trainingSummary(sets: SetWithDate[], exercises: ExerciseNamed[],
 // Gewichts-Steigerungs-Tipp (Double Progression)
 // ---------------------------------------------------------------------------
 
-export type ProgressionAction = 'start' | 'increase' | 'hold' | 'deload'
+export type ProgressionAction = 'start' | 'increase' | 'hold' | 'deload' | 'comeback'
 
 export interface ProgressionSuggestion {
   action: ProgressionAction
@@ -510,6 +511,8 @@ export interface ProgressionContext {
   fatigue?: Map<string, number>
   /** Vorermüdung heute (null = unbekannt / kein Training) */
   todayFatigue?: number | null
+  /** Längere Pause mit dieser Übung (siehe comeback.ts); `via` = Name der Übung, die weiterlief */
+  comeback?: (Comeback & { via?: string }) | null
 }
 
 /**
@@ -527,9 +530,56 @@ export function progressionSuggestion(
   allSets: SetWithDate[],
   ctx: ProgressionContext = {},
 ): ProgressionSuggestion {
-  const base = progressionCore(exercise, allSets, ctx)
+  const base = afterBreak(progressionCore(exercise, allSets, ctx), exercise.increment, allSets, ctx)
   const adjusted = adjustForToday(base, exercise.increment, allSets, ctx, parseLadder(exercise.weight_steps))
   return germanKg(onLadder(adjusted, parseLadder(exercise.weight_steps), allSets))
+}
+
+/**
+ * Länger nicht gemacht? Hat der Muskel mitpausiert, geht es leichter wieder los; wurde er mit einer anderen Übung
+ * stärker, darf es mehr sein als damals. Beides vom letzten Arbeitsgewicht aus, in ganzen Stufen.
+ */
+function afterBreak(
+  sug: ProgressionSuggestion,
+  increment: number,
+  allSets: SetWithDate[],
+  ctx: ProgressionContext,
+): ProgressionSuggestion {
+  const c = ctx.comeback
+  const last = summarizeSessions(onlyWorking(allSets)).slice(-1)[0]
+  if (!c || !last || last.topWeight <= 0) return sug
+  const step = increment > 0 ? increment : 2.5
+  const topWeight = last.topWeight
+  const head = `Letztes Mal vor ${sinceText(c.days)}: ${topWeight} kg.`
+  if (c.kind === 'rested') {
+    const k = Math.max(1, Math.round((topWeight * (1 - c.factor)) / step))
+    // sehr leichte Gewichte: lieber gleich lassen als halbieren
+    const weight = k * step > topWeight * 0.4 ? topWeight : round1(topWeight - k * step)
+    return {
+      action: 'comeback',
+      suggestedWeight: weight,
+      reason:
+        weight < topWeight
+          ? `${head} Der Muskel hat auch pausiert – starte mit ~${weight} kg${c.factor <= 0.85 ? ' und lieber einem Satz weniger' : ''}. Meist bist du schnell wieder beim alten Gewicht.`
+          : `${head} Der Muskel hat auch pausiert – nimm heute weniger Wdh. und steigere dich wieder.`,
+    }
+  }
+  const k = Math.floor((topWeight * (c.factor - 1)) / step + 0.4)
+  const weight = round1(topWeight + k * step)
+  if (k < 1 || weight <= sug.suggestedWeight) return sug
+  return {
+    action: 'increase',
+    suggestedWeight: weight,
+    reason: `${head} Seitdem bist du${c.via ? ` bei ${c.via}` : ' beim selben Muskel'} stärker geworden – versuch ${weight} kg.`,
+  }
+}
+
+/** Trainings seit der letzten langen Pause – davor ist kein fairer Vergleich für Plateau und Rücksetzer. */
+function sinceBreak<T extends { date: string }>(sessions: T[]): T[] {
+  let from = 0
+  for (let i = 1; i < sessions.length; i++)
+    if (daysApart(sessions[i - 1].date, sessions[i].date) >= BREAK_MIN_DAYS) from = i
+  return sessions.slice(from)
 }
 
 /**
@@ -593,6 +643,7 @@ function adjustForToday(
   const today = known ? ctx.todayFatigue! : typicalFatigue(ctx.fatigue, [...new Set(working.map((s) => s.date))])
   const ratio = fatigueFactor(today) / fatigueFactor(lastFatigue)
   const sets = (n: number) => `${String(n).replace('.', ',')} ${n === 1 ? 'Satz' : 'Sätze'}`
+  if (ratio > 1 + FATIGUE_NOTICE && sug.action === 'comeback') return sug
   if (ratio > 1 + FATIGUE_NOTICE && sug.action !== 'deload')
     return freshUp(sug, increment, ladder, working, ratio, sets(lastFatigue), known)
   // Ohne Wissen über heute nur nach oben korrigieren – runter erst, wenn die Vorbelastung feststeht
@@ -695,7 +746,7 @@ function progressionCore(
   const { target_rep_min, target_rep_max, increment } = exercise
 
   // Leistung je Session, bereinigt um Vorermüdung (Butterfly nach Schrägbank zählt fair).
-  const adjusted = sessions.map((s) => ({
+  const adjusted = sinceBreak(sessions).map((s) => ({
     ...s,
     bestEstimated1RM: s.bestEstimated1RM / fatigueFactor(ctx.fatigue?.get(s.date) ?? 0),
   }))

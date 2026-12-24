@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { setDayChoice } from '../lib/dayChoice'
 import { ActivitySheet } from '../components/activity/ActivitySheet'
 import { useExercises } from '../hooks/useExercises'
-import { useAddPlanExercise, usePlans, useRemovePlanExercise, useReorderPlanExercises } from '../hooks/usePlans'
+import { usePlans } from '../hooks/usePlans'
 import {
   useAddSet,
   useAddSets,
@@ -18,7 +18,6 @@ import {
   newId,
 } from '../hooks/useWorkouts'
 import { Confetti } from '../components/Confetti'
-import { type RestTimerHandle } from '../components/RestTimer'
 import { parseLadder, snapToLadder, weightStepsLabel } from '../lib/weights'
 import {
   frequencyStats,
@@ -43,6 +42,7 @@ import { hypeLineText } from '../lib/freeTexts'
 import { PlusBadge } from '../components/premium/PlusBadge'
 import { usePostActivity } from '../hooks/useFeed'
 import { useMyProfile } from '../hooks/useSocial'
+import { MUSCLE_GROUPS } from '../types'
 import {
   type Exercise,
   type MuscleGroup,
@@ -52,6 +52,13 @@ import {
   type WorkoutSet,
 } from '../types'
 import { CompactSetRow, SetTableHeader, isSetDone, type PrevSet } from '../components/workout/CompactSetRow'
+import { SwapList } from '../components/exercises/SwapList'
+import { SEG_TRACK, segBtn } from '../components/profile/ui'
+import { useLastTimes } from '../hooks/useLastTimes'
+import { usePlanContent } from '../hooks/usePlanContent'
+import { comebackFor } from '../lib/comeback'
+import { splitByHistory } from '../lib/exerciseHistory'
+import { isDisliked, planChanges } from '../lib/swap'
 import { RestControl, useRestTimer } from '../components/workout/RestControl'
 import { SortableSets } from '../components/workout/SortableSets'
 import { SessionClock } from '../components/workout/SessionClock'
@@ -78,7 +85,6 @@ import { showBuddyMoment } from '../components/buddy/BuddyMoment'
 import { LibrarySheet } from '../components/library/LibrarySheet'
 import { ExerciseHowTo } from '../components/library/ExerciseHowTo'
 import { useLibrary, useLibraryMatch } from '../components/library/useLibrary'
-import { lastPerformance } from '../components/exercises/ExerciseListNew'
 import { findLibraryMatch } from '../lib/exerciseLibrary'
 import { effectiveSecondary } from '../lib/warmMuscles'
 import { LibraryResults } from '../components/library/LibraryResults'
@@ -107,7 +113,9 @@ import {
 } from 'lucide-react'
 import {
   afterSetDone,
+  addSwap,
   getExerciseRest,
+  getSwaps,
   getRestRules,
   restSecondsAfter,
   appendOrder,
@@ -130,6 +138,7 @@ const roundHalf = (v: number) => Math.round(v * 2) / 2
 
 const tipStyles: Record<string, string> = {
   increase: 'text-brand',
+  comeback: 'text-gold',
   hold: 'text-cocoa-light',
   deload: 'text-gold',
   start: 'text-cocoa-light',
@@ -138,6 +147,7 @@ const tipStyles: Record<string, string> = {
 /** Kurzwort zum Vorschlag (rechts in der Ziel-Zeile). */
 const ACTION_LABEL: Record<string, string> = {
   increase: 'steigern',
+  comeback: 'Wiedereinstieg',
   hold: 'halten',
   deload: 'leichter',
   start: 'erstes Mal',
@@ -314,9 +324,6 @@ export default function Workout() {
   const { data: allSets } = useAllSets()
   const { prefs: userPrefs } = useUserPrefs()
   const { data: plans } = usePlans()
-  const addPlanEx = useAddPlanExercise()
-  const removePlanEx = useRemovePlanExercise()
-  const reorderPlan = useReorderPlanExercises()
   const createWorkout = useCreateWorkout()
   const addSet = useAddSet()
   const addSets = useAddSets()
@@ -395,9 +402,15 @@ export default function Workout() {
     () => muscleMap((exercises ?? []).map((e) => ({ ...e, secondary_muscles: secondaryOf(e) }))),
     [exercises, secondaryOf],
   )
+  // Lange nicht gemacht? Pause des Muskels oder Fortschritt über eine andere Übung einrechnen
+  const comebackOf = (exId: string): ProgressionContext['comeback'] => {
+    const c = comebackFor(exId, allSets ?? [], muscles, today)
+    return c && { ...c, via: exercises?.find((e) => e.id === c.viaId)?.name }
+  }
   const fatigueCtx = (exId: string): ProgressionContext => ({
     fatigue: fatigueByDate(allSets ?? [], exId, muscles),
     todayFatigue: preFatigueSets(workoutSets ?? [], exId, muscles),
+    comeback: comebackOf(exId),
   })
   const suggestion = useMemo(() => {
     if (!selectedExercise) return null
@@ -436,10 +449,6 @@ export default function Workout() {
       /* ignore */
     }
   }
-  const restRef = useRef<RestTimerHandle>(null)
-  const autoRest = () => {
-    if (restRef.current?.autoEnabled()) restRef.current.start()
-  }
   const gate = useAiGate()
   const postActivity = usePostActivity()
   const { data: myProfile } = useMyProfile()
@@ -448,8 +457,6 @@ export default function Workout() {
   const [hypeBusy, setHypeBusy] = useState(false)
   const [altAi, setAltAi] = useState<{ name: string | null; reason: string } | null>(null)
   const [altBusy, setAltBusy] = useState(false)
-  // Tauschen: gewählte Alternative, wartet auf „nur heute / auch im Plan“
-  const [swapTo, setSwapTo] = useState<string | null>(null)
 
   async function findAltAi() {
     if (!selectedExercise || !exercises) return
@@ -458,7 +465,7 @@ export default function Workout() {
     setAltAi(null)
     try {
       const available = exercises
-        .filter((e) => e.id !== selectedExercise.id)
+        .filter((e) => e.id !== selectedExercise.id && !isDisliked(userPrefs.dislikes, e.name))
         .map((e) => ({ name: e.name, muscle: e.muscle_group }))
       setAltAi(
         await alternativeExercise(
@@ -476,17 +483,6 @@ export default function Workout() {
       setAltBusy(false)
     }
   }
-
-  // Übungs-Alternativen: eigene Übungen mit gleicher Primär-Muskelgruppe
-  const alternatives = useMemo(() => {
-    if (!selectedExercise || !exercises) return []
-    // zuletzt benutzte zuerst (die kennt man und hat Werte dazu)
-    const last = new Map<string, string>()
-    for (const x of allSets ?? []) if (x.date > (last.get(x.exercise_id) ?? '')) last.set(x.exercise_id, x.date)
-    return exercises
-      .filter((e) => e.id !== selectedExercise.id && e.muscle_group === selectedExercise.muscle_group)
-      .sort((a, b) => (last.get(b.id) ?? '').localeCompare(last.get(a.id) ?? '') || a.name.localeCompare(b.name))
-  }, [selectedExercise, exercises, allSets])
 
   const [shareContent, setShareContent] = useState<ShareContent | null>(null)
   function shareToday() {
@@ -837,7 +833,6 @@ export default function Workout() {
       })
       flashSet(id)
       if (type === 'working') showAdded(id)
-      autoRest()
     })
   }
 
@@ -994,6 +989,8 @@ export default function Workout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doParam, selectedExercise?.id, exercises, workouts])
   const [pickerQuery, setPickerQuery] = useState('')
+  const [pickerMuscle, setPickerMuscle] = useState<MuscleGroup | null>(null)
+  const lastTimes = useLastTimes()
   const [pendingPlanId, setPendingPlanId] = useState('')
   const [dropOpenSets, setDropOpenSets] = useState(true)
   const [tipOpen, setTipOpen] = useState(false)
@@ -1107,7 +1104,12 @@ export default function Workout() {
       const base = getExerciseRest(exId) ?? rest.total
       const sec = restSecondsAfter(s.set_type, nextSet?.set_type ?? null, base, getRestRules())
       if (sec > 0) rest.start(sec)
-      else rest.stop()
+      else {
+        rest.stop()
+        showToast({ text: 'Ohne Pause weiter: Dropsatz', actions: [] })
+      }
+    } else if (decision.next && rest.mode === 'auto') {
+      showToast({ text: `Ohne Pause weiter: ${exById.get(decision.next)?.name ?? 'Partner-Übung'}`, actions: [] })
     }
     // Kein automatischer Wechsel zur nächsten Übung/zum Supersatz-Partner – du entscheidest selbst.
     try {
@@ -1138,6 +1140,23 @@ export default function Workout() {
     setPickerQuery('')
     bump()
   }
+
+  // Neu angelegte Übung als Ersatz: tauschen, sobald sie in der Liste ist
+  const [libSwap, setLibSwap] = useState<{ from: string; to: string } | null>(null)
+  /** Suche läuft für einen Tausch: gewählte Übung ersetzt diese hier */
+  const [swapFrom, setSwapFrom] = useState<string | null>(null)
+  useEffect(() => {
+    if (sheet !== 'picker' && !libOpen) setSwapFrom(null)
+  }, [sheet, libOpen])
+  useEffect(() => {
+    if (!libSwap || !exById.has(libSwap.to)) return
+    setLibSwap(null)
+    swapExercise(libSwap.from, libSwap.to)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [libSwap, exById])
+  /** Übung aus Auswahl oder Bibliothek: ersetzt beim Tauschen, sonst kommt sie dazu */
+  const pickExercise = (id: string) => (swapFrom ? swapExercise(swapFrom, id) : addExerciseToday(id))
+  const pickNew = (id: string) => (swapFrom ? setLibSwap({ from: swapFrom, to: id }) : setLibAddId(id))
 
   // Aus der Bibliothek neu angelegte Übung: hinzufügen, sobald sie in der Liste ist.
   useEffect(() => {
@@ -1232,6 +1251,17 @@ export default function Workout() {
   }, [exerciseId, todayExIds])
 
   const openSets = (workoutSets ?? []).filter((s) => !isSetDone(s, isUni(s.exercise_id)))
+  // Anders trainiert als geplant? Beim Beenden fragen, ob das in den Plan soll (Standard: nur heute)
+  const planContent = usePlanContent()
+  const [adopt, setAdopt] = useState(false)
+  const changes =
+    queuePlan && woId
+      ? planChanges(
+          queuePlan.exercise_ids,
+          getSwaps(woId),
+          todayExIds.filter((id) => setsOf(id).some((s) => isSetDone(s, isUni(id)))),
+        )
+      : null
   const doneCount = (workoutSets?.length ?? 0) - openSets.length
 
   function finishNew() {
@@ -1242,6 +1272,10 @@ export default function Workout() {
     const mins = Math.round((Date.now() - firstMs) / 60000)
     const prCount = todayPrs.length || (prName ? 1 : 0)
     if (dropOpenSets) for (const s of openSets) deleteSet.mutate(s)
+    if (adopt && changes && queuePlan)
+      void planContent
+        .apply(queuePlan, changes.next, changes.swapped)
+        .catch(() => showToast({ text: `„${queuePlan.name}“ konnte nicht geändert werden`, actions: [] }))
     setSheet(null)
     finishWorkout()
     if (woId) {
@@ -1288,32 +1322,25 @@ export default function Workout() {
   }
 
   /**
-   * Gerät besetzt → Übung tauschen: Die Alternative ersetzt die aktuelle (nicht erledigte Sätze fallen
-   * weg, erledigte bleiben), auch in der Plan-Liste für heute. `inPlan` ersetzt sie dauerhaft im Plan.
+   * Übung tauschen: Die andere ersetzt die aktuelle (nicht erledigte Sätze fallen weg, erledigte bleiben), auch in
+   * der Plan-Liste für heute. Ob das in den Plan soll, fragt die App erst am Ende (`planChanges`).
    */
-  function swapExercise(fromId: string, toId: string, inPlan: boolean) {
+  function swapExercise(fromId: string, toId: string) {
+    if (todayExIds.includes(toId)) {
+      setExerciseId(toId)
+      setSheet(null)
+      return
+    }
     const list = setsOf(fromId)
     const done = list.filter((x) => isPerformed(x))
     removingIds.current.add(fromId)
     list.filter((x) => !isPerformed(x)).forEach((x) => deleteSet.mutate(x))
     if (done.length === 0) unpair(fromId)
+    if (woId) addSwap(woId, fromId, toId)
     if (woId && planQueue) {
       setPlanQueue(woId, { ...planQueue, ids: planQueue.ids.map((id) => (id === fromId ? toId : id)) })
     }
-    if (inPlan && queuePlan && queuePlan.exercise_ids.includes(fromId) && !queuePlan.exercise_ids.includes(toId)) {
-      const ids = queuePlan.exercise_ids.map((id) => (id === fromId ? toId : id))
-      removePlanEx.mutate(
-        { plan_id: queuePlan.id, exercise_id: fromId },
-        {
-          onSuccess: () =>
-            addPlanEx.mutate(
-              { plan_id: queuePlan.id, exercise_id: toId, position: ids.indexOf(toId) },
-              { onSuccess: () => reorderPlan.mutate({ plan_id: queuePlan.id, exercise_ids: ids }) },
-            ),
-        },
-      )
-    }
-    setSwapTo(null)
+    setAltAi(null)
     addExerciseToday(toId)
   }
 
@@ -1495,10 +1522,16 @@ export default function Workout() {
   const curIdx = todayExIds.indexOf(exerciseId)
   const nextExId = curIdx >= 0 ? todayExIds[curIdx + 1] : undefined
   const q = pickerQuery.trim().toLowerCase()
-  const pickerList = (exercises ?? [])
-    .filter((e) => (sheet === 'pair' ? e.id !== exerciseId && !pairOf(pairs, e.id) : true))
-    .filter((e) => !q || e.name.toLowerCase().includes(q) || e.muscle_group.toLowerCase().includes(q))
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+  const pickerPool = (exercises ?? []).filter((e) =>
+    sheet === 'pair' ? e.id !== exerciseId && !pairOf(pairs, e.id) : true,
+  )
+  const pickerMuscles = MUSCLE_GROUPS.filter((m) => pickerPool.some((e) => e.muscle_group === m))
+  const pickerSplit = splitByHistory(
+    pickerPool
+      .filter((e) => !pickerMuscle || e.muscle_group === pickerMuscle)
+      .filter((e) => !q || e.name.toLowerCase().includes(q) || e.muscle_group.toLowerCase().includes(q)),
+    lastTimes.last,
+  )
   const startMs = hasSets ? Math.min(...workoutSets!.map((s) => Date.parse(s.created_at))) : Date.now()
   const minutes = Math.round((Date.now() - startMs) / 60000)
 
@@ -2082,7 +2115,7 @@ export default function Workout() {
 
       {(sheet === 'picker' || sheet === 'pair') && (
         <PremiumSheet
-          title={sheet === 'pair' ? 'Supersatz-Partner wählen' : 'Übung hinzufügen'}
+          title={sheet === 'pair' ? 'Supersatz-Partner wählen' : swapFrom ? 'Übung tauschen' : 'Übung hinzufügen'}
           subtitle={sheet === 'pair' && active ? `Zusammen mit ${active.name}` : undefined}
           onClose={() => {
             setSheet(null)
@@ -2102,7 +2135,7 @@ export default function Workout() {
               onChange={(e) => setPickerQuery(e.target.value)}
             />
           </div>
-          {sheet === 'picker' && queuePlan && remainingPlanIds.length > 0 && !q && (
+          {sheet === 'picker' && !swapFrom && queuePlan && remainingPlanIds.length > 0 && !q && (
             <div>
               <SheetLabel>Als Nächstes aus „{queuePlan.name}"</SheetLabel>
               <div className="flex flex-wrap gap-2">
@@ -2118,9 +2151,9 @@ export default function Workout() {
               </div>
             </div>
           )}
-          {sheet === 'picker' && plans && plans.length > 0 && !q && (
+          {sheet === 'picker' && !swapFrom && plans && plans.length > 0 && !q && (
             <div>
-              <SheetLabel>{queuePlan ? 'Anderen Plan als Vorlage' : 'Plan als Vorlage'}</SheetLabel>
+              <SheetLabel>{queuePlan ? 'Anderes Training laden' : 'Training laden'}</SheetLabel>
               <div className="flex flex-wrap gap-2">
                 {plans
                   .filter((p) => p.id !== queuePlan?.id)
@@ -2155,55 +2188,83 @@ export default function Workout() {
               <ChevronRight size={16} className="shrink-0 text-cocoa-muted" />
             </button>
           )}
-          <div>
-            {!q && sheet === 'picker' && <SheetLabel>Alle Übungen</SheetLabel>}
-            <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-cream">
-              {pickerList.map((e) => {
-                const inToday = todayExIds.includes(e.id)
-                return (
-                  <li key={e.id}>
-                    <button
-                      className="flex min-h-[3.25rem] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-sand-light"
-                      onClick={() => {
-                        if (sheet === 'pair') pairWith(e.id)
-                        else if (inToday) {
-                          setExerciseId(e.id)
-                          setSheet(null)
-                          setPickerQuery('')
-                        } else addExerciseToday(e.id)
-                      }}
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-[15px] font-semibold">{e.name}</span>
-                        <span className="block text-xs text-cocoa-light">{e.muscle_group}</span>
-                      </span>
-                      {inToday ? (
-                        <span className="flex shrink-0 items-center gap-1 rounded-[8px] bg-sand px-2.5 py-1 text-xs font-semibold text-cocoa-light">
-                          <Check size={12} strokeWidth={3} className="text-brand" /> heute
-                        </span>
-                      ) : (
-                        <Plus size={16} className="shrink-0 text-cocoa-muted" />
-                      )}
-                    </button>
-                  </li>
-                )
-              })}
-              {pickerList.length === 0 && (
-                <li className="px-4 py-3 text-sm text-cocoa-light">
-                  {sheet === 'picker' && q
-                    ? 'Keine eigene Übung gefunden.'
-                    : 'Noch keine eigenen Übungen – wähl oben eine aus der Bibliothek.'}
-                </li>
-              )}
-            </ul>
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {[null, ...pickerMuscles].map((m) => (
+              <button
+                key={m ?? 'alle'}
+                aria-pressed={pickerMuscle === m}
+                className={`h-9 shrink-0 rounded-[10px] px-3.5 text-[13px] font-semibold transition-colors ${
+                  pickerMuscle === m ? 'bg-cocoa text-bg' : 'bg-cream text-cocoa-light'
+                }`}
+                onClick={() => setPickerMuscle(m)}
+              >
+                {m ?? 'Alle'}
+              </button>
+            ))}
           </div>
-          {sheet === 'picker' && q && (
+          {(
+            [
+              ['Schon gemacht', pickerSplit.done],
+              ['Noch nie gemacht', pickerSplit.fresh],
+            ] as const
+          ).map(
+            ([label, list]) =>
+              list.length > 0 && (
+                <div key={label}>
+                  <SheetLabel>{label}</SheetLabel>
+                  <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-cream">
+                    {list.map((e) => {
+                      const inToday = todayExIds.includes(e.id)
+                      return (
+                        <li key={e.id}>
+                          <button
+                            className="flex min-h-[3.25rem] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors active:bg-sand-light"
+                            onClick={() => {
+                              if (sheet === 'pair') pairWith(e.id)
+                              else if (inToday) {
+                                setExerciseId(e.id)
+                                setSheet(null)
+                                setPickerQuery('')
+                              } else pickExercise(e.id)
+                            }}
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate text-[15px] font-semibold">{e.name}</span>
+                              <span className="tabular block truncate text-xs text-cocoa-light">
+                                {e.muscle_group}
+                                {lastTimes.last.has(e.id) && ` · ${lastTimes.line(e.id)}`}
+                              </span>
+                            </span>
+                            {inToday ? (
+                              <span className="flex shrink-0 items-center gap-1 rounded-[8px] bg-sand px-2.5 py-1 text-xs font-semibold text-cocoa-light">
+                                <Check size={12} strokeWidth={3} className="text-brand" /> heute
+                              </span>
+                            ) : (
+                              <Plus size={16} className="shrink-0 text-cocoa-muted" />
+                            )}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              ),
+          )}
+          {pickerSplit.done.length + pickerSplit.fresh.length === 0 && (
+            <p className="px-1 text-sm text-cocoa-light">
+              {sheet === 'picker' && q
+                ? 'Keine eigene Übung gefunden.'
+                : 'Noch keine eigenen Übungen – wähl oben eine aus der Bibliothek.'}
+            </p>
+          )}
+          {sheet === 'picker' && (q || pickerMuscle) && (
             <LibraryResults
               query={pickerQuery}
+              muscle={pickerMuscle}
               onPicked={(ex) => {
                 setSheet(null)
                 setPickerQuery('')
-                setLibAddId(ex.id)
+                pickNew(ex.id)
               }}
             />
           )}
@@ -2215,14 +2276,14 @@ export default function Workout() {
           onClose={() => setLibOpen(false)}
           onAdded={(ex) => {
             setLibOpen(false)
-            setLibAddId(ex.id)
+            pickNew(ex.id)
           }}
           existingAction={{
             label: 'Zum Training hinzufügen',
             run: (ex) => {
               setLibOpen(false)
               if (todayExIds.includes(ex.id)) setExerciseId(ex.id)
-              else addExerciseToday(ex.id)
+              else pickExercise(ex.id)
             },
           }}
         />
@@ -2246,73 +2307,21 @@ export default function Workout() {
           onClose={() => {
             setSheet(null)
             setAltAi(null)
-            setSwapTo(null)
           }}
-          bodyClassName="space-y-3"
+          bodyClassName="space-y-4"
         >
-          {swapTo ? (
-            <div className="anim-fade space-y-2">
-              <p className="px-1 text-sm text-cocoa-light">
-                <span className="font-semibold text-cocoa">{exById.get(swapTo)?.name}</span> statt {active.name} – nur
-                heute oder auch künftig im Plan „{queuePlan?.name}“?
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button className="btn h-12 bg-cream text-cocoa" onClick={() => swapExercise(active.id, swapTo, false)}>
-                  Nur heute
-                </button>
-                <button className="btn-primary h-12" onClick={() => swapExercise(active.id, swapTo, true)}>
-                  Auch im Plan
-                </button>
-              </div>
-              <button
-                className="w-full py-1.5 text-center text-xs font-semibold text-cocoa-light"
-                onClick={() => setSwapTo(null)}
-              >
-                Andere wählen
-              </button>
-            </div>
-          ) : alternatives.length > 0 ? (
-            <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-cream">
-              {alternatives.map((a) => {
-                const perf = lastPerformance((allSets ?? []).filter((x) => x.exercise_id === a.id))
-                return (
-                  <li key={a.id}>
-                    <button
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-sand-light"
-                      onClick={() =>
-                        queuePlan?.exercise_ids.includes(active.id)
-                          ? setSwapTo(a.id)
-                          : swapExercise(active.id, a.id, false)
-                      }
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{a.name}</span>
-                        <span className="block truncate text-xs text-cocoa-muted">{perf ?? 'Noch nicht gemacht'}</span>
-                      </span>
-                      <span className="flex h-9 shrink-0 items-center gap-1 rounded-[10px] bg-cocoa px-3.5 text-xs font-semibold text-bg">
-                        <RefreshCw size={13} /> Tauschen
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <p className="text-sm text-cocoa-light">
-              Keine eigene Übung mit gleicher Muskelgruppe – füge unten eine hinzu.
-            </p>
-          )}
-          {!swapTo && (
-            <button
-              className="flex w-full items-center justify-center gap-1.5 py-1.5 text-sm font-semibold text-cocoa-light"
-              onClick={() => {
-                setSwapTo(null)
-                setSheet('picker')
-              }}
-            >
-              <Plus size={15} /> Andere Übung suchen
-            </button>
-          )}
+          <SwapList
+            target={{ id: active.id, name: active.name, muscle: active.muscle_group }}
+            exclude={todayExIds}
+            onPick={(id) => {
+              if (exById.has(id)) swapExercise(active.id, id)
+              else setLibSwap({ from: active.id, to: id })
+            }}
+            onSearch={() => {
+              setSwapFrom(active.id)
+              setSheet('picker')
+            }}
+          />
           {gate.enabled && (
             <button className="btn h-12 w-full gap-2 bg-cream text-cocoa" onClick={findAltAi} disabled={altBusy}>
               <Sparkles size={16} className="text-brand" />
@@ -2326,11 +2335,7 @@ export default function Workout() {
                 className="anim-fade w-full rounded-[20px] bg-cream p-4 text-left text-sm ring-1 ring-inset ring-brand/40"
                 onClick={() => {
                   const ex = exercises?.find((e) => e.name === altAi.name)
-                  if (ex)
-                    queuePlan?.exercise_ids.includes(active.id)
-                      ? setSwapTo(ex.id)
-                      : swapExercise(active.id, ex.id, false)
-                  setAltAi(null)
+                  if (ex) swapExercise(active.id, ex.id)
                 }}
               >
                 <span className="flex items-center gap-1 font-semibold text-cocoa">
@@ -2424,6 +2429,40 @@ export default function Workout() {
                 ))}
               </ul>
               <p className="text-[11px] text-cocoa-muted">Geschätztes Maximum (1RM)</p>
+            </div>
+          )}
+
+          {changes && queuePlan && (
+            <div className="card space-y-3">
+              <div>
+                <p className="text-[17px] font-bold tracking-[-0.01em]">In „{queuePlan.name}“ übernehmen?</p>
+                <ul className="mt-1 text-sm text-cocoa-light">
+                  {changes.swapped.map(([a, b]) => (
+                    <li key={a} className="truncate">
+                      {exById.get(b)?.name} statt {exById.get(a)?.name}
+                    </li>
+                  ))}
+                  {changes.added.map((id) => (
+                    <li key={id} className="truncate">
+                      Neu: {exById.get(id)?.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className={`${SEG_TRACK} grid-cols-2`} role="radiogroup" aria-label="Änderungen übernehmen">
+                {[false, true].map((v) => (
+                  <button
+                    key={String(v)}
+                    type="button"
+                    role="radio"
+                    aria-checked={adopt === v}
+                    className={segBtn(adopt === v)}
+                    onClick={() => setAdopt(v)}
+                  >
+                    {v ? 'Ab jetzt immer' : 'Nur heute'}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

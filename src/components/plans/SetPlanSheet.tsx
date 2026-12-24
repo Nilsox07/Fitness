@@ -1,9 +1,23 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowDown, ChevronRight, Dumbbell, Flame, Link2, Minus, Plus, RotateCcw, Zap } from 'lucide-react'
+import {
+  ArrowDown,
+  ChevronRight,
+  Dumbbell,
+  Flame,
+  Link2,
+  Minus,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  X,
+  Zap,
+} from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { Label } from '../ui/f2'
 import { Toggle } from '../profile/ui'
 import { ExerciseThumb } from '../exercises/ExerciseThumbRow'
+import { usePlanContent } from '../../hooks/usePlanContent'
+import { SwapSheet } from '../exercises/SwapList'
 import { useSetPlans } from '../../hooks/useSetPlans'
 import { MAX_DROP, MAX_WARMUP, MAX_WORKING, plannedPartner, setPlanTypes, type SetPlan } from '../../lib/setPlan'
 import { repTargetLabel } from '../../lib/trainingDetail'
@@ -55,6 +69,19 @@ export function SetPlanSheet({
   const [busy, setBusy] = useState(false)
   const patch = (p: Partial<SetPlan>) => setDraft((d) => ({ ...d, ...p }))
   const others = day.exercise_ids.filter((id) => id !== exercise.id && exById.has(id))
+  const content = usePlanContent()
+  const [swapping, setSwapping] = useState(false)
+
+  /** Tauschen oder herausnehmen gilt sofort */
+  async function change(fn: () => Promise<unknown>) {
+    setBusy(true)
+    try {
+      await fn()
+      onClose()
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function store(plan: SetPlan | null) {
     if (busy) return
@@ -66,6 +93,17 @@ export function SetPlanSheet({
       setBusy(false)
     }
   }
+
+  if (swapping)
+    return (
+      <SwapSheet
+        target={{ id: exercise.id, name: exercise.name, muscle: exercise.muscle_group }}
+        exclude={day.exercise_ids}
+        busy={busy}
+        onPick={(id) => void change(() => content.swap(day, exercise.id, id))}
+        onClose={() => setSwapping(false)}
+      />
+    )
 
   return (
     <PremiumSheet
@@ -79,6 +117,31 @@ export function SetPlanSheet({
         </button>
       }
     >
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          className="press flex h-12 items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold"
+          onClick={() => setSwapping(true)}
+          disabled={busy}
+        >
+          <RefreshCw size={16} /> Tauschen
+        </button>
+        <button
+          type="button"
+          className="press flex h-12 items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold"
+          onClick={() =>
+            void change(() =>
+              content.apply(
+                day,
+                day.exercise_ids.filter((id) => id !== exercise.id),
+              ),
+            )
+          }
+          disabled={busy}
+        >
+          <X size={17} /> Entfernen
+        </button>
+      </div>
       {/* Vorschau: so steht es gleich im Training */}
       <section className="hero bg-cocoa p-5 text-bg dark:bg-sand-light dark:text-cocoa">
         <p className="text-[13px] font-medium text-bg/60 dark:text-cocoa-light">So startet die Übung</p>

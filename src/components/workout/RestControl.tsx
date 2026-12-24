@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Settings2, Timer, X } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { InfoTip } from '../ui/InfoTip'
@@ -11,19 +11,12 @@ import {
   setRestSeconds,
   type RestMode,
 } from '../../lib/workoutSession'
-import {
-  cancelRestDone,
-  exactAlarmsAllowed,
-  isNative,
-  liveStart,
-  liveStop,
-  openExactAlarmSettings,
-  scheduleRestDone,
-} from '../../lib/native'
+import { exactAlarmsAllowed, isNative, openExactAlarmSettings } from '../../lib/native'
+import { addRest, getRest, startRest, stopRest, subscribeRest } from '../../lib/restTimer'
 
 const PRESETS = [60, 90, 120, 180]
 
-function beep() {
+export function restBeep() {
   try {
     const Ctx =
       window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
@@ -62,81 +55,31 @@ export interface RestTimer {
   setMode: (m: RestMode) => void
 }
 
-/** Pausentimer auf Basis einer Endzeit (bleibt korrekt, auch wenn das Handy kurz schläft). */
+/** Pausentimer der App (siehe src/lib/restTimer.ts) samt eingestellter Standardpause. */
 export function useRestTimer(): RestTimer {
+  const rest = useSyncExternalStore(subscribeRest, getRest)
   const [total, setTotalState] = useState(getRestSeconds)
   const [mode, setModeState] = useState<RestMode>(getRestMode)
-  const [endAt, setEndAt] = useState<number | null>(null)
-  const [running, setRunning] = useState(total)
-  const [left, setLeft] = useState<number | null>(null)
-  const beeped = useRef(false)
-
-  useEffect(() => {
-    if (endAt == null) {
-      setLeft(null)
-      return
-    }
-    beeped.current = false
-    // „Los!" kurz stehen lassen, dann ausblenden — aber nur, wenn inzwischen keine
-    // neue Pause gestartet wurde (Timeout wird beim Wechsel von endAt verworfen).
-    let hide: ReturnType<typeof setTimeout> | undefined
-    const tick = () => {
-      const l = Math.ceil((endAt - Date.now()) / 1000)
-      setLeft(l)
-      if (l <= 0 && !beeped.current) {
-        beeped.current = true
-        beep()
-        // App ist offen: Ton reicht, die geplante Benachrichtigung wieder wegnehmen
-        if (document.visibilityState === 'visible') void cancelRestDone()
-        hide = setTimeout(() => setEndAt((cur) => (cur === endAt ? null : cur)), 1200)
-      }
-    }
-    tick()
-    const id = setInterval(tick, 250)
-    return () => {
-      clearInterval(id)
-      if (hide) clearTimeout(hide)
-    }
-  }, [endAt])
-
-  // Android: Countdown auf dem Sperrbildschirm + „Pause vorbei“, auch wenn die App im Hintergrund ist
-  // oder das Handy gesperrt. Neu planen nur, wenn sich die Endzeit wirklich ändert (Start, ±15 s).
-  useEffect(() => {
-    if (endAt == null || endAt <= Date.now()) {
-      void liveStop('rest')
-      if (endAt == null) void cancelRestDone()
-      return
-    }
-    void liveStart({ kind: 'rest', title: 'Satzpause', body: 'Gleich geht’s weiter', endsAt: endAt })
-    void scheduleRestDone(endAt)
-  }, [endAt])
-
-  const start = useCallback(
-    (sec?: number) => {
-      const d = sec ?? total
-      setRunning(d)
-      setEndAt(Date.now() + d * 1000)
+  return {
+    left: rest.left,
+    running: rest.running || total,
+    total,
+    mode,
+    start: (sec) => startRest(sec ?? total),
+    stop: stopRest,
+    add: addRest,
+    setTotal: (sec) => {
+      setTotalState(sec)
+      setRestSeconds(sec)
     },
-    [total],
-  )
-  const stop = useCallback(() => setEndAt(null), [])
-  const add = useCallback(
-    (delta: number) => setEndAt((e) => (e == null ? e : Math.max(Date.now(), e + delta * 1000))),
-    [],
-  )
-  const setTotal = useCallback((sec: number) => {
-    setTotalState(sec)
-    setRestSeconds(sec)
-  }, [])
-  const setMode = useCallback((m: RestMode) => {
-    setModeState(m)
-    setRestMode(m)
-  }, [])
-
-  return { left, total, running, mode, start, stop, add, setTotal, setMode }
+    setMode: (m) => {
+      setModeState(m)
+      setRestMode(m)
+    },
+  }
 }
 
-const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
+export const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
 /** Timer-Steuerung für die Aktionsleiste (läuft → Countdown, sonst Start-Button). */
 export function RestControl({

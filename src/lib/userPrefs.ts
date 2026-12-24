@@ -78,6 +78,8 @@ export interface UserPrefs {
   setScheme: SetScheme
   /** Satz-Vorgaben je Übung im Trainingstag (Dropsätze, Supersatz …), siehe setPlan.ts */
   setPlans: SetPlans
+  /** „Mag ich nicht“: Übungsnamen (normalisiert), die nicht mehr vorgeschlagen werden */
+  dislikes: string[]
   /** Journal: abgefragte Gewohnheiten (null = Standardauswahl) */
   journalHabits: string[] | null
   /** Grund-Schlafbedarf in Minuten (360–600); dazu kommen Belastung und Schlafschuld */
@@ -148,6 +150,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   targetWeightSince: null,
   setScheme: DEFAULT_SET_SCHEME,
   setPlans: {},
+  dislikes: [],
   journalHabits: null,
   sleepGoalMin: 480,
   wakeTime: null,
@@ -291,6 +294,9 @@ export function normalizePrefs(raw: unknown): UserPrefs {
         : null,
     setScheme: normalizeSetScheme(r.setScheme),
     setPlans: normalizeSetPlans(r.setPlans),
+    dislikes: Array.isArray(r.dislikes)
+      ? [...new Set(r.dislikes.filter((x): x is string => typeof x === 'string' && !!x && x.length < 80))].slice(0, 200)
+      : [],
     journalHabits: Array.isArray(r.journalHabits)
       ? [...new Set(r.journalHabits.filter((a): a is string => typeof a === 'string' && a.length < 30))].slice(0, 20)
       : null,

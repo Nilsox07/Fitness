@@ -1,4 +1,6 @@
-import { useMemo } from 'react'
+import { AddTraining } from '../plans/AddTraining'
+import { useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
 import { useExercises } from '../../hooks/useExercises'
 import { usePlans } from '../../hooks/usePlans'
 import { useAllSets } from '../../hooks/useWorkouts'
@@ -24,7 +26,7 @@ import { RhythmPrompt } from './RhythmPrompt'
 import { CustomizeHome } from './CustomizeHome'
 import { useHomeCards } from '../../lib/homeCards'
 import { usePrefs } from '../../lib/prefs'
-import { Dumbbell, Footprints, Timer } from 'lucide-react'
+import { Dumbbell, Footprints, Timer, Plus } from 'lucide-react'
 import { CardioPlanCard } from '../today/CardioPlanCard'
 
 /** Training-Tab: Plan (Start) und Verlauf (früher Fortschritt). */
@@ -69,6 +71,8 @@ export function HomeStart({
   const { data: profile } = useMyProfile()
   const { data: streakState } = useStreakState()
   const rhythm = useTrainingRhythm(today)
+  const navigate = useNavigate()
+  const [adding, setAdding] = useState(false)
 
   const dates = useMemo(() => sessionDates(allSets ?? []), [allSets])
   const trainedDates = useMemo(() => new Set(dates), [dates])
@@ -133,7 +137,16 @@ export function HomeStart({
       <HomeHeader name={profile?.display_name ?? null} dateLabel={dateLabel} streak={streak} />
       <div className="flex items-center justify-between gap-2">
         <ViewSwitch options={TRAINING_VIEWS} />
-        <CustomizeHome area="training" />
+        <div className="flex items-center gap-2">
+          <CustomizeHome area="training" />
+          <button
+            type="button"
+            className="press flex h-11 items-center gap-1.5 rounded-full bg-cocoa pl-3 pr-4 text-sm font-semibold text-bg"
+            onClick={() => setAdding(true)}
+          >
+            <Plus size={17} strokeWidth={2.5} /> Neu
+          </button>
+        </div>
       </div>
       {/* Reihenfolge: Hauptkarte (nächstes Training) → Woche → Optionales → Rhythmus-Hinweis */}
       {plans === undefined ? (
@@ -186,6 +199,7 @@ export function HomeStart({
       {homeCards.nutrition && showNutrition && <NutritionRow allSets={allSets} index={++i} />}
       {homeCards.challenge && <ChallengeCard index={++i} />}
       {showPrompt && <RhythmPrompt index={++i} />}
+      {adding && <AddTraining onDone={() => navigate('/plans')} onClose={() => setAdding(false)} />}
     </div>
   )
 }

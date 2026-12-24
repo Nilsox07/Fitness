@@ -76,16 +76,25 @@ describe('Intro-Plan', () => {
     expect(t.plans.flatMap((p) => p.exercises).some((e) => e.lib === 'Barbell_Squat')).toBe(false)
   })
 
-  it('Studio-Pläne bei 60 min bleiben wie gewohnt', () => {
+  it('Studio: Einsteiger bekommen Geräte, Fortgeschrittene und Ziel Kraft die Langhantel', () => {
     const t = buildTemplate({ ...base, experience: 'new' })
     expect(t.plans[0].exercises.map((e) => e.lib)).toEqual([
-      'Barbell_Squat',
-      'Barbell_Bench_Press_-_Medium_Grip',
+      'Leg_Press',
+      'Machine_Bench_Press',
       'Seated_Cable_Rows',
-      'Dumbbell_Shoulder_Press',
+      'Machine_Shoulder_Military_Press',
       'Lying_Leg_Curls',
       'Crunches',
     ])
+    for (const gymDays of [
+      [0, 2],
+      [0, 1, 3, 4],
+      [0, 1, 2, 4, 5],
+    ])
+      for (const id of libs({ ...base, gymDays, minutes: 90 }))
+        expect(byId.get(id)!.equipment, id).not.toBe('Langhantel')
+    expect(libs({ ...base, experience: 'pro' })).toContain('Barbell_Squat')
+    expect(libs({ ...base, goal: 'strength' })).toContain('Barbell_Squat')
   })
 
   it('Zeit pro Training bestimmt die Anzahl der Übungen – Grundübungen bleiben', () => {
@@ -103,7 +112,7 @@ describe('Intro-Plan', () => {
       expect(buildTemplate({ ...home(['none']), minutes }).plans.every((p) => p.exercises.length === n)).toBe(true)
     }
     const short = buildTemplate({ ...base, minutes: 30 }).plans[0].exercises.map((e) => e.lib)
-    expect(short[0]).toBe('Barbell_Squat')
+    expect(short[0]).toBe('Leg_Press')
     expect(short).not.toContain('Crunches')
   })
 
@@ -188,7 +197,7 @@ describe('Intro-Plan', () => {
     expect(t.plans.every((p) => p.exercises.length === 6)).toBe(true)
     expect(t.plans.flatMap((p) => p.exercises).every((e) => e.reps![0] >= 10)).toBe(true)
     // Erfahrene behalten die Grundübungen, aber mit mehr Wiederholungen
-    const pro = buildTemplate({ ...base, limits: true })
+    const pro = buildTemplate({ ...base, experience: 'pro', gymDays: [0, 3], limits: true })
     expect(pro.plans[0].exercises[0]).toMatchObject({ lib: 'Barbell_Squat', reps: [10, 15] })
   })
 
