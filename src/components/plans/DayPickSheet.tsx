@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Dumbbell, History, Plus } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { Label } from '../ui/f2'
@@ -12,22 +12,16 @@ import { agoLong } from '../exercises/muscle'
 import type { Exercise } from '../../types'
 
 /**
- * Trainingstag aussuchen – ein Tipp genügt: Vorlage, einer der eigenen, ein vergangenes Training oder ein
- * leerer Tag mit eigenem Namen. Angelegt wird hier noch nichts, das macht der Aufrufer.
+ * Fertigen Trainingstag übernehmen: Vorlage, einer der eigenen oder ein vergangenes Training. Angelegt wird hier
+ * noch nichts – die Übungen landen im Tag-Editor (`DraftDaySheet`).
  */
 export function DayPickSheet({
-  title = 'Trainingstag hinzufügen',
   exclude = [],
-  busy = false,
-  error,
   onPick,
   onClose,
 }: {
-  title?: string
   /** schon im Plan (IDs) */
   exclude?: readonly string[]
-  busy?: boolean
-  error?: string | null
   onPick: (day: DraftDay) => void
   onClose: () => void
 }) {
@@ -35,7 +29,6 @@ export function DayPickSheet({
   const { data: workouts } = useWorkouts()
   const { data: sets } = useAllSets()
   const { data: plans } = usePlans()
-  const [name, setName] = useState('')
   const today = trainingDay()
   const exById = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e])), [exercises])
   const own = (plans ?? []).filter((p) => !exclude.includes(p.id))
@@ -63,13 +56,8 @@ export function DayPickSheet({
     return out
   }, [workouts, sets, plans, exById])
 
-  const ownName = name.trim()
-  const pickEmpty = () =>
-    ownName && !busy && onPick({ key: `new-${Date.now()}`, name: ownName, from: { kind: 'list', ids: [] } })
-
   return (
-    <PremiumSheet title={title} onClose={onClose} busy={busy}>
-      {error && <p className="px-1 text-sm text-gold">{error}</p>}
+    <PremiumSheet title="Fertig übernehmen" subtitle="Danach kannst du alles ändern" onClose={onClose}>
       <section className="space-y-2.5">
         <Label className="px-1">Vorlage mit Übungen</Label>
         <div className="grid grid-cols-2 gap-2.5">
@@ -77,7 +65,6 @@ export function DayPickSheet({
             <button
               key={p.id}
               type="button"
-              disabled={busy}
               onClick={() =>
                 onPick({
                   key: `tpl-${p.id}-${Date.now()}`,
@@ -85,7 +72,7 @@ export function DayPickSheet({
                   from: { kind: 'template', exercises: p.template.plans[0].exercises },
                 })
               }
-              className="press anim-rise min-h-[76px] rounded-[22px] bg-cream p-3.5 text-left disabled:opacity-60"
+              className="press anim-rise min-h-[76px] rounded-[22px] bg-cream p-3.5 text-left"
               style={{ animationDelay: `${i * 35}ms` }}
             >
               <span className="block text-[17px] font-bold tracking-[-0.01em]">{p.name}</span>
@@ -105,7 +92,6 @@ export function DayPickSheet({
                 icon={<Dumbbell size={17} />}
                 name={p.name}
                 sub={exerciseNames(p.exercise_ids, exById)}
-                disabled={busy}
                 onClick={() => onPick({ key: `own-${p.id}`, name: p.name, from: { kind: 'own', id: p.id } })}
               />
             ))}
@@ -123,41 +109,12 @@ export function DayPickSheet({
                 icon={<History size={17} />}
                 name={`${r.name} · ${agoLong(r.date, today)}`}
                 sub={exerciseNames(r.ids, exById)}
-                disabled={busy}
                 onClick={() => onPick({ key: `w-${r.id}`, name: r.name, from: { kind: 'list', ids: r.ids } })}
               />
             ))}
           </div>
         </section>
       )}
-
-      <section className="space-y-2.5">
-        <Label className="px-1">Leer starten</Label>
-        <form
-          className="card flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            pickEmpty()
-          }}
-        >
-          <input
-            className="input min-w-0 flex-1"
-            placeholder="Name, z. B. Arme"
-            aria-label="Name des Trainingstags"
-            value={name}
-            maxLength={60}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <button
-            type="submit"
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-cocoa text-bg transition active:scale-90 disabled:opacity-30"
-            disabled={!ownName || busy}
-            aria-label="Leeren Trainingstag hinzufügen"
-          >
-            <Plus size={20} strokeWidth={2.5} />
-          </button>
-        </form>
-      </section>
     </PremiumSheet>
   )
 }
@@ -168,25 +125,12 @@ export function exerciseNames(ids: readonly string[], exById: ReadonlyMap<string
   return names.length ? names.join(', ') : 'Noch keine Übungen'
 }
 
-function Row({
-  icon,
-  name,
-  sub,
-  disabled,
-  onClick,
-}: {
-  icon: ReactNode
-  name: string
-  sub: string
-  disabled: boolean
-  onClick: () => void
-}) {
+function Row({ icon, name, sub, onClick }: { icon: ReactNode; name: string; sub: string; onClick: () => void }) {
   return (
     <button
       type="button"
-      disabled={disabled}
       onClick={onClick}
-      className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-sand-light disabled:opacity-60"
+      className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-sand-light"
     >
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sand text-cocoa">{icon}</span>
       <span className="min-w-0 flex-1">

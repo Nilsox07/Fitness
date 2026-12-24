@@ -9,10 +9,12 @@ import { restrictSchedule, uniqueProgramName, type Program } from '../../lib/pro
 import { RhythmFields, draftFrom, draftToSchedule, type RhythmDraft } from '../profile/RhythmEditor'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { Label } from '../ui/f2'
+import { moveItem } from '../../lib/newPlan'
+import { ExerciseSortList } from './ExerciseSortList'
 import { askConfirm } from '../ui/ConfirmHost'
 
 /**
- * Plan-Einstellungen hinter dem Stift: Name und löschen. Die Woche steht auf der Plan-Seite selbst; nur die
+ * Plan-Einstellungen hinter dem Stift: Name, Reihenfolge der Tage und löschen. Die Woche steht auf der Plan-Seite selbst; nur die
  * seltene feste Reihenfolge ohne Wochentage wird hier (eingeklappt) eingestellt.
  */
 export function PlanSettingsSheet({
@@ -30,7 +32,7 @@ export function PlanSettingsSheet({
   const { data: plans } = usePlans()
   const today = trainingDay()
   const { history } = useTrainingRhythm(today)
-  const { dayIds } = program
+  const [dayIds, setDayIds] = useState(program.dayIds)
   const days = useMemo(
     () => dayIds.map((id) => plans?.find((p) => p.id === id)).filter((p) => p != null),
     [dayIds, plans],
@@ -52,6 +54,7 @@ export function PlanSettingsSheet({
       const others = st.programs.filter((p) => p.id !== program.id).map((p) => p.name)
       await st.upsert({
         ...program,
+        dayIds,
         name: uniqueProgramName(name.trim() || program.name, others),
         // Rhythmus nur schreiben, wenn er hier geändert wurde – „nicht festgelegt“ bleibt sonst so
         schedule: touched ? schedule : program.schedule,
@@ -97,6 +100,23 @@ export function PlanSettingsSheet({
           />
         </div>
       </section>
+      {days.length > 1 && (
+        <section className="space-y-2.5">
+          <Label className="px-1">Reihenfolge der Trainingstage</Label>
+          <ExerciseSortList
+            rows={days.map((d) => ({ id: d.id, title: d.name }))}
+            onMove={(from, to) =>
+              setDayIds(
+                moveItem(
+                  days.map((d) => d.id),
+                  from,
+                  to,
+                ),
+              )
+            }
+          />
+        </section>
+      )}
       <section className="space-y-2.5">
         <button
           type="button"

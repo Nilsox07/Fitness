@@ -46,9 +46,7 @@ export function usePlans() {
         name: p.name,
         position: p.position,
         created_at: p.created_at,
-        exercise_ids: [...(p.plan_exercises ?? [])]
-          .sort((a, b) => a.position - b.position)
-          .map((pe) => pe.exercise_id),
+        exercise_ids: [...(p.plan_exercises ?? [])].sort((a, b) => a.position - b.position).map((pe) => pe.exercise_id),
         next_position: (p.plan_exercises ?? []).reduce((m, pe) => Math.max(m, pe.position + 1), 0),
       }))
     },
@@ -144,6 +142,13 @@ export function useReorderPlanExercises() {
         ),
       )
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['plans'] }),
+    // sofort zeigen – sonst springt die gezogene Übung bis zur Antwort zurück
+    onMutate: async (input) => {
+      await qc.cancelQueries({ queryKey: ['plans'] })
+      qc.setQueryData<PlanWithPositions[]>(['plans'], (l) =>
+        l?.map((p) => (p.id === input.plan_id ? { ...p, exercise_ids: input.exercise_ids } : p)),
+      )
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['plans'] }),
   })
 }

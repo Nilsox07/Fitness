@@ -8,6 +8,9 @@ import type { Schedule } from './schedule'
 
 type StarterExercises = StarterTemplate['plans'][number]['exercises']
 
+/** Übung im Entwurf: eine eigene (ID) oder eine aus der Vorlage, die erst beim Anlegen entsteht. */
+export type DraftItem = { id: string } | { ex: StarterExercises[number] }
+
 /** Trainingstag im Entwurf – angelegt wird erst mit dem ganzen Plan. */
 export interface DraftDay {
   key: string
@@ -17,6 +20,8 @@ export interface DraftDay {
     | { kind: 'template'; exercises: StarterExercises }
     /** Liste eigener Übungen (aus einem Training, KI-Vorschlag); leer = selbst füllen */
     | { kind: 'list'; ids: string[] }
+    /** selbst zusammengestellt bzw. eine geänderte Vorlage – in dieser Reihenfolge */
+    | { kind: 'items'; items: DraftItem[] }
 }
 
 export type SplitId = 'fullbody' | 'upperlower' | 'ppl' | 'mixed'
@@ -92,6 +97,56 @@ export function splitDays(split: SplitOption, own: readonly OwnDay[]): DraftDay[
       ? { key: `own-${mine.id}`, name: mine.name, from: { kind: 'own', id: mine.id } }
       : { key: `tpl-${name}`, name, from: { kind: 'template', exercises: templateExercises(name) } }
   })
+}
+
+export const itemKey = (i: DraftItem) => ('id' in i ? i.id : `lib-${i.ex.lib}`)
+
+/**
+ * Übungen eines Entwurfs-Tags zum Bearbeiten. Vorlagen-Übungen, die es schon als eigene gibt, werden gleich als
+ * eigene geführt – sonst ließen sie sich in der Auswahl ein zweites Mal hinzufügen.
+ */
+export function dayItems(
+  d: DraftDay,
+  own: readonly OwnDay[],
+  mine: readonly { id: string; name: string }[],
+): DraftItem[] {
+  const f = d.from
+  const raw: DraftItem[] =
+    f.kind === 'items'
+      ? f.items
+      : f.kind === 'template'
+        ? f.exercises.map((ex) => ({ ex }))
+        : (f.kind === 'list' ? f.ids : (own.find((p) => p.id === f.id)?.exercise_ids ?? [])).map((id) => ({ id }))
+  const byName = new Map(mine.map((e) => [normalize(e.name), e.id]))
+  const seen = new Set<string>()
+  return raw
+    .map((i) => {
+      const id = 'ex' in i ? byName.get(normalize(i.ex.name)) : undefined
+      return id ? { id } : i
+    })
+    .filter((i) => !seen.has(itemKey(i)) && !!seen.add(itemKey(i)))
+}
+
+/** Vorlagen-Übungen eines Tags (brauchen beim Anlegen die Bibliothek). */
+export function templateItems(d: DraftDay): StarterExercises {
+  if (d.from.kind === 'template') return d.from.exercises
+  return d.from.kind === 'items' ? d.from.items.flatMap((i) => ('ex' in i ? [i.ex] : [])) : []
+}
+
+/** Eintrag verschieben. */
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const next = [...list]
+  const [x] = next.splice(from, 1)
+  if (x !== undefined) next.splice(Math.max(0, Math.min(next.length, to)), 0, x)
+  return next
+}
+
+/** Nächster freier Name: „Tag 1“, „Tag 2“ … */
+export function nextDayName(taken: readonly string[]): string {
+  const used = new Set(taken.map(normalize))
+  let n = taken.length + 1
+  while (used.has(normalize(`Tag ${n}`))) n++
+  return `Tag ${n}`
 }
 
 /** Wochenablauf einer Aufteilung, z. B. 4× Ober/Unter → O U O U (für die kleine Vorschau). */

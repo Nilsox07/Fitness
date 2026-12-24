@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Check, Plus, Search } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { nextExercisePosition, useAddPlanExercise, useRemovePlanExercise } from '../../hooks/usePlans'
-import { MUSCLE_GROUPS, type Exercise, type PlanWithExercises } from '../../types'
+import { useCreateExercise } from '../../hooks/useExercises'
+import { errText } from '../../lib/errorText'
+import { EMPTY_EXERCISE } from '../ExerciseForm'
+import { MUSCLE_GROUPS, type Exercise, type MuscleGroup, type PlanWithExercises } from '../../types'
 import { Sheet } from '../workout/Sheet'
 import { MuscleAvatar } from '../exercises/MuscleBits'
 import { ExerciseAnimation } from '../library/ExerciseAnimation'
@@ -11,11 +13,7 @@ import { LibraryResults } from '../library/LibraryResults'
 import { LibrarySheet } from '../library/LibrarySheet'
 import { useLibrary, useLibraryLinks } from '../library/useLibrary'
 
-/**
- * Übungen zum Plan hinzufügen/entfernen (Mehrfachauswahl, sofort gespeichert).
- * Unter den eigenen Übungen: Treffer aus der Übungsbibliothek — antippen legt
- * die Übung an (verknüpft) und fügt sie direkt dem Plan hinzu.
- */
+/** Übungen eines gespeicherten Trainingstags wählen (sofort gespeichert). */
 export function ExercisePickerSheet({
   plan,
   exercises,
@@ -27,16 +25,52 @@ export function ExercisePickerSheet({
 }) {
   const addEx = useAddPlanExercise()
   const removeEx = useRemovePlanExercise()
+  // Positionen fortlaufend vergeben, auch wenn mehrere Übungen schnell hintereinander kommen.
+  const nextPos = useRef(nextExercisePosition(plan))
+  return (
+    <ExercisePicker
+      selected={plan.exercise_ids}
+      exercises={exercises}
+      onAdd={async (id) => {
+        const position = Math.max(nextPos.current, nextExercisePosition(plan))
+        nextPos.current = position + 1
+        await addEx.mutateAsync({ plan_id: plan.id, exercise_id: id, position })
+      }}
+      onRemove={(id) => removeEx.mutateAsync({ plan_id: plan.id, exercise_id: id })}
+      onClose={onClose}
+    />
+  )
+}
+
+/**
+ * Übungen auswählen: antippen = dazu, nochmal = weg; die Zahl zeigt den Platz in der Reihenfolge. Darunter Treffer
+ * aus der Bibliothek, und was es nirgends gibt, legt man mit Name und Muskel gleich selbst an.
+ */
+export function ExercisePicker({
+  selected,
+  exercises,
+  onAdd,
+  onRemove,
+  onClose,
+}: {
+  /** gewählte Übungen in Reihenfolge */
+  selected: readonly string[]
+  exercises: Exercise[]
+  onAdd: (id: string) => unknown
+  onRemove: (id: string) => unknown
+  onClose: () => void
+}) {
+  const createEx = useCreateExercise()
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState<string | null>(null)
   const [pending, setPending] = useState<Set<string>>(new Set())
   const [libOpen, setLibOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
   const { list: library } = useLibrary()
   const { byExercise } = useLibraryLinks(exercises, library)
   // Figur über die Verknüpfung, sonst über den Namen (keine Fotos mehr).
   const figOf = (ex: Exercise) => figureForLibraryId(byExercise.get(ex.id)?.id) ?? figureForExercise(ex)
-  // Positionen fortlaufend vergeben, auch wenn mehrere Übungen schnell hintereinander kommen.
-  const nextPos = useRef(nextExercisePosition(plan))
 
   const groups = useMemo(() => MUSCLE_GROUPS.filter((g) => exercises.some((e) => e.muscle_group === g)), [exercises])
 
@@ -46,51 +80,41 @@ export function ExercisePickerSheet({
       .filter((e) => (!group || e.muscle_group === group) && (!q || e.name.toLowerCase().includes(q)))
       .sort((a, b) => a.name.localeCompare(b.name, 'de'))
   }, [exercises, query, group])
+  const wanted = query.trim()
+  const exists = exercises.some((e) => e.name.trim().toLowerCase() === wanted.toLowerCase())
 
-  function mark(id: string, on: boolean) {
-    setPending((prev) => {
-      const next = new Set(prev)
-      if (on) next.add(id)
-      else next.delete(id)
-      return next
+  async function run(id: string, fn: () => unknown) {
+    if (pending.has(id)) return
+    setErr(null)
+    setPending((p) => new Set(p).add(id))
+    try {
+      await fn()
+    } catch (e) {
+      setErr(`Hat nicht geklappt: ${errText(e, 'unbekannter Fehler')}`)
+    } finally {
+      setPending((p) => {
+        const next = new Set(p)
+        next.delete(id)
+        return next
+      })
+    }
+  }
+  const addToPlan = (id: string) => !selected.includes(id) && run(id, () => onAdd(id))
+  const toggle = (ex: Exercise) => run(ex.id, () => (selected.includes(ex.id) ? onRemove(ex.id) : onAdd(ex.id)))
+  const createOwn = (muscle: MuscleGroup) =>
+    run('new', async () => {
+      const ex = await createEx.mutateAsync({ ...EMPTY_EXERCISE, name: wanted.slice(0, 60), muscle_group: muscle })
+      await onAdd(ex.id)
+      setCreating(false)
+      setQuery('')
     })
-  }
-
-  /** Neu angelegte Bibliotheks-Übung (oder vorhandene) ans Planende hängen. */
-  async function addToPlan(id: string) {
-    if (plan.exercise_ids.includes(id) || pending.has(id)) return
-    mark(id, true)
-    try {
-      const position = Math.max(nextPos.current, nextExercisePosition(plan))
-      nextPos.current = position + 1
-      await addEx.mutateAsync({ plan_id: plan.id, exercise_id: id, position })
-    } finally {
-      mark(id, false)
-    }
-  }
-
-  async function toggle(ex: Exercise) {
-    if (pending.has(ex.id)) return
-    mark(ex.id, true)
-    try {
-      if (plan.exercise_ids.includes(ex.id)) {
-        await removeEx.mutateAsync({ plan_id: plan.id, exercise_id: ex.id })
-      } else {
-        const position = Math.max(nextPos.current, nextExercisePosition(plan))
-        nextPos.current = position + 1
-        await addEx.mutateAsync({ plan_id: plan.id, exercise_id: ex.id, position })
-      }
-    } finally {
-      mark(ex.id, false)
-    }
-  }
 
   const chip = (active: boolean) =>
     `h-9 shrink-0 rounded-[10px] px-3.5 text-[13px] font-semibold transition-colors ${
       active ? 'bg-cocoa text-bg' : 'bg-sand text-cocoa-light'
     }`
 
-  const inPlanCount = plan.exercise_ids.length
+  const inPlanCount = selected.length
 
   if (libOpen) {
     return (
@@ -112,7 +136,16 @@ export function ExercisePickerSheet({
   }
 
   return (
-    <Sheet title="Übung hinzufügen" onClose={onClose}>
+    <Sheet
+      title="Übungen wählen"
+      subtitle="In der Reihenfolge antippen"
+      onClose={onClose}
+      footer={
+        <button className="btn-primary h-[54px] w-full text-base" onClick={onClose}>
+          Fertig{inPlanCount > 0 && <span className="tabular ml-1 opacity-80">· {inPlanCount} gewählt</span>}
+        </button>
+      }
+    >
       <div className="relative">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-cocoa-muted" />
         <input
@@ -137,7 +170,8 @@ export function ExercisePickerSheet({
       {list.length > 0 ? (
         <ul className="divide-y divide-sand-dark/40 overflow-hidden rounded-[20px] bg-sand-light">
           {list.map((ex) => {
-            const inPlan = plan.exercise_ids.includes(ex.id)
+            const place = selected.indexOf(ex.id) + 1
+            const inPlan = place > 0
             const busy = pending.has(ex.id)
             return (
               <li key={ex.id}>
@@ -159,11 +193,11 @@ export function ExercisePickerSheet({
                   {inPlan ? (
                     <span
                       key="on"
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cocoa text-bg"
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cocoa text-sm font-bold text-bg"
                       style={{ animation: 'check-pop .28s ease-out backwards' }}
-                      aria-label="im Plan"
+                      aria-label={`Platz ${place}`}
                     >
-                      <Check size={15} strokeWidth={3} />
+                      {place}
                     </span>
                   ) : (
                     <span
@@ -181,10 +215,7 @@ export function ExercisePickerSheet({
         </ul>
       ) : (
         <p className="py-3 text-center text-sm text-cocoa-muted">
-          Keine eigene Übung gefunden.{' '}
-          <Link to="/exercises" className="underline">
-            Übungen verwalten
-          </Link>
+          {exercises.length ? 'Keine eigene Übung gefunden.' : 'Such eine Übung oder wähle einen Muskel aus.'}
         </p>
       )}
 
@@ -196,9 +227,44 @@ export function ExercisePickerSheet({
         onBrowseAll={() => setLibOpen(true)}
       />
 
-      <button className="btn-primary h-12 w-full" onClick={onClose}>
-        Fertig{inPlanCount > 0 && <span className="tabular ml-1 opacity-80">· {inPlanCount} im Plan</span>}
-      </button>
+      {/* Eigene Übung, die es nirgends gibt */}
+      {wanted.length >= 2 && !exists && (
+        <div className="overflow-hidden rounded-[20px] bg-sand-light">
+          <button
+            type="button"
+            aria-expanded={creating}
+            onClick={() => setCreating((v) => !v)}
+            className="flex min-h-[3.25rem] w-full items-center gap-3 px-3 py-2 text-left"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cocoa text-bg">
+              <Plus size={17} strokeWidth={2.5} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold">„{wanted}“ selbst anlegen</span>
+              <span className="block text-xs text-cocoa-light">Als eigene Übung</span>
+            </span>
+          </button>
+          {creating && (
+            <div className="px-3 pb-3">
+              <p className="mb-2 text-xs font-medium text-cocoa-light">Welcher Muskel?</p>
+              <div className="flex flex-wrap gap-1.5">
+                {MUSCLE_GROUPS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    disabled={pending.has('new')}
+                    onClick={() => createOwn(g)}
+                    className="press h-9 rounded-[10px] bg-cream px-3 text-[13px] font-semibold disabled:opacity-50"
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {err && <p className="text-sm text-gold">{err}</p>}
     </Sheet>
   )
 }

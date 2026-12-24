@@ -90,10 +90,10 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   {
     id: 'program-new',
     label: 'Neuer Trainingsplan',
-    sub: 'Wie oft und welche Aufteilung – fertig',
+    sub: 'Eigene Übungen oder fertige Aufteilung',
     section: 'Training',
     to: '/plans?program=new',
-    keywords: 'trainingsplan erstellen anlegen neu programm trainingstage häufigkeit pro woche zweimal rhythmus',
+    keywords: 'trainingsplan erstellen anlegen neu programm eigener selbst eigene übungen reihenfolge trainingstage häufigkeit pro woche zweimal rhythmus',
   },
   {
     id: 'rhythm',

@@ -19,7 +19,7 @@ import {
   removeDayFromProgram,
   type Program,
 } from '../../lib/programs'
-import type { DraftDay } from '../../lib/newPlan'
+import { nextDayName, templateItems, type DraftDay } from '../../lib/newPlan'
 import { useTrainingRhythm } from '../../hooks/usePrefsSync'
 import type { PlanWithExercises, SetWithDate } from '../../types'
 import { loadLibrary } from '../../lib/exerciseLibrary'
@@ -28,7 +28,7 @@ import { PlanDayList } from './PlanCard'
 import { SectionHead } from '../ui/f2'
 import { PlanEditor } from './PlanEditor'
 import { NewPlan } from './NewPlan'
-import { DayPickSheet } from './DayPickSheet'
+import { DraftDaySheet } from './DraftDaySheet'
 import { ExercisePickerSheet } from './ExercisePickerSheet'
 import { PlanSettingsSheet } from './PlanSettingsSheet'
 import { SetPlanSheet } from './SetPlanSheet'
@@ -145,13 +145,12 @@ export default function PlansNew() {
       toTop()
     })
 
-  /** Trainingstag anlegen (falls neu) und in den gezeigten Plan aufnehmen; leere öffnen gleich die Übungen. */
+  /** Trainingstag anlegen (falls neu) und in den gezeigten Plan aufnehmen. */
   const addDay = (day: DraftDay) =>
     run(async () => {
-      const [id] = await builder.buildDays([day], day.from.kind === 'template' ? await loadLibrary() : null)
+      const [id] = await builder.buildDays([day], templateItems(day).length ? await loadLibrary() : null)
       if (program) await programs.upsert(addDayToProgram(program, id))
       setAdding(false)
-      if (day.from.kind === 'list' && day.from.ids.length === 0) setPickFor(id)
     })
 
   const removeDay = (p: Program, dayId: string) => run(() => programs.upsert(removeDayFromProgram(p, dayId)))
@@ -352,11 +351,13 @@ export default function PlansNew() {
       )}
 
       {adding && (
-        <DayPickSheet
+        <DraftDaySheet
+          day={{ key: 'new', name: nextDayName(days.map((d) => d.name)), from: { kind: 'items', items: [] } }}
+          isNew
           exclude={program?.dayIds}
           busy={busy}
           error={err}
-          onPick={addDay}
+          onSave={addDay}
           onClose={() => {
             setAdding(false)
             setErr(null)

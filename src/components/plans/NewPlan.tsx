@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Check, ChevronRight, Loader2, Plus, Sparkles, Wand2, X } from 'lucide-react'
+import { Check, ChevronRight, Loader2, Plus, Sparkles, Wand2 } from 'lucide-react'
 import { useExercises } from '../../hooks/useExercises'
 import { useAiGate } from '../../hooks/usePremium'
 import { usePlanBuilder } from '../../hooks/usePlanBuilder'
@@ -7,9 +7,13 @@ import { usePlans } from '../../hooks/usePlans'
 import { usePrograms } from '../../hooks/usePrograms'
 import { errText } from '../../lib/errorText'
 import {
+  dayItems,
+  moveItem,
+  nextDayName,
   splitDays,
   splitsFor,
   startSchedule,
+  templateItems,
   weekPattern,
   type DraftDay,
   type SplitId,
@@ -25,14 +29,16 @@ import { WeekTiles } from './WeekPlan'
 import { enter } from '../exercises/muscle'
 import { Sheet } from '../workout/Sheet'
 import { AiPlanGeneratorBody } from './AiPlanGenerator'
-import { DayPickSheet, exerciseNames } from './DayPickSheet'
+import { DraftDaySheet } from './DraftDaySheet'
+import { ExerciseSortList } from './ExerciseSortList'
 
 /** n gut verteilte Trainingstage in der Woche. */
 const spreadDays = (n: number) => prefillWeekdays(['x'], { x: n }, n).map(Boolean)
 
 /**
  * Neuer Plan auf einer Seite: Wochenzahl antippen, Aufteilung antippen, anlegen. Die Trainingstage samt
- * Übungen stehen gleich darunter und lassen sich vorher tauschen, entfernen oder ergänzen.
+ * Übungen stehen gleich darunter und lassen sich vorher ändern, sortieren oder ergänzen. „Eigener Plan“ startet leer:
+ * eigene Tage, eigene Übungen, eigene Reihenfolge (`DraftDaySheet`).
  */
 export function NewPlan({ onDone }: { onDone: () => void }) {
   const { data: plans } = usePlans()
@@ -47,7 +53,9 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
   const [picked, setPicked] = useState(false)
   /** null = unverändert aus der Aufteilung */
   const [edited, setEdited] = useState<DraftDay[] | null>(null)
-  const [pick, setPick] = useState<null | 'add' | string>(null)
+  /** Trainingstag im Editor (neu oder aus der Liste) */
+  const [open, setOpen] = useState<{ day: DraftDay; isNew: boolean } | null>(null)
+  const [name, setName] = useState('')
   /** feste Wochentage (Mo–So, true = Training); null = flexibel */
   const [fixed, setFixed] = useState<boolean[] | null>(null)
   const [aiOpen, setAiOpen] = useState(false)
@@ -56,9 +64,11 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
 
   const exById = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e])), [exercises])
   const splits = splitsFor(perWeek)
+  /** eigener Plan: fertige Aufteilungen stehen dann nur im Weg */
+  const own = choice === 'own'
   const split = splits.find((s) => s.id === choice)
   const days = edited ?? (split ? splitDays(split, plans ?? []) : [])
-  const needsLibrary = days.some((d) => d.from.kind === 'template')
+  const needsLibrary = days.some((d) => templateItems(d).length > 0)
   const ready = builder.ready && programs.ready && (!needsLibrary || !!library.list)
 
   function changeWeek(n: number) {
@@ -74,15 +84,20 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
     setPicked(true)
     setChoice(id)
     setEdited(id === 'own' ? [] : null)
-    if (id === 'own') setPick('add')
+    if (id === 'own') addDay([])
   }
 
-  const linesOf = (d: DraftDay): string => {
-    if (d.from.kind === 'template') return d.from.exercises.map((e) => e.name).join(', ')
-    const own = d.from.kind === 'own' ? d.from.id : null
-    const ids = d.from.kind === 'list' ? d.from.ids : (plans?.find((p) => p.id === own)?.exercise_ids ?? [])
-    return ids.length ? exerciseNames(ids, exById) : 'Leer – Übungen wählst du gleich danach'
-  }
+  const addDay = (list: DraftDay[]) =>
+    setOpen({
+      day: { key: `new-${Date.now()}`, name: nextDayName(list.map((d) => d.name)), from: { kind: 'items', items: [] } },
+      isNew: true,
+    })
+
+  const linesOf = (d: DraftDay) =>
+    dayItems(d, plans ?? [], exercises ?? [])
+      .map((i) => ('id' in i ? exById.get(i.id)?.name : i.ex.name))
+      .filter(Boolean)
+      .join(', ')
 
   async function create() {
     if (saving || !ready || !plans || days.length === 0) return
@@ -94,7 +109,7 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
       await programs.create(
         {
           id: newProgramId(),
-          name: split?.title ?? LEGACY_PROGRAM_NAME,
+          name: name.trim() || (split?.title ?? LEGACY_PROGRAM_NAME),
           dayIds: ids,
           schedule: fixed?.some(Boolean)
             ? { type: 'weekdays', days: spreadOnWeekdays(fixed, ids) }
@@ -150,86 +165,74 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
       <section className="space-y-2.5" style={enter(1)}>
         <SectionHead title="Aufteilung" />
         <div className="space-y-2" role="radiogroup" aria-label="Aufteilung">
-          {splits.map((s, i) => (
-            <SplitCard
-              key={s.id}
-              split={s}
-              perWeek={perWeek}
-              on={choice === s.id && !edited}
-              best={i === 0 && splits.length > 1}
-              onClick={() => choose(s.id)}
-            />
-          ))}
           <button
             type="button"
             role="radio"
             aria-checked={!!edited}
-            onClick={() => (edited ? setPick('add') : choose('own'))}
+            onClick={() => !edited && choose('own')}
             className={`press flex w-full items-center gap-3 rounded-[24px] px-4 py-3.5 text-left ${
               edited ? 'ink bg-cocoa text-bg dark:text-cocoa' : 'bg-cream text-cocoa'
             }`}
           >
             <span className="min-w-0 flex-1">
-              <span className="block text-[17px] font-bold tracking-[-0.01em]">Eigene Aufteilung</span>
-              <span className="block truncate text-xs opacity-60">Trainingstage selbst zusammenstellen</span>
+              <span className="block text-[17px] font-bold tracking-[-0.01em]">Eigener Plan</span>
+              <span className="block truncate text-xs opacity-60">Deine Übungen, deine Reihenfolge</span>
             </span>
             <Mark on={!!edited} />
           </button>
+          {!own &&
+            splits.map((s, i) => (
+              <SplitCard
+                key={s.id}
+                split={s}
+                perWeek={perWeek}
+                on={choice === s.id && !edited}
+                best={i === 0 && splits.length > 1}
+                onClick={() => choose(s.id)}
+              />
+            ))}
+          {own && (
+            <button
+              type="button"
+              className="h-11 w-full text-sm font-semibold text-cocoa-light active:opacity-60"
+              onClick={() => choose(splits[0].id)}
+            >
+              Doch lieber eine fertige Aufteilung
+            </button>
+          )}
         </div>
       </section>
 
       {/* 3. Was dabei herauskommt – änderbar, aber nichts davon ist Pflicht */}
       <section className="space-y-2.5" style={enter(2)}>
         <SectionHead title="Deine Trainingstage" />
-        <div className="overflow-hidden rounded-[24px] bg-cream">
-          <ul className="divide-y divide-sand-dark/40">
-            {days.map((d, i) => (
-              <li key={d.key} className="flex items-center gap-1 pr-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPick(d.key)}
-                  aria-label={`${d.name} tauschen`}
-                  className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left transition active:opacity-60"
-                >
-                  <span className="tabular grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand text-[17px] font-bold">
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-[15px] font-semibold">{d.name}</span>
-                      {d.from.kind === 'own' && (
-                        <span className="shrink-0 rounded-[8px] bg-sand px-2 py-0.5 text-[11px] font-semibold text-cocoa-light">
-                          von dir
-                        </span>
-                      )}
-                    </span>
-                    <span className="line-clamp-2 text-xs leading-snug text-cocoa-light">{linesOf(d)}</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-cocoa-muted active:bg-sand"
-                  aria-label={`${d.name} entfernen`}
-                  onClick={() => setEdited(days.filter((x) => x.key !== d.key))}
-                >
-                  <X size={17} />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            className={`flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-semibold transition active:bg-sand-light ${
-              days.length ? 'border-t border-sand-dark/40' : ''
-            }`}
-            onClick={() => setPick('add')}
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sand">
-              <Plus size={18} strokeWidth={2.5} />
-            </span>
-            Trainingstag hinzufügen
-          </button>
-        </div>
+        <input
+          className="h-14 w-full rounded-[20px] bg-cream px-4 text-[17px] font-semibold outline-none placeholder:text-cocoa-muted focus:ring-2 focus:ring-cocoa/30"
+          placeholder={`Name: ${split?.title ?? LEGACY_PROGRAM_NAME}`}
+          aria-label="Name des Plans"
+          value={name}
+          maxLength={60}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+        <ExerciseSortList
+          rows={days.map((d) => ({
+            id: d.key,
+            title: d.from.kind === 'own' ? `${d.name} · von dir` : d.name,
+            sub: linesOf(d),
+          }))}
+          onMove={(from, to) => setEdited(moveItem(days, from, to))}
+          onRemove={(key) => setEdited(days.filter((d) => d.key !== key))}
+          onTap={(key) => setOpen({ day: days.find((d) => d.key === key)!, isNew: false })}
+        />
+        <button
+          type="button"
+          className="press flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold"
+          onClick={() => addDay(days)}
+        >
+          <Plus size={17} strokeWidth={2.5} />
+          Trainingstag hinzufügen
+        </button>
       </section>
 
       {/* 4. Freiwillig: feste Wochentage */}
@@ -323,20 +326,22 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
           {saving
             ? 'Lege an …'
             : days.length === 0
-              ? 'Wähle einen Trainingstag'
+              ? 'Füge einen Trainingstag hinzu'
               : `Plan anlegen · ${days.length} ${days.length === 1 ? 'Tag' : 'Tage'}`}
         </button>
       </div>
 
-      {pick && (
-        <DayPickSheet
-          title={pick === 'add' ? 'Trainingstag hinzufügen' : 'Trainingstag tauschen'}
-          exclude={days.flatMap((d) => (d.from.kind === 'own' ? [d.from.id] : []))}
-          onPick={(d) => {
-            setEdited(pick === 'add' ? [...days, d] : days.map((x) => (x.key === pick ? d : x)))
-            setPick(null)
+      {open && (
+        <DraftDaySheet
+          key={open.day.key}
+          day={open.day}
+          isNew={open.isNew}
+          exclude={days.flatMap((d) => (d.from.kind === 'own' && d.key !== open.day.key ? [d.from.id] : []))}
+          onSave={(d) => {
+            setEdited(open.isNew ? [...days, d] : days.map((x) => (x.key === d.key ? d : x)))
+            setOpen(null)
           }}
-          onClose={() => setPick(null)}
+          onClose={() => setOpen(null)}
         />
       )}
       {aiOpen && (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, ChevronUp, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
+import { Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { useDeletePlan, useRemovePlanExercise, useRenamePlan, useReorderPlanExercises } from '../../hooks/usePlans'
 import { estimateMinutes } from '../../lib/home'
 import type { Exercise, PlanWithExercises } from '../../types'
@@ -9,6 +9,9 @@ import { BigNum, SectionHead } from '../ui/f2'
 import { CATEGORY_LABEL, CATEGORY_ON_DARK, categoryShares, enter, muscleWeights } from '../exercises/muscle'
 import { ExercisePickerSheet } from './ExercisePickerSheet'
 import { SetPlanSheet } from './SetPlanSheet'
+import { ExerciseSortList } from './ExerciseSortList'
+import { ExerciseThumb } from '../exercises/ExerciseThumbRow'
+import { moveItem } from '../../lib/newPlan'
 import { useSetPlans } from '../../hooks/useSetPlans'
 import { describeSets, plannedPartner, setPlanTypes } from '../../lib/setPlan'
 import { askConfirm } from '../ui/ConfirmHost'
@@ -52,14 +55,6 @@ export function PlanEditor({
     else setName(plan.name)
   }
 
-  function move(index: number, dir: -1 | 1) {
-    const next = index + dir
-    if (next < 0 || next >= plan.exercise_ids.length) return
-    const ids = [...plan.exercise_ids]
-    ;[ids[index], ids[next]] = [ids[next], ids[index]]
-    reorder.mutate({ plan_id: plan.id, exercise_ids: ids })
-  }
-
   async function removePlan() {
     const ok = await askConfirm({
       title: `„${plan.name}“ löschen?`,
@@ -75,9 +70,6 @@ export function PlanEditor({
   }
 
   const minutes = count > 0 ? estimateMinutes(count) : 0
-  const rowBtn =
-    'grid h-10 w-9 shrink-0 place-items-center rounded-full text-cocoa-muted transition active:bg-sand disabled:opacity-25'
-
   return (
     <div className="space-y-4">
       {/* Hauptkarte: Name (direkt änderbar), Kennzahlen groß, Muskel-Abdeckung */}
@@ -146,74 +138,40 @@ export function PlanEditor({
       </section>
 
       <section className="space-y-2.5" style={enter(1)}>
-        <SectionHead title="Übungen" action="Hinzufügen" onAction={() => setPickerOpen(true)} />
+        <SectionHead title="Übungen" />
 
-        <div className="overflow-hidden rounded-[24px] bg-cream">
-          {count > 0 ? (
-            <ul className="divide-y divide-sand-dark/40">
-              {plan.exercise_ids.map((exId, i) => {
-                const ex = exById.get(exId)
-                return (
-                  <li
-                    key={exId}
-                    className="anim-rise flex items-center gap-2 py-1.5 pl-4 pr-1.5"
-                    style={{ animationDelay: `${80 + i * 40}ms` }}
-                  >
-                    <span className="tabular w-5 shrink-0 text-center text-[15px] font-bold text-cocoa-muted">
-                      {i + 1}
-                    </span>
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 py-1 pl-1 text-left"
-                      onClick={() => ex && setSetsFor(ex)}
-                      aria-label={`${ex?.name ?? 'Übung'}: Sätze festlegen`}
-                    >
-                      <span className="block truncate text-[15px] font-semibold">{ex?.name ?? 'Übung'}</span>
-                      <span className="tabular block truncate text-xs text-cocoa-light">
-                        {describeSets(
-                          setPlanTypes(sets.planned(plan.id, exId) ?? sets.usual(exId), 0),
-                          !!plannedPartner(sets.plans[plan.id], exId, plan.exercise_ids),
-                        )}
-                      </span>
-                    </button>
-                    <button className={rowBtn} aria-label="Nach oben" disabled={i === 0} onClick={() => move(i, -1)}>
-                      <ChevronUp size={18} />
-                    </button>
-                    <button
-                      className={rowBtn}
-                      aria-label="Nach unten"
-                      disabled={i === count - 1}
-                      onClick={() => move(i, 1)}
-                    >
-                      <ChevronDown size={18} />
-                    </button>
-                    <button
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-cocoa-muted transition hover:text-brand active:bg-sand"
-                      aria-label="Übung entfernen"
-                      onClick={() => removeEx.mutate({ plan_id: plan.id, exercise_id: exId })}
-                    >
-                      <X size={17} />
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <p className="px-4 pt-4 text-sm text-cocoa-light">Noch keine Übungen an diesem Trainingstag.</p>
-          )}
-
-          <button
-            className={`flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-semibold text-cocoa transition active:bg-sand-light ${
-              count > 0 ? 'border-t border-sand-dark/40' : ''
-            }`}
-            onClick={() => setPickerOpen(true)}
-          >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sand">
-              <Plus size={17} strokeWidth={2.5} />
-            </span>
-            Übung hinzufügen
-          </button>
-        </div>
+        {count > 0 ? (
+          <ExerciseSortList
+            rows={plan.exercise_ids.map((id) => {
+              const ex = exById.get(id)
+              return {
+                id,
+                title: ex?.name ?? 'Übung',
+                sub: describeSets(
+                  setPlanTypes(sets.planned(plan.id, id) ?? sets.usual(id), 0),
+                  !!plannedPartner(sets.plans[plan.id], id, plan.exercise_ids),
+                ),
+                art: <ExerciseThumb exercise={ex} muscle={ex?.muscle_group} className="h-10 w-10" />,
+              }
+            })}
+            onMove={(from, to) =>
+              reorder.mutate({ plan_id: plan.id, exercise_ids: moveItem(plan.exercise_ids, from, to) })
+            }
+            onRemove={(id) => removeEx.mutate({ plan_id: plan.id, exercise_id: id })}
+            onTap={(id) => setSetsFor(exById.get(id) ?? null)}
+            tapLabel="– Sätze festlegen"
+          />
+        ) : (
+          <p className="px-1 text-sm text-cocoa-light">Noch keine Übungen an diesem Trainingstag.</p>
+        )}
+        <button
+          type="button"
+          className="press flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold"
+          onClick={() => setPickerOpen(true)}
+        >
+          <Plus size={17} strokeWidth={2.5} />
+          Übung hinzufügen
+        </button>
       </section>
 
       {/* Platz für den festen Start-Knopf */}

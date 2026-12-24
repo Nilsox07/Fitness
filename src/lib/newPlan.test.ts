@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { splitDays, splitsFor, startSchedule, suggestionDays, weekPattern } from './newPlan'
+import {
+  dayItems,
+  itemKey,
+  moveItem,
+  nextDayName,
+  splitDays,
+  splitsFor,
+  startSchedule,
+  suggestionDays,
+  templateItems,
+  weekPattern,
+} from './newPlan'
 
 describe('Neuer Plan', () => {
   it('jede Wochenzahl hat Aufteilungen, deren Tage alle Übungen haben', () => {
@@ -31,5 +42,24 @@ describe('Neuer Plan', () => {
     expect(weekPattern(['A', 'B', 'C'], 2)).toEqual(['A', 'B', 'C'])
     expect(startSchedule(['a', 'b'], 3)).toEqual({ type: 'flexible', perWeek: 3, perDay: { a: 2, b: 1 } })
     expect(startSchedule(['a', 'b', 'c'], 2)).toEqual({ type: 'flexible', perWeek: 2 })
+  })
+})
+
+describe('Eigener Tag', () => {
+  it('Vorlagen-Übungen, die es schon gibt, werden zu eigenen – ohne Doppelte', () => {
+    const push = splitDays(splitsFor(6)[0], [])[0]
+    const items = dayItems(push, [], [{ id: 'mine', name: 'bankdrücken' }])
+    expect(items[0]).toEqual({ id: 'mine' })
+    expect(items.length).toBe(5)
+    const day = { key: 'x', name: 'X', from: { kind: 'items' as const, items } }
+    expect(templateItems(day).length).toBe(4)
+    const twice = { key: 'y', name: 'Y', from: { kind: 'list' as const, ids: ['a', 'b', 'a'] } }
+    expect(dayItems(twice, [], []).map(itemKey)).toEqual(['a', 'b'])
+  })
+  it('verschieben und benennen', () => {
+    expect(moveItem(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a'])
+    expect(moveItem(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])
+    expect(nextDayName([])).toBe('Tag 1')
+    expect(nextDayName(['Push', 'tag 3'])).toBe('Tag 4')
   })
 })

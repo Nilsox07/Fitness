@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth'
 import { getLinks, setLinks, type LibraryExercise } from '../lib/exerciseLibrary'
 import { STARTER_TEMPLATES, planStarter } from '../lib/starterSets'
 import { uniquePlanName } from '../lib/planBuilder'
-import type { DraftDay } from '../lib/newPlan'
+import { templateItems, type DraftDay } from '../lib/newPlan'
 
 export interface Built {
   id: string
@@ -53,9 +53,9 @@ export function usePlanBuilder() {
     setBusy('days')
     const made: string[] = []
     try {
-      const templates = days.flatMap((d) =>
-        d.from.kind === 'template' ? [{ name: d.key, exercises: d.from.exercises }] : [],
-      )
+      const templates = days
+        .map((d) => ({ name: d.key, exercises: templateItems(d) }))
+        .filter((t) => t.exercises.length)
       const idByLib = new Map<string, string>()
       if (templates.length) {
         if (!library) throw new Error('Vorlagen sind noch nicht geladen')
@@ -80,7 +80,9 @@ export function usePlanBuilder() {
         const ids =
           d.from.kind === 'list'
             ? d.from.ids
-            : d.from.exercises.map((e) => idByLib.get(e.lib)).filter((x): x is string => !!x)
+            : (d.from.kind === 'items' ? d.from.items : d.from.exercises.map((ex) => ({ ex })))
+                .map((i) => ('id' in i ? i.id : idByLib.get(i.ex.lib)))
+                .filter((x): x is string => !!x)
         const name = uniquePlanName(d.name, names)
         names.push(name)
         const id = await insertDay(name, position++, [...new Set(ids)])
