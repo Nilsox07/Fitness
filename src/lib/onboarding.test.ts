@@ -215,6 +215,7 @@ describe('Intro-Plan', () => {
     const s = buildSchedule(new Map([['A', 'id-a']]), ['A', 'B'], [0, 2])
     expect(s).toEqual({ type: 'weekdays', days: ['id-a', null, null, null, null, null, null] })
     expect(suggestDays(3)).toEqual([0, 2, 4])
+    expect(buildSchedule(new Map(), ['A', 'B'], [0, 2, 4], true)).toEqual({ type: 'flexible', perWeek: 3 })
   })
 
   it('Ausdauer bevorzugt freie Tage, Abnehmen bekommt eine lange Einheit', () => {

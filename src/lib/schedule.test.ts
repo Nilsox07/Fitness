@@ -56,6 +56,40 @@ describe('todayPlan – Wochentage', () => {
   })
 })
 
+describe('todayPlan – feste Tage, aber getauscht', () => {
+  // push Mo · pull Mi · legs Fr
+  const at = (hist: HistoryEntry[], date: string) => {
+    const t = todayPlan(WEEKDAYS, hist, date)
+    return t.kind === 'train' ? t.planId : t.kind
+  }
+  it('Fr-Training schon am Mo gemacht → Fr kommt das vom Mo', () => {
+    const hist = [h(MON, 'legs')]
+    expect(at(hist, '2026-10-07')).toBe('pull')
+    expect(at([...hist, h('2026-10-07', 'pull')], '2026-10-09')).toBe('push')
+    expect(at(hist, '2026-10-06')).toBe('rest')
+  })
+  it('vorgezogen: heute kommt, was noch offen ist; alles erledigt → fester Tag', () => {
+    expect(at([h(MON, 'push'), h('2026-10-06', 'pull')], '2026-10-07')).toBe('legs')
+    expect(at([h(MON, 'push'), h('2026-10-06', 'pull'), h('2026-10-07', 'legs')], '2026-10-09')).toBe('legs')
+  })
+  it('verpasst verschiebt nichts, Vorwoche und fremde Trainings zählen nicht', () => {
+    expect(at([], '2026-10-07')).toBe('pull')
+    expect(at([h('2026-10-04', 'pull'), h(MON, null), h('2026-10-06', 'x')], '2026-10-07')).toBe('pull')
+  })
+  it('Vorschau rechnet mit: nichts doppelt', () => {
+    const u = upcoming(WEEKDAYS, [h(MON, 'push'), h('2026-10-06', 'pull')], '2026-10-07')
+    expect(u.map((d) => (d.plan.kind === 'train' ? d.plan.planId : '-'))).toEqual([
+      'legs',
+      '-',
+      'legs',
+      '-',
+      '-',
+      'push',
+      '-',
+    ])
+  })
+})
+
 describe('todayPlan – Rotation', () => {
   it('ohne Historie: erster Schritt', () => {
     expect(todayPlan(PPL_REST, [], MON)).toEqual({ kind: 'train', planId: 'push' })
@@ -85,7 +119,9 @@ describe('todayPlan – Rotation', () => {
       kind: 'train',
       planId: 'pull',
     })
-    expect(todayPlan(PPL_REST, [h('2026-10-01', 'push'), h('2026-10-03', null), h('2026-10-04', 'other')], MON)).toEqual({
+    expect(
+      todayPlan(PPL_REST, [h('2026-10-01', 'push'), h('2026-10-03', null), h('2026-10-04', 'other')], MON),
+    ).toEqual({
       kind: 'train',
       planId: 'pull',
     })
@@ -266,7 +302,11 @@ describe('buildHistory', () => {
     expect(got).toEqual([h('2026-10-01', 'push'), h('2026-10-03', 'full'), h('2026-10-04', null)])
   })
   it('gemerkte Plan-Vorlage hat Vorrang', () => {
-    const got = buildHistory(plans, [s('bank', '2026-10-01'), s('dips', '2026-10-01')], new Map([['2026-10-01', 'full']]))
+    const got = buildHistory(
+      plans,
+      [s('bank', '2026-10-01'), s('dips', '2026-10-01')],
+      new Map([['2026-10-01', 'full']]),
+    )
     expect(got).toEqual([h('2026-10-01', 'full')])
   })
 })

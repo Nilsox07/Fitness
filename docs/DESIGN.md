@@ -94,7 +94,9 @@ wischbare Reihen für Pläne/Favoriten/„Jetzt dran“. Eine schwarze Kachel al
 - **Sätze je Übung** (`SetPlanSheet`): Übung antippen → Arbeits-, Drop- und Aufwärmsätze, bis Versagen, Supersatz.
   Ohne Vorgabe bleibt es automatisch (wie letztes Mal). Als `SetStrip` überall gleich gezeichnet.
 - **Woche** (`WeekPlan`) steht auf der Seite und gilt sofort: „Flexibel“ oder „Feste Tage“ – mehr Modi nur hinter dem
-  Stift.
+  Stift. Flexibel fragt nur „wie oft pro Woche“, Reihenfolge egal; ein Soll je Training ist freiwillig (Schalter).
+- **Neuer Trainingstag ist sofort dabei** (`addDayToProgram`): flexibel läuft er mit, bei festen Tagen landet er auf
+  einem freien Tag (Hinweis unter der Woche). Getauschte Trainings gleicht `todayPlan` innerhalb der Woche aus.
 
 ## Rückblick (Monat & Jahr)
 

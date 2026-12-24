@@ -71,11 +71,11 @@ export function syncDraft(d: RhythmDraft, dayIds: readonly string[]): RhythmDraf
   }
 }
 
-/** Entwurf → Rhythmus (flexibel mit Häufigkeit je Trainingstag). */
+/** Entwurf → Rhythmus (flexibel: nur die Wochenzahl, mit Häufigkeit je Trainingstag nur, wenn sie gesetzt wurde). */
 export function draftToSchedule(d: RhythmDraft, dayIds: readonly string[]): Schedule {
   if (d.type === 'weekdays') return { type: 'weekdays', days: d.days }
   if (d.type === 'rotation') return { type: 'rotation', steps: d.steps, anchor: d.anchor }
-  if (dayIds.length === 0) return { type: 'flexible', perWeek: d.perWeek }
+  if (dayIds.length === 0 || !d.freqTouched) return { type: 'flexible', perWeek: d.perWeek }
   const perDay = syncPerDay(d.perDay, dayIds)
   return { type: 'flexible', perWeek: Math.max(1, Math.min(7, perDayTotal(perDay))), perDay }
 }
@@ -83,7 +83,7 @@ export function draftToSchedule(d: RhythmDraft, dayIds: readonly string[]): Sche
 type PickTarget = { kind: 'weekday'; i: number } | { kind: 'step'; i: number } | { kind: 'add' }
 
 /**
- * Rhythmus eines Trainingsplans: flexibel (je Trainingstag wie oft pro Woche), feste Wochentage
+ * Rhythmus eines Trainingsplans: flexibel (wie oft pro Woche), feste Wochentage
  * oder Reihenfolge – mit Vorschau. Zur Auswahl stehen nur die Trainingstage des Plans (`days`).
  */
 export function RhythmFields({
@@ -180,7 +180,7 @@ export function RhythmFields({
       {/* ---- Flexibel: je Trainingstag wie oft pro Woche ---- */}
       {type === 'flexible' && (
         <div className="overflow-hidden rounded-[24px] bg-cream">
-          {days.length > 0 ? (
+          {days.length > 0 && draft.freqTouched ? (
             <ul className="divide-y divide-sand-dark/40">
               {days.map((d) => {
                 const n = syncPerDay(draft.perDay, dayIds)[d.id] ?? 1

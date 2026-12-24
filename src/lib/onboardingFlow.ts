@@ -149,6 +149,7 @@ export function normalizeAnswers(raw: unknown): OnboardingAnswers {
     places: places.length ? places : d.places,
     equipment: equipment.length ? equipment : d.equipment,
     gymDays,
+    flexDays: r.flexDays === true,
     minutes: MINUTES.includes(r.minutes as never) ? (r.minutes as OnboardingAnswers['minutes']) : d.minutes,
     focus: oneOf(
       r.focus,

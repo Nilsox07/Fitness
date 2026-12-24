@@ -24,6 +24,8 @@ export interface OnboardingAnswers {
   equipment: Equip[]
   /** Wochentage fürs Krafttraining (0 = Mo … 6 = So) */
   gymDays: number[]
+  /** Keine festen Tage: nur die Anzahl zählt, Reihenfolge egal */
+  flexDays: boolean
   /** Zeit pro Krafttraining */
   minutes: SessionMinutes
   /** Optionaler Schwerpunkt: eine Übung extra */
@@ -42,6 +44,7 @@ export const DEFAULT_ANSWERS: OnboardingAnswers = {
   places: ['gym'],
   equipment: ['dumbbells'],
   gymDays: [0, 2, 4],
+  flexDays: false,
   minutes: 60,
   focus: 'none',
   limits: false,
@@ -590,8 +593,14 @@ export function starterProgramName(split: Split, gymDays: number): string {
   return `${PROGRAM_LABEL[split]} ${Math.max(1, Math.min(7, Math.round(gymDays) || 1))}×`
 }
 
-/** Fester Wochen-Rhythmus aus Plan-IDs (Name → ID). */
-export function buildSchedule(planIds: Map<string, string>, planNames: string[], gymDays: number[]): Schedule {
+/** Wochen-Rhythmus aus Plan-IDs (Name → ID): feste Tage oder flexibel mit der gewählten Anzahl. */
+export function buildSchedule(
+  planIds: Map<string, string>,
+  planNames: string[],
+  gymDays: number[],
+  flexible = false,
+): Schedule {
+  if (flexible) return { type: 'flexible', perWeek: Math.max(1, Math.min(7, gymDays.length)) }
   return {
     type: 'weekdays',
     days: weekPlanNames(planNames, gymDays).map((n) => (n ? (planIds.get(n) ?? null) : null)),

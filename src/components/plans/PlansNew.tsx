@@ -10,7 +10,7 @@ import { errText } from '../../lib/errorText'
 import { sessionDates } from '../../lib/analytics'
 import { lastTopWeight } from '../../lib/trainingDetail'
 import { useAllSets } from '../../hooks/useWorkouts'
-import { definesDays, weekdayIndex, weeklyGoal } from '../../lib/schedule'
+import { definesDays, upcoming, weekdayIndex, weeklyGoal } from '../../lib/schedule'
 import {
   addDayToProgram,
   dayRhythmLabel,
@@ -32,7 +32,7 @@ import { DraftDaySheet } from './DraftDaySheet'
 import { ExercisePickerSheet } from './ExercisePickerSheet'
 import { PlanSettingsSheet } from './PlanSettingsSheet'
 import { SetPlanSheet } from './SetPlanSheet'
-import { WeekPlan } from './WeekPlan'
+import { WEEKDAY_LONG, WeekPlan } from './WeekPlan'
 import { PausedPrograms, ProgramHero, whenLabel } from './ProgramCards'
 
 const NONE: ReadonlySet<number> = new Set()
@@ -66,6 +66,8 @@ export default function PlansNew() {
   const [pickFor, setPickFor] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  /** Zuletzt hinzugefügter Trainingstag – sagt unter der Woche, wo er gelandet ist */
+  const [added, setAdded] = useState<{ program: string; id: string } | null>(null)
   const [showUnplanned, setShowUnplanned] = useState(false)
 
   const exById = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e])), [exercises])
@@ -110,6 +112,26 @@ export default function PlansNew() {
   }, [allSets, today])
   const week = program ? { done: trainedDays.size, goal: weeklyGoal(program.schedule) } : null
 
+  /** Zeile unter den festen Wochentagen: neuer Tag oder diese Woche getauscht */
+  const weekHint = useMemo(() => {
+    const s = program?.schedule
+    if (!program || s?.type !== 'weekdays') return null
+    const nameOf = (id: string) => planById.get(id)?.name
+    if (added?.program === program.id && nameOf(added.id)) {
+      const i = s.days.indexOf(added.id)
+      return i < 0
+        ? `Deine Woche ist voll. Tippe auf einen Tag, um „${nameOf(added.id)}“ einzuplanen.`
+        : `„${nameOf(added.id)}“ ist jetzt am ${WEEKDAY_LONG[i]} dran. Zum Ändern antippen.`
+    }
+    if (!isActive) return null
+    const swap = upcoming(s, history, today, 7 - weekdayIndex(today))
+      .slice(trainedToday ? 1 : 0)
+      .find((u) => u.plan.kind === 'train' && u.plan.planId !== s.days[u.weekday])
+    return swap?.plan.kind === 'train'
+      ? `Diese Woche getauscht: ${WEEKDAY_LONG[swap.weekday]} ist „${nameOf(swap.plan.planId)}“ dran.`
+      : null
+  }, [program, isActive, added, planById, history, today, trainedToday])
+
   const others = programs.programs.filter((p) => p.id !== program?.id)
   const planned = new Set(programs.programs.flatMap((p) => p.dayIds))
   const unplanned = (plans ?? []).filter((p) => !planned.has(p.id))
@@ -149,8 +171,13 @@ export default function PlansNew() {
   const addDay = (day: DraftDay) =>
     run(async () => {
       const [id] = await builder.buildDays([day], templateItems(day).length ? await loadLibrary() : null)
-      if (program) await programs.upsert(addDayToProgram(program, id))
       setAdding(false)
+      if (!program) return
+      const next = addDayToProgram(program, id)
+      await programs.upsert(next)
+      setAdded({ program: next.id, id })
+      if (next.schedule?.type === 'weekdays')
+        window.setTimeout(() => weekRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150)
     })
 
   const removeDay = (p: Program, dayId: string) => run(() => programs.upsert(removeDayFromProgram(p, dayId)))
@@ -286,6 +313,7 @@ export default function PlansNew() {
               done={isActive ? trainedDays : NONE}
               onChange={(p) => run(() => programs.upsert(p), true)}
               onRotation={() => setSettings('rotation')}
+              hint={weekHint}
               sectionRef={weekRef}
               style={enter(idx++)}
             />
@@ -396,5 +424,8 @@ function dayNote(p: Program, dayId: string, done: ReadonlyMap<string, number> | 
   const s = p.schedule
   const goal = s?.type === 'flexible' ? s.perDay?.[dayId] : undefined
   if (goal && done) return `${Math.min(goal, done.get(dayId) ?? 0)} von ${goal} diese Woche`
-  return dayRhythmLabel(s, dayId) ?? (definesDays(s) ? 'Nicht im Rhythmus' : null)
+  return (
+    dayRhythmLabel(s, dayId) ??
+    (definesDays(s) ? (s?.type === 'weekdays' ? 'Noch kein Wochentag' : 'Nicht im Rhythmus') : null)
+  )
 }

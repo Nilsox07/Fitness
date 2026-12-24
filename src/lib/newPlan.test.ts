@@ -40,8 +40,8 @@ describe('Neuer Plan', () => {
   it('Wochenablauf und Rhythmus', () => {
     expect(weekPattern(['O', 'U'], 4)).toEqual(['O', 'U', 'O', 'U'])
     expect(weekPattern(['A', 'B', 'C'], 2)).toEqual(['A', 'B', 'C'])
-    expect(startSchedule(['a', 'b'], 3)).toEqual({ type: 'flexible', perWeek: 3, perDay: { a: 2, b: 1 } })
-    expect(startSchedule(['a', 'b', 'c'], 2)).toEqual({ type: 'flexible', perWeek: 2 })
+    expect(startSchedule(3)).toEqual({ type: 'flexible', perWeek: 3 })
+    expect(startSchedule(2)).toEqual({ type: 'flexible', perWeek: 2 })
   })
 })
 

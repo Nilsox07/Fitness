@@ -3,7 +3,6 @@
 
 import { normalize } from './exerciseLibrary'
 import { STARTER_TEMPLATES, type StarterTemplate } from './starterSets'
-import { defaultPerDay } from './programs'
 import type { Schedule } from './schedule'
 
 type StarterExercises = StarterTemplate['plans'][number]['exercises']
@@ -155,12 +154,9 @@ export function weekPattern(days: readonly string[], perWeek: number): string[] 
   return Array.from({ length: Math.max(days.length, clampWeek(perWeek)) }, (_, i) => days[i % days.length])
 }
 
-/** Flexibler Start-Rhythmus: Wochenzahl auf die Tage verteilt; bei mehr Tagen als Trainings einfach im Wechsel. */
-export function startSchedule(dayIds: readonly string[], perWeek: number): Schedule {
-  const n = clampWeek(perWeek)
-  return dayIds.length > n
-    ? { type: 'flexible', perWeek: n }
-    : { type: 'flexible', perWeek: n, perDay: defaultPerDay(dayIds, n) }
+/** Start ohne feste Tage: nur die Wochenzahl – die Trainings wechseln sich ab, jede Reihenfolge zählt. */
+export function startSchedule(perWeek: number): Schedule {
+  return { type: 'flexible', perWeek: clampWeek(perWeek) }
 }
 
 /** KI-Vorschlag als Entwurf: nur eigene Übungen, jede je Tag einmal. */

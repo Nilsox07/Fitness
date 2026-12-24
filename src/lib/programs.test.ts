@@ -19,6 +19,9 @@ import {
   setWeekday,
   spreadOnWeekdays,
   toFlexible,
+  toPerDay,
+  setWeekTotal,
+  freeWeekday,
   toWeekdays,
   restrictSchedule,
   sanitizeProgram,
@@ -289,6 +292,40 @@ describe('Bearbeiten & Texte', () => {
     })
     expect(addDayToProgram(p, 'ok')).toBe(p)
   })
+  it('Trainingstag hinzufügen: nur Wochenzahl bleibt unverändert', () => {
+    const p: Program = { id: 'a', name: 'A', dayIds: ['ok'], schedule: { type: 'flexible', perWeek: 3 } }
+    expect(addDayToProgram(p, 'uk')).toEqual({ ...p, dayIds: ['ok', 'uk'] })
+  })
+  it('Trainingstag hinzufügen: feste Tage → freier Tag mit Abstand, volle Woche bleibt', () => {
+    expect(freeWeekday(['a', null, 'b', null, 'a', null, null])).toBe(5)
+    expect(freeWeekday(['a', null, null, 'b', null, null, null])).toBe(5)
+    expect(freeWeekday(Array(7).fill('a'))).toBeNull()
+    const p: Program = {
+      id: 'a',
+      name: 'A',
+      dayIds: ['ok'],
+      schedule: { type: 'weekdays', days: ['ok', null, null, null, null, null, null] },
+    }
+    expect(addDayToProgram(p, 'uk').schedule).toEqual({
+      type: 'weekdays',
+      days: ['ok', null, null, 'uk', null, null, null],
+    })
+    const full: Program = { ...p, schedule: { type: 'weekdays', days: Array(7).fill('ok') } }
+    expect(addDayToProgram(full, 'uk')).toEqual({ ...full, dayIds: ['ok', 'uk'] })
+  })
+  it('Trainingstag hinzufügen: Reihenfolge → ans Ende vor die Ruhe, Stand zieht mit', () => {
+    const p: Program = {
+      id: 'a',
+      name: 'A',
+      dayIds: ['ok', 'uk'],
+      schedule: { type: 'rotation', steps: ['ok', 'uk', null], anchor: { stepIndex: 2, date: MON } },
+    }
+    expect(addDayToProgram(p, 'gk').schedule).toEqual({
+      type: 'rotation',
+      steps: ['ok', 'uk', 'gk', null],
+      anchor: { stepIndex: 3, date: MON },
+    })
+  })
   it('restrictSchedule: abgewählte Tage fallen aus dem Rhythmus', () => {
     expect(restrictSchedule({ type: 'rotation', steps: ['ok', 'uk', null] }, ['ok'])).toEqual({
       type: 'rotation',
@@ -340,10 +377,12 @@ describe('Woche direkt ändern', () => {
     dayIds: ['o', 'u'],
     schedule: { type: 'flexible', perWeek: 3, perDay: { o: 2, u: 1 } },
   }
-  it('flexibel → feste Tage → zurück behält die Häufigkeit', () => {
+  it('flexibel → feste Tage → zurück behält die Wochenzahl, ohne Soll je Training', () => {
     const w = toWeekdays(p)
     expect(w.schedule).toEqual({ type: 'weekdays', days: ['o', null, 'u', null, 'o', null, null] })
-    expect(toFlexible(w).schedule).toEqual(p.schedule)
+    expect(toFlexible(w).schedule).toEqual({ type: 'flexible', perWeek: 3 })
+    expect(toPerDay(toFlexible(w)).schedule).toEqual(p.schedule)
+    expect(setWeekTotal(p, 9).schedule).toEqual({ type: 'flexible', perWeek: 7 })
     expect(setWeekday(w, 4, null).schedule).toEqual({
       type: 'weekdays',
       days: ['o', null, 'u', null, null, null, null],

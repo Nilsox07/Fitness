@@ -311,19 +311,42 @@ export function makeAnchor(stepIndex: number, history: HistoryEntry[], today: st
 }
 
 // ---------------------------------------------------------------------------
+// Feste Wochentage: getauschte Trainings
+// ---------------------------------------------------------------------------
+
+/**
+ * Trainingstag an einem festen Wochentag. Lief er diese Woche (Mo bis gestern) schon so oft wie geplant – also
+ * vorgezogen –, kommt stattdessen der, der noch offen ist: erst die verpassten Tage davor, dann die danach.
+ * Ist nichts mehr offen, bleibt es beim festen Tag. Ruhetage bleiben Ruhetage.
+ */
+function swappedDay(days: readonly ScheduleStep[], history: readonly HistoryEntry[], day: string): string | null {
+  const i = weekdayIndex(day)
+  const fixed = days[i] ?? null
+  if (!fixed) return null
+  const start = shiftDate(day, -i)
+  const open = new Map<string, number>()
+  for (const id of days) if (id) open.set(id, (open.get(id) ?? 0) + 1)
+  for (const h of history)
+    if (h.planId && h.date >= start && h.date < day && open.has(h.planId)) open.set(h.planId, open.get(h.planId)! - 1)
+  const isOpen = (id: ScheduleStep): id is string => !!id && open.get(id)! > 0
+  if (isOpen(fixed)) return fixed
+  return [...days.slice(0, i), ...days.slice(i + 1)].find(isOpen) ?? fixed
+}
+
+// ---------------------------------------------------------------------------
 // Öffentliche API
 // ---------------------------------------------------------------------------
 
 /**
  * Was steht heute an? Berücksichtigt nur Trainings VOR `today`.
- * - Wochentage: fester Plan oder Ruhetag.
+ * - Wochentage: fester Plan oder Ruhetag; diese Woche getauschte Trainings werden berücksichtigt.
  * - Rotation: nächster Schritt nach dem letzten abgeschlossenen Training.
  * - Flexibel / nicht festgelegt: 'free' (App schlägt vor).
  */
 export function todayPlan(schedule: Schedule | null | undefined, history: HistoryEntry[], today: string): TodayPlan {
   if (!isConfigured(schedule) || schedule.type === 'flexible') return { kind: 'free' }
   if (schedule.type === 'weekdays') {
-    const id = schedule.days[weekdayIndex(today)] ?? null
+    const id = swappedDay(schedule.days, history, today)
     return id ? { kind: 'train', planId: id } : { kind: 'rest' }
   }
   const prior = history.filter((h) => h.date < today)
@@ -347,7 +370,7 @@ export function weeklyGoal(schedule: Schedule | null | undefined): number {
 }
 
 /**
- * Vorschau der nächsten `n` Tage ab heute. Rotation: geplante Trainings gelten in
+ * Vorschau der nächsten `n` Tage ab heute. Wochentage und Rotation: geplante Trainings gelten in
  * der Vorschau als erledigt; ein heute bereits absolviertes Training zählt real.
  */
 export function upcoming(
@@ -359,12 +382,13 @@ export function upcoming(
   const days = Array.from({ length: Math.max(0, n) }, (_, k) => shiftDate(today, k))
   const doneToday = history.some((h) => h.date === today)
   if (!isConfigured(schedule) || schedule.type !== 'rotation') {
-    return days.map((date, k) => ({
-      date,
-      weekday: weekdayIndex(date),
-      plan: todayPlan(schedule, history, date),
-      ...(k === 0 && doneToday ? { done: true } : {}),
-    }))
+    const seen = [...history]
+    return days.map((date, k) => {
+      const plan = todayPlan(schedule, seen, date)
+      const done = k === 0 && doneToday
+      if (plan.kind === 'train' && !done) seen.push({ date, planId: plan.planId })
+      return { date, weekday: weekdayIndex(date), plan, ...(done ? { done: true } : {}) }
+    })
   }
   const { steps, anchor } = schedule
   const prior = history.filter((h) => h.date < today)

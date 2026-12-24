@@ -2,20 +2,21 @@ import { useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { Check, ChevronRight, Moon } from 'lucide-react'
 import { PremiumSheet } from '../ui/PremiumSheet'
 import { SectionHead } from '../ui/f2'
-import { SEG_TRACK, segBtn } from '../profile/ui'
-import { WEEKDAY_SHORT, perDayTotal } from '../../lib/schedule'
+import { SEG_TRACK, Toggle, segBtn } from '../profile/ui'
+import { WEEKDAY_SHORT, perDayTotal, weeklyGoal } from '../../lib/schedule'
 import {
-  defaultPerDay,
   setDayFrequency,
+  setWeekTotal,
   setWeekday,
   syncPerDay,
   toFlexible,
+  toPerDay,
   toWeekdays,
   type Program,
 } from '../../lib/programs'
 import { Step } from './SetPlanSheet'
 
-const WEEKDAY_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+export const WEEKDAY_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 
 /** Mo–So als Säulen zum Antippen: Training voll, Ruhetag flach. */
 export function WeekTiles({
@@ -65,7 +66,7 @@ export function WeekTiles({
 }
 
 /**
- * „Deine Woche“ direkt auf der Plan-Seite: flexibel (je Trainingstag wie oft) oder feste Tage (Wochentag
+ * „Deine Woche“ direkt auf der Plan-Seite: flexibel (nur wie oft pro Woche) oder feste Tage (Wochentag
  * antippen, Trainingstag wählen). Jede Änderung gilt sofort – kein Speichern, keine weiteren Modi.
  */
 export function WeekPlan({
@@ -75,6 +76,7 @@ export function WeekPlan({
   done,
   onChange,
   onRotation,
+  hint,
   sectionRef,
   style,
 }: {
@@ -86,6 +88,8 @@ export function WeekPlan({
   onChange: (p: Program) => void
   /** Reihenfolge ohne Wochentage bearbeiten */
   onRotation: () => void
+  /** Zeile unter den Wochentagen: gerade dazugekommen, diese Woche getauscht … */
+  hint?: string | null
   sectionRef?: Ref<HTMLElement>
   style?: CSSProperties
 }) {
@@ -93,11 +97,9 @@ export function WeekPlan({
   const s = program.schedule
   const type = s?.type ?? 'flexible'
   const nameOf = (id: string | null) => (id ? (days.find((d) => d.id === id)?.name ?? null) : null)
-  const perDay =
-    s?.type === 'flexible' && s.perDay
-      ? syncPerDay(s.perDay, program.dayIds)
-      : defaultPerDay(program.dayIds, s?.type === 'flexible' ? s.perWeek : days.length)
-  const total = perDayTotal(perDay)
+  /** Häufigkeit je Training – nur wenn gewünscht, sonst zählt allein die Wochenzahl */
+  const perDay = s?.type === 'flexible' && s.perDay ? syncPerDay(s.perDay, program.dayIds) : null
+  const total = perDayTotal(perDay ?? undefined)
 
   return (
     <section ref={sectionRef} className="scroll-mt-4 space-y-2.5" style={style}>
@@ -113,24 +115,54 @@ export function WeekPlan({
         </div>
 
         {type === 'flexible' && (
-          <ul className="space-y-1.5">
-            {days.map((d) => (
-              <li key={d.id} className="flex items-center gap-3">
-                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{d.name}</span>
+          <div className="space-y-3">
+            {perDay ? (
+              <ul className="space-y-1.5">
+                {days.map((d) => (
+                  <li key={d.id} className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{d.name}</span>
+                    <Step
+                      label={`${d.name} pro Woche`}
+                      value={perDay[d.id] ?? 1}
+                      min={1}
+                      max={Math.max(perDay[d.id] ?? 1, 7 - (total - (perDay[d.id] ?? 0)))}
+                      format={(v) => `${v}×`}
+                      onChange={(n) => onChange(setDayFrequency(program, d.id, n))}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="flex items-center gap-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold">Pro Woche</span>
+                  <span className="block text-xs text-cocoa-light">Reihenfolge egal</span>
+                </span>
                 <Step
-                  label={`${d.name} pro Woche`}
-                  value={perDay[d.id] ?? 1}
+                  label="Trainings pro Woche"
+                  value={weeklyGoal(s)}
                   min={1}
-                  max={Math.max(perDay[d.id] ?? 1, 7 - (total - (perDay[d.id] ?? 0)))}
+                  max={7}
                   format={(v) => `${v}×`}
-                  onChange={(n) => onChange(setDayFrequency(program, d.id, n))}
+                  onChange={(n) => onChange(setWeekTotal(program, n))}
                 />
-              </li>
-            ))}
-          </ul>
+              </div>
+            )}
+            {(days.length > 1 || perDay) && (
+              <div className="flex items-center justify-between gap-3 border-t border-sand-dark/40 pt-3">
+                <span className="text-sm text-cocoa-light">Je Training festlegen</span>
+                <Toggle
+                  checked={!!perDay}
+                  label="Je Training festlegen"
+                  onChange={(on) => onChange(on ? toPerDay(program) : toFlexible(program))}
+                />
+              </div>
+            )}
+          </div>
         )}
 
         {s?.type === 'weekdays' && <WeekTiles labels={s.days.map(nameOf)} today={today} done={done} onTap={setPick} />}
+        {s?.type === 'weekdays' && hint && <p className="text-sm text-cocoa-light">{hint}</p>}
 
         {s?.type === 'rotation' && (
           <button type="button" onClick={onRotation} className="flex w-full items-center gap-3 text-left">

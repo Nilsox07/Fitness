@@ -1,4 +1,5 @@
-import { ChevronRight, Play } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { ChevronRight, Play, Plus } from 'lucide-react'
 import { Sheet } from '../workout/Sheet'
 import { Label } from '../ui/f2'
 import { estimateMinutes } from '../../lib/home'
@@ -45,6 +46,7 @@ export function PlanPickerSheet({
   /** Name des aktiven Plans (Überschrift der ersten Gruppe) */
   programName?: string | null
 }) {
+  const navigate = useNavigate()
   const mine = inPlan ? plans.filter((p) => inPlan.has(p.id)) : plans
   const others = inPlan ? plans.filter((p) => !inPlan.has(p.id)) : []
   const grouped = !!inPlan && others.length > 0 && mine.length > 0
@@ -92,6 +94,13 @@ export function PlanPickerSheet({
         {mine.map(row)}
         {grouped && <Label className="px-1 pt-3">Andere Trainingstage</Label>}
         {others.map(row)}
+        <button
+          type="button"
+          className="press flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-cream text-[15px] font-semibold"
+          onClick={() => navigate('/plans?new=1')}
+        >
+          <Plus size={17} strokeWidth={2.5} /> Trainingstag hinzufügen
+        </button>
       </div>
     </Sheet>
   )

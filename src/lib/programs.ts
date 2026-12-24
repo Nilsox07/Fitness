@@ -139,18 +139,47 @@ export function upsertProgram(list: readonly Program[], p: Program): Program[] {
   return list.some((x) => x.id === p.id) ? list.map((x) => (x.id === p.id ? p : x)) : [...list, p]
 }
 
-/** Trainingstag zu einem Plan hinzufügen (flexibel: 1× pro Woche). */
+/** Freier Wochentag mit dem größten Abstand zu den Trainings davor und danach; null = Woche ist voll. */
+export function freeWeekday(days: readonly (string | null)[]): number | null {
+  const busy = days.flatMap((d, i) => (d ? [i] : []))
+  let best: number | null = null
+  let bestGap = -1
+  for (let i = 0; i < 7; i++) {
+    if (days[i]) continue
+    const gaps = busy.map((b) => Math.min((i - b + 7) % 7, (b - i + 7) % 7)).sort((a, b) => a - b)
+    // Abstand zum nächsten Training, bei Gleichstand zum übernächsten
+    const gap = (gaps[0] ?? 7) * 10 + (gaps[1] ?? 7)
+    if (gap > bestGap) {
+      best = i
+      bestGap = gap
+    }
+  }
+  return best
+}
+
+/**
+ * Trainingstag zu einem Plan hinzufügen – er ist sofort in der Woche mit dabei: flexibel läuft er einfach mit
+ * (mit Häufigkeiten: 1×), bei festen Tagen kommt er auf einen freien Tag, in der Reihenfolge ans Ende (vor die Ruhe).
+ */
 export function addDayToProgram(p: Program, dayId: string): Program {
   if (p.dayIds.includes(dayId)) return p
+  const next = { ...p, dayIds: [...p.dayIds, dayId] }
   const s = p.schedule
-  const schedule: Schedule | null =
-    s?.type === 'flexible' && s.perDay
-      ? (() => {
-          const perDay = { ...s.perDay, [dayId]: 1 }
-          return { type: 'flexible', perWeek: Math.min(7, perDayTotal(perDay)), perDay }
-        })()
-      : s
-  return { ...p, dayIds: [...p.dayIds, dayId], schedule }
+  if (s?.type === 'flexible' && s.perDay) {
+    const perDay = { ...s.perDay, [dayId]: 1 }
+    return { ...next, schedule: { type: 'flexible', perWeek: Math.min(7, perDayTotal(perDay)), perDay } }
+  }
+  if (s?.type === 'weekdays' && isConfigured(s)) {
+    const free = freeWeekday(s.days)
+    return free === null ? next : setWeekday(next, free, dayId)
+  }
+  if (s?.type === 'rotation' && isConfigured(s) && s.steps.length < 14) {
+    let at = s.steps.length
+    while (at > 0 && !s.steps[at - 1]) at--
+    const anchor = s.anchor && s.anchor.stepIndex >= at ? { ...s.anchor, stepIndex: s.anchor.stepIndex + 1 } : s.anchor
+    return { ...next, schedule: { ...s, steps: [...s.steps.slice(0, at), dayId, ...s.steps.slice(at)], anchor } }
+  }
+  return next
 }
 
 /** Trainingstag aus einem Plan nehmen (samt Rhythmus) – der Trainingstag selbst bleibt. */
@@ -219,15 +248,21 @@ export function toWeekdays(p: Program): Program {
   }
 }
 
-/** Zurück auf flexibel: Wochenzahl und Häufigkeit je Trainingstag bleiben, wie sie waren. */
+/** Auf flexibel: nur die Wochenzahl zählt – jedes Training, jede Reihenfolge. */
 export function toFlexible(p: Program): Program {
+  return setWeekTotal(p, isConfigured(p.schedule) ? weeklyGoal(p.schedule) : p.dayIds.length)
+}
+
+/** Trainings pro Woche ohne Vorgabe je Trainingstag. */
+export function setWeekTotal(p: Program, n: number): Program {
+  return { ...p, schedule: { type: 'flexible', perWeek: Math.max(1, Math.min(7, Math.round(n) || 1)) } }
+}
+
+/** Wochenzahl auf die Trainingstage verteilen (jeder bekommt sein eigenes Soll) – freiwillig. */
+export function toPerDay(p: Program): Program {
   const goal = isConfigured(p.schedule) ? weeklyGoal(p.schedule) : p.dayIds.length
-  if (!p.dayIds.length) return { ...p, schedule: { type: 'flexible', perWeek: Math.max(1, goal) } }
-  const days = p.schedule?.type === 'weekdays' ? p.schedule.days : null
-  const perDay = days
-    ? syncPerDay(Object.fromEntries(p.dayIds.map((id) => [id, days.filter((d) => d === id).length])), p.dayIds)
-    : defaultPerDay(p.dayIds, goal)
-  return { ...p, schedule: { type: 'flexible', perWeek: Math.min(7, perDayTotal(perDay)), perDay } }
+  const perDay = defaultPerDay(p.dayIds, goal)
+  return { ...p, schedule: { type: 'flexible', perWeek: Math.max(1, Math.min(7, perDayTotal(perDay))), perDay } }
 }
 
 /** Einen Wochentag belegen (null = Ruhetag). */

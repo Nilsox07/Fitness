@@ -478,6 +478,7 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
           planIds,
           template.plans.map((p) => p.name),
           a.gymDays,
+          a.flexDays,
         ),
       }
       await save((cur) => ({
@@ -719,7 +720,10 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
 
         {step === 'week' && (
           <>
-            <Group label="Krafttraining pro Woche" right={a.gymDays.length ? dayList(a.gymDays) : 'Tage wählen'}>
+            <Group
+              label="Krafttraining pro Woche"
+              right={a.flexDays ? 'Tage egal' : a.gymDays.length ? dayList(a.gymDays) : 'Tage wählen'}
+            >
               <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Trainings pro Woche">
                 {[2, 3, 4, 5].map((n) => (
                   <SmallTile
@@ -730,7 +734,23 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
                   />
                 ))}
               </div>
-              <DayPicker value={a.gymDays} onChange={(d) => set('gymDays', d)} />
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Wann">
+                <SmallTile on={!a.flexDays} label="Feste Tage" onClick={() => set('flexDays', false)} />
+                <SmallTile
+                  on={a.flexDays}
+                  label="Flexibel"
+                  onClick={() =>
+                    setA((x) => ({ ...x, flexDays: true, gymDays: x.gymDays.length ? x.gymDays : suggestDays(3) }))
+                  }
+                />
+              </div>
+              {a.flexDays ? (
+                <p className="px-1 text-[13px] leading-snug text-cocoa-light">
+                  Du trainierst, wann es passt. Reihenfolge egal, du kannst jederzeit tauschen.
+                </p>
+              ) : (
+                <DayPicker value={a.gymDays} onChange={(d) => set('gymDays', d)} />
+              )}
             </Group>
             <Group label="Ausdauer dazu?" right={a.cardio ? `${a.cardioPerWeek}× pro Woche` : undefined}>
               <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="Ausdauer">
@@ -856,13 +876,14 @@ function Onboarding({ mode, onClose }: { mode: 'intro' | 'plan'; onClose: () => 
               title={template.title}
               sub={`${a.gymDays.length}× Kraft à ${a.minutes} Min${cardio ? ` · ${cardio.sessions.length}× Ausdauer` : ''}`}
               week={week}
+              flexible={a.flexDays}
               cardio={cardio?.sessions ?? []}
               kcal={kcalPreview ? { kcal: kcalPreview.kcal, protein: kcalPreview.protein } : null}
             />
             <PlanList
               plans={template.plans.map((p) => ({
                 name: p.name,
-                days: dayList(a.gymDays.filter((d) => week[d] === p.name)),
+                days: a.flexDays ? '' : dayList(a.gymDays.filter((d) => week[d] === p.name)),
                 exercises: p.exercises.map((e) => e.name),
               }))}
               cardio={cardio?.sessions ?? []}
@@ -1241,12 +1262,15 @@ function PlanHero({
   title,
   sub,
   week,
+  flexible,
   cardio,
   kcal,
 }: {
   title: string
   sub: string
   week: (string | null)[]
+  /** Keine festen Tage: statt Mo–So nur die Trainings der Reihe nach */
+  flexible: boolean
   cardio: CardioSession[]
   kcal: { kcal: number; protein: number } | null
 }) {
@@ -1255,7 +1279,21 @@ function PlanHero({
       <p className={`text-[12px] font-semibold uppercase tracking-[0.06em] ${HERO_SUB}`}>Dein Training</p>
       <p className="mt-1 text-[26px] font-bold leading-tight tracking-[-0.03em]">{title}</p>
       <p className={`text-[14px] ${HERO_SUB}`}>{sub}</p>
-      <div className="mt-3 grid grid-cols-7 gap-1.5" aria-label="Deine Woche">
+      {flexible && (
+        <div className="mt-3 flex gap-1.5" aria-label="Deine Woche">
+          {week.filter(Boolean).map((name, i) => (
+            <span
+              key={i}
+              className="anim-grow-y grid h-11 min-w-0 flex-1 place-items-center rounded-[12px] bg-brand text-on-brand"
+              style={{ animationDelay: `${100 + i * 50}ms` }}
+              aria-label={name ?? undefined}
+            >
+              <Dumbbell size={15} />
+            </span>
+          ))}
+        </div>
+      )}
+      <div className={`mt-3 grid-cols-7 gap-1.5 ${flexible ? 'hidden' : 'grid'}`} aria-label="Deine Woche">
         {WEEKDAYS.map((w, d) => {
           const gym = !!week[d]
           const c = cardio.some((s) => s.day === d)

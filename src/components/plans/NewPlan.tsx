@@ -113,7 +113,7 @@ export function NewPlan({ onDone }: { onDone: () => void }) {
           dayIds: ids,
           schedule: fixed?.some(Boolean)
             ? { type: 'weekdays', days: spreadOnWeekdays(fixed, ids) }
-            : startSchedule(ids, perWeek),
+            : startSchedule(perWeek),
         },
         before,
       )
