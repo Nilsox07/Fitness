@@ -88,14 +88,6 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: 'dropsatz dropsätze drop supersatz superset aufwärmsatz versagen satzanzahl sätze anzahl vorgabe',
   },
   {
-    id: 'swap-exercise',
-    label: 'Übung tauschen',
-    sub: 'Training aufklappen, Übung antippen, Tauschen',
-    section: 'Training',
-    to: '/plans',
-    keywords: 'ersetzen austauschen alternative andere übung mag ich nicht ausblenden entfernen gerät besetzt',
-  },
-  {
     id: 'program-new',
     label: 'Neuer Plan',
     sub: 'Schritt für Schritt: fertig oder selbst gebaut',
@@ -158,7 +150,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     sub: 'Gerät besetzt? „Tauschen“ an der Übung',
     section: 'Training',
     to: '/?do=swap',
-    keywords: 'tauschen gerät besetzt maschine belegt alternative ersetzen statt übung wechseln',
+    keywords: 'tauschen gerät besetzt maschine belegt alternative ersetzen statt übung wechseln mag ich nicht ausblenden',
   },
   {
     id: 'weight-steps',
